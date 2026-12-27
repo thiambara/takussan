@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Base\Controller;
 use App\Http\Requests\Api\PayServiceProviderBillRequest;
+use App\Http\Requests\Api\RechargeServiceProviderBillRequest;
 use App\Http\Requests\Api\RejectServiceProviderBillRequest;
 use App\Http\Requests\Api\SubmitServiceProviderBillRequest;
 use App\Http\Requests\Api\ValidateServiceProviderBillRequest;
@@ -12,8 +13,14 @@ use App\Http\Resources\ServiceProviderBillResource;
 use App\Models\Enums\Currency;
 use App\Models\Enums\ServiceProviderBillStatus;
 use App\Models\ServiceProviderBill;
+use App\Services\Lecture\Decideur;
+use App\Services\Maintenance\AvisDeRejetDeFacture;
+use App\Services\Maintenance\GestesDeLaFactureDIntervention;
+use App\Services\Maintenance\JournalDesFacturesDIntervention;
 use App\Services\Model\PayoutService;
+use App\Support\Http\ParametreUnique;
 use App\Support\SegregationOfDuties;
+use App\Support\VersionLue;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -25,7 +32,12 @@ use Illuminate\Support\Facades\DB;
  */
 class ServiceProviderBillController extends Controller
 {
-    public function __construct(private readonly PayoutService $payouts) {}
+    public function __construct(
+        private readonly PayoutService $payouts,
+        private readonly GestesDeLaFactureDIntervention $gestes,
+        private readonly JournalDesFacturesDIntervention $journal,
+        private readonly AvisDeRejetDeFacture $rejet,
+    ) {}
 
     public function index(Request $request): JsonResponse
     {
@@ -33,7 +45,30 @@ class ServiceProviderBillController extends Controller
             ->defaultSort('-created_at')
             ->paginate($this->tailleDePage($request, 20));
 
-        return $this->paginated($bills, ServiceProviderBillResource::collection($bills->items())->resolve($request));
+        // P257.12 (ADR-0139 § 5) — une liste ne porte les gestes que demandés, jugés pour toute la page.
+        $lignes = $bills->getCollection();
+        // TCK-3708 — qui a décidé, lu en une fois pour les seules lignes qui le nomment.
+        $agence = $request->user()->staffAgencyId();
+        $nomme = fn (ServiceProviderBill $b): bool => Decideur::lisiblePar($request->user(), $agence, $b->agency_id, $b->provider_id);
+        $lignes->filter($nomme)->loadMissing('validator');
+        $gestes = in_array('abilities', array_map('trim', explode(',', ParametreUnique::chaine($request, 'include') ?? '')), true)
+            ? $this->gestes->pourLaPage($request->user(), $lignes->map(fn (ServiceProviderBill $b): int => (int) $b->id)->all())
+            : [];
+
+        return $this->paginated($bills, $lignes->map(
+            fn (ServiceProviderBill $b): array => ServiceProviderBillResource::make($b)->avecGestes($gestes[(int) $b->id] ?? null)->avecDecideur($nomme($b))->resolve($request),
+        )->all());
+    }
+
+    /** Une facture seule — la fiche, et la réponse d'un geste — avec les gestes de son lecteur. */
+    private function fiche(ServiceProviderBill $bill, Request $request): JsonResponse
+    {
+        $lecteur = $request->user();
+
+        return $this->json(['data' => ServiceProviderBillResource::make($bill)
+            ->avecGestes($this->gestes->pour($lecteur, $bill))
+            ->avecDecideur(Decideur::lisiblePar($lecteur, $lecteur->staffAgencyId(), $bill->agency_id, $bill->provider_id))
+            ->resolve($request)]);
     }
 
     public function show(Request $request, int $bill): JsonResponse
@@ -41,7 +76,7 @@ class ServiceProviderBillController extends Controller
         $found = $this->visibleTo($request)->whereKey($bill)->firstOrFail();
         $found->load('media');
 
-        return $this->json(['data' => ServiceProviderBillResource::make($found)->resolve($request)]);
+        return $this->fiche($found, $request);
     }
 
     /**
@@ -49,13 +84,20 @@ class ServiceProviderBillController extends Controller
      * depuis `draft` seulement, et pour un travail encore rendu (TCK-2270). Le montant final s'arrondit
      * à l'unité de la devise, comme à la naissance de la facture (VERIF-594 m-3), et `exceeds_quote`
      * se relit contre le devis approuvé.
+     *
+     * TCK-3706 (P314.01) — depuis `rejected` aussi : il corrige et renvoie, tant qu'aucune autre facture n'est née pour
+     * la même intervention (une demande n'en a qu'une ouverte). L'agence garde seule la validation.
      */
     public function submit(SubmitServiceProviderBillRequest $request, ServiceProviderBill $serviceProviderBill): JsonResponse
     {
         $bill = DB::transaction(function () use ($request, $serviceProviderBill): ServiceProviderBill {
             $locked = ServiceProviderBill::query()->whereKey($serviceProviderBill->id)->lockForUpdate()->firstOrFail();
-            abort_code_unless($locked->status === ServiceProviderBillStatus::Draft, 422, 'service_provider_bill.not_draft');
+            $rejected = $locked->status === ServiceProviderBillStatus::Rejected;
+            abort_code_if($locked->status === ServiceProviderBillStatus::Paid || $locked->imputed_payout_id !== null, 409, 'service_provider_bill.already_settled');
+            abort_code_unless($rejected || $locked->status === ServiceProviderBillStatus::Draft, 422, 'service_provider_bill.not_draft');
             abort_code_unless($locked->requestIsBillable(), 422, 'service_provider_bill.request_not_completed');
+            abort_code_if($rejected && ServiceProviderBill::query()->whereKey($locked->id)->whereReplaced()->exists(), 409, 'service_provider_bill.replaced');
+            $reason = $locked->rejection_reason;
 
             $amount = $request->filled('amount')
                 ? Currency::roundAmount((float) $request->input('amount'), $locked->currency ?? Currency::XOF)
@@ -70,7 +112,13 @@ class ServiceProviderBillController extends Controller
                     : $locked->provider_reference,
                 'status' => ServiceProviderBillStatus::PendingValidation,
                 'submitted_at' => now(),
+                'rejection_reason' => null,
+                'validated_by_id' => null,
+                'validated_at' => null,
             ])->save();
+            if ($rejected) {
+                $this->journal->renvoyee($locked, $request->user(), $reason);
+            }
 
             if ($request->hasFile('file')) {
                 $locked->addMedia($request->file('file'))->toMediaCollection('invoice');
@@ -79,7 +127,7 @@ class ServiceProviderBillController extends Controller
             return $locked->refresh()->load('media');
         });
 
-        return $this->json(['data' => ServiceProviderBillResource::make($bill)->resolve($request)]);
+        return $this->fiche($bill, $request);
     }
 
     /** Le devis approuvé de l'intervention de la facture, 0 s'il n'y en a pas (la règle de l'observateur). */
@@ -98,14 +146,14 @@ class ServiceProviderBillController extends Controller
             // TCK-2270 (P224.01) — le travail d'une intervention contestée ou annulée n'est pas rendu.
             abort_code_unless($locked->requestIsBillable(), 422, 'service_provider_bill.request_not_completed');
 
-            return array_merge($request->validated(), [
+            return array_merge($request->safe()->except('expected_version'), [
                 'status' => ServiceProviderBillStatus::Validated,
                 'validated_by_id' => $request->user()->id,
                 'validated_at' => now(),
             ]);
         });
 
-        return $this->json(['data' => ServiceProviderBillResource::make($bill)->resolve($request)]);
+        return $this->fiche($bill, $request);
     }
 
     public function reject(RejectServiceProviderBillRequest $request, ServiceProviderBill $serviceProviderBill): JsonResponse
@@ -116,8 +164,34 @@ class ServiceProviderBillController extends Controller
             'validated_by_id' => $request->user()->id,
             'validated_at' => now(),
         ]);
+        $this->rejet->prevenir($bill);
 
-        return $this->json(['data' => ServiceProviderBillResource::make($bill)->resolve($request)]);
+        return $this->fiche($bill, $request);
+    }
+
+    /**
+     * TCK-3704 (P314.03) — « Refacturer au bailleur » se corrige après la validation, tant qu'aucun reversement au
+     * bailleur ne porte la facture. Sous le verrou que prend aussi la préparation de ce reversement.
+     */
+    public function recharge(RechargeServiceProviderBillRequest $request, ServiceProviderBill $serviceProviderBill): JsonResponse
+    {
+        SegregationOfDuties::assertDistinct($request->user(), [$serviceProviderBill->provider_id], SegregationOfDuties::STEP_APPROVE);
+
+        $bill = DB::transaction(function () use ($request, $serviceProviderBill): ServiceProviderBill {
+            $locked = ServiceProviderBill::query()->whereKey($serviceProviderBill->id)->lockForUpdate()->firstOrFail();
+            abort_code_unless(in_array($locked->status, ServiceProviderBill::CHARGED_TO_LANDLORD_STATUSES, true), 422, 'service_provider_bill.recharge_not_validated');
+            abort_code_if($locked->imputed_payout_id !== null, 409, 'service_provider_bill.already_imputed');
+
+            $before = $locked->rechargeable_to_landlord;
+            $locked->update(['rechargeable_to_landlord' => $request->boolean('rechargeable_to_landlord')]);
+            if ($locked->rechargeable_to_landlord !== $before) {
+                $this->journal->refacturationModifiee($locked, $request->user(), $before);
+            }
+
+            return $locked->refresh();
+        });
+
+        return $this->fiche($bill, $request);
     }
 
     public function pay(PayServiceProviderBillRequest $request, ServiceProviderBill $serviceProviderBill): JsonResponse
@@ -137,10 +211,13 @@ class ServiceProviderBillController extends Controller
     {
         SegregationOfDuties::assertDistinct($request->user(), [$bill->provider_id], SegregationOfDuties::STEP_APPROVE);
 
-        return DB::transaction(function () use ($bill, $changes): ServiceProviderBill {
+        return DB::transaction(function () use ($bill, $request, $changes): ServiceProviderBill {
             $locked = ServiceProviderBill::query()->whereKey($bill->id)->lockForUpdate()->firstOrFail();
             abort_code_unless($locked->status === ServiceProviderBillStatus::PendingValidation, 422, 'service_provider_bill.not_pending');
+            // P367.03 — rejetée, corrigée et renvoyée depuis la lecture : l'accord ne vaut pas pour l'autre montant.
+            VersionLue::exiger($request->input('expected_version'), $locked->versionLue());
             $locked->update($changes($locked));
+            $this->journal->decidee($locked, $request->user());
 
             return $locked->refresh();
         });
@@ -151,10 +228,6 @@ class ServiceProviderBillController extends Controller
     {
         $user = $request->user();
         $query = ServiceProviderBill::query();
-
-        if ($user->agitEnConsole()) {
-            return $query;
-        }
 
         $staffAgencyId = $user->staffAgencyId();
 

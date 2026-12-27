@@ -6,6 +6,7 @@ use App\Http\Requests\BaseFormRequest;
 use App\Models\MaintenanceRequest;
 use App\Rules\DansLHorizonDuPassage;
 use App\Rules\InstantIso;
+use App\Support\InstantRecu;
 use Carbon\CarbonInterface;
 
 /**
@@ -31,6 +32,8 @@ class AcceptMaintenanceRequestRequest extends BaseFormRequest
         return [
             // TCK-2715 — et pas au-delà d'un an, jugé sur l'instant converti.
             'scheduled_at' => ['sometimes', 'nullable', 'date', new InstantIso, 'after:now', new DansLHorizonDuPassage],
+            // TCK-4052 — le passage que l'écran montrait, comme sur la page du lien (TCK-4044) ; nul, il n'en montrait aucun.
+            'expected_scheduled_at' => ['sometimes', 'nullable', 'date', new InstantIso],
         ];
     }
 
@@ -48,5 +51,13 @@ class AcceptMaintenanceRequestRequest extends BaseFormRequest
         }
 
         return MaintenanceRequest::scheduledInstant((string) $value);
+    }
+
+    /** Le passage lu avant d'accepter ; `false` si l'appelant ne le dit pas (rien à comparer). */
+    public function expectedScheduledAt(): CarbonInterface|false|null
+    {
+        $lu = $this->validated();
+
+        return array_key_exists('expected_scheduled_at', $lu) ? InstantRecu::ouNul($lu['expected_scheduled_at']) : false;
     }
 }

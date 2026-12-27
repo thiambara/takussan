@@ -60,7 +60,8 @@ class InventorySignatureTest extends TestCase
         $response->assertJsonPath('data.tenant_signed_via_user_id', null);
         $response->assertJsonPath('data.tenant_otp_destination', null);
         $this->assertNull($inventory->refresh()->tenant_signed_ip);
-        Notification::assertNothingSent();
+        // TCK-3745 — aucun code au locataire ; le bailleur, lui, est avisé que sa signature manque.
+        Notification::assertNothingSentTo($tenantUser);
         // The raw payload must NEVER come back in the API response — only
         // the hash is exposed.
         $response->assertJsonMissingPath('data.tenant_signature_data');
@@ -334,7 +335,7 @@ class InventorySignatureTest extends TestCase
     }
 
     /**
-     * AC23 — un collaborateur accepté du bien, sans autre lien, n'engage pas le bailleur : ni
+     * AC23 — un collaborateur du bien, sans autre lien, n'engage pas le bailleur : ni
      * `viewer` ni `co_owner` (ni aucun rôle de collaborateur).
      */
     #[DataProvider('collaboratorRoles')]
@@ -346,7 +347,6 @@ class InventorySignatureTest extends TestCase
         $property->collaborators()->create([
             'user_id' => $collaborator->id,
             'role' => $role,
-            'accepted_at' => now(),
         ]);
 
         Sanctum::actingAs($collaborator);
@@ -561,7 +561,7 @@ class InventorySignatureTest extends TestCase
     private function scaffoldLease(?Agency $agency = null): array
     {
         $owner = $agency !== null ? User::factory()->withOwnerProfile($agency)->create() : User::factory()->create();
-        $property = Property::factory()->create(['user_id' => $owner->id, 'agency_id' => $agency?->id]);
+        $property = Property::factory()->create(['user_id' => $owner->id, ...($agency !== null ? ['agency_id' => $agency->id] : [])]);
         $tenantUser = User::factory()->create();
         $tenant = Customer::factory()->create(['user_id' => $tenantUser->id]);
         $lease = Lease::factory()->create([

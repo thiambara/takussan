@@ -2,6 +2,7 @@ import { AUTH_COOKIE_NAME } from '@/lib/constants';
 import { NextRequest, NextResponse } from 'next/server';
 import { cheminAmont, reponseSegmentInvalide } from '@/lib/segments-amont';
 import { relayerVersApi } from '@/lib/relais-api';
+import { refusDEcritureDAutreSite } from '@/lib/requete-d-un-autre-site';
 
 /**
  * TCK-3053 — le relais du catalogue des biens de la console : `/api/admin/properties[/...]`, l'espace de la console
@@ -11,6 +12,8 @@ import { relayerVersApi } from '@/lib/relais-api';
  * des gestes de l'agence (décision 3a).
  */
 async function forward(request: NextRequest, segments: string[]): Promise<NextResponse> {
+  const refus = refusDEcritureDAutreSite(request);
+  if (refus) return refus;
   const chemin = cheminAmont(segments);
   if (chemin === null) return reponseSegmentInvalide();
   const token = request.cookies.get(AUTH_COOKIE_NAME)?.value;

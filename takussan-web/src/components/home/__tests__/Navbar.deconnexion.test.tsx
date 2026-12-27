@@ -15,6 +15,8 @@ import type { User } from '@/lib/auth';
 
 const loginMock = vi.fn();
 const router = { push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), back: vi.fn(), prefetch: vi.fn() };
+const charger = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/charger-la-page', () => ({ chargerLaPage: charger }));
 
 vi.mock('@/lib/auth', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth')>()),
@@ -87,6 +89,7 @@ describe('Navbar publique — déconnexion (TCK-509, AC3)', () => {
     appels = [];
     window.localStorage.clear();
     Object.values(router).forEach((fn) => fn.mockReset());
+    charger.mockReset();
     loginMock.mockReset();
     vi.stubGlobal('fetch', vi.fn(serveur));
   });
@@ -116,7 +119,7 @@ describe('Navbar publique — déconnexion (TCK-509, AC3)', () => {
     // TCK-2494 — la déconnexion de bureau vit dans le menu « Mon espace ».
     await user.click(screen.getByRole('button', { name: /Mon espace/ }));
     await user.click(await screen.findByRole('menuitem', { name: 'Se déconnecter' }));
-    await waitFor(() => expect(router.push).toHaveBeenCalled());
+    await waitFor(() => expect(charger).toHaveBeenCalledWith('/fr'));
     const apresDeconnexion = appels.length;
     expect(appels.some((a) => a.url === '/api/auth/logout')).toBe(true);
     await waitFor(() => expect(favorisLocaux()).toEqual([]));

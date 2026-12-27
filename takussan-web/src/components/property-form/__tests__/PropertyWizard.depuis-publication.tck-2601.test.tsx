@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 
 /**
  * TCK-2601 (AC3) — l'assistant connecté qui reprend l'annonce commencée sans compte
@@ -62,7 +63,7 @@ const local = vi.hoisted(() => ({
   effacer: vi.fn(async () => undefined),
 }));
 vi.mock('@/lib/publication/brouillon-local', () => ({
-  ouvrirBrouillonLocal: () => ({ ouvrir: local.ouvrir, effacer: local.effacer }),
+  ouvrirBrouillonLocal: () => ({ annonceVersee: local.ouvrir, effacerVersee: local.effacer }),
 }));
 
 const reduction = vi.hoisted(() => ({
@@ -96,6 +97,7 @@ const compte = vi.hoisted(() => ({
   setUser: vi.fn(),
   refreshUser: vi.fn(async () => undefined),
 }));
+vi.mock('@/hooks/useProfiles', async () => (await import('@/test/espaces-du-compte')).SANS_ESPACE);
 vi.mock('@/context/AuthContext', () => ({
   useAuth: () => ({ user: compte.user, setUser: compte.setUser, refreshUser: compte.refreshUser }),
 }));
@@ -125,7 +127,7 @@ const AWA = {
 async function allerAuBout(depuisPublication: boolean, donnees: Record<string, unknown> = COMPLET, proposition = false) {
   brouillon.etat.draft = { step: 5, data: donnees };
   const user = userEvent.setup();
-  render(withIntl(<PropertyWizard depuisPublication={depuisPublication} proposition={proposition} />));
+  render(avecRequetes(withIntl(<PropertyWizard depuisPublication={depuisPublication} proposition={proposition} />)));
   await screen.findByRole('progressbar', { value: { text: 'Étape 6 sur 6' } });
   return user;
 }
@@ -137,7 +139,7 @@ const PHOTO = new File(['p'], 'salon.jpg', { type: 'image/jpeg' });
 beforeEach(() => {
   vi.clearAllMocks();
   cles.montees.length = 0;
-  local.ouvrir.mockResolvedValue({ valeurs: { etape: 5, valeurs: {}, majLe: 0 }, photos: [{ id: 'a', fichier: PHOTO }], purge: false });
+  local.ouvrir.mockResolvedValue({ marque: { le: 0, cle: 'property-create-wizard:publication', compte: 1 }, photos: [{ id: 'a', fichier: PHOTO }] });
   brouillon.etat.isLoading = false;
   brouillon.etat.error = null;
   brouillon.etat.flush.mockResolvedValue({ ok: true, ecrit: true });
@@ -190,9 +192,21 @@ describe('PropertyWizard — l’annonce reprise depuis /publish (TCK-2601, AC3)
   });
 
   it('le brouillon local absent (un autre appareil) : l’écran dit où sont restées les photos', async () => {
-    local.ouvrir.mockResolvedValue({ valeurs: null, photos: [], purge: false });
+    local.ouvrir.mockResolvedValue(null);
     await allerAuBout(true);
     expect(await screen.findByTestId('photos-ailleurs')).toHaveTextContent('Vos photos restent sur l’appareil où vous les avez ajoutées');
+  });
+
+  // TCK-3974 (P344.06) — seulement ce que la reprise n'a pas : jamais les photos qu'elle a, ni deux fois la même chose.
+  it.each([
+    ['photos gardées dans ce navigateur', { marque: { le: 0, cle: 'property-create-wizard:publication', compte: 1 }, photos: [{ id: 'a', fichier: PHOTO }] }],
+    ['photos restées sur un autre appareil, déjà dites', null],
+  ])('%s : la reprise ne dit à remettre que les contacts', async (_cas, ouvert) => {
+    local.ouvrir.mockResolvedValue(ouvert);
+    await allerAuBout(true);
+    const phrase = await screen.findByTestId('reprise-incomplete');
+    expect(phrase).toHaveTextContent('Les contacts sur place ne sont pas gardés avec le brouillon');
+    expect(phrase).not.toHaveTextContent('photos');
   });
 
   // Toutes les sorties réussies passent par `terminer` : la proposition du bailleur (versée parce
@@ -212,9 +226,9 @@ describe('PropertyWizard — l’annonce reprise depuis /publish (TCK-2601, AC3)
   });
 
   it('aucune annonce versée à reprendre (déjà publiée, ou purgée) : rien à dire des photos', async () => {
-    local.ouvrir.mockResolvedValue({ valeurs: null, photos: [], purge: false });
+    local.ouvrir.mockResolvedValue(null);
     brouillon.etat.draft = null;
-    render(withIntl(<PropertyWizard depuisPublication />));
+    render(avecRequetes(withIntl(<PropertyWizard depuisPublication />)));
     await screen.findByRole('progressbar');
     await waitFor(() => expect(local.ouvrir).toHaveBeenCalled());
     expect(screen.queryByTestId('photos-ailleurs')).not.toBeInTheDocument();

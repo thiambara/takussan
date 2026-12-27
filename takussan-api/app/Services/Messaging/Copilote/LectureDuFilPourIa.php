@@ -17,6 +17,7 @@ use App\Services\Ai\ExternalContent;
 use App\Services\Messaging\ConversationAccess;
 use App\Services\Messaging\EquipeDuFil;
 use App\Services\Messaging\ObjetsDesMessages;
+use App\Support\LinkMasker;
 use App\Support\PhoneMasker;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -33,7 +34,7 @@ use RuntimeException;
  *    un objet qu'il ne lit pas reste `{indisponible: true}` ;
  *  - chaque message par son identifiant (que la sortie cite), son auteur (nom, rôle dans le fil), son type ;
  *    aucune pièce jointe : `image`, `document` et `audio` n'y sont que par leur type ;
- *  - toute chaîne masquée : téléphones (`PhoneMasker`) et adresses électroniques (`EvalCaseAnonymizer::EMAIL`),
+ *  - toute chaîne masquée : liens (`LinkMasker`, TCK-3217), téléphones (`PhoneMasker`) et adresses électroniques (`EvalCaseAnonymizer::EMAIL`),
  *    comme `MotsDuSignalement::citer`, quelle que soit la classe de l'usage ; le tout dans un bloc
  *    `ExternalContent::wrap()` (un message est une donnée, jamais une consigne).
  *
@@ -50,9 +51,10 @@ final class LectureDuFilPourIa
 
     /**
      * La fenêtre `[$depuisId, $jusquaId]` (les `$max` derniers au plus) et les `$contexte` messages qui la
-     * précèdent.
+     * précèdent. `lus` et `premier` : combien de messages de la fenêtre sont lus, et le premier d'entre eux ; `coupee` :
+     * d'autres, plus anciens, ont été laissés de côté par `$max` (TCK-3161).
      *
-     * @return array{texte: string, ids: list<int>, objets: list<array{type: string, id: int}>}
+     * @return array{texte: string, ids: list<int>, objets: list<array{type: string, id: int}>, lus: int, premier: int|null, coupee: bool}
      */
     public function lire(
         User $lecteur,
@@ -67,7 +69,9 @@ final class LectureDuFilPourIa
     ): array {
         $fenetre = $this->lisibles($lecteur, $fil, $avecNotes, $horsSourcesDEngagement)
             ->whereBetween('messages.id', [$depuisId, $jusquaId])
-            ->orderByDesc('messages.id')->limit($max)->get()->reverse()->values();
+            ->orderByDesc('messages.id')->limit($max + 1)->get();
+        $coupee = $fenetre->count() > $max;
+        $fenetre = $fenetre->take($max)->reverse()->values();
         $avant = $this->lisibles($lecteur, $fil, $avecNotes, $horsSourcesDEngagement)
             ->where('messages.id', '<', $depuisId)
             ->orderByDesc('messages.id')->limit($contexte)->get()->reverse()->values();
@@ -116,6 +120,9 @@ final class LectureDuFilPourIa
         return [
             'texte' => ExternalContent::wrap('fil', $json),
             'ids' => $avant->concat($fenetre)->map(fn (Message $m): int => (int) $m->id)->values()->all(),
+            'lus' => $fenetre->count(),
+            'premier' => $fenetre->isEmpty() ? null : (int) $fenetre->first()->id,
+            'coupee' => $coupee,
             // TCK-2975 — les objets (sujet et cartes) que le lecteur lit : seuls appuis `objet` admis.
             'objets' => $avant->concat($fenetre)->when($sujet !== null, fn (Collection $c) => $c->push($sujet))
                 ->filter(fn (Message $m) => ObjetsDesMessages::porteUnObjet($m) && $objets->objetDe($m) !== ObjetsDesMessages::INDISPONIBLE)
@@ -215,8 +222,11 @@ final class LectureDuFilPourIa
         return (new Message)->forceFill(['type' => MessageType::Card, 'metadata' => ['object' => ['type' => $type, 'id' => $id]]]);
     }
 
-    /** Toute chaîne, à toute profondeur : téléphones et adresses électroniques masqués. */
-    private static function masquer(mixed $valeur): mixed
+    /**
+     * Toute chaîne, à toute profondeur : liens, téléphones et adresses électroniques masqués, les liens d'abord. Vaut aussi
+     * pour la question tapée dans « Demander au fil » (ADR-0131, amendement du 2026-12-23).
+     */
+    public static function masquer(mixed $valeur): mixed
     {
         if (is_array($valeur)) {
             return array_map(self::masquer(...), $valeur);
@@ -225,7 +235,7 @@ final class LectureDuFilPourIa
             return $valeur;
         }
 
-        return preg_replace(EvalCaseAnonymizer::EMAIL, EvalCaseAnonymizer::EMAIL_TOKEN, PhoneMasker::mask($valeur))
+        return preg_replace(EvalCaseAnonymizer::EMAIL, EvalCaseAnonymizer::EMAIL_TOKEN, PhoneMasker::mask(LinkMasker::mask($valeur)))
             ?? throw new RuntimeException('copilote.masquage_echoue');
     }
 }

@@ -21,8 +21,8 @@ use Illuminate\Contracts\Cache\Repository as CacheRepository;
  *   - chaque quartier APPROUVÉ, avec sa ville, sous son nom et ses anciens noms. Une proposition `pending` n'est visible
  *     que de son auteur, une `rejected` de personne : aucune ne se reconnaît dans une saisie publique ;
  *   - le nom d'un quartier fusionné désigne sa cible (TCK-1052), comme dans `QuartierDuFiltre` ;
- *   - TCK-2476 — chaque variante ACTIVE d'un lieu (`search_aliases`, « wakam » → Ouakam) désigne ce lieu, s'il est encore
- *     dans le référentiel ci-dessus (sinon elle ne désigne plus rien et n'est pas lue).
+ *   - TCK-2476 — chaque variante ACTIVE d'un lieu (`search_aliases`, « wakam » → Ouakam) désigne ce lieu, renommé ou
+ *     fusionné depuis compris (TCK-3440) ; hors du référentiel ci-dessus, elle ne désigne rien et n'est pas lue.
  *
  * Les écritures sont repliées par {@see InMemoryPlaceLexicon} (`CleDeQuartier::de()` : minuscules, sans accents).
  *
@@ -90,16 +90,20 @@ final class DatabasePlaceLexicon implements PlaceLexicon
 
     /**
      * TCK-2476 — les variantes actives d'un lieu, rattachées au lieu du référentiel qu'elles désignent (une ville par
-     * son nom ; un quartier par son nom et, si la variante la porte, sa ville).
+     * un de ses noms ; un quartier par un de ses noms et, si la variante la porte, sa ville).
+     *
+     * TCK-3440 (P292.01) — une variante garde le nom du jour de sa saisie : il désigne tout lieu qui le porte, l'a porté
+     * ou a absorbé celui qui le portait. Le lieu qui le porte aujourd'hui passe d'abord : `location` lit ce nom comme les
+     * deux quartiers (TCK-1080), alors que le nom neuf de l'ancien porteur n'en désigne qu'un.
      *
      * @param  list<array{kind: 'city'|'neighborhood', name: string, city: ?string, spelling: string}>  $places
      * @return list<array{kind: 'city'|'neighborhood', name: string, city: ?string, spelling: string}>
      */
     private static function aliasEntries(array $places): array
     {
-        $byName = [];
+        $bySpelling = [];
         foreach ($places as $place) {
-            $byName[$place['kind'].'|'.CleDeQuartier::de($place['name'])][$place['city'] ?? ''] = $place;
+            $bySpelling[$place['kind'].'|'.CleDeQuartier::de($place['spelling'])][$place['name'].'|'.$place['city']] = $place;
         }
 
         $entries = [];
@@ -109,9 +113,13 @@ final class DatabasePlaceLexicon implements PlaceLexicon
             ->orderBy('id')
             ->get(['alias', 'target_kind', 'target_value', 'target_city']);
         foreach ($aliases as $alias) {
-            $known = $byName[$alias->target_kind->value.'|'.CleDeQuartier::de($alias->target_value)] ?? [];
+            $key = CleDeQuartier::de($alias->target_value);
+            $known = $bySpelling[$alias->target_kind->value.'|'.$key] ?? [];
+            usort($known, static fn (array $a, array $b): int => (CleDeQuartier::de($b['name']) === $key) <=> (CleDeQuartier::de($a['name']) === $key));
+            $cityKey = CleDeQuartier::de($alias->target_city);
+            $cityNames = array_column($bySpelling['city|'.$cityKey] ?? [], 'name');
             foreach ($known as $place) {
-                if ($alias->target_city !== null && CleDeQuartier::de($place['city']) !== CleDeQuartier::de($alias->target_city)) {
+                if ($alias->target_city !== null && ! in_array($place['city'], $cityNames, true)) {
                     continue;
                 }
                 $entries[] = ['kind' => $place['kind'], 'name' => $place['name'], 'city' => $place['city'], 'spelling' => (string) $alias->alias];

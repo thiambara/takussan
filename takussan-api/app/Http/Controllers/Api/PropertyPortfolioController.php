@@ -3,13 +3,18 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Base\Controller;
+use App\Models\Agency;
 use App\Models\Enums\PropertyStatus;
 use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\Property;
+use App\Models\User;
+use App\Services\Payments\AmountsByCurrency;
 use App\Services\Payments\PaymentGatewayService;
 use App\Services\Payments\RentMonthStatus;
+use App\Services\Payout\PayoutCalculator;
 use App\Services\Property\PropertyListScope;
+use App\Support\CanonicalPhone;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -43,8 +48,9 @@ use Illuminate\Http\Request;
  * occupés + vacants + à vendre = tous.
  *
  * `vacant_over_60_days` (vacants dont le dernier bail a pris fin il y a 60 jours ou plus ; un bien
- * jamais loué n'y entre pas) et `rent_late_amount` (la somme des `current_month.amount_due` des
- * biens en retard, le calcul de l'historique des paiements) n'ont pas de liste correspondante.
+ * jamais loué n'y entre pas), `unverified_phone_on_site` (TCK-3328) et `rent_late_amount` (la somme des `current_month.amount_due` des
+ * biens en retard, le calcul de l'historique des paiements, par devise : `currency`, `other_currencies`)
+ * n'ont pas de liste correspondante.
  */
 class PropertyPortfolioController extends Controller
 {
@@ -64,6 +70,12 @@ class PropertyPortfolioController extends Controller
                 ->select('leases.id'))
             ->with('lease.agency')
             ->get();
+        // P268.10 — le reste dû dans la devise de l'agence active ; chaque autre suit dans `other_currencies`.
+        $currency = PayoutCalculator::agencyCurrency(Agency::query()->find($user->agency_id) ?? new Agency)->value;
+        $late = AmountsByCurrency::byKey(['rent_late_amount' => $latePayments
+            ->groupBy(fn (LeasePayment $p): string => $p->currency->value)
+            ->map(fn ($payments): float => (float) $payments->sum(fn (LeasePayment $p) => $this->gateway->amountDue($p) ?? 0))
+            ->all()]);
 
         return $this->json(['data' => [
             'total' => $count(),
@@ -73,8 +85,11 @@ class PropertyPortfolioController extends Controller
             'notice' => $count(fn (Builder $q) => $q->occupancyState('notice')),
             'for_sale' => $count(fn (Builder $q) => $q->occupancyState('not_rental')),
             'rent_late' => $count(fn (Builder $q) => $q->rentLate($user)),
-            'rent_late_amount' => round((float) $latePayments->sum(fn (LeasePayment $p) => $this->gateway->amountDue($p) ?? 0), 2),
+            'rent_late_amount' => AmountsByCurrency::of($late, $currency, 'rent_late_amount'),
+            'currency' => $currency,
+            ...AmountsByCurrency::others($late, $currency, ['rent_late_amount']),
             'online' => $count(fn (Builder $q) => $q->public()),
+            'unverified_phone_on_site' => $this->unverifiedPhoneOnSite($user, $count),
             // TCK-2638 (lot B) — le mode Annonces.
             'pending_validation' => $count(fn (Builder $q) => $q->listingState('pending')),
             'drafts' => $count(fn (Builder $q) => $q->listingState('draft')),
@@ -82,6 +97,22 @@ class PropertyPortfolioController extends Controller
             'sold_or_rented' => $count(fn (Builder $q) => $q->whereIn('properties.status', [PropertyStatus::Sold, PropertyStatus::Rented])),
             'archived' => $this->archived($request),
         ]]);
+    }
+
+    /**
+     * TCK-3328 (P278.06) — les biens en ligne où le numéro NON vérifié de l'appelant est servi quand même, en contact sur
+     * place : l'avertissement de la liste ne peut pas y dire qu'il n'est pas affiché. 0 pour un numéro vérifié ou absent.
+     *
+     * @param  callable(?callable): int  $count
+     */
+    private function unverifiedPhoneOnSite(User $user, callable $count): int
+    {
+        if (! is_string($user->phone) || $user->phone === '' || $user->phone_verified_at !== null) {
+            return 0;
+        }
+
+        return $count(fn (Builder $q) => $q->public()->whereHas('contacts', fn (Builder $c) => $c->served()
+            ->whereRaw(CanonicalPhone::sql('property_contacts.phone').' = ?', [CanonicalPhone::fold($user->phone)])));
     }
 
     /**

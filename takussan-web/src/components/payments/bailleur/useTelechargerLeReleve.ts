@@ -5,7 +5,8 @@ import { useLocale } from 'next-intl';
 
 import { useAuth } from '@/context/AuthContext';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
-import { ApiError, urlApiPublique } from '@/lib/api';
+import { ApiError } from '@/lib/api';
+import { appelDirect } from '@/lib/appel-direct';
 
 export type FormatDuReleve = 'pdf' | 'csv';
 
@@ -26,11 +27,12 @@ export function useTelechargerLeReleve(messageParDefaut: string) {
     setEnCours(`${period}.${format}`);
     setErreur(null);
     try {
-      const reponse = await fetch(urlApiPublique(`/owner-statements/${format}?period=${encodeURIComponent(period)}`), {
+      const { url: adresse, autorisation } = appelDirect(`/api/owner-statements/${format}?period=${encodeURIComponent(period)}`, token);
+      const reponse = await fetch(adresse, {
         headers: {
           Accept: format === 'pdf' ? 'application/pdf' : 'text/csv',
           'Accept-Language': locale,
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...autorisation,
         },
       });
       if (!reponse.ok) {

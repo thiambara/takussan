@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 
 import { DebouncedSearchInput } from '@/components/console/DebouncedSearchInput';
 import { OptionDeFiltre, type CrmTagOption } from '@/components/customer-dashboard/CustomerListFilters';
+import { EchecDuRendu } from '@/components/feedback';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ESPACE_DES_ETIQUETTES_CRM, libelleEquipement } from '@/lib/libelle-equipement';
 import { ETAPES_VIVANTES, type EtatDuPipeline, type PorteeDuPipeline } from '@/lib/crm/pipeline';
@@ -50,7 +51,8 @@ export interface BarreProps {
   readonly portees: readonly { readonly portee: PorteeDuPipeline; readonly libelle: string }[] | null;
   readonly porteeLibelle: string | null;
   readonly choisirPortee: (p: PorteeDuPipeline) => void;
-  readonly crmTags: readonly CrmTagOption[];
+  /** Les étiquettes de l'agence ; `null` : elles n'ont pas pu être lues (TCK-3392). */
+  readonly crmTags: readonly CrmTagOption[] | null;
   readonly poser: (cle: 'tags' | 'search' | 'relance' | 'etape', valeur: string | null) => void;
   readonly segments?: ReactNode;
 }
@@ -59,7 +61,7 @@ export function BarreDuPipeline({ etat, vue, portees, porteeLibelle, choisirPort
   const t = useTranslations('crm.pipeline');
   const tStage = useTranslations('crm.pipeline.stage');
   const tEtiquette = useTranslations(ESPACE_DES_ETIQUETTES_CRM);
-  const etiquette = crmTags.find((x) => x.slug === etat.tags || x.name === etat.tags);
+  const etiquette = crmTags?.find((x) => x.slug === etat.tags || x.name === etat.tags);
   const memePortee = (a: PorteeDuPipeline, b: PorteeDuPipeline | null) => b !== null && a.type === b.type && (a.type !== 'agent' || (b.type === 'agent' && a.id === b.id));
 
   return (
@@ -103,7 +105,8 @@ export function BarreDuPipeline({ etat, vue, portees, porteeLibelle, choisirPort
             <OptionDeFiltre choisie={etat.tags === null} onClick={() => (poser('tags', null), fermer())}>
               {t('filtres.etiquetteToutes')}
             </OptionDeFiltre>
-            {crmTags.map((x) => (
+            {crmTags === null ? <EchecDuRendu className="m-1" /> : null}
+            {crmTags?.map((x) => (
               <OptionDeFiltre key={x.id} choisie={etat.tags === (x.slug ?? x.name)} onClick={() => (poser('tags', x.slug ?? x.name), fermer())}>
                 {libelleEquipement(x, tEtiquette)}
               </OptionDeFiltre>

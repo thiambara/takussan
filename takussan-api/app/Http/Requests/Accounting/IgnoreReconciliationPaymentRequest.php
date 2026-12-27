@@ -11,7 +11,7 @@ use Illuminate\Validation\Rule;
 /**
  * TCK-2932 — `POST …/reconciliation/ignored-payments` : le paiement (`payable_type` parmi les types
  * du reste à rapprocher, `payable_id`), le motif codé et, pour `other`, une note. Réservé à qui
- * rapproche (`BankStatementPolicy::viewAny`), jugé avant la validation : un agent reçoit 403.
+ * rapproche (`BankStatementPolicy::create`), jugé avant la validation : un agent reçoit 403.
  */
 class IgnoreReconciliationPaymentRequest extends BaseFormRequest
 {
@@ -19,7 +19,7 @@ class IgnoreReconciliationPaymentRequest extends BaseFormRequest
 
     public function authorize(): bool
     {
-        return $this->user()?->can('viewAny', [BankStatement::class, $this->route('agency')]) === true;
+        return $this->user()?->can('create', [BankStatement::class, $this->route('agency')]) === true;
     }
 
     /** @return array<string, mixed> */

@@ -5,6 +5,7 @@ namespace App\Listeners\Permissions;
 use App\Domain\Notifications\NotificationCode;
 use App\Domain\Notifications\NotificationTarget;
 use App\Events\Permissions\RoleDelegationActivated;
+use App\Models\RoleDelegation;
 use App\Services\Model\NotificationService;
 
 /**
@@ -24,6 +25,10 @@ class NotifyDelegationActivated
         // TCK-591 (ADR-0035) — une absence n'est pas une délégation de rôle : ce texte annonce un
         // rôle accordé, et l'absence n'en accorde aucun.
         if ($delegation->isAbsence()) {
+            return;
+        }
+        // P275.03 (TCK-3337) — l'auteur suspendu ou parti ne confère rien : annoncer le rôle serait faux.
+        if (! RoleDelegation::query()->whereKey($delegation->id)->auteurEnPoste()->exists()) {
             return;
         }
         $user = $delegation->user;

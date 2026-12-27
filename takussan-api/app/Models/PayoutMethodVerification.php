@@ -34,4 +34,14 @@ class PayoutMethodVerification extends AbstractModel
     {
         return $this->belongsTo(User::class, 'verified_by_id');
     }
+
+    /**
+     * P293.07 (TCK-3583) — l'auteur, nommé au PERSONNEL de l'agence seul : jamais au titulaire.
+     *
+     * @return array{id: int, name: string}|null
+     */
+    public function verifierForStaff(): ?array
+    {
+        return $this->verifier === null ? null : ['id' => $this->verifier->id, 'name' => $this->verifier->nameWithoutContact()];
+    }
 }

@@ -19,7 +19,7 @@ class IntegrationService
     public function __construct(private readonly IntegrationProviderRegistry $providers) {}
 
     /** TCK-3076 — les états qu'un filtre peut demander : ceux que `payload()` rend sous `status`. */
-    public const STATUSES = ['healthy', 'failed', 'disabled', 'unknown'];
+    public const STATUSES = ['healthy', 'failed', 'disabled', 'unknown', IntegrationProviderRegistry::RETIRED_STATUS];
 
     /** TCK-3076 — les environnements lus dans `metadata.environment` ; toute autre valeur se rend `null`. */
     private const ENVIRONMENTS = ['sandbox', 'production'];
@@ -96,11 +96,17 @@ class IntegrationService
      */
     public function update(Integration $integration, array $payload, User $actor): array
     {
+        $retired = ! $this->providers->has($integration->provider);
+        if (array_key_exists('credentials', $payload)) {
+            $this->providers->refuseIfRetired($integration->provider);
+        }
+
         $provider = $this->providers->get($integration->provider);
         $credentials = array_key_exists('credentials', $payload)
             ? array_replace($integration->credentials ?? [], $payload['credentials'])
             : ($integration->credentials ?? []);
-        $errors = $provider->validate($credentials);
+        // TCK-3450 — une ligne sans fournisseur n'a plus de schéma à satisfaire : elle doit pouvoir se couper.
+        $errors = $retired ? [] : $provider->validate($credentials);
         if ($errors !== []) {
             throw ValidationException::withMessages($errors);
         }
@@ -143,6 +149,8 @@ class IntegrationService
      */
     public function test(Integration $integration, User $actor): array
     {
+        $this->providers->refuseIfRetired($integration->provider);
+
         $started = microtime(true);
         $result = $this->providers->get($integration->provider)->test($integration);
         $latency = max(1, (int) round((microtime(true) - $started) * 1000));
@@ -200,7 +208,12 @@ class IntegrationService
             // TCK-3076 — lu dans `metadata.environment`, borné : une autre valeur se rend `null` (« non renseigné »).
             'environment' => in_array($environment, self::ENVIRONMENTS, true) ? $environment : null,
             'is_active' => $integration->is_active,
-            'status' => $integration->is_active ? $integration->health_status : 'disabled',
+            // TCK-3450 — un fournisseur retiré l'emporte sur tout, `is_active` se lit à côté.
+            'status' => match (true) {
+                ! $this->providers->has($integration->provider) => IntegrationProviderRegistry::RETIRED_STATUS,
+                $integration->is_active => $integration->health_status,
+                default => 'disabled',
+            },
             // TCK-3076 — PAS de `last_payment_at` : une facture (`invoices`) n'a aucune date d'encaissement, le dernier
             // paiement d'une intégration ne se mesure donc pas. La date rendue reste `last_used_at` (dernier paiement
             // lancé, ou dernier test réussi depuis l'agence), sous son nom : « Dernière utilisation ».

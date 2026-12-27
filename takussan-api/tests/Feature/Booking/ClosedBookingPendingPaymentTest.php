@@ -26,7 +26,7 @@ use Tests\ApiTestCase;
  * TCK-2152 (P200.01, décision du porteur du 2026-10-24) — à la fermeture d'une réservation (annulée,
  * refusée, expirée), ses lignes de paiement `pending` passent `cancelled` sous son verrou : un
  * checkout ouvert avant et confirmé après prend le chemin du doublon (`gateway_duplicate_payment`,
- * avis `payment.duplicate` aux admins d'agence) et n'entre jamais au reversement du bailleur.
+ * avis `payment.duplicate_booking_closed` (TCK-3742) aux admins d'agence) et n'entre jamais au reversement du bailleur.
  *
  * Avant : la ligne restait `pending`, le succès du fournisseur l'écrivait `paid`, aucune tâche de
  * remboursement ne s'ouvrait, et `PayoutCalculator::bookingPayments` la rendait.
@@ -114,7 +114,7 @@ class ClosedBookingPendingPaymentTest extends ApiTestCase
         $this->assertNull($payment->paid_at);
         $this->assertSame($payment->transaction_id, $payment->metadata['gateway_duplicate_payment'][0]['transaction_id'] ?? null);
         $this->assertSame(1, AppNotification::query()->where('user_id', $this->admin->id)
-            ->where('code', 'payment.duplicate')->count());
+            ->where('code', 'payment.duplicate_booking_closed')->count());
         $this->assertSame([], $this->payable());
     }
 

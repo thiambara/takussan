@@ -24,12 +24,18 @@ return [
         'currency' => 'The currency must be one of: :allowed.',
         'date_range' => 'The date must be on or after :start.',
         'strong_password' => 'The password must contain at least 8 characters, including one uppercase letter, one lowercase letter, one digit and one special character.',
+        // TCK-3651 (P301.04) — App\Rules\MotDePasseSansOctetNul.
+        'password_null_byte' => 'The password contains an invisible character that is not accepted. Type it on the keyboard instead of pasting it.',
         // TCK-598 — l'hôte d'une visite virtuelle hors de la liste d'autorisation (`config/catalogue.php`).
         'virtual_tour_host' => 'This virtual tour link is not accepted: only YouTube, Vimeo, Matterport and Kuula links are, over https.',
         // TCK-2752 — the shape of a received date-time (App\Rules\InstantIso).
         'instant' => 'The :attribute field must be a date (YYYY-MM-DD) or an ISO 8601 date-time (YYYY-MM-DDTHH:MM, seconds and offset optional), between 1970 and 2100.',
         // TCK-2768 — the shape of a received date that names a day (App\Rules\JourIso).
         'jour' => 'The :attribute field must be a date in YYYY-MM-DD format, between :min and :max.',
+        // TCK-4015 (ADR-0158, point 7) — la date d'un règlement saisi à la main.
+        'encaissement_futur' => 'The date a payment was received cannot be in the future.',
+        // TCK-4095 — la date d'un fait accompli (virement, clôture, état des lieux, facture émise).
+        'fait_futur' => 'The date cannot be in the future.',
     ],
     'max_guarantors_reached' => 'A lease cannot have more than 3 guarantors.',
     'bounds_format' => 'The :attribute must be four comma-separated numbers: sw_lat,sw_lng,ne_lat,ne_lng.',
@@ -41,6 +47,10 @@ return [
     | here falls back to Laravel's spaced snake_case (« period end »), which is not an error.
     */
     'attributes' => [
+        // Bail déjà commencé (ADR-0152)
+        'rent_settled_until' => 'last settled rent month',
+        'deposit_settled' => 'deposit already paid',
+        'arrears_rent' => 'rent of the overdue months',
         // Bookings
         'start_date' => 'start date',
         'end_date' => 'end date',

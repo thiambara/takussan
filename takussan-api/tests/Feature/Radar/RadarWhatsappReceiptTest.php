@@ -8,9 +8,12 @@ use App\Models\Enums\RadarListingStage;
 use App\Models\Enums\RadarOutreachChannel;
 use App\Models\IntegrationWebhookLog;
 use App\Models\RadarAdvertiser;
+use App\Models\RadarClaimReminder;
 use App\Models\RadarConsent;
 use App\Models\RadarListing;
 use App\Models\RadarOutreach;
+use App\Models\User;
+use App\Services\Radar\RadarClaimReminders;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
@@ -391,5 +394,87 @@ class RadarWhatsappReceiptTest extends TestCase
         $rendu = $this->messageDeLaFiche($this->fiche());
         $this->assertSame('delivered', $rendu['provider_status']);
         $this->assertNull($rendu['provider_error_code']);
+    }
+
+    // --- TCK-3119 (P255.05) : les relances de réclamation, retrouvées par leur identifiant, aux mêmes règles. ----------
+
+    private function relance(array $attributs = []): RadarClaimReminder
+    {
+        return RadarClaimReminder::query()->create($attributs + [
+            'radar_advertiser_id' => $this->annonceur->id, 'radar_outreach_id' => $this->message->id,
+            'version' => 'reclamation.v1', 'locale' => 'fr', 'message' => 'Le texte exact.', 'channel' => RadarOutreachChannel::WhatsappCloud,
+            'provider_message_id' => 'wamid.RAPPEL-1', 'provider_status' => 'accepted', 'sent_at' => now(),
+        ]);
+    }
+
+    public function test_relance_un_failed_ecrit_le_statut_et_le_code_journalises_et_rendus_par_la_fiche(): void
+    {
+        $relance = $this->relance();
+
+        $this->recevoirAccuses($this->accuse('failed', 'wamid.RAPPEL-1', 131026));
+
+        $this->assertSame(['failed', 131026], [$relance->fresh()->provider_status, $relance->fresh()->provider_error_code]);
+        $this->assertSame(1, IntegrationWebhookLog::query()->sole()->matched_count);
+        $journal = Activity::query()->where('event', 'radar_whatsapp_delivery_failed')->sole();
+        $this->assertTrue($journal->subject->is($relance));
+        $this->assertEqualsCanonicalizing([
+            'reminder_id' => $relance->id,
+            'provider_message_id' => 'wamid.RAPPEL-1',
+            'channel' => 'whatsapp_cloud',
+            'previous_status' => 'accepted',
+            'provider_error_code' => 131026,
+        ], $journal->properties->all());
+        $rendue = $this->fiche()->json('data.claim_reminders.0');
+        $this->assertSame(['failed', 131026], [$rendue['provider_status'], $rendue['provider_error_code']]);
+        // Le message d'accord dont elle renvoie le lien n'est pas touché.
+        $this->assertSame('accepted', $this->message->fresh()->provider_status);
+    }
+
+    public function test_relance_le_statut_avance_et_ne_recule_jamais(): void
+    {
+        $relance = $this->relance(['provider_status' => 'ambiguous']);
+
+        $this->recevoirAccuses($this->accuse('sent', 'wamid.RAPPEL-1'));
+        $this->assertSame('sent', $relance->fresh()->provider_status);
+        $this->recevoirAccuses($this->accuse('read', 'wamid.RAPPEL-1'), $this->accuse('delivered', 'wamid.RAPPEL-1'), $this->accuse('failed', 'wamid.RAPPEL-1', 131026));
+
+        $this->assertSame(['read', null], [$relance->fresh()->provider_status, $relance->fresh()->provider_error_code]);
+        $this->assertSame(0, Activity::query()->where('event', 'radar_whatsapp_delivery_failed')->count());
+    }
+
+    /** Non remise, elle reste envoyée : elle compte dans les deux permises, et rien ne la renvoie. */
+    public function test_relance_non_remise_compte_toujours(): void
+    {
+        $relance = $this->relance();
+        RadarConsent::factory()->confirmed(User::factory()->create())->create(['radar_outreach_id' => $this->message->id]);
+
+        $this->recevoirAccuses($this->accuse('failed', 'wamid.RAPPEL-1', 131026));
+
+        $this->assertEquals(now()->startOfSecond(), $relance->fresh()->sent_at);
+        $this->assertSame(
+            ['sent' => 1, 'max' => 2, 'last_sent_at' => '2026-10-30T10:00:00+00:00', 'next_possible_at' => '2026-11-06T10:00:00+00:00'],
+            $this->app->make(RadarClaimReminders::class)->preview($this->annonceur->fresh())['reminders'],
+        );
+        $this->assertSame(1, RadarClaimReminder::query()->count());
+    }
+
+    /** Une relance « J'ai envoyé » part d'un autre téléphone : aucun accusé ne la vise. */
+    public function test_relance_manuelle_jamais_visee(): void
+    {
+        $relance = $this->relance(['channel' => RadarOutreachChannel::WhatsappManual, 'provider_status' => null]);
+
+        $this->recevoirAccuses($this->accuse('failed', 'wamid.RAPPEL-1', 131026));
+
+        $this->assertNull($relance->fresh()->provider_status);
+    }
+
+    /** La ressource ne rend un code qu'avec le statut `failed`, quoi que porte la colonne. */
+    public function test_relance_la_fiche_ne_rend_aucun_code_hors_echec(): void
+    {
+        $this->relance(['provider_status' => 'delivered'])->forceFill(['provider_error_code' => 131026])->save();
+
+        $rendue = $this->fiche()->json('data.claim_reminders.0');
+        $this->assertArrayHasKey('provider_error_code', $rendue);
+        $this->assertNull($rendue['provider_error_code']);
     }
 }

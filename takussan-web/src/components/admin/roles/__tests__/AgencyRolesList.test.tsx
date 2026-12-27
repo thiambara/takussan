@@ -94,6 +94,20 @@ describe('<AgencyRolesList>', () => {
     expect(screen.queryByRole('button', { name: /Supprimer/ })).toBeNull();
   });
 
+  // TCK-3707 (P311.03) — « Cloner » suit la création ; un rôle existant garde les autres gestes.
+  it.each(['owner', 'service_provider'] as const)(
+    'ne clone pas un rôle de type %s, mais le laisse ouvrir et supprimer',
+    async (base_profile_type) => {
+      const user = userEvent.setup();
+      const handlers = renderList({ roles: [role({ id: 8, name: 'Rôle existant', base_profile_type })] });
+
+      expect(screen.queryByRole('button', { name: /Cloner/ })).toBeNull();
+      await user.click(screen.getByRole('button', { name: 'Sélectionner le rôle Rôle existant' }));
+      expect(handlers.onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 8 }));
+      expect(screen.getByRole('button', { name: /Supprimer/ })).toBeInTheDocument();
+    },
+  );
+
   it('affiche le badge système et les deux compteurs', () => {
     renderList();
 

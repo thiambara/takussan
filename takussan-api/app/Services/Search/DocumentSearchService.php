@@ -2,12 +2,14 @@
 
 namespace App\Services\Search;
 
+use App\Models\AgencyUpgradeRequest;
 use App\Models\Customer;
 use App\Models\Document;
 use App\Models\User;
 use App\Policies\DocumentPolicy;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
+use Illuminate\Pagination\LengthAwarePaginator as Paginator;
 use Illuminate\Support\Carbon;
 use Laravel\Scout\Builder as ScoutBuilder;
 use Meilisearch\Endpoints\Indexes;
@@ -19,6 +21,11 @@ class DocumentSearchService
      */
     public function search(User $user, array $params): LengthAwarePaginator
     {
+        // TCK-3551 (P301.05) — hors UTF-8, rien n'est trouvé : le client du moteur ne sait pas l'encoder en JSON.
+        if (! mb_check_encoding($params['q'], 'UTF-8')) {
+            return new Paginator([], 0, (int) ($params['per_page'] ?? 20));
+        }
+
         // TCK-2759 (r4), puis TCK-2781 — la recherche suit la lecture (ADR-0099 § 1) : un téléversement
         // que `view()` refuse n'y passe pas — celui du personnel parti (règle d'auteur, TCK-2295), et un
         // document interne hors de son lecteur (le téléverseur suspendu, le sujet de la fiche, même
@@ -113,7 +120,13 @@ class DocumentSearchService
             .($gardees !== [] ? ' OR carrier_agency_id IN ['.implode(', ', $gardees).']' : '')
             ." OR subject_user_id = {$moi}";
 
-        return "({$internes}) AND ({$auteur})";
+        // TCK-3321 — les pièces d'une demande de passage en agence, à ses seuls administrateurs.
+        $demande = 'documentable_type != '.self::chaine((new AgencyUpgradeRequest)->getMorphClass());
+        $administrees = DocumentPolicy::agencesAdministrees($user);
+        $demande .= $administrees !== [] ? ' OR carrier_agency_id IN ['.implode(', ', $administrees).']' : '';
+
+        // TCK-3251 — un porteur qui n'existe plus n'a pas d'agence non plus : sa présence se demande à part.
+        return "carrier_present = true AND ({$internes}) AND ({$auteur}) AND ({$demande})";
     }
 
     /**

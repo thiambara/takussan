@@ -34,7 +34,11 @@ return [
         'resend_wait' => 'Patientez avant de demander un nouveau code.',
         'code_sent' => 'Si ce numéro peut recevoir un SMS, un code vient d\'y être envoyé.',
         'deletion_code' => 'Takussan : code de confirmation de suppression de compte :code. Il expire dans :minutes min.',
+        // TCK-3602 — lier ou détacher Google ou Facebook.
+        'linked_account_code' => 'Takussan : code :code pour modifier vos comptes connectés. Il expire dans :minutes min.',
         'country_not_allowed' => 'Les codes par SMS ne sont pas envoyés vers cet indicatif.',
+        // P366.02 — le compte connecté : la sortie est un autre numéro.
+        'country_not_allowed_account' => 'Les codes par SMS ne partent pas vers cet indicatif. Mettez un numéro en :indicatifs où vous êtes joignable.',
         'capacity_reached' => 'Le service d\'envoi de codes est momentanément saturé. Réessayez plus tard.',
     ],
     'oauth' => [

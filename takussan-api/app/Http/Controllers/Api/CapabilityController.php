@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Base\Controller;
 use App\Models\Enums\Capability;
+use App\Services\Membership\CapabilityEffects;
 use App\Services\Membership\CapabilityEnforcementInventory;
 use Illuminate\Http\JsonResponse;
 
@@ -51,6 +52,8 @@ class CapabilityController extends Controller
                 // ticket qui les branchera. Elles restent cochables (on prépare un rôle) ; l'éditeur
                 // dit qu'elles sont « sans effet pour l'instant ».
                 'not_enforced' => CapabilityEnforcementInventory::notEnforced(),
+                // P291.08 (TCK-3445) — par capacité, ses prérequis et les types de rôle où elle agit.
+                'effects' => CapabilityEffects::catalogue(),
             ],
         ]);
     }

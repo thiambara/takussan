@@ -8,8 +8,8 @@ import { PropertyDetailTabs } from '../PropertyDetailTabs';
 import type { PropertyDetail } from '@/types/property';
 
 /**
- * TCK-596 §3B (ADR-0041) — le calendrier d'hôte : les trois sources, le blocage d'une plage, les
- * flux importés et le lien d'export. Les données viennent des hooks, simulés : c'est l'écran qu'on
+ * TCK-596 §3B (ADR-0041) — le calendrier d'hôte : les trois sources, le blocage d'une plage et les
+ * flux importés. Les données viennent des hooks, simulés : c'est l'écran qu'on
  * éprouve, l'API a ses propres tests.
  */
 const etat = vi.hoisted(() => ({
@@ -18,32 +18,43 @@ const etat = vi.hoisted(() => ({
   createFeed: vi.fn(),
   syncFeed: vi.fn(),
   deleteFeed: vi.fn(),
-  generate: vi.fn(),
   blocks: [] as unknown[],
   feeds: [] as unknown[],
+  /** P269.06 — les lectures en échec, et leur relance. */
+  enEchec: [] as string[],
+  relire: vi.fn(),
 }));
+
+/** La lecture `nom`, réussie ou en échec (`etat.enEchec`). */
+const lecture = (nom: string, data: unknown[]) =>
+  etat.enEchec.includes(nom)
+    ? { isLoading: false, isError: true, error: new Error('panne'), data: undefined, refetch: () => etat.relire(nom) }
+    : { isLoading: false, isError: false, error: null, data: { data } };
 
 const mutation = (fn: ReturnType<typeof vi.fn>) => ({ mutateAsync: fn, isPending: false });
 
 vi.mock('@/lib/queries/property-calendar', () => ({
-  usePropertyConfirmedStays: () => ({
-    isLoading: false,
-    data: { data: [{ id: 1, reference_number: 'BK-1', status: 'confirmed', start_date: '2026-11-10', end_date: '2026-11-13' }] },
-  }),
-  usePropertyUnavailabilities: () => ({ isLoading: false, data: { data: etat.blocks } }),
-  useCalendarFeeds: () => ({ isLoading: false, data: { data: etat.feeds } }),
+  usePropertyConfirmedStays: () =>
+    lecture('sejours', [{ id: 1, reference_number: 'BK-1', status: 'confirmed', start_date: '2026-11-10', end_date: '2026-11-13' }]),
+  usePropertyUnavailabilities: () => lecture('blocages', etat.blocks),
+  useCalendarFeeds: () => lecture('flux', etat.feeds),
   useCreateUnavailability: () => mutation(etat.createBlock),
   useDeleteUnavailability: () => mutation(etat.deleteBlock),
   useCreateCalendarFeed: () => mutation(etat.createFeed),
   useSyncCalendarFeed: () => mutation(etat.syncFeed),
   useDeleteCalendarFeed: () => mutation(etat.deleteFeed),
-  useGenerateIcalLink: () => mutation(etat.generate),
+  // TCK-3291 — le lien d'export a son test, par le réseau : `PropertyCalendarPanel.lien-d-export.test.tsx`.
+  useGenerateIcalLink: () => mutation(vi.fn()),
+  useCutIcalLink: () => mutation(vi.fn()),
+  useIcalLink: () => ({ data: { data: { active: false } }, isError: false }),
 }));
 vi.mock('@/components/ui/date-picker', () => ({
   DatePicker: ({ value, onValueChange, placeholder }: { value?: string; onValueChange: (v: string) => void; placeholder?: string }) => (
     <input aria-label={placeholder} value={value ?? ''} onChange={(e) => onValueChange(e.target.value)} />
   ),
 }));
+// TCK-3166 — éprouvé à part (`PropertyDetailTabs.bloc-refuse.test.tsx`).
+vi.mock('@/components/layout/RelireAuRefus', () => ({ RelireAuRefus: () => null }));
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams('') }));
 vi.mock('@/components/property-form/PropertyForm', () => ({ PropertyForm: () => null }));
 vi.mock('@/components/property-dashboard/PropertyMediaPanel', () => ({ PropertyMediaPanel: () => null }));
@@ -78,10 +89,10 @@ describe('PropertyCalendarPanel (TCK-596 §3B)', () => {
     vi.clearAllMocks();
     etat.blocks = [MANUEL, IMPORTE];
     etat.feeds = [FLUX];
+    etat.enEchec = [];
     etat.createBlock.mockResolvedValue({ data: {} });
     etat.deleteBlock.mockResolvedValue(undefined);
     etat.syncFeed.mockResolvedValue({ data: {} });
-    etat.generate.mockResolvedValue({ data: { url: 'https://api.takussan.com/ical/abc.ics' } });
   });
 
   it('liste les blocages : le manuel se débloque, l’importé non, et son conflit se voit', () => {
@@ -135,20 +146,6 @@ describe('PropertyCalendarPanel (TCK-596 §3B)', () => {
     expect(flux).toHaveTextContent('première synchronisation en cours');
     expect(flux).not.toHaveTextContent('synchronisé');
   });
-
-  it('génère le lien d’export, le montre une fois et le copie', async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.assign(navigator, { clipboard: { writeText } });
-    monter();
-    const bloc = screen.getByTestId('calendar-export');
-
-    fireEvent.click(within(bloc).getByRole('button', { name: 'Générer un nouveau lien' }));
-    expect(await within(bloc).findByLabelText("Lien d'export iCal")).toHaveValue('https://api.takussan.com/ical/abc.ics');
-    fireEvent.click(within(bloc).getByRole('button', { name: 'Copier' }));
-
-    await waitFor(() => expect(writeText).toHaveBeenCalledWith('https://api.takussan.com/ical/abc.ics'));
-    expect(await within(bloc).findByRole('button', { name: 'Copié' })).toBeInTheDocument();
-  });
 });
 
 describe('PropertyDetailTabs — onglet calendrier (TCK-596 §3B)', () => {
@@ -168,5 +165,33 @@ describe('PropertyDetailTabs — onglet calendrier (TCK-596 §3B)', () => {
 
     render(withIntl(<PropertyDetailTabs property={bien(null, 'sale')} tags={[]} />));
     expect(screen.queryByRole('tab', { name: 'Calendrier' })).not.toBeInTheDocument();
+  });
+});
+
+// P269.06 (TCK-3275) — une source non lue montrerait libres des nuits prises.
+describe('PropertyCalendarPanel — une source en échec', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    etat.blocks = [];
+    etat.feeds = [];
+  });
+
+  it.each(['sejours', 'blocages'])('%s : aucune grille, l’échec et « Réessayer » de cette seule source', (source) => {
+    etat.enEchec = [source];
+    monter();
+
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Réessayer' })[0]);
+    expect(etat.relire.mock.calls).toEqual([[source]]);
+    // « Aucune date bloquée » ne se dit que des blocages lus.
+    expect(screen.queryAllByText('Aucune date bloquée sur les douze prochains mois.')).toHaveLength(source === 'blocages' ? 0 : 1);
+  });
+
+  it('les flux importés : leur section dit l’échec, la grille reste', () => {
+    etat.enEchec = ['flux'];
+    monter();
+
+    expect(screen.getByRole('grid')).toBeInTheDocument();
+    expect(within(screen.getByTestId('calendar-feeds')).getByRole('alert')).toBeInTheDocument();
   });
 });

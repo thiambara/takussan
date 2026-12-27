@@ -12,6 +12,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+import { relecturesDUneTache } from '@/lib/queries/relectures-des-taches';
 import { withIntl } from '@/test/intl';
 import { ToastProvider, Toaster } from '@/components/ui/toast';
 import { ajouterALaNote } from '@/lib/dictee';
@@ -92,6 +93,8 @@ const etat = {
   lectures: [] as string[],
   /** Délai de la lecture de la fiche (ms). */
   delaiFiche: 0,
+  /** TCK-3383 — la lecture de la fiche échoue. */
+  ficheEnPanne: false,
 };
 
 function json(status: number, corps: unknown) {
@@ -123,6 +126,7 @@ beforeEach(() => {
   etat.fil = FIL;
   etat.lectures = [];
   etat.delaiFiche = 0;
+  etat.ficheEnPanne = false;
   ecrans(false);
   vi.stubGlobal(
     'fetch',
@@ -152,6 +156,7 @@ beforeEach(() => {
       if (url.pathname === '/api/customers/37/timeline') return json(200, { data: etat.fil, meta: { current_page: 1, last_page: 1, total: etat.fil.length, per_page: 50 } });
       if (url.pathname === '/api/customers/37/matching-properties') return json(200, { data: [], meta: { total: 0 } });
       if (url.pathname === '/api/customers/37') {
+        if (etat.ficheEnPanne) return json(500, {});
         const corps = { data: { id: 37, first_name: 'Mouhamed', pipeline_stage: etat.etape, ...(etat.suggestion !== undefined ? { suggested_stage: etat.suggestion } : {}) } };
         if (etat.delaiFiche > 0) return new Promise<Response>((r) => setTimeout(() => r(new Response(JSON.stringify(corps), { status: 200, headers: { 'Content-Type': 'application/json' } })), etat.delaiFiche));
         return json(200, { data: { id: 37, first_name: 'Mouhamed', pipeline_stage: etat.etape, ...(etat.suggestion !== undefined ? { suggested_stage: etat.suggestion } : {}) } });
@@ -326,6 +331,31 @@ describe('TCK-2880 — « Et maintenant ? » (AC4, AC5)', () => {
     expect(ecritures('/api/customers/37/pipeline-stage')[0]?.corps).toEqual({ pipeline_stage: 'qualified' });
   });
 
+  it.each([
+    ['se relit : rien ne s’écrit', false],
+    ['ne se relit pas : rien ne s’écrit non plus, et l’échec se dit', true],
+  ])('TCK-3383 (P285.04) — client passé en négociation entre-temps, sa fiche %s', async (_cas, panne) => {
+    etat.visite = visiteDe({ report: FAIT as PropertyVisit['report'] });
+    etat.suggestion = { to: 'qualified', reason: 'visit_interested', at: '2026-11-07T10:41:00+00:00' };
+    const user = userEvent.setup();
+    monter();
+    const oui = await screen.findByRole('button', { name: 'Oui' });
+    etat.etape = 'negotiation';
+    etat.ficheEnPanne = panne;
+    const avant = etat.lectures.length;
+    await user.click(oui);
+
+    await waitFor(() => expect(etat.lectures.length).toBeGreaterThan(avant));
+    await act(async () => void (await new Promise((r) => setTimeout(r, 60))));
+    expect(ecritures('/api/customers/37/pipeline-stage')).toHaveLength(0);
+    if (panne) {
+      expect(await screen.findByText('Le serveur a rencontré une erreur. Réessayez dans un instant.')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Oui' })).toBeEnabled();
+    } else {
+      await waitFor(() => expect(screen.queryByRole('button', { name: 'Oui' })).toBeNull());
+    }
+  });
+
   it('« Plus tard » écarte la proposition POUR CE FAIT (le `reason` de l\'API), sans toucher à l\'étape', async () => {
     etat.visite = visiteDe({ report: FAIT as PropertyVisit['report'] });
     etat.suggestion = { to: 'qualified', reason: 'visit_interested', at: '2026-11-07T10:41:00+00:00' };
@@ -392,9 +422,12 @@ describe('TCK-2880 — « Et maintenant ? » (AC4, AC5)', () => {
     etat.visite = visiteDe({ report: FAIT as PropertyVisit['report'] });
     nav.recherche = 'etape=et-maintenant';
     const user = userEvent.setup();
+    const perimees = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
     monter();
     await user.click(await screen.findByRole('button', { name: 'Passer' }));
     await waitFor(() => expect(ecritures('/api/tasks')).toHaveLength(1));
+    // TCK-3900 — la fiche du client, l'agenda et « Tâches » se relisent.
+    await waitFor(() => expect(perimees.mock.calls.map(([f]) => f?.queryKey)).toEqual(expect.arrayContaining(relecturesDUneTache(37))));
     const tache = ecritures('/api/tasks')[0]?.corps;
     expect(tache?.title).toBe('Relancer Mouhamed');
     expect(tache?.due_at).toBe('2026-11-08T09:00:00.000Z');

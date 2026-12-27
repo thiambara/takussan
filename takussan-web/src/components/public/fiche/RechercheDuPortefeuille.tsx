@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { ChevronDown, Search, SlidersHorizontal, X } from 'lucide-react';
 import { usePathname } from 'next/navigation';
@@ -13,6 +13,7 @@ import { PucesDeFiltres } from '@/components/search/SearchToolbar';
 import { PropertyCard } from '@/components/property/PropertyCard';
 import { LigneDeResultat } from '@/components/property/liste/LigneDeResultat';
 import { VoirPlus } from '@/components/property/liste/VoirPlus';
+import { useFocusSurLaSuite } from '@/components/property/liste/focus-sur-la-suite';
 import { useSuiteDeLaListe } from '@/components/property/liste/suite';
 import { LienLocalise } from '@/components/shared/LienLocalise';
 import { Input } from '@/components/ui/input';
@@ -22,6 +23,7 @@ import { filtersToParams, useSearch, type GraineDeRecherche } from '@/hooks/useS
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { requeteAvecFixes } from '@/lib/recherche-publique';
 import { compteDe, compteDesChambres, elargissementsDeFiche } from '@/lib/fiche-publique';
+import { REQUETE_DES_LG } from '@/lib/seuils-d-ecran';
 import type { SearchFilters, SearchResult } from '@/types/search';
 
 const TRIS = ['relevance', 'created_desc', 'price_asc', 'price_desc'] as const;
@@ -51,7 +53,7 @@ export interface RechercheDuPortefeuilleProps {
 }
 
 /** La hauteur de ce qui colle au-dessus de la recherche, au téléphone. */
-const HAUT_COLLANT = { onglets: 'top-[49px]', 'en-tete': 'top-14' } as const;
+const HAUT_COLLANT = { onglets: 'top-[var(--onglets-de-fiche-hauteur)]', 'en-tete': 'top-14' } as const;
 
 /**
  * TCK-2522 / TCK-2523 — la recherche dans les biens d'une fiche (agence, ou agent au-delà de six
@@ -74,7 +76,7 @@ export function RechercheDuPortefeuille({ graine, fixes, total, nom, agence = nu
   const tToolbar = useTranslations('search.toolbar');
   const tSort = useTranslations('search.sort');
   const pathname = usePathname();
-  const bureau = useMatchesMedia('(min-width: 1024px)');
+  const bureau = useMatchesMedia(REQUETE_DES_LG);
   const [feuilleOuverte, setFeuilleOuverte] = useState(false);
 
   const {
@@ -96,6 +98,8 @@ export function RechercheDuPortefeuille({ graine, fixes, total, nom, agence = nu
   const facettes = meta?.facets;
   const pages = data ? [data, ...suite.pages] : [];
   const biens = pages.flatMap((page) => page.data);
+  const grilleRef = useRef<HTMLUListElement>(null);
+  const voirPlus = useFocusSurLaSuite(grilleRef, biens.length, suite.voirPlus);
   const affiches = meta ? (meta.current_page - 1) * meta.per_page + biens.length : 0;
   const filtre = activeCount > 0 || Boolean(filters.q);
   const aucun = !loading && !error && meta?.total === 0;
@@ -129,7 +133,7 @@ export function RechercheDuPortefeuille({ graine, fixes, total, nom, agence = nu
       {titre}
 
       {/* Revue du 2026-11-09 — champ, pastilles et puces COLLENT ensemble au téléphone (maquette D :
-          `sticky top-[49px]` sous les onglets, `TeteFiltree` / `TeteFiltreeAgent`). Le fond bord à
+          49 px sous les onglets, `TeteFiltree` / `TeteFiltreeAgent`). Le fond bord à
           bord masque les lignes qui passent dessous ; en bureau, le bloc reste dans le flux. */}
       <div
         data-recherche-collante
@@ -253,7 +257,7 @@ export function RechercheDuPortefeuille({ graine, fixes, total, nom, agence = nu
         />
       ) : (
         <div className={cn('transition-opacity', enCours && 'opacity-60')} aria-busy={enCours || undefined}>
-          <ul className="divide-y divide-border md:grid md:grid-cols-2 md:gap-x-5 md:gap-y-7 md:divide-y-0 xl:grid-cols-3">
+          <ul ref={grilleRef} className="divide-y divide-border md:grid md:grid-cols-2 md:gap-x-5 md:gap-y-7 md:divide-y-0 xl:grid-cols-3">
             {biens.map((bien, i) => (
               <li key={bien.id}>
                 <LigneDeResultat property={bien} priority={i < PRIORITAIRES} className="md:hidden" />
@@ -277,7 +281,7 @@ export function RechercheDuPortefeuille({ graine, fixes, total, nom, agence = nu
               href={hrefSuivante}
               chargement={suite.chargement}
               erreur={suite.erreur}
-              onVoirPlus={suite.voirPlus}
+              onVoirPlus={voirPlus}
               className="pt-6"
             />
           ) : null}

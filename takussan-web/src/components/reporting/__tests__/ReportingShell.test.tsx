@@ -1,10 +1,11 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { ToastProvider } from '@/components/ui/toast';
 import { PLATFORM_ABILITIES, type PlatformAbilities } from '@/lib/platform-abilities';
 import { doublerLApi } from '@/test/api-simulee';
+import { simulerLaFenetre } from '@/test/fenetre-simulee';
 import { navigationDeTest } from '@/test/navigation-url';
 import { rendre } from '@/test/rendu';
 import type { CohortRow, FunnelRow, MonthReport, RevenueRow } from '@/types/super-admin';
@@ -140,6 +141,21 @@ describe('Rapports — le rapport du mois (TCK-3047)', () => {
     expect(within(bandeau).getAllByText('2 vérifiées · 1 en essai').length).toBeGreaterThan(0);
   });
 
+  // P338.04 (TCK-3930) — la comparaison et « Exporter » sont `max-md:hidden` : sous 48 rem, la ligne du téléphone.
+  it.each([
+    [700, 16, true],
+    [800, 20, true],
+    [1000, 24, true],
+    [768, 16, false],
+    [1152, 24, false],
+  ])('%i px, police %i : forme du téléphone = %s', async (largeur, police, telephone) => {
+    onTestFinished(simulerLaFenetre(largeur, { police }));
+    monter();
+    await screen.findByTestId('bandeau-du-mois');
+    expect(screen.queryAllByTestId('rapports-ligne-du-mois')).toHaveLength(telephone ? 1 : 0);
+    expect(screen.queryAllByRole('switch')).toHaveLength(telephone ? 0 : 1);
+  });
+
   it('« Comparer à » montre le mois précédent sous chaque bloc', async () => {
     const user = userEvent.setup();
     monter();
@@ -214,6 +230,20 @@ describe('Rapports — les onglets', () => {
     expect(within(novembre).getByText(/7\s288\s094/)).toBeInTheDocument();
     expect(within(novembre).getByText('+46 %')).toBeInTheDocument();
     expect(within(novembre).getByText('pas encore en vente')).toBeInTheDocument();
+  });
+
+  /** TCK-3246 (P268.09) — le revenu d'une autre devise se dit à la suite, jamais dans le total de la plateforme. */
+  it('une commission en euros : à part dans le bandeau comme dans la table', async () => {
+    const autres = [{ currency: 'EUR', collected: '1000.00', commissions: '80.00' }];
+    api.sur('GET', '/api/admin/reports/month', { data: cote({ other_currencies: autres }) });
+    api.sur('GET', '/api/admin/reports/revenue', enveloppe([ligneDeRevenu('2026-10'), ligneDeRevenu('2026-11', { commissions: '6501007.00', revenue: '7288094.00', other_currencies: autres })]));
+    monter();
+    const bandeau = await screen.findByTestId('bandeau-du-mois');
+    expect(within(bandeau).getByText(/^7\s288\s094\sF \+ 80,00\s€$/)).toBeInTheDocument();
+    expect(within(bandeau).getAllByText(/^216\s700\s233\sF \+ 1\s000,00\s€$/).length).toBeGreaterThan(0);
+    const [, novembre, octobre] = within(await screen.findByRole('table')).getAllByRole('row');
+    expect(within(novembre).getByText(/^6\s501\s007\sF \+ 80,00\s€$/)).toBeInTheDocument();
+    expect(octobre.textContent).not.toContain('€');
   });
 
   /** L'export, dans l'en-tête, porte la fenêtre de l'onglet actif — une plage libre comprise (TCK-361). */

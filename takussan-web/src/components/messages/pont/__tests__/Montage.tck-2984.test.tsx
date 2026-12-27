@@ -68,11 +68,11 @@ describe('<CarteDuFil> — la trace du lien', () => {
   });
 
   it('le personnel : « Lien envoyé · ouvert · fait » sous la carte', () => {
-    monter(<ul><CarteDuFil message={carte({ action_link: { sent_at: '2026-11-18T11:41:00Z', opened_at: '2026-11-18T11:50:00Z', used_at: '2026-11-18T11:52:00Z' } })} conversationId={7} moi={false} auteur /></ul>);
+    monter(<ul><CarteDuFil message={carte({ action_links: [{ user_id: 9, status: 'lu', sent_at: '2026-11-18T11:41:00Z', opened_at: '2026-11-18T11:50:00Z', used_at: '2026-11-18T11:52:00Z' }] })} conversationId={7} moi={false} auteur /></ul>);
     expect(screen.getByTestId('trace-du-lien').textContent).toMatch(/Lien envoyé à .*ouvert à .*fait à/);
   });
 
-  it('le locataire (sans `action_link`) : aucune trace', () => {
+  it('le locataire (sans `action_links`) : aucune trace', () => {
     monter(<ul><CarteDuFil message={carte({})} conversationId={7} moi={false} auteur /></ul>);
     expect(screen.queryByTestId('trace-du-lien')).toBeNull();
   });

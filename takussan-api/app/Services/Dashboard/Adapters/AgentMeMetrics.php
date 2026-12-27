@@ -5,6 +5,7 @@ namespace App\Services\Dashboard\Adapters;
 use App\Contracts\DashboardMetrics;
 use App\Models\User;
 use App\Services\Dashboard\DashboardAgentService;
+use App\Services\Payments\AmountsByCurrency;
 
 class AgentMeMetrics implements DashboardMetrics
 {
@@ -25,6 +26,9 @@ class AgentMeMetrics implements DashboardMetrics
             // TCK-2855 — « 3 sans photo » et « 310 000 F à venir » sous les chiffres de l'agent.
             'properties_without_photo' => $s['properties_without_photo'] ?? 0,
             'commissions_upcoming' => $s['finance']['commissions_upcoming'] ?? 0.0,
+            // P268.07 — la devise de ces montants ; une autre devise suit dans `other_currencies`.
+            'currency' => $s['finance']['currency'] ?? null,
+            ...AmountsByCurrency::only($s['finance'] ?? [], ['commissions_month', 'commissions_upcoming']),
             'pipeline_total' => array_sum($pipeline),
             'pipeline_by_stage' => $pipeline,
             'bookings_pending' => $s['bookings']['pending'] ?? 0,

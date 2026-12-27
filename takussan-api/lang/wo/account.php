@@ -25,6 +25,7 @@ return [
         // jamais si un code a effectivement été émis.
         'step_up' => [
             'code_sent' => 'Su kont bii mënee jot kod, yónnee nañu ko léegi ci sa adrees e-mail.',
+            'code_sent_sms' => "Si ce compte peut recevoir un code, il vient d'être envoyé par SMS au :destination.",
         ],
 
         'obligations' => [
@@ -35,6 +36,10 @@ return [
             // TCK-2015 (P175.03)
             'payout_upcoming' => 'Reversement en cours :reference.',
             'payout_due' => 'Reversement dû par :agency.',
+            // TCK-3728 (P318.02)
+            'third_party_payout_due' => 'Reversement dû par :agency à :name.',
+            'third_party_payout' => 'Reversement :reference à verser à :name.',
+            'duplicate_refund_due' => 'Trop-payé de :amount à rembourser à :name (:agency).',
             'agency_admin_succession' => 'Seul administrateur de :agency : nommez un autre administrateur.',
         ],
     ],

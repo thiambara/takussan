@@ -49,7 +49,8 @@ final class MaintenanceStateMachine
         // ADR-0037 — on y entre par `quote/approve` au-delà du plafond ; seul le bailleur en sort.
         'awaiting_owner' => ['approved', 'rejected', 'cancelled'],
         'rejected' => ['quote_submitted', 'cancelled'],
-        'approved' => ['in_progress', 'cancelled'],
+        // TCK-3712 — la décision reprise avant les travaux (`quote/reopen`), jamais un devis re-soumis.
+        'approved' => ['quote_submitted', 'in_progress', 'cancelled'],
         'in_progress' => ['completed', 'cancelled'],
         'completed' => ['closed', 'in_progress'],
         'closed' => [],
@@ -73,6 +74,13 @@ final class MaintenanceStateMachine
      * @var list<MaintenanceStatus>
      */
     public const AWAITING_QUOTE_DECISION = [MaintenanceStatus::QuoteSubmitted, MaintenanceStatus::AwaitingOwner];
+
+    /**
+     * TCK-3712 — un devis décidé, travaux non commencés : la décision se reprend (`quote/reopen`).
+     *
+     * @var list<MaintenanceStatus>
+     */
+    public const REOPENABLE_QUOTE = [MaintenanceStatus::Approved, MaintenanceStatus::Rejected];
 
     public function canTransition(MaintenanceStatus $from, MaintenanceStatus $to): bool
     {

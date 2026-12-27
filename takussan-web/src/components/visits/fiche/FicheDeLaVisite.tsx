@@ -29,10 +29,12 @@ import { useCreneauxDeVisite } from '@/lib/queries/visits';
 import { DELAI_DE_PREVENANCE_MINUTES } from '@/lib/visites/planification';
 import { ageDeLaDemande } from '@/lib/demandes/boite';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { OccupationDuBienPropose } from '@/components/crm/OccupationDuBienPropose';
 import { AGENT_CRM_QUERY_KEY, fetchMatchingProperties } from '@/lib/queries/agent-crm';
 import { cn } from '@/lib/utils';
 import { debutEffectif, finPrevue, type EtatDeLaFiche } from '@/lib/visites/etat-de-la-fiche';
 import { heureMuraleADakar } from '@/lib/visites/heure-de-dakar';
+import { dureeAppliquee } from '@/lib/visites/duree';
 import { ecartAuDebut, jourADakar } from '@/lib/visites/par-le-temps';
 import { jourEnClair, jourEnToutesLettres } from '@/lib/visites/planification';
 import type { ApiResponse, PaginatedResponse } from '@/types/api';
@@ -209,7 +211,7 @@ function useLecture(p: FicheDeLaVisiteProps) {
   const heure = v.scheduled_at ? f.heure(v.scheduled_at) : '';
   const debut = debutEffectif(v, commenceeA);
   const fin = Number.isFinite(debut) ? f.heure(finPrevue(v, commenceeA)) : '';
-  const minutes = v.duration_minutes && v.duration_minutes > 0 ? v.duration_minutes : 30;
+  const minutes = dureeAppliquee(v);
   const type = tVisits(VISIT_TYPE_LABEL_KEY[v.type ?? 'in_person']);
   const tranche = v.status === 'scheduled' ? (v.preferred_window ?? null) : null;
   const rang = v.visitor_display?.visits_on_property ? tPlt('rang', { n: v.visitor_display.visits_on_property }) : null;
@@ -324,10 +326,9 @@ function useAutresGestes(p: FicheDeLaVisiteProps, l: Lecture, sansReplanifier = 
   const liste: AutreGeste[] = [];
   if (g.prendreEnCharge) liste.push({ cle: 'prendre', libelle: t('prendreEnCharge'), detail: t('prendreEnChargeDetail'), icone: UserCheck, onClick: g.prendreEnCharge, disabled: g.enCours });
   if (g.proposer) liste.push({ cle: 'proposer', libelle: t('proposer'), detail: t('proposerDetail'), icone: CalendarClock, onClick: g.proposer });
-  // Une demande dont l'heure est passée se confirme encore (heure fixée) : le geste reste écrit.
+  // TCK-3763 — une demande dont l'heure est passée ne se confirme plus qu'à une autre heure.
   if (g.confirmer && (etat === 'en-cours' || etat === 'apres')) {
-    const confirmer = g.confirmer;
-    liste.push({ cle: 'confirmer', libelle: t('confirmer'), icone: Check, onClick: () => void confirmer(null), disabled: g.enCours });
+    liste.push({ cle: 'autre-creneau', libelle: t('autreCreneau'), icone: CalendarClock, onClick: () => p.onAutreHeure(true), disabled: g.enCours });
   }
   if (g.replanifier && !sansReplanifier) {
     liste.push({
@@ -481,6 +482,8 @@ function useLignesDuCreneau(p: FicheDeLaVisiteProps, l: Lecture, bureau: boolean
   const t = useTranslations('visits.fiche.creneau');
   const tTranche = useTranslations('visits.fiche.tranches');
   const tDetail = useTranslations('visits.detail');
+  const tPar = useTranslations('visits.fiche.annuleePar');
+  const tClient = useTranslations('visits.client.annulee');
   const locale = useLocale();
   const v = p.visite;
   const lignes: (readonly [string, ReactNode])[] = [
@@ -499,10 +502,19 @@ function useLignesDuCreneau(p: FicheDeLaVisiteProps, l: Lecture, bureau: boolean
     [t('accompagnement'), v.agent ? nomAffichable(v.agent, tDetail('assignedAgent')) : t('nonAttribuee')],
     [t('reference'), `#${v.id}`],
   ];
-  const motif = v.cancellation_reason?.trim() ? (
+  // P394.02 — qui a annulé (`cancelled_by`), et pas seulement pourquoi ; inconnu d'une annulation d'avant la colonne.
+  const auteur = v.status === 'cancelled' ? (v.cancelled_by ?? null) : null;
+  const annuleePar = auteur === null ? null : auteur === 'visitor' && p.visiteur ? tClient('parVous') : tPar(auteur);
+  const raison = v.cancellation_reason?.trim() || null;
+  const motif = annuleePar || raison ? (
     <div className="mt-4 border-t border-border/70 pt-4">
-      <p className="text-ui text-muted-foreground">{tDetail('cancellationReason')}</p>
-      <p className="mt-0.5 text-corps text-pretty text-foreground">{v.cancellation_reason}</p>
+      {annuleePar ? <p className="text-corps text-foreground">{annuleePar}</p> : null}
+      {raison ? (
+        <>
+          <p className={cn('text-ui text-muted-foreground', annuleePar && 'mt-2')}>{tDetail('cancellationReason')}</p>
+          <p className="mt-0.5 text-corps text-pretty text-foreground">{raison}</p>
+        </>
+      ) : null}
     </div>
   ) : null;
   return { lignes, motif };
@@ -829,6 +841,13 @@ export function EnTeteDeLaFiche(p: FicheDeLaVisiteProps) {
         ) : null}
       </>
     );
+  } else if (confirmer && (etat === 'en-cours' || etat === 'apres')) {
+    // TCK-3763 — le bailleur n'a pas le menu des autres gestes : le choix d'une autre heure s'écrit en clair.
+    actions = (
+      <Button variant="outline" onClick={() => p.onAutreHeure(true)}>
+        {t('autres.autreCreneau')}
+      </Button>
+    );
   } else {
     actions = gestesDeConfirmation;
   }
@@ -1078,7 +1097,7 @@ export function CorpsDeLaFiche(p: FicheDeLaVisiteProps) {
       titre={t('bureau.bien')}
       action={
         // TCK-2880 — après la visite, « Voir le bien » est dans l'en-tête (maquette a-4/a-5).
-        v.property?.slug && !apresLaVisite(p) ? (
+        v.property?.slug && v.property_has_public_page !== false && !apresLaVisite(p) ? (
           <Link href={`/properties/${v.property.slug}`} className={LIEN_DE_CARTE}>
             {t('lieu.voirLeBien')}
           </Link>
@@ -1261,8 +1280,8 @@ function CarteVisiteurBureau({ p, l, message }: { readonly p: FicheDeLaVisitePro
 
 /**
  * « Biens correspondants » : la lecture et le flux de la fiche client (`CustomerMatches`, TCK-591 §5) —
- * mêmes biens, même message WhatsApp. « Partager (n) » envoie les biens publics listés ici,
- * « Proposer » un seul ; un bien privé reste listé, jamais envoyé.
+ * mêmes biens, même message WhatsApp. « Partager (n) » envoie les biens en ligne listés ici,
+ * « Proposer » un seul ; un bien hors ligne reste listé, jamais envoyé.
  */
 function BiensCorrespondants({ clientId, prenom, numero }: { readonly clientId: number; readonly prenom: string; readonly numero: string | null }) {
   const t = useTranslations('visits.fiche.bureau');
@@ -1278,7 +1297,7 @@ function BiensCorrespondants({ clientId, prenom, numero }: { readonly clientId: 
   if (biens.length === 0) return null;
   const joignable = isReachable(numero);
   const origine = typeof window === 'undefined' ? '' : window.location.origin;
-  const partageables = biens.filter((b) => b.visibility === 'public' && b.slug);
+  const partageables = biens.filter((b) => b.is_online && b.slug);
   const lien = (liste: typeof partageables) => (joignable && numero && liste.length > 0 ? whatsappHref(numero, messageDeSelection(tMatches('shareIntro', { firstName: prenom }), liste, origine)) : null);
   const tous = lien(partageables);
   return (
@@ -1295,7 +1314,7 @@ function BiensCorrespondants({ clientId, prenom, numero }: { readonly clientId: 
     >
       <ul className="divide-y divide-border">
         {biens.map((b) => {
-          const un = b.visibility === 'public' && b.slug ? lien([b]) : null;
+          const un = b.is_online && b.slug ? lien([b]) : null;
           const detail = detailDe({ price: b.price, currency: null, contract_type: b.contract_type, reference_number: null });
           return (
             <li key={b.id} className="flex items-center gap-3 px-4 py-3 text-sm">
@@ -1305,6 +1324,7 @@ function BiensCorrespondants({ clientId, prenom, numero }: { readonly clientId: 
                   {b.neighborhood ? ` · ${b.neighborhood}` : null}
                 </Link>
                 {detail ? <p className="truncate text-ui tabular-nums text-muted-foreground">{detail}</p> : null}
+                <OccupationDuBienPropose bien={b} />
               </div>
               {un ? (
                 <a href={un} target="_blank" rel="noopener noreferrer" aria-label={t('proposerA', { titre: b.title })} className={LIEN_DE_CARTE}>

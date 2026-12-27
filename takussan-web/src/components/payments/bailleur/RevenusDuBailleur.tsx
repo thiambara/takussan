@@ -6,27 +6,31 @@ import { useTranslations } from 'next-intl';
 import { CalendarClock, Check, ChevronRight, Clock, Download, FileSpreadsheet, FileText, House } from 'lucide-react';
 
 import { StatusBadge, type StatusTone } from '@/components/console/StatusBadge';
+import { EchecDeLecture } from '@/components/feedback';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useTelechargementApi } from '@/hooks/useTelechargementApi';
 import { cheminApi } from '@/lib/chemin-api';
+import { direLesMontants, direLesRetenues, montantsDe, sommerParDevise, unMontantPositif, type MontantEnDevise } from '@/lib/format/par-devise';
 import { DATE_COURTE, useFormatteurs } from '@/lib/format/useFormatteurs';
 import { dateDuMois } from '@/lib/finances/mois';
+import { lectureManquante } from '@/lib/nature-de-l-erreur';
 import { usePaymentsHistory, usePayouts } from '@/lib/queries/payments';
 import { cn } from '@/lib/utils';
-import type { OwnerStatement, OwnerStatementProperty, OwnerStatementTotals, Payout, PayoutStatus } from '@/types/invoice';
+import type { CleDuReleve, OwnerStatement, OwnerStatementProperty, Payout, PayoutStatus } from '@/types/invoice';
 
 import { aUnAvis, PAYOUT_STATUS_TONE } from '../constants';
 import { estAnnee, tauxUnique } from './adresse';
 import type { FormatDuReleve } from './useTelechargerLeReleve';
 
 /** TCK-2321 — les totaux que le rectificatif peut faire bouger, dans leur ordre, et leur libellé. */
-const TOTAUX_DU_RECTIFICATIF: readonly (readonly [keyof OwnerStatementTotals, string])[] = [
+const TOTAUX_DU_RECTIFICATIF: readonly (readonly [CleDuReleve, string])[] = [
   ['gross', 'gross'],
   ['commission', 'commission'],
   ['fees', 'fees'],
   ['net', 'net'],
   ['paid_out', 'paidOut'],
   ['clawback', 'clawback'],
+  ['credit', 'credit'],
 ];
 
 export interface TelechargementDuReleve {
@@ -130,7 +134,7 @@ export function TeteDuReste({ releve }: { readonly releve: OwnerStatement }) {
       </p>
       <p className="mt-1.5 font-display text-affiche-40 leading-none font-semibold tracking-titre tabular-nums text-foreground" data-testid="reste-a-verser">
         {/* TCK-2760 — le solde cumulé au jour ; jamais l'écart du mois (`totals.remaining_to_pay`). */}
-        {solde ? f.montantCourt(solde.remaining_to_pay, releve.currency) : '—'}
+        {solde ? direLesMontants(montantsDe(solde, 'remaining_to_pay', releve.currency), f.montantCourt) : '—'}
       </p>
       {prochain ? (
         <p className="mt-3.5 flex items-start gap-2 text-corps leading-snug text-foreground" data-testid="prochain-versement">
@@ -170,19 +174,25 @@ function Ventilation({ releve, periode }: { readonly releve: OwnerStatement; rea
   const f = useFormatteurs();
   const annuel = estAnnee(periode);
   const devise = releve.currency;
-  const m = (valeur: number) => f.montantCourt(valeur, devise);
+  // P268.01 — un montant par devise, celle de l'agence d'abord.
+  const total = (cle: CleDuReleve) => montantsDe({ ...releve.totals, other_currencies: releve.other_currencies }, cle, devise);
+  const m = (montants: readonly MontantEnDevise[]) => direLesMontants(montants, f.montantCourt);
   // « 0 F », jamais « − 0 F » ni « -0 F » : un signe ne se pose que sur un montant non nul.
-  const retenu = (valeur: number) => (valeur === 0 ? m(0) : `− ${m(Math.abs(valeur))}`);
-  const totaux = releve.totals;
+  const retenu = (montants: readonly MontantEnDevise[]) => direLesRetenues(montants, f.montantCourt);
+  const encaisse = total('gross');
   const taux = tauxUnique(releve.lines);
   const biens = releve.properties ?? [];
-  const attendus = biens.filter((b) => b.expected_rent > 0).length;
-  const payes = biens.filter((b) => b.expected_rent > 0 && b.month_status === 'paid').length;
+  const aUnLoyer = (b: OwnerStatementProperty) => unMontantPositif(montantsDe(b, 'expected_rent', devise));
+  const attendus = biens.filter(aUnLoyer).length;
+  const payes = biens.filter((b) => aUnLoyer(b) && b.month_status === 'paid').length;
   const versesDansLaPeriode = releve.payouts.filter((p) => p.paid_in_period && p.processed_at);
   const dateDuVersement = versesDansLaPeriode.length === 1 ? versesDansLaPeriode[0]?.processed_at : null;
   const nomDuMois = f.date(dateDuMois(annuel ? `${periode}-01` : periode), { month: 'long', timeZone: 'UTC' });
-  const penalites = releve.late_fees_outstanding?.amount ?? 0;
+  const penalites = montantsDe(releve.late_fees_outstanding ?? {}, 'amount', devise);
   const rectificatif = releve.rectification ?? null;
+  // P351.01 (ADR-0159) — ce qu'il a reçu lui-même : dit, dans aucun total.
+  const recus = releve.lines?.received_by_landlord ?? [];
+  const somme = (cle: 'amount' | 'commission') => m(sommerParDevise(recus.map((r) => ({ currency: r.currency, montant: r[cle] })), devise));
 
   return (
     <section aria-labelledby="ventilation-du-releve" data-slot="ventilation" className="rounded-xl border border-border bg-card px-4 py-1.5">
@@ -192,18 +202,30 @@ function Ventilation({ releve, periode }: { readonly releve: OwnerStatement; rea
       <dl className="divide-y divide-border">
         <Ligne
           libelle={!annuel && attendus > 0 ? t('encaisseLoyers', { payes, attendus }) : t('encaisse')}
-          valeur={totaux.gross === 0 ? m(0) : `+ ${m(totaux.gross)}`}
+          valeur={unMontantPositif(encaisse) ? `+ ${m(encaisse)}` : m(encaisse)}
         />
+        {/* P355.01, P355.04 — comprises dans l'encaissé, dites chacune sur sa ligne. */}
+        {releve.lines?.lease_invoices?.map((l) => (
+          <Ligne key={l.id} libelle={tReleve(`leaseInvoice.${l.payment_type}`, { reference: l.lease_reference ?? `#${l.lease_id}` })} valeur={f.montantCourt(l.amount, l.currency ?? devise)} />
+        ))}
         <Ligne
           libelle={taux !== null ? t('commissionTaux', { taux: f.nombre(taux, { maximumFractionDigits: 2 }) }) : t('commission')}
-          valeur={retenu(totaux.commission)}
+          valeur={retenu(total('commission'))}
         />
-        <Ligne libelle={t('interventions')} valeur={retenu(totaux.fees)} />
-        <Ligne libelle={annuel ? t('netAnnee') : t('net')} valeur={m(totaux.net)} fort />
-        <Ligne libelle={dateDuVersement ? t('dejaVerseLe', { date: f.jourMois(dateDuVersement) }) : t('dejaVerse')} valeur={retenu(totaux.paid_out)} />
+        <Ligne libelle={t('interventions')} valeur={retenu(total('fees'))} />
+        {unMontantPositif(total('clawback')) ? <Ligne libelle={tReleve('clawback')} valeur={retenu(total('clawback'))} /> : null}
+        {/* P351.03 (ADR-0159, point 5) — ce que l'agence lui rend. */}
+        {unMontantPositif(total('credit')) ? <Ligne libelle={tReleve('credit')} valeur={`+ ${m(total('credit'))}`} /> : null}
+        <Ligne libelle={annuel ? t('netAnnee') : t('net')} valeur={m(total('net'))} fort />
+        <Ligne libelle={dateDuVersement ? t('dejaVerseLe', { date: f.jourMois(dateDuVersement) }) : t('dejaVerse')} valeur={retenu(total('paid_out'))} />
         {/* P206.03 (ADR-0057, amendement du 2026-10-24) — à part de l'impayé, qui ne les compte pas. */}
-        {penalites > 0 ? <Ligne libelle={t('penalites')} valeur={m(penalites)} /> : null}
+        {unMontantPositif(penalites) ? <Ligne libelle={t('penalites')} valeur={m(penalites)} /> : null}
       </dl>
+      {recus.length > 0 ? (
+        <p className="border-t border-border py-2 text-ui text-muted-foreground" data-testid="recu-par-le-bailleur">
+          {tReleve('receivedByYou', { amount: somme('amount'), commission: somme('commission') })}
+        </p>
+      ) : null}
       {/* TCK-2321 (P177.05) — un mois envoyé se lit tel qu'il a été envoyé ; ce qui a été écrit depuis
           vient à part, en rectificatif, tel que l'API le sert. */}
       {releve.snapshot ? (
@@ -214,12 +236,15 @@ function Ventilation({ releve, periode }: { readonly releve: OwnerStatement; rea
           <p className="font-medium text-foreground">{tReleve('rectificationTitle', { date: f.date(rectificatif.as_of, DATE_COURTE) })}</p>
           <p className="text-ui text-muted-foreground">{tReleve('rectificationIntro')}</p>
           <dl className="grid grid-cols-2 gap-3">
-            {TOTAUX_DU_RECTIFICATIF.filter(([cle]) => (rectificatif.delta[cle] ?? 0) !== 0).map(([cle, libelle]) => {
-              const ecart = rectificatif.delta[cle] ?? 0;
+            {TOTAUX_DU_RECTIFICATIF.map(([cle, libelle]) => {
+              const ecarts = montantsDe({ ...rectificatif.delta, other_currencies: rectificatif.delta_other_currencies }, cle, devise).filter((e) => e.montant !== 0);
+              if (ecarts.length === 0) return null;
               return (
                 <div key={cle}>
                   <dt className="text-ui text-muted-foreground">{tReleve(libelle)}</dt>
-                  <dd className="tabular-nums text-foreground">{`${ecart > 0 ? '+' : '−'} ${m(Math.abs(ecart))}`}</dd>
+                  <dd className="tabular-nums text-foreground">
+                    {ecarts.map((e) => `${e.montant > 0 ? '+' : '−'} ${f.montantCourt(Math.abs(e.montant), e.currency)}`).join(' ')}
+                  </dd>
                 </div>
               );
             })}
@@ -234,12 +259,13 @@ function Ventilation({ releve, periode }: { readonly releve: OwnerStatement; rea
 
 /**
  * TCK-2916 — « Le versement part le 15 de chaque mois… » : le jour SERVI (`payout_rule.day`, celui du mandat,
- * sinon celui de l'agence — TCK-2915), jamais un jour écrit en dur. Sans règle, rien.
+ * sinon celui de l'agence — TCK-2915), jamais un jour écrit en dur. Sans règle, rien ; ni quand un reversement
+ * programmé porte déjà sa date, que la règle peut contredire après un changement de jour (P283.07, TCK-3485).
  */
 function RegleDeVersement({ releve, className }: { readonly releve: OwnerStatement; readonly className?: string }) {
   const t = useTranslations('payments.bailleur');
   const jour = releve.payout_rule?.day ?? null;
-  if (jour === null) return null;
+  if (jour === null || releve.next_payout?.scheduled_at) return null;
   return (
     <p className={cn('px-1 text-ui leading-snug text-muted-foreground', className)} data-testid="regle-de-versement">
       {t('regle', { jour })}
@@ -412,7 +438,8 @@ function ParBien({ releve, periode }: { readonly releve: OwnerStatement; readonl
   const f = useFormatteurs();
   const annuel = estAnnee(periode);
   const biens = releve.properties ?? [];
-  const m = (valeur: number) => f.montantCourt(valeur, releve.currency);
+  const m = (montants: readonly MontantEnDevise[]) => direLesMontants(montants, f.montantCourt);
+  const loyer = (bien: OwnerStatementProperty) => montantsDe(bien, 'expected_rent', releve.currency);
   const nomDuMois = annuel ? periode : f.date(dateDuMois(periode), { month: 'long', year: 'numeric', timeZone: 'UTC' });
   const colonneDuMois = annuel ? periode : f.date(dateDuMois(periode), { month: 'long', timeZone: 'UTC' });
   const majuscule = (texte: string) => texte.charAt(0).toLocaleUpperCase(f.locale) + texte.slice(1);
@@ -449,7 +476,7 @@ function ParBien({ releve, periode }: { readonly releve: OwnerStatement; readonl
                       <EtatDuMois bien={bien} />
                     </span>
                   </span>
-                  <span className="flex-none self-start pt-0.5 text-corps font-semibold tabular-nums text-foreground">{m(bien.expected_rent)}</span>
+                  <span className="flex-none self-start pt-0.5 text-corps font-semibold tabular-nums text-foreground">{m(loyer(bien))}</span>
                 </li>
               ))}
             </ul>
@@ -495,12 +522,12 @@ function ParBien({ releve, periode }: { readonly releve: OwnerStatement; readonl
                         {locataire(bien)}
                       </span>
                     </td>
-                    <td className="px-3 py-3 text-right tabular-nums whitespace-nowrap text-foreground">{m(bien.expected_rent)}</td>
+                    <td className="px-3 py-3 text-right tabular-nums whitespace-nowrap text-foreground">{m(loyer(bien))}</td>
                     <td className="px-3 py-3">
                       <EtatDuMois bien={bien} />
                     </td>
                     <td className="px-4 py-3 text-right font-semibold tabular-nums whitespace-nowrap text-foreground">
-                      {bien.has_movements ? m(bien.net) : <span className="font-normal text-muted-foreground">{t('enAttente')}</span>}
+                      {bien.has_movements ? m(montantsDe(bien, 'net', releve.currency)) : <span className="font-normal text-muted-foreground">{t('enAttente')}</span>}
                     </td>
                   </tr>
                 ))}
@@ -510,10 +537,10 @@ function ParBien({ releve, periode }: { readonly releve: OwnerStatement; readonl
                   <td className="px-4 py-3" colSpan={2}>
                     {annuel ? t('totalAnnee') : t('total')}
                   </td>
-                  <td className="px-3 py-3 text-right tabular-nums whitespace-nowrap">{m(biens.reduce((s, b) => s + b.expected_rent, 0))}</td>
+                  <td className="px-3 py-3 text-right tabular-nums whitespace-nowrap">{m(sommerParDevise(biens.flatMap(loyer), releve.currency))}</td>
                   <td className="px-3 py-3 text-xs font-normal text-muted-foreground">{t('resume', { payes, retard: enRetard })}</td>
                   {/* Le net de la période, tel que l'API le rend (reprises comprises), pas une somme de lignes. */}
-                  <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">{m(releve.totals.net)}</td>
+                  <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">{m(montantsDe({ net: releve.totals.net, other_currencies: releve.other_currencies }, 'net', releve.currency))}</td>
                 </tr>
               </tfoot>
             </table>
@@ -609,6 +636,8 @@ function DerniersVersements({ className }: { readonly className?: string }) {
       </div>
       {lecture.isLoading ? (
         <Skeleton className="mt-3 h-24 rounded-xl" />
+      ) : lectureManquante(lecture) ? (
+        <EchecDeLecture lectures={[lecture]} className="mt-3" />
       ) : versements.length === 0 ? (
         <p className="mt-3 rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">{t('vide')}</p>
       ) : (

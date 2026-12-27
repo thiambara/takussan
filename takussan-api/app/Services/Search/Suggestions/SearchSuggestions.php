@@ -78,6 +78,11 @@ final class SearchSuggestions
         $q = trim($q);
         $uid = SuggestionIndex::uid();
 
+        // TCK-3551 (P301.05) — hors UTF-8, rien n'est trouvé : le client du moteur ne sait pas l'encoder en JSON.
+        if (! mb_check_encoding($q, 'UTF-8')) {
+            return ['interpretation' => null, 'completions' => [], 'popular' => [], 'places' => [], 'previews' => []];
+        }
+
         if ($q === '') {
             $popular = (new SearchQuery)->setIndexUid($uid)->setQuery('')
                 ->setFilter(["kind = '".SuggestionIndex::KIND_QUERY."'"])

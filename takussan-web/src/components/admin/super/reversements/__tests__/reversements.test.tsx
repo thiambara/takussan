@@ -11,7 +11,7 @@
  */
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { GardeDePageDeConsole } from '@/components/admin/super/briques';
 import { GardeDoubleFacteur } from '@/components/auth/GardeDoubleFacteur';
@@ -22,8 +22,10 @@ import { ApiError } from '@/lib/api';
 import { FAMILLES_DE_CONSOLE } from '@/lib/navigation/inventaire-console';
 import { PLATFORM_ABILITIES, type PlatformAbilities } from '@/lib/platform-abilities';
 import { doublerLApi } from '@/test/api-simulee';
+import { simulerLaFenetre } from '@/test/fenetre-simulee';
 import { navigationDeTest } from '@/test/navigation-url';
 import { rendre, rendreLeHook } from '@/test/rendu';
+import { attendreAucunJourAVenir } from '@/test/jours-a-venir';
 import type { PlatformPayout, PlatformPayoutClosePreview, PlatformPayoutsSummaryResponse } from '@/types/super-admin';
 
 import { Reversements } from '../Reversements';
@@ -153,21 +155,7 @@ function monter(url = '', options: { utilisateur?: number; gestes?: PlatformAbil
   );
 }
 
-function auTelephone() {
-  vi.spyOn(window, 'matchMedia').mockImplementation(
-    (query: string) =>
-      ({
-        matches: query.includes('767px'),
-        media: query,
-        onchange: null,
-        addListener: () => {},
-        removeListener: () => {},
-        addEventListener: () => {},
-        removeEventListener: () => {},
-        dispatchEvent: () => false,
-      }) as unknown as MediaQueryList,
-  );
-}
+const auTelephone = () => onTestFinished(simulerLaFenetre(390));
 
 /** Un nom accessible où le format de la langue pose des espaces insécables (« 6 420 000 F CFA »). */
 const espaces = (texte: string) => new RegExp(`^${texte.replace(/[.*+?^${'$'}{}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s')}$`);
@@ -258,6 +246,22 @@ describe('Reversements — le panneau et les quatre yeux (AC3, AC5, AC6)', () =>
     expect(navigationDeTest.requete()).toBe('reversement=100');
   });
 
+  // TCK-3455 (P293.08) — la règle n'a plus de seconde personne : la phrase cite la sortie.
+  it.each([
+    ['qui a clôturé', MARIAMA.id],
+    ['qui est de l’agence', IBRAHIMA.id],
+  ])('personne ne peut approuver : %s lit la sortie, sans bouton « Approuver »', async (_, utilisateur) => {
+    api.sur('GET', '/api/admin/payouts/100', detail({ ...DAKAR, no_approver_left: true }));
+    const user = userEvent.setup();
+    monter('', { utilisateur });
+    await user.click(await screen.findByRole('button', { name: 'Dakar Immo' }));
+    const phrase = await within(panneau()).findByTestId('reversement-quatre-yeux');
+    expect(phrase).toHaveTextContent('Personne d’autre ne peut approuver ce reversement aujourd’hui : cooptez un second super-administrateur depuis la page Opérateurs.');
+    expect(panneau()).not.toHaveTextContent('une autre personne doit approuver');
+    expect(within(panneau()).queryByRole('button', { name: /Approuver/ })).not.toBeInTheDocument();
+    expect(within(panneau()).getByRole('button', { name: 'Annuler ce reversement…' })).toBeInTheDocument();
+  });
+
   it('Ibrahima approuve (récapitulatif, puis l’API) ; après, il ne voit pas « Marquer payé »', async () => {
     let approuve = false;
     api.sur('GET', '/api/admin/payouts/100', () =>
@@ -294,6 +298,13 @@ describe('Reversements — le panneau et les quatre yeux (AC3, AC5, AC6)', () =>
     await user.click(within(await screen.findByTestId('recapitulatif-du-geste')).getByRole('button', { name: 'Marquer payé' }));
     await waitFor(() => expect(api.appels('/api/admin/payouts/100/mark-paid')).toHaveLength(1));
     expect(api.appels('/api/admin/payouts/100/mark-paid')[0].corps).toMatchObject({ payment_reference: 'WAVE-BUS-7790' });
+  });
+
+  it('TCK-4095 (P395.01) — la date du virement s’arrête à aujourd’hui', async () => {
+    api.sur('GET', '/api/admin/payouts/100', detail({ ...DAKAR, status: 'approved', approved_by: IBRAHIMA.id, approver: IBRAHIMA, approved_at: '2026-12-03T13:48:00Z' }));
+    const user = userEvent.setup();
+    monter('reversement=100', { utilisateur: 13 });
+    await attendreAucunJourAVenir(user, await screen.findByRole('button', { name: 'Date du virement' }));
   });
 
   it('annuler : le motif de 3 caractères utiles, puis la raison envoyée (TCK-1370)', async () => {
@@ -415,6 +426,13 @@ describe('Reversements — la clôture en deux temps (AC4)', () => {
     expect(navigationDeTest.requete()).toBe('etape=a-approuver');
   });
 
+  it('TCK-4095 (P395.02) — la fin de période s’arrête à aujourd’hui', async () => {
+    const user = userEvent.setup();
+    monter();
+    await user.click(await screen.findByRole('button', { name: 'Clôturer une période…' }));
+    await attendreAucunJourAVenir(user, within(await screen.findByTestId('cloture-etape-1')).getByRole('button', { name: 'Fin de période' }));
+  });
+
   it('un 409 `platform_payout.preview_stale` rend l’aperçu recalculé, sans erreur ; la suite part avec la nouvelle empreinte', async () => {
     let lectures = 0;
     api.sur('POST', '/api/admin/payouts/close-period/preview', () => {
@@ -460,6 +478,15 @@ describe('Reversements — le téléphone (AC8)', () => {
     expect(await screen.findByTestId('reversement-lecture-seule')).toBeInTheDocument();
     await within(panneau()).findByText('Clôturé par Mariama Diallo');
     expect(screen.queryByRole('button', { name: /Approuver|Marquer payé|Annuler ce reversement|Clôturer/ })).not.toBeInTheDocument();
+  });
+
+  it('TCK-3455 — personne ne peut approuver : l’écran de lecture le dit aussi', async () => {
+    api.sur('GET', '/api/admin/payouts/100', detail({ ...DAKAR, no_approver_left: true }));
+    auTelephone();
+    const user = userEvent.setup();
+    monter('', { utilisateur: MARIAMA.id });
+    await user.click(within(await screen.findByTestId('reversements-telephone')).getByText('Dakar Immo'));
+    expect(await screen.findByTestId('reversement-quatre-yeux')).toHaveTextContent('cooptez un second super-administrateur');
   });
 
   it('le détail est un écran à part : la liste quitte l’écran, la barre de la coque reçoit « ← Dakar Immo · oct. », pastille et net en tête (fidélité a-1)', async () => {

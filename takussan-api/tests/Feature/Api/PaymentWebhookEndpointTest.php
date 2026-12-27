@@ -7,6 +7,7 @@ use App\Models\Booking;
 use App\Models\BookingPayment;
 use App\Models\Customer;
 use App\Models\Enums\BookingPaymentType;
+use App\Models\Enums\BookingStatus;
 use App\Models\Enums\Currency;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Integration;
@@ -333,7 +334,8 @@ class PaymentWebhookEndpointTest extends ApiTestCase
         $payment->forceFill(['transaction_id' => null, 'metadata' => []])->save();
         $customer = User::factory()->create();
         $payment->booking->customer->forceFill(['user_id' => $customer->id])->save();
-        $this->actingAsAgencyAdmin($agency);
+        // TCK-3203 (P257.08) — le client ouvre le paiement en ligne, plus le personnel.
+        $this->actingAs($customer, 'sanctum');
 
         $this->postJson("/api/booking-payments/{$payment->id}/initiate", ['provider' => 'wave'])->assertOk();
 
@@ -485,6 +487,7 @@ class PaymentWebhookEndpointTest extends ApiTestCase
             'property_id' => $property->id,
             'customer_id' => Customer::factory()->create(['agency_id' => $agency->id])->id,
             'agency_id' => $agency->id,
+            'status' => BookingStatus::Confirmed,
             'currency' => Currency::XOF,
         ]);
         $payment = BookingPayment::factory()->create([

@@ -3,6 +3,7 @@
 namespace App\Services\Messaging\Copilote;
 
 use App\Ai\Usages\FilTranscriptionUsage;
+use App\Jobs\Copilote\TranscrireLaNoteVocale;
 use App\Models\Agency;
 use App\Models\AiCall;
 use App\Models\AiSuggestion;
@@ -14,6 +15,7 @@ use App\Models\User;
 use App\Services\Messaging\EquipeDuFil;
 use App\Support\ImpersonationContext;
 use Illuminate\Support\Facades\Cache;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 /**
  * TCK-2976 (ADR-0131 § 7) — l'état de la transcription des notes vocales d'un fil, DÉRIVÉ, sans table neuve, et EN LOT
@@ -24,9 +26,13 @@ use Illuminate\Support\Facades\Cache;
  *  - `indisponible` / `ai.role_unassigned` ou `copilote.coupe` : lus sur les RÉGLAGES à chaque lecture
  *    ({@see ReglagesDuCopilote::etat()}), jamais sur un appel passé — le rôle affecté ou la fonction rallumée, les notes
  *    repassent à `aucune` ;
+ *  - `indisponible` / `copilote.echec` aussi : la note n'a pas de fichier transcriptible
+ *    ({@see TranscrireLaNoteVocale::transcriptible()}) ; aucun appel ne part, aucun ne partira (TCK-3163) ;
  *  - `indisponible` / `copilote.budget_epuise` ou `copilote.echec` : le dernier `ai_calls` du message, s'il n'est pas un
  *    succès et a été journalisé le jour civil courant ;
- *  - sinon `aucune`.
+ *  - `effacee` : la note a été transcrite, puis sa transcription purgée à 30 jours (`messaging:purge-copilot-proposals`
+ *    vide la ligne et la garde). L'écran ne redemande rien à la lecture : une nouvelle transcription part sur un geste (ADR-0131, amendement du 2026-12-23, TCK-3219) ;
+ *  - sinon `aucune` : jamais transcrite, elle se demande à la première lecture.
  *
  * Qui le lit : le seul lecteur servi par la garde du copilote ({@see self::sertLeLecteur()}).
  */
@@ -39,6 +45,8 @@ final class TranscriptionsDuFil
     public const PRETE = 'prete';
 
     public const INDISPONIBLE = 'indisponible';
+
+    public const EFFACEE = 'effacee';
 
     public const DUREE_DE_LA_MARQUE = 120;
 
@@ -71,7 +79,6 @@ final class TranscriptionsDuFil
         $suggestions = AiSuggestion::query()
             ->where('usage_key', FilTranscriptionUsage::KEY)
             ->where('subject_type', $morph)->whereIn('subject_id', $ids)
-            ->whereRaw("proposal <> '[]'::jsonb")
             ->orderByDesc('id')->get()->unique('subject_id')->keyBy('subject_id');
         $appels = AiCall::query()
             ->where('usage_key', FilTranscriptionUsage::KEY)
@@ -79,20 +86,28 @@ final class TranscriptionsDuFil
             ->where('is_evaluation', false)
             ->where('created_at', '>=', now()->startOfDay())
             ->orderByDesc('id')->get()->unique('subject_id')->keyBy('subject_id');
+        $fichiers = Media::query()
+            ->where('model_type', $morph)->whereIn('model_id', $ids)
+            ->where('collection_name', 'attachments')
+            ->orderBy('order_column')->orderBy('id')->get()->unique('model_id')->keyBy('model_id');
         $marques = Cache::many(array_map(self::cleDeLaMarque(...), $ids));
 
         $etats = [];
         foreach ($ids as $id) {
             $suggestion = $suggestions->get($id);
-            if ($suggestion !== null) {
+            // Une ligne vidée par la purge n'est plus une transcription, mais elle dit qu'il y en a eu une.
+            $effacee = $suggestion !== null && $suggestion->proposal === [];
+            if ($suggestion !== null && ! $effacee) {
                 $etats[$id] = ['etat' => self::PRETE, 'texte' => (string) ($suggestion->proposal['texte'] ?? ''), 'langue' => $suggestion->proposal['langue'] ?? null];
             } elseif (! empty($marques[self::cleDeLaMarque($id)])) {
                 $etats[$id] = ['etat' => self::EN_COURS];
             } elseif (! $reglage['active']) {
                 $etats[$id] = ['etat' => self::INDISPONIBLE, 'code' => $reglage['raison'] === ReglagesDuCopilote::NON_CONFIGUREE ? 'ai.role_unassigned' : 'copilote.coupe'];
+            } elseif (! TranscrireLaNoteVocale::transcriptible($fichiers->get($id))) {
+                $etats[$id] = ['etat' => self::INDISPONIBLE, 'code' => 'copilote.echec'];
             } else {
                 $code = self::codeDeLAppel($appels->get($id));
-                $etats[$id] = $code === null ? ['etat' => self::AUCUNE] : ['etat' => self::INDISPONIBLE, 'code' => $code];
+                $etats[$id] = $code === null ? ['etat' => $effacee ? self::EFFACEE : self::AUCUNE] : ['etat' => self::INDISPONIBLE, 'code' => $code];
             }
         }
 

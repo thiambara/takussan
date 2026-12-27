@@ -15,6 +15,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
 import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ApiError, apiRequest } from '@/lib/api';
 import { PropertyVisitDialog } from '../PropertyVisitDialog';
 import type { BienDeLaVisite } from '../visite/RecapDuBien';
 import { withIntl } from '@/test/intl';
@@ -24,7 +26,11 @@ vi.mock('@/app/actions/property', () => ({
   submitVisitRequest: (...args: unknown[]) => submitVisitRequest(...args),
 }));
 
-type UtilisateurDeTest = { id: number; full_name: string; first_name: string; last_name: string; phone: string | null };
+// Les visites du compte sur ce bien (`my-visits`) : aucune, sauf mention contraire.
+vi.mock('@/lib/api', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/api')>()), apiRequest: vi.fn() }));
+const lireMesVisites = vi.mocked(apiRequest);
+
+type UtilisateurDeTest = { id: number; full_name: string; first_name: string; last_name: string; phone: string | null; email: string | null };
 let authUser: UtilisateurDeTest | null = null;
 vi.mock('@/context/AuthContext', () => ({
   useAuth: () => ({ user: authUser, token: null, isLoading: false }),
@@ -51,10 +57,16 @@ const BIEN: BienDeLaVisite = {
   } as BienDeLaVisite['location'],
 };
 
-function rendre(props: Partial<React.ComponentProps<typeof PropertyVisitDialog>> = {}) {
-  return render(
-    withIntl(<PropertyVisitDialog property={BIEN} open onOpenChange={() => {}} {...props} />),
+function avecRequetes(noeud: React.ReactNode) {
+  return (
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      {withIntl(noeud)}
+    </QueryClientProvider>
   );
+}
+
+function rendre(props: Partial<React.ComponentProps<typeof PropertyVisitDialog>> = {}) {
+  return render(avecRequetes(<PropertyVisitDialog property={BIEN} open onOpenChange={() => {}} {...props} />));
 }
 
 function payload(): Record<string, unknown> {
@@ -72,6 +84,8 @@ describe('<PropertyVisitDialog> — TCK-2503', () => {
   beforeEach(() => {
     submitVisitRequest.mockReset();
     submitVisitRequest.mockResolvedValue({ ok: true });
+    lireMesVisites.mockReset();
+    lireMesVisites.mockResolvedValue({ data: { max: 3, visits: [] } });
     authUser = null;
     window.localStorage.clear();
     window.sessionStorage.clear();
@@ -186,7 +200,7 @@ describe('<PropertyVisitDialog> — TCK-2503', () => {
   });
 
   it('connecté : nom et téléphone préremplis depuis le compte, et envoyés', async () => {
-    authUser = { id: 5, full_name: 'Moussa Fall', first_name: 'Moussa', last_name: 'Fall', phone: '+221781112233' };
+    authUser = { id: 5, full_name: 'Moussa Fall', first_name: 'Moussa', last_name: 'Fall', phone: '+221781112233', email: 'moussa@example.sn' };
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     rendre();
     await choisirJeudiApresMidi(user);
@@ -200,6 +214,17 @@ describe('<PropertyVisitDialog> — TCK-2503', () => {
     expect(await screen.findByText(/dans votre espace et par e-mail/)).toBeInTheDocument();
     // Le compte n'écrit rien sur l'appareil.
     expect(window.localStorage.getItem('takussan.coordonnees')).toBeNull();
+  });
+
+  it('connecté sans e-mail : l’heure s’annonce dans son espace, jamais par e-mail (TCK-3529)', async () => {
+    authUser = { id: 5, full_name: 'Moussa Fall', first_name: 'Moussa', last_name: 'Fall', phone: '+221781112233', email: null };
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    rendre();
+    await choisirJeudiApresMidi(user);
+    await user.click(screen.getByRole('button', { name: 'Envoyer la demande' }));
+
+    expect(await screen.findByText('Vous recevrez l’heure de la visite dans votre espace.')).toBeInTheDocument();
+    expect(screen.queryByText(/e-mail/i)).not.toBeInTheDocument();
   });
 
   it('sans téléphone, rien ne part ; l’erreur décrit le champ et s’annonce (TCK-868)', async () => {
@@ -473,7 +498,7 @@ describe('<PropertyVisitDialog> — TCK-2503', () => {
       );
     }
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    render(withIntl(<Fiche />));
+    render(avecRequetes(<Fiche />));
     await choisirJeudiApresMidi(user);
     await user.type(screen.getByLabelText('Votre nom'), 'Awa Diop');
     await user.type(screen.getByLabelText('Téléphone'), '771234567');
@@ -504,7 +529,7 @@ describe('<PropertyVisitDialog> — TCK-2503', () => {
   });
 
   it('connecté sans téléphone : le numéro est facultatif, la demande part sans lui', async () => {
-    authUser = { id: 6, full_name: 'Moussa Fall', first_name: 'Moussa', last_name: 'Fall', phone: null };
+    authUser = { id: 6, full_name: 'Moussa Fall', first_name: 'Moussa', last_name: 'Fall', phone: null, email: 'moussa@example.sn' };
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     rendre();
     await choisirJeudiApresMidi(user);
@@ -519,7 +544,7 @@ describe('<PropertyVisitDialog> — TCK-2503', () => {
   });
 
   it('connecté, un numéro saisi doit rester valide', async () => {
-    authUser = { id: 6, full_name: 'Moussa Fall', first_name: 'Moussa', last_name: 'Fall', phone: null };
+    authUser = { id: 6, full_name: 'Moussa Fall', first_name: 'Moussa', last_name: 'Fall', phone: null, email: 'moussa@example.sn' };
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     rendre();
     await choisirJeudiApresMidi(user);
@@ -560,5 +585,68 @@ describe('<PropertyVisitDialog> — TCK-2503', () => {
     await waitFor(() => expect(submitVisitRequest).toHaveBeenCalled());
     expect(payload()).toMatchObject({ date: '2026-11-12', preferred_window: 'afternoon' });
     expect(await screen.findByText('Demande envoyée')).toBeInTheDocument();
+  });
+
+  // TCK-3959 (P339.06) — la limite de trois se dit à l'ouverture, avec les visites à annuler.
+  describe('limite de visites du compte sur ce bien', () => {
+    const MOUSSA = { id: 5, full_name: 'Moussa Fall', first_name: 'Moussa', last_name: 'Fall', phone: '+221781112233', email: 'moussa@example.sn' };
+    const VISITES = [
+      { id: 11, status: 'scheduled', scheduled_at: '2026-11-12T14:00:00+00:00', preferred_window: 'afternoon' },
+      { id: 12, status: 'confirmed', scheduled_at: '2026-11-13T10:30:00+00:00', preferred_window: null },
+      { id: 13, status: 'confirmed', scheduled_at: '2026-11-14T10:30:00+00:00', preferred_window: null },
+    ];
+
+    it('trois visites en cours : elles, chacune avec son lien, à la place du formulaire', async () => {
+      authUser = MOUSSA;
+      lireMesVisites.mockResolvedValue({ data: { max: 3, visits: VISITES } });
+      rendre();
+
+      expect(await screen.findByRole('heading', { name: 'Vous avez déjà 3 visites en cours sur ce bien' })).toHaveFocus();
+      expect(lireMesVisites).toHaveBeenCalledWith('/api/public/properties/villa-almadies/my-visits', expect.anything());
+      const liens = screen.getAllByRole('link');
+      expect(liens.map((l) => l.getAttribute('href'))).toEqual(['/app/visits/11', '/app/visits/12', '/app/visits/13']);
+      // La tranche ne se dit jamais par une heure ; l'heure fixée, oui, à Dakar.
+      expect(liens[0]).toHaveTextContent(/Jeudi 12 novembre, l’après-midi.*À confirmer/);
+      expect(liens[1]).toHaveTextContent(/vendredi 13 novembre 2026.*10:30.*Confirmée/);
+      expect(screen.queryByRole('radio')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Continuer' })).toBeNull();
+    });
+
+    it.each([
+      ['deux visites en cours', () => lireMesVisites.mockResolvedValue({ data: { max: 3, visits: VISITES.slice(1) } })],
+      ['lecture en échec', () => lireMesVisites.mockRejectedValue(new ApiError(500, null))],
+    ])('%s : le formulaire reste', async (_cas, poser) => {
+      authUser = MOUSSA;
+      poser();
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      rendre();
+      await waitFor(() => expect(lireMesVisites).toHaveBeenCalled());
+
+      await choisirJeudiApresMidi(user);
+      expect(screen.getByRole('button', { name: 'Envoyer la demande' })).toBeInTheDocument();
+      expect(screen.queryByText(/visites? en cours/)).toBeNull();
+    });
+
+    it('sans compte, rien ne se lit', () => {
+      rendre();
+      expect(lireMesVisites).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['visit.active_limit_reached', 1],
+      ['visit.property_unavailable', 0],
+    ])('refus %s : le bandeau mène ou non à « Mes visites »', async (code, attendu) => {
+      authUser = MOUSSA;
+      submitVisitRequest.mockResolvedValue({ ok: false, status: 422, code, message: 'Refus de l’API.' });
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      rendre();
+      await choisirJeudiApresMidi(user);
+      await user.click(screen.getByRole('button', { name: 'Envoyer la demande' }));
+
+      const alerte = await screen.findByRole('alert');
+      expect(alerte).toHaveTextContent('Refus de l’API.');
+      const liens = within(alerte).queryAllByRole('link', { name: 'Voir mes visites' });
+      expect(liens.map((l) => l.getAttribute('href'))).toEqual(Array(attendu).fill('/app/visits'));
+    });
   });
 });

@@ -34,8 +34,14 @@ class LeasePaymentPolicy extends BasePolicy
         // `BailleurDuBien` (`bailleurEcrit`, TCK-1722) : l'agent recopié en `landlord_id` passe par
         // la branche du personnel, et la perd suspendu ou retiré.
         return $this->isStaffOf($user, $lease->agency_id)
-            || $this->bailleurEcrit($user, $lease->landlord_id, $lease->agency_id)
+            || $this->bailleurEcrit($user, $lease->landlord_id, $lease->agency_id, $lease)
             || ($lease->tenant?->user_id === $user->id);
+    }
+
+    /** Ouvrir le paiement en ligne d'une échéance (TCK-3203) : la règle d'`update`, inchangée pour un bail. */
+    public function pay(User $user, LeasePayment $payment): bool
+    {
+        return $this->update($user, $payment);
     }
 
     /**
@@ -54,6 +60,6 @@ class LeasePaymentPolicy extends BasePolicy
             return true;
         }
 
-        return $this->isStaffOf($user, $model->lease?->agency_id);
+        return $this->agitPourLAgence($user, $model->lease?->agency_id, $model->lease?->tenant);
     }
 }

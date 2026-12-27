@@ -5,6 +5,7 @@ namespace App\Support\Jobs;
 use App\Jobs\Accounting\MatchBankStatementJob;
 use App\Jobs\Accounting\MatchBankStatementLinesJob;
 use App\Jobs\Accounting\ParseBankStatementJob;
+use App\Jobs\Accounting\RematchAfterManualSettlementJob;
 use App\Jobs\Ai\RunAiEvaluation;
 use App\Jobs\Audit\ExportActivityLogJob;
 use App\Jobs\Audit\PurgeExpiredActivityLogExports;
@@ -27,12 +28,14 @@ use App\Jobs\Invoice\SendOverdueRemindersJob;
 use App\Jobs\Lease\ApplyLateFeesJob;
 use App\Jobs\Lease\ConfirmEarlyTerminationsJob;
 use App\Jobs\Lease\ExpireEndedLeasesJob;
+use App\Jobs\Lease\ExtendOpenEndedSchedulesJob;
 use App\Jobs\Media\ApplyWatermarkJob;
 use App\Jobs\Media\ComputePhotoFingerprintJob;
 use App\Jobs\Media\ConvertPhotoConversionsToWebpJob;
 use App\Jobs\Media\RegenerateAgencyWatermarksJob;
 use App\Jobs\Media\RegeneratePhotoConversionsJob;
 use App\Jobs\Notifications\BuildUserDigestJob;
+use App\Jobs\Notifications\PrevenirLesTiersDeLaSuspension;
 use App\Jobs\Notifications\SendNotificationDigestJob;
 use App\Jobs\NotifyNewMessageJob;
 use App\Jobs\Permissions\ProcessRoleDelegationsJob;
@@ -103,6 +106,7 @@ use App\Notifications\LeaseEarlyTerminationNotification;
 use App\Notifications\LeasePaymentLateFeeNotification;
 use App\Notifications\LeaseRenewedNotification;
 use App\Notifications\LeaseRentReviewedNotification;
+use App\Notifications\LinkedAccountCodeNotification;
 use App\Notifications\PropertyApprovedNotification;
 use App\Notifications\PropertyProposedNotification;
 use App\Notifications\PropertyRejectedNotification;
@@ -154,6 +158,8 @@ final class CatalogueDesTaches
         ConfirmEarlyTerminationsJob::class => ['lease_early_terminations', 'leases', self::SAFE],
         // Ne relit que des baux `active` échus.
         ExpireEndedLeasesJob::class => ['lease_expirations', 'leases', self::SAFE],
+        // Crée des loyers : reprend au dernier mois couvert, mais un doublon se lirait comme un loyer dû de plus.
+        ExtendOpenEndedSchedulesJob::class => ['lease_schedule_extensions', 'leases', self::UNSAFE],
         // Crée des échéances d'argent : un doublon se lirait comme un loyer dû de plus.
         GenerateLeasePaymentSchedule::class => ['lease_payment_schedule', 'leases', self::UNSAFE],
         // Envoi : un rappel de loyer à un locataire.
@@ -210,6 +216,7 @@ final class CatalogueDesTaches
         // « Un lot rejoué ne double rien » : seules les lignes encore `unmatched` se relisent.
         MatchBankStatementJob::class => ['bank_statement_match', 'billing', self::SAFE],
         MatchBankStatementLinesJob::class => ['bank_statement_match_lines', 'billing', self::SAFE],
+        RematchAfterManualSettlementJob::class => ['bank_statement_rematch', 'billing', self::SAFE],
         // Envois au comptable.
         NotifyStatementFinalized::class => ['bank_statement_finalized_notice', 'billing', self::UNSAFE],
         NotifyStatementImported::class => ['bank_statement_imported_notice', 'billing', self::UNSAFE],
@@ -272,6 +279,7 @@ final class CatalogueDesTaches
         AccountDeletionReminderNotification::class => ['notification_account_deletion_reminder', 'compliance', self::UNSAFE],
         AccountDeletionRequestedNotification::class => ['notification_account_deletion_requested', 'compliance', self::UNSAFE],
         AccountDeletionStepUpCodeNotification::class => ['notification_account_deletion_code', 'compliance', self::UNSAFE],
+        LinkedAccountCodeNotification::class => ['notification_linked_account_code', 'compliance', self::UNSAFE],
         // Relance puis expire des dossiers KYC : envoie.
         'kyc:expire-dossiers' => ['kyc_expirations', 'compliance', self::UNSAFE],
         AgencyUpgradeKycReminderNotification::class => ['notification_kyc_reminder', 'compliance', self::UNSAFE],
@@ -304,6 +312,8 @@ final class CatalogueDesTaches
         RecordPublicSearchAlert::class => ['public_search_alert', 'notifications', self::UNSAFE],
         // Accusés WhatsApp : le statut est idempotent, mais un échec met en file le SMS de repli — un envoi : unsafe.
         UpdateWhatsappDeliveryStatusJob::class => ['whatsapp_delivery_status', 'notifications', self::UNSAFE],
+        // Rejoué, il ne reprend que ceux qui n'ont rien reçu ; mais ce sont des envois.
+        PrevenirLesTiersDeLaSuspension::class => ['agency_suspension_client_notice', 'notifications', self::UNSAFE],
         // Notifications de compte, d'agence, de bien, d'administration : des envois.
         AgencyAdminActivationNotification::class => ['notification_agency_admin_activation', 'notifications', self::UNSAFE],
         AgencyUpgradeApprovedNotification::class => ['notification_agency_upgrade_approved', 'notifications', self::UNSAFE],

@@ -15,9 +15,6 @@ import type { PropertyListItem } from '@/types/property';
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
 }));
-vi.mock('@/components/property-dashboard/useGestesDuBien', () => ({
-  useGestesDuBien: () => ({ canPublish: true, canDelete: true }),
-}));
 vi.mock('@/components/contact/PublicationAvecCoordonnees', () => ({
   usePublicationAvecCoordonnees: () => ({ publier: vi.fn(), enCours: false, dialogue: null }),
 }));
@@ -35,6 +32,7 @@ const STUDIO = {
   rent_period: 'monthly',
   status: 'draft',
   visibility: 'private',
+  abilities: { publish: true },
   is_online: false,
   occupancy: {
     state: 'vacant',

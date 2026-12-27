@@ -64,7 +64,7 @@ const MEMBRE: AdminAgencyUserRow = {
   agent_profiles: [{ agency_id: AGENCE, status: 'active' }],
 };
 
-function monter(peutAttribuerLeRole: boolean, affectations: AgencyRoleAssignment[] = [AFFECTATION]) {
+function monter(peutAttribuerLeRole: boolean, affectations: AgencyRoleAssignment[] = [AFFECTATION], affectationVerrouillee = false) {
   return render(
     withIntl(
       <QueryClientProvider client={new QueryClient()}>
@@ -74,6 +74,7 @@ function monter(peutAttribuerLeRole: boolean, affectations: AgencyRoleAssignment
           currentUserId={1}
           affectations={affectations}
           peutAttribuerLeRole={peutAttribuerLeRole}
+          affectationVerrouillee={affectationVerrouillee}
           suspension={null}
           onSuspension={vi.fn()}
           peutDeleguer={false}
@@ -139,6 +140,14 @@ describe('Rôle et commission, en rangées', () => {
     expect(screen.queryByRole('button', { name: /Modifier le taux/ })).toBeNull();
     expect(screen.getByText('Agent senior')).toBeInTheDocument();
     expect(screen.getByText('40 %')).toBeInTheDocument();
+  });
+
+  // TCK-3507 (P291.05)
+  it('sur sa propre fiche, hors administrateur principal : le rôle se lit, le taux se change encore', () => {
+    monter(true, [AFFECTATION], true);
+    expect(screen.queryByRole('combobox', { name: F.roleDansLAgence })).toBeNull();
+    expect(screen.getByText('Agent senior')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Modifier le taux/ })).toBeInTheDocument();
   });
 
   it('« Profil dans l’agence » s’ouvre sur le profil en place, même sans `roles` sur la ligne', () => {

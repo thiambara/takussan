@@ -6,7 +6,7 @@ import { HandCoins, Wrench } from 'lucide-react';
 
 import { Disque, TitreBloc } from '@/components/accueil/pieces';
 import { DATE_COURTE, useFormatteurs } from '@/lib/format/useFormatteurs';
-import type { InterventionEnFile } from '@/lib/maintenance/files';
+import { passageAConfirmer, type InterventionEnFile } from '@/lib/maintenance/files';
 import { jourRelatif } from '@/lib/maintenance/mes-demandes';
 import { useProchainReversement } from '@/lib/queries/accueil-bailleur';
 import { useEnCoursDuBailleur } from '@/lib/queries/maintenance-signalement';
@@ -18,7 +18,8 @@ import type { Payout } from '@/types/invoice';
  * (`useEnCoursDuBailleur`, TCK-2654 : même clé, même filtre de l'API) : « Fuite sous évier · F2, Grand
  * Yoff », « Astou Sy intervient aujourd'hui à 09:30 » quand un passage est fixé, « passage à fixer »
  * sinon (le libellé du statut vit dans `maintenance`, que la frontière de l'accueil ne sert pas : 2 %
- * du dictionnaire pour un mot).
+ * du dictionnaire pour un mot). Tant que le prestataire n'a pas accepté, « Passage prévu …, à confirmer par Astou Sy »
+ * (TCK-4046).
  *
  * Colonne de droite au bureau, sous « À faire » au téléphone.
  *
@@ -62,7 +63,7 @@ function LigneEnCours({ i }: { readonly i: InterventionEnFile }) {
   const prestataire = i.assignee?.name ?? null;
   const quand = i.scheduled_at ? { jour: jourDuPassage(i.scheduled_at, new Date(), (d) => f.date(d, DATE_COURTE)), date: f.jourMois(i.scheduled_at), heure: f.heure(i.scheduled_at) } : null;
   let suite: string;
-  if (quand && prestataire) suite = t('passageDe', { ...quand, nom: prestataire });
+  if (quand && prestataire) suite = t(passageAConfirmer(i) ? 'passageAConfirmerPar' : 'passageDe', { ...quand, nom: prestataire });
   else if (quand) suite = t('passage', quand);
   else suite = prestataire ? t('aFixerAvec', { nom: prestataire }) : t('aFixer');
 

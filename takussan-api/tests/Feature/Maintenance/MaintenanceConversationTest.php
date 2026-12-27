@@ -9,6 +9,7 @@ use App\Models\Message;
 use App\Services\Model\MaintenanceRequestService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Support\MaintenanceActors;
 use Tests\TestCase;
 
@@ -163,6 +164,42 @@ class MaintenanceConversationTest extends TestCase
 
         $conversation = Conversation::query()->where('maintenance_request_id', $mr->id)->sole();
         $this->assertEqualsCanonicalizing([$landlord->id, $tenant->id], $this->activeIds($conversation));
+    }
+
+    /**
+     * TCK-4048 (P354.08) — le fil a lu « Passage prévu le … » : le refus ou le retrait qui fait tomber un passage à venir le
+     * dit, avec sa date ; sans passage, ou dépassé, l'événement est celui d'avant.
+     */
+    #[TestWith(['decline', 2])]
+    #[TestWith(['decline', -1])]
+    #[TestWith(['decline', null])]
+    #[TestWith(['retrait', 2])]
+    #[TestWith(['retrait', -1])]
+    #[TestWith(['retrait', null])]
+    public function test_le_depart_du_prestataire_dit_au_fil_le_passage_qui_tombe(string $geste, ?int $dans): void
+    {
+        ['mr' => $mr, 'landlord' => $landlord, 'agency' => $agency] = $this->maintenanceScenario(attributes: ['assigned_to' => null]);
+        $provider = $this->providerFor($agency);
+        $passage = $dans === null ? null : now()->addDays($dans)->startOfMinute();
+        $mr->forceFill(['scheduled_at' => $passage])->save();
+        Sanctum::actingAs($landlord);
+        $this->patchJson("/api/maintenance-requests/{$mr->id}", ['assigned_to' => $provider->id])->assertOk();
+
+        if ($geste === 'decline') {
+            Sanctum::actingAs($provider);
+            $this->postJson("/api/maintenance-requests/{$mr->id}/decline", ['reason' => 'Indisponible'])->assertOk();
+        } else {
+            $this->patchJson("/api/maintenance-requests/{$mr->id}", ['assigned_to' => null])->assertOk();
+        }
+
+        $avis = Message::query()->where('type', MessageType::Event->value)->latest('id')->firstOrFail();
+        $this->assertSame($geste === 'decline' ? 'maintenance.declined' : 'maintenance.unassigned', $avis->metadata['code']);
+        $attendues = ['status', 'from', 'provider_name', 'actor_name'];
+        if ($dans === 2) {
+            $this->assertSame($passage->toIso8601String(), $avis->metadata['data']['previous_scheduled_at'] ?? null);
+            $attendues[] = 'previous_scheduled_at';
+        }
+        $this->assertEqualsCanonicalizing($attendues, array_keys($avis->metadata['data']));
     }
 
     /** @return list<int> */

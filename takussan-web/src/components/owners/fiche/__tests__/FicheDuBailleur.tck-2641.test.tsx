@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -154,6 +154,19 @@ describe('TCK-2641 — la fiche du bailleur', () => {
     expect(refresh).toHaveBeenCalled();
   });
 
+  it('P328.07 (TCK-3856) — agence en euros : plafond et champ de saisie en euros, même sans chiffres du mois', async () => {
+    const user = userEvent.setup();
+    monter({ owner: owner({ currency: 'EUR', figures: null, works_approval_threshold: 150 }) });
+    expect(document.querySelector('[data-slot="plafond-de-travaux"]')).toHaveTextContent(/^150,00\s€$/);
+    await user.click(screen.getByRole('button', { name: 'Modifier' }));
+    const champ = screen.getByRole('textbox', { name: /Travaux sans accord jusqu’à/ });
+    expect(champ).toHaveAccessibleDescription('€');
+    await user.clear(champ);
+    await user.type(champ, '150,5');
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(apiRequest).toHaveBeenCalledWith('/api/owners/5', expect.objectContaining({ body: { works_approval_threshold: 150.5 } })));
+  });
+
   it('sans owners.update, le plafond se lit et ne se modifie pas', () => {
     monter({ droits: { ...tous, plafond: false } });
     expect(document.querySelector('[data-slot="plafond-de-travaux"]')).toHaveTextContent(montant('100 000'));
@@ -206,6 +219,23 @@ describe('TCK-2641 — la fiche du bailleur', () => {
     expect(garde).toHaveBeenCalledWith('two_factor_step_up_required');
     expect(apiRequest).toHaveBeenCalledWith('/api/agencies/7/team/9/suspend', expect.objectContaining({ method: 'POST' }));
     await waitFor(() => expect(refresh).toHaveBeenCalled());
+  });
+
+  it.each([
+    ['active', 'Suspendre l’accès', /coupés ensemble.*ne pourra plus donner son accord sur ses propres biens/],
+    ['blocked', 'Réactiver', /reviendront ensemble/],
+  ] as const)('TCK-3954 — bailleur %s aussi du personnel : la confirmation nomme les deux accès ; bailleur seul, le texte actuel', async (status, geste, phrase) => {
+    const user = userEvent.setup();
+    const { unmount } = monter({ owner: owner({ status, suspension_includes_staff_access: true }) });
+    await user.click(screen.getByRole('button', { name: geste }));
+    const dialogue = await screen.findByRole('dialog');
+    expect(dialogue).toHaveTextContent(/son accès à l’équipe et son accès de bailleur/i);
+    expect(dialogue).toHaveTextContent(phrase);
+    unmount();
+
+    monter({ owner: owner({ status, suspension_includes_staff_access: false }) });
+    await user.click(screen.getByRole('button', { name: geste }));
+    expect(await screen.findByRole('dialog')).not.toHaveTextContent(/accès de bailleur/);
   });
 
   it('un accès suspendu se réactive ; sans team.suspend, la section n’existe pas', async () => {
@@ -295,6 +325,29 @@ describe('TCK-2641 — les biens, les reversements et « Message »', () => {
     expect(carte.getByRole('link', { name: 'Voir dans Biens' })).toHaveAttribute('href', '/app/properties?mode=gestion&user_id=9');
   });
 
+  // TCK-3386 (P286.04) — « Ses biens (7) » au-dessus d'« Aucun bien confié » : la panne se lisait comme un portefeuille vide.
+  it('biens illisibles : l’échec et « Réessayer », jamais « Aucun bien confié », et « Voir dans Biens » reste', async () => {
+    monter({ biens: null });
+    const carte = within(document.querySelector('[aria-labelledby="biens-du-bailleur"]') as HTMLElement);
+    expect(carte.queryByText(/Aucun bien confié/)).toBeNull();
+    expect(carte.getByRole('alert')).toHaveTextContent('Une erreur est survenue');
+    expect(carte.getByRole('link', { name: 'Voir dans Biens' })).toBeInTheDocument();
+    await userEvent.click(carte.getByRole('button', { name: 'Réessayer' }));
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('aucun bien, lu : l’état vide', () => {
+    monter({ biens: [], owner: owner({ properties_count: 0 }) });
+    const carte = within(document.querySelector('[aria-labelledby="biens-du-bailleur"]') as HTMLElement);
+    expect(carte.getByText(/Aucun bien confié/)).toBeInTheDocument();
+    expect(carte.queryByRole('alert')).toBeNull();
+  });
+
+  it('un bailleur invité sans compte : « Voir dans Biens » filtre sur son profil', () => {
+    monter({ biens: [VILLA], owner: owner({ user_id: null }) });
+    expect(screen.getByRole('link', { name: 'Voir dans Biens' })).toHaveAttribute('href', '/app/properties?mode=gestion&owner_profile_id=5');
+  });
+
   // Vérification de TCK-2641 — la maquette retenue du téléphone dessine trois biens ; le bureau,
   // six (une seule lecture, `per_page=6`).
   it('la liste du téléphone garde trois biens, le tableau du bureau les six', () => {
@@ -342,5 +395,38 @@ describe('TCK-2641 — les biens, les reversements et « Message »', () => {
     expect(screen.getByText('Message à Mouhamed Sène')).toBeInTheDocument();
     expect(String(apiRequest.mock.calls.find(([c]) => String(c).startsWith('/api/conversations'))?.[0])).toContain('participant');
     expect(push).not.toHaveBeenCalled();
+  });
+});
+
+describe('TCK-3166 — la fiche se relit quand un bloc est refusé', () => {
+  it('ses blocs lus puis refusés (403) : la page se relit une fois', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(withIntl(
+      <QueryClientProvider client={client}>
+        <FicheDuBailleur owner={owner()} period="2026-11" moisCourant="2026-11" biens={[]} agencyId={7} droits={tous} />
+      </QueryClientProvider>,
+    ));
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    apiRequest.mockRejectedValue(new ApiError(403, {}));
+    await act(() => client.refetchQueries());
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('P269.10 (TCK-3283) — derniers reversements non lus', () => {
+  it('le disent et se relancent, sans « Aucun reversement »', async () => {
+    apiRequest.mockImplementation(async (chemin: string) => {
+      if (chemin.startsWith('/api/payouts')) throw new ApiError(500, {});
+      return vide;
+    });
+    monter();
+    const carte = (await screen.findByText('Derniers reversements')).closest('section') as HTMLElement;
+    const reessayer = await within(carte).findByRole('button', { name: 'Réessayer' });
+    expect(within(carte).queryByText('Aucun reversement pour l’instant.')).toBeNull();
+    const lectures = () => apiRequest.mock.calls.filter(([c]) => String(c).startsWith('/api/payouts')).length;
+    const avant = lectures();
+    await userEvent.click(reessayer);
+    await waitFor(() => expect(lectures()).toBe(avant + 1));
   });
 });

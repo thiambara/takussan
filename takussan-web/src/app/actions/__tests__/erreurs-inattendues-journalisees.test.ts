@@ -89,7 +89,7 @@ describe('une erreur hors ApiError est journalisée côté serveur', () => {
       provider: 'wave',
       name: 'Compte Wave',
       credentials: { api_key: 'sk-secret-de-test-8841' },
-    } as never);
+    } as never, null);
 
     expect(res.ok).toBe(false);
     expect(consoleError).toHaveBeenCalledTimes(1);

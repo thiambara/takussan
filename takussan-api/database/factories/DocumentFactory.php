@@ -15,9 +15,12 @@ class DocumentFactory extends Factory
     public function definition(): array
     {
         return [
-            'documentable_id' => Property::factory(),
-            'documentable_type' => Property::class,
+            // Avant `documentable_id`, qui le lit.
             'uploaded_by' => User::factory(),
+            // TCK-4035 (ADR-0157) — sans porteur précisé, un bien du téléverseur : celui d'un tiers, toujours dans une
+            // agence, ne lui serait pas lisible.
+            'documentable_id' => fn (array $a): int => Property::factory()->create(['user_id' => $a['uploaded_by'] ?? User::factory()])->id,
+            'documentable_type' => Property::class,
             'name' => fake()->words(3, true),
             'type' => fake()->randomElement(DocumentType::cases())->value,
             'description' => fake()->optional()->sentence(),

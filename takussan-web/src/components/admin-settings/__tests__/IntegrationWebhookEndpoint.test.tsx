@@ -83,7 +83,7 @@ describe('<IntegrationWebhookEndpoint /> (TCK-293)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Régénérer' }));
     expect(await screen.findByRole('status')).toHaveTextContent(/ancienne ne fonctionne plus/);
     expect(screen.getByLabelText('Adresse de notification Wave')).toHaveValue(URL_B);
-    expect(rotateMock).toHaveBeenCalledWith(7);
+    expect(rotateMock).toHaveBeenCalledWith(7, null);
   });
 
   it('un refus de second facteur passe par la garde, puis le geste est rejoué', async () => {

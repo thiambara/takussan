@@ -2,6 +2,7 @@
 
 - **Statut** : Accepté, **amendé le 2026-11-16** (cf. § *Amendement du 2026-11-16 (TCK-615)* : un e-mail parti ne
   repart pas, le premier envoi ne vend pas l'historique, la borne par contact évince au lieu de refuser)
+- **Amendé le 2026-12-23** : un bien approuvé est daté de sa mise en ligne (cf. le dernier amendement)
 - **Date** : 2026-10-08
 - **Tickets** : [TCK-599](../backlog/tickets/done/TCK-599-alertes-de-recherche-et-favoris-qui-previennent.md)
 - **Amende** : [ADR-0023](0023-recherche-geographique-par-distances-sans-postgis.md), chemin 3
@@ -361,3 +362,11 @@ Application : `App\Jobs\SendSavedSearchAlerts`, `App\Jobs\SendFavoriteChangeAler
 - Front : `components/favorites/PublicSearchAlertForm.tsx`, `SaveSearchButton.tsx`,
   `SavedSearchesList.tsx`, `components/search-alerts/SearchAlertLinkAction.tsx`, pages
   `[locale]/(public)/search-alerts/{confirm,unsubscribe}`.
+
+## Amendement du 2026-12-23 — un bien approuvé est daté de sa mise en ligne
+
+*Validé par la session, sur la délégation du porteur du même jour (piste P279.05).*
+
+La fenêtre d'une alerte se lit sur `published_at`, posée à l'envoi en file de modération : un bien approuvé après le dernier
+envoi n'était jamais annoncé. **À sa première mise en ligne, l'approbation écrit `published_at`.** Un bien qui a déjà quitté
+le public (`left_public_at`) garde sa date : une retouche réapprouvée ne le rajeunit pas et ne le remet pas en alerte.

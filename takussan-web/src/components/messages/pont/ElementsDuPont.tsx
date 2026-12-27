@@ -8,22 +8,25 @@ import { Button } from '@/components/ui/button';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { useConversation } from '@/lib/queries/conversations';
 import { cn } from '@/lib/utils';
-import type { Message, PontDeLaFiche } from '@/types/message';
+import type { Message, PontDeLaFiche, TraceDuLienDAction } from '@/types/message';
 import {
   cleDeLEtat,
   cleDuCanal,
   cleDuRefus,
+  cleDuRefusDeRenvoi,
   destinatairesEnMessageType,
   destinatairesFenetreOuverte,
   fenetreOuverte,
+  invitationsIndisponibles,
   relaye,
   useInvitationAuPont,
+  useRenvoiDuLien,
   type ParticipantDuPont,
 } from './pont';
 
 /**
  * TCK-2984 (ADR-0132, maquette `fil-pont` D) — ce que l'agent voit du pont. Chaque élément ne se rend QUE si la
- * réponse de l'API porte sa clé (`channel`, `relays`, `action_link`, `context.pont`) : l'API les réserve
+ * réponse de l'API porte sa clé (`channel`, `relays`, `action_links`, `context.pont`) : l'API les réserve
  * au personnel de l'agence du fil ; un locataire, un bailleur, un prestataire n'en reçoivent rien, et ces
  * éléments ne rendent alors rien. Aucun numéro de téléphone n'est lu ni écrit ici.
  */
@@ -41,11 +44,13 @@ const TON_DE_LA_PUCE: Readonly<Record<'opposition' | 'ouverte' | 'fermee' | 'app
 /** Le ton de l'état d'un relais : la couleur se décide dans `StatusBadge`, jamais ici. */
 const TON_DU_RELAIS: Readonly<Record<ReturnType<typeof cleDeLEtat>, StatusTone>> = {
   en_attente_accord: 'attention',
+  programme: 'neutral',
   envoye: 'neutral',
   remis: 'info',
   lu: 'success',
   echec: 'danger',
   non_envoye: 'danger',
+  non_relaye: 'neutral',
   autre: 'neutral',
 };
 
@@ -72,11 +77,19 @@ export function PontDuMessage({ message, noms, className }: { readonly message: 
   // Une note d'équipe ne part jamais par le pont : rien ne s'y affiche (TCK-2968).
   if (message.visibility === 'team') return null;
   const recu = typeof message.channel === 'string' && message.channel !== 'app';
-  const relais = Array.isArray(message.relays) ? message.relays : [];
-  if (!recu && relais.length === 0) return null;
+  const relays = Array.isArray(message.relays) ? message.relays : [];
+  const relais = relays.filter((r) => cleDeLEtat(r.status) !== 'non_relaye');
+  // TCK-3111 — une pièce n'est jamais envoyée : une phrase par canal, sans nommer personne.
+  const nonEnvoyee = [...new Set(relays.filter((r) => cleDeLEtat(r.status) === 'non_relaye').map((r) => cleDuCanal(r.channel)))];
+  if (!recu && relays.length === 0) return null;
   return (
     <div data-testid="pont-du-message" className={cn('mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground', className)}>
       {recu ? <PuceDeCanal canal={message.channel as string} /> : null}
+      {nonEnvoyee.map((canal) => (
+        <span key={canal} data-testid="piece-non-envoyee">
+          {t('relais.piece', { canal: t(`canal.${canal}`) })}
+        </span>
+      ))}
       {relais.map((r) => {
         const etat = cleDeLEtat(r.status);
         return (
@@ -84,7 +97,8 @@ export function PontDuMessage({ message, noms, className }: { readonly message: 
             {t('relais.destinataire', { nom: noms[r.user_id] ?? t('quelquUn'), canal: t(`canal.${cleDuCanal(r.channel)}`) })}
             <StatusBadge label={t(`relais.etat.${etat}`)} tone={TON_DU_RELAIS[etat]} data-testid="etat-du-relais" />
             {r.form === 'template' ? <span className="opacity-80">· {t('relais.messageType')}</span> : null}
-            {r.at ? <span className="opacity-80">· {f.heure(r.at)}</span> : null}
+            {/* TCK-3109 — programmé : `at` n'est que l'heure d'écriture, pas celle du départ. */}
+            {r.at && etat !== 'programme' ? <span className="opacity-80">· {f.heure(r.at)}</span> : null}
           </span>
         );
       })}
@@ -92,30 +106,74 @@ export function PontDuMessage({ message, noms, className }: { readonly message: 
   );
 }
 
-/** Sous une carte : lien envoyé · ouvert · fait, avec l'heure — personnel seul (clé `action_link`). */
-export function TraceDuLien({ message }: { readonly message: Message }) {
-  const t = useTranslations('messaging.pont.lien');
-  const f = useFormatteurs();
-  const lien = message.action_link;
-  if (!lien || typeof lien !== 'object') return null;
-  const etapes = (
-    [
-      ['envoye', lien.sent_at],
-      ['ouvert', lien.opened_at],
-      ['fait', lien.used_at],
-    ] as const
-  ).filter(([, quand]) => Boolean(quand));
-  if (etapes.length === 0) return null;
+interface TraceDuLienProps {
+  readonly message: Message;
+  readonly noms?: Noms;
+  /** Sous une suite d'événements repliée : seulement ce que l'agence peut renvoyer (pas arrivé, ou expiré). */
+  readonly echecsSeuls?: boolean;
+}
+
+/**
+ * Sous une carte ou un événement : un lien d'action par destinataire, le statut réel de son envoi, ouvert, fait
+ * — personnel seul (clé `action_links`). TCK-3175 : un lien qui n'est pas arrivé le dit, et se renvoie à la main ;
+ * TCK-3765 : de même un lien arrivé puis expiré, tant que le geste est attendu (l'API en juge, `resendable`).
+ */
+export function TraceDuLien({ message, noms, echecsSeuls = false }: TraceDuLienProps) {
+  const liens = (Array.isArray(message.action_links) ? message.action_links : []).filter((l) => !echecsSeuls || l.resendable);
+  if (liens.length === 0) return null;
   return (
-    <p data-testid="trace-du-lien" className="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
-      <Link2 className="size-3 stroke-[1.75]" aria-hidden="true" />
-      {etapes.map(([cle, quand], i) => (
-        <span key={cle}>
-          {i > 0 ? '· ' : ''}
-          {t(cle, { heure: f.heure(quand) })}
-        </span>
+    <ul className="mt-1 space-y-1">
+      {liens.map((lien) => (
+        <LigneDuLien key={lien.user_id} lien={lien} message={message} nom={noms?.[lien.user_id]} />
       ))}
-    </p>
+    </ul>
+  );
+}
+
+function aExpire(lien: TraceDuLienDAction): boolean {
+  return Boolean(lien.expires_at) && Date.parse(lien.expires_at!) <= Date.now();
+}
+
+function LigneDuLien({ lien, message, nom }: { readonly lien: TraceDuLienDAction; readonly message: Message; readonly nom?: string }) {
+  const t = useTranslations('messaging.pont');
+  const f = useFormatteurs();
+  const renvoi = useRenvoiDuLien(message.conversation_id);
+  // Un seul appel, même sur deux clics avant que `isPending` ne désactive le bouton.
+  const enVol = useRef(false);
+  const etat = cleDeLEtat(lien.status);
+  // `sent_at` survit à un échec tardif : l'heure ne se dit que d'un lien qui n'a pas échoué.
+  const parti = Boolean(lien.sent_at) && etat !== 'echec' && etat !== 'non_envoye';
+  return (
+    <li data-testid="trace-du-lien" data-etat={etat} className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
+      <Link2 className="size-3 stroke-[1.75]" aria-hidden="true" />
+      {nom ? <span className="font-medium">{nom}</span> : null}
+      <span>{parti ? t('lien.envoye', { heure: f.heure(lien.sent_at) }) : t('lien.titre')}</span>
+      <StatusBadge label={t(`relais.etat.${etat}`)} tone={TON_DU_RELAIS[etat]} data-testid="etat-du-lien" />
+      {lien.opened_at ? <span>· {t('lien.ouvert', { heure: f.heure(lien.opened_at) })}</span> : null}
+      {lien.used_at ? <span>· {t('lien.fait', { heure: f.heure(lien.used_at) })}</span> : null}
+      {lien.resendable && aExpire(lien) ? <span className="font-medium text-warning">· {t('lien.expire')}</span> : null}
+      {lien.resendable ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={renvoi.isPending}
+          onClick={() => {
+            if (enVol.current || renvoi.isPending) return;
+            enVol.current = true;
+            renvoi.mutate({ message_id: message.id, user_id: lien.user_id }, { onSettled: () => { enVol.current = false; } });
+          }}
+        >
+          <Send className="size-3.5 stroke-[1.75]" aria-hidden="true" />
+          {t('lien.renvoyer')}
+        </Button>
+      ) : null}
+      {renvoi.isError ? (
+        <p role="alert" data-testid="refus-du-renvoi" className="basis-full text-destructive">
+          {t(`lien.refus.${cleDuRefusDeRenvoi(renvoi.error)}`)}
+        </p>
+      ) : null}
+    </li>
   );
 }
 
@@ -259,7 +317,7 @@ function LigneDeLaFiche({ conversationId, fiche, f }: { readonly conversationId:
   const t = useTranslations('messaging.pont');
   const invitation = useInvitationAuPont(conversationId);
   const enVol = useRef(false);
-  const enAttente = fiche.invitation_en_attente || invitation.isSuccess;
+  const enAttente = fiche.invitation_en_attente;
   return (
     <li className="flex flex-col gap-1 text-sm" data-testid="ligne-fiche" data-customer-id={fiche.customer_id}>
       <span className="font-medium">{fiche.full_name}</span>
@@ -274,7 +332,7 @@ function LigneDeLaFiche({ conversationId, fiche, f }: { readonly conversationId:
           <span data-testid="etat-fiche" data-etat="sans-compte">{t('panneau.sansCompte')}</span>
         )}
       </span>
-      {fiche.invitable && !enAttente && !fiche.opposition_at ? (
+      {fiche.invitable && !enAttente && !fiche.opposition_at && !invitationsIndisponibles(invitation.error) ? (
         <Button
           type="button"
           size="sm"
@@ -335,7 +393,7 @@ function LigneDuParticipant({
           : t('panneau.fenetreFermee')}
       </span>
     );
-  } else if (invitation.isSuccess || pont.invitation_en_attente) {
+  } else if (pont.invitation_en_attente) {
     etat = <span data-testid="etat-pont" data-etat="invite">{t('panneau.invitationEnvoyee')}</span>;
   } else {
     etat = <span data-testid="etat-pont" data-etat="app">{t('panneau.litDansTakussan')}</span>;
@@ -344,7 +402,7 @@ function LigneDuParticipant({
     <li className="flex flex-col gap-1 text-sm" data-testid="ligne-pont" data-user-id={participant.user_id}>
       <span className="font-medium">{nom}</span>
       <span className="text-xs text-muted-foreground">{etat}</span>
-      {pont.invitable && !pont.joint && !pont.opposition_at && !invitation.isSuccess && !pont.invitation_en_attente ? (
+      {pont.invitable && !pont.joint && !pont.opposition_at && !pont.invitation_en_attente && !invitationsIndisponibles(invitation.error) ? (
         <Button
           type="button"
           size="sm"

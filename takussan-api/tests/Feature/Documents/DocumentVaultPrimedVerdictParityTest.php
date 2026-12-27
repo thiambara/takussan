@@ -96,7 +96,7 @@ class DocumentVaultPrimedVerdictParityTest extends TestCase
             'tenant_id' => $this->otherLease->tenant_id, 'conducted_by' => $this->landlord->id,
         ]);
         $private = User::factory()->create();
-        $privateProperty = Property::factory()->create(['agency_id' => null, 'user_id' => $private->id]);
+        $privateProperty = Property::factory()->create(['user_id' => $private->id]);
         $privateLease = $this->leaseFor($this->tenant, $privateProperty, LeaseStatus::Active);
 
         $landlordProfile = OwnerProfile::query()->where('user_id', $this->landlord->id)->sole();
@@ -143,7 +143,7 @@ class DocumentVaultPrimedVerdictParityTest extends TestCase
             if ($target instanceof Lease || $target instanceof Inventory) {
                 $row['view'] = Gate::forUser($user)->allows('view', $target);
             }
-            if ($target instanceof Lease || $target instanceof Property) {
+            if ($target instanceof Lease || $target instanceof Property || $target instanceof Inventory) {
                 $row['attachTo'] = Gate::forUser($user)->allows('attachTo', [Document::class, $target]);
             }
             if ($target instanceof Lease) {
@@ -199,7 +199,9 @@ class DocumentVaultPrimedVerdictParityTest extends TestCase
         $this->assertTrue($this->verdicts($delegate, $this->personas['délégué'][1][1])['bail']['view']);
         $this->assertTrue($this->verdicts($seizer, $this->personas['agent saisisseur'][1][1])['bail saisi']['view']);
         $this->assertTrue($this->verdicts($this->landlord, null)['edl du bailleur']['view']);
-        $this->assertFalse($this->verdicts($this->tenant, null)['edl signé']['reads']);
+        // P257.02 (ADR-0138, amendement du 2026-12-23) — qui lit la fiche lit ses pièces, sans pouvoir en joindre.
+        $this->assertTrue($this->verdicts($this->tenant, null)['edl signé']['reads']);
+        $this->assertFalse($this->verdicts($this->tenant, null)['edl signé']['attachTo']);
         $this->assertTrue($this->verdicts($this->tenant, null)['bail sans agence']['receipts']);
     }
 

@@ -9,7 +9,7 @@ use Spatie\QueryBuilder\Sorts\Sort;
 /**
  * TCK-2640 — `sort=-remaining_to_pay` du carnet des bailleurs : le reste à verser — TCK-2760 : le
  * solde cumulé au jour, plus le reste du mois courant —, qui n'est pas une colonne. Il se calcule pour TOUT le périmètre de la requête (pas la seule page)
- * par le relevé servi ({@see OwnerDirectory::remainingToPayIn()}), puis se rejoue en SQL par un
+ * par le relevé servi ({@see OwnerDirectory::balancesIn()}), puis se rejoue en SQL par un
  * `CASE` sur l'id, comme {@see SearchRelevanceSort} : la pagination reste celle de la base. Un
  * profil sans relevé (brouillon) passe en dernier dans les deux sens.
  */
@@ -25,7 +25,11 @@ class OwnerRemainingToPaySort implements Sort
             return;
         }
 
-        $remaining = array_filter(app(OwnerDirectory::class)->remainingToPayIn($query), fn ($value) => $value !== null);
+        // P268.01 — le tri range par la devise de l'agence : deux devises ne se comparent pas sans conversion.
+        $remaining = array_map(
+            fn (array $balance): float => $balance['remaining_to_pay'],
+            array_filter(app(OwnerDirectory::class)->balancesIn($query), fn ($balance) => $balance !== null),
+        );
         if ($remaining === []) {
             return;
         }

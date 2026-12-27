@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { ErrorState } from '@/components/feedback';
+import { ErrorState, SessionExpiree } from '@/components/feedback';
 import { Skeleton } from '@/components/ui/skeleton';
 import { natureDeLErreur } from '@/lib/nature-de-l-erreur';
 import { cn } from '@/lib/utils';
@@ -11,7 +11,7 @@ interface DataStateProps {
   readonly error?: ReactNode | null;
   /**
    * TCK-2814 — l'erreur BRUTE de la lecture (`query.error`), à côté de son texte. Passée, elle décide
-   * de la reprise : seule une panne propose « Réessayer », jamais un 403 ni un 404. Absente, le rendu
+   * de la reprise : seule une panne propose « Réessayer », jamais un 403 ni un 404 ; un 401 invite à se reconnecter. Absente, le rendu
    * est celui d'avant (texte + reprise) : un appelant qui ne la passe pas ne change pas.
    */
   readonly erreurBrute?: unknown;
@@ -86,6 +86,7 @@ export function DataState({
   if (error) {
     // `undefined` seulement : l'appelant qui n'a pas passé l'erreur brute garde sa reprise.
     const nature = erreurBrute === undefined ? 'panne' : natureDeLErreur(erreurBrute);
+    if (nature === 'session') return <SessionExpiree className={className} />;
     if (nature === 'refus') return <ErrorState className={className} message={messageRefus ?? error} />;
     if (nature === 'introuvable') return <ErrorState className={className} message={messageIntrouvable ?? error} />;
     return onRetry && retryLabel ? (

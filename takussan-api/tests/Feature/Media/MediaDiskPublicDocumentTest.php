@@ -10,10 +10,9 @@ use Tests\Support\RemoteDiskFake;
 use Tests\TestCase;
 
 /**
- * TCK-545 — le fichier d'un document PUBLIÉ d'un bien sort par une URL publique
- * STABLE, autorisée par l'ÉTAT (bien public, document du bien, `metadata.public`),
- * alors que `Document.file` vit sur le disque privé (TCK-538). Éprouvé sur un
- * disque distant simulé.
+ * TCK-3206 (P260.09, décision du porteur) — un document de bien n'a plus aucune sortie publique. TCK-545 en
+ * servait le fichier quand il portait `metadata.public` ; rien n'écrivait cette clé, et la route est retirée. L'ancienne
+ * adresse rend 404 dans tous les cas, document marqué public compris, et la fiche publique ne le nomme pas.
  */
 class MediaDiskPublicDocumentTest extends TestCase
 {
@@ -26,34 +25,27 @@ class MediaDiskPublicDocumentTest extends TestCase
         RemoteDiskFake::install('r2-private');
     }
 
-    public function test_a_published_document_of_a_public_property_redirects_to_a_short_presigned_url(): void
+    public function test_un_document_marque_public_d_un_bien_public_ne_sort_plus(): void
     {
         $property = Property::factory()->published()->create();
         $document = $this->documentOf($property, public: true);
-        $media = $document->getFirstMedia('file');
-        $this->assertSame('r2-private', $media->disk);
+        $this->assertSame('r2-private', $document->getFirstMedia('file')->disk);
 
-        $location = $this->get($this->fileUrl($property, $document))
-            ->assertRedirect()
-            ->headers->get('Location');
-
-        $this->assertStringStartsWith(RemoteDiskFake::PRESIGNED_HOST."/r2-private/{$media->getPathRelativeToRoot()}?", $location);
-        parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
-        $this->assertEqualsWithDelta(now()->addMinutes(5)->getTimestamp(), (int) $query['expires'], 5);
+        $this->get($this->fileUrl($property, $document))->assertNotFound();
     }
 
-    public function test_the_public_property_page_links_the_stable_route_not_the_file(): void
+    public function test_la_fiche_publique_ne_nomme_ni_le_document_ni_son_fichier(): void
     {
         $property = Property::factory()->published()->create();
         $document = $this->documentOf($property, public: true);
 
-        $url = $this->getJson("/api/public/properties/{$property->slug}")
+        $corps = $this->getJson("/api/public/properties/{$property->slug}")
             ->assertOk()
-            ->json('data.documents.0.url');
+            ->assertJsonMissingPath('data.documents')
+            ->getContent();
 
-        // Stable : ni signature ni échéance — elle vit dans une page publique.
-        $this->assertSame($this->fileUrl($property, $document), $url);
-        $this->assertStringNotContainsString('signature=', $url);
+        $this->assertStringNotContainsString('plan-cadastral', $corps);
+        $this->assertStringNotContainsString("documents\\/{$document->id}\\/file", $corps);
     }
 
     public function test_an_unpublished_document_is_not_found(): void
@@ -96,18 +88,6 @@ class MediaDiskPublicDocumentTest extends TestCase
         $this->get($this->fileUrl($property, $document))->assertNotFound();
     }
 
-    public function test_unchecking_public_revokes_access_at_once(): void
-    {
-        $property = Property::factory()->published()->create();
-        $document = $this->documentOf($property, public: true);
-        $url = $this->fileUrl($property, $document);
-        $this->get($url)->assertRedirect();
-
-        $document->update(['metadata' => ['public' => false]]);
-
-        $this->get($url)->assertNotFound();
-    }
-
     private function documentOf(Property $property, bool $public): Document
     {
         $document = Document::factory()->create([
@@ -123,9 +103,6 @@ class MediaDiskPublicDocumentTest extends TestCase
 
     private function fileUrl(Property $property, Document $document): string
     {
-        return route('public.properties.documents.file', [
-            'property' => $property->id,
-            'document' => $document->id,
-        ]);
+        return "/api/public/properties/{$property->id}/documents/{$document->id}/file";
     }
 }

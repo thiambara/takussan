@@ -134,7 +134,7 @@ describe('les phrases et l’historique', () => {
     await monter(accord({
       claim_reminders: [{
         id: 3, outreach_id: 5, version: 'reclamation.v1', locale: 'fr', message: 'Takussan — Bonjour, le texte exact.',
-        channel: 'whatsapp_manual', provider_status: null, sent_at: '2026-11-30T10:00:00+00:00', sent_by: { id: 2, name: 'Pape Ndiaye' },
+        channel: 'whatsapp_manual', provider_status: null, provider_error_code: null, sent_at: '2026-11-30T10:00:00+00:00', sent_by: { id: 2, name: 'Pape Ndiaye' },
       }],
     }));
     const relance = screen.getByTestId('radar-annonceur-historique-relance');
@@ -142,6 +142,25 @@ describe('les phrases et l’historique', () => {
     expect(within(relance).getByText('reclamation.v1')).toBeInTheDocument();
     expect(within(relance).getByText('Pape Ndiaye')).toBeInTheDocument();
     expect(within(relance).getByTestId('radar-annonceur-historique-relance-texte')).toHaveTextContent('Takussan — Bonjour, le texte exact.');
+  });
+
+  // TCK-3119 — les libellés de remise des messages : l'état, et le motif d'un code de Meta connu.
+  it.each([
+    ['whatsapp_cloud', 'failed', 131026, 'Non remis', 'Destinataire injoignable sur WhatsApp'],
+    ['whatsapp_cloud', 'failed', 131000, 'Non remis', null],
+    ['whatsapp_cloud', 'delivered', null, 'Remis', null],
+    ['whatsapp_cloud', 'ambiguous', null, null, null],
+    ['whatsapp_manual', null, null, null, null],
+  ] as const)('la remise d’une relance (%s, %s, %s) se lit « %s », motif « %s »', async (channel, provider_status, provider_error_code, etat, motif) => {
+    await monter(accord({
+      claim_reminders: [{
+        id: 3, outreach_id: 5, version: 'reclamation.v1', locale: 'fr', message: 'Le texte exact.',
+        channel, provider_status, provider_error_code, sent_at: '2026-11-30T10:00:00+00:00', sent_by: null,
+      }],
+    }));
+    const relance = within(screen.getByTestId('radar-annonceur-historique-relance'));
+    expect(relance.queryByTestId('radar-message-remise')?.textContent ?? null).toBe(etat);
+    expect(relance.queryByTestId('radar-message-motif-echec')?.textContent ?? null).toBe(motif);
   });
 });
 

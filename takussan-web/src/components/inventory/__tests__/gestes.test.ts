@@ -21,6 +21,11 @@ describe('gestesDeLEtatDesLieux', () => {
     expect(gestesDeLEtatDesLieux(lu({ abilities: { update: false, edit: true, submit: true } }))).toMatchObject({ modifier: true, envoyer: true });
   });
 
+  it('remettre en brouillon suit `return_to_draft`, jamais `update` (le bailleur conduit, il ne le remet pas)', () => {
+    expect(gestesDeLEtatDesLieux(lu({ abilities: { update: true, return_to_draft: true } })).remettreEnBrouillon).toBe(true);
+    expect(gestesDeLEtatDesLieux(lu({ abilities: { update: true } })).remettreEnBrouillon).toBe(false);
+  });
+
   it('contester suit `dispute`', () => {
     expect(gestesDeLEtatDesLieux(lu({ abilities: { update: false, dispute: true } })).contester).toBe(true);
     expect(gestesDeLEtatDesLieux(lu({ abilities: { update: false } })).contester).toBe(false);

@@ -4,6 +4,7 @@ namespace App\Http\Requests\Api;
 
 use App\Http\Requests\BaseFormRequest;
 use App\Models\LeaseSignature;
+use App\Support\VersionLue;
 use Illuminate\Validation\Rule;
 
 /**
@@ -28,6 +29,8 @@ class SignLeaseRequest extends BaseFormRequest
         return [
             'role' => ['required', 'string', Rule::in(LeaseSignature::ROLES)],
             'code' => [$this->routeIs('leases.signature.sign') ? 'required' : 'prohibited', 'string', 'regex:/^\d{6}$/'],
+            // P367.04 — le contrat lu (`contract_sha256` de la fiche).
+            'expected_version' => VersionLue::REGLES,
         ];
     }
 }

@@ -33,8 +33,12 @@ class ReorderPropertyMediaRequest extends BaseFormRequest
     public function rules(): array
     {
         return [
+            // TCK-3822 (P330.09) — le geste : la photo déplacée et sa nouvelle place, à partir de 1.
+            'media_id' => ['required_with:position', 'integer'],
+            'position' => ['required_with:media_id', 'integer', 'min:1'],
+            // L'ordre entier reste admis, jamais avec le geste.
             // TCK-2488 — borne technique : aucun plafond de photos par bien (lots de 20, 6 au plus dans le jeu de démo).
-            'order' => ['required', 'array', 'max:1000'],
+            'order' => ['required_without_all:media_id,position', 'prohibits:media_id,position', 'array', 'max:1000'],
             'order.*' => ['integer'],
         ];
     }

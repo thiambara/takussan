@@ -29,11 +29,14 @@ import { OwnerWelcomeWizard } from '@/components/owner/OwnerWelcomeWizard';
 import { TenantWelcomeWizard } from '@/components/tenant/TenantWelcomeWizard';
 import { isAgencyAdmin, isAgent, isCustomerOnly, isOwner } from '@/lib/roles';
 import { defileLeDocument, estPleinEcran, porteLaBarreDOnglets, profilDEspace, REQUETE_DE_LA_BARRE } from './plein-ecran';
+import { ChangementDePage } from './changement-de-page/ChangementDePage';
+import { useChoixDUnePage } from './changement-de-page/useFocusDeLaPage';
 import { useEffacementDesBarres } from './useEffacementDesBarres';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useFenetre } from '@/lib/fenetre';
 import { EnveloppeDuContenu } from './PagePleineLargeur';
 import { PreferencesDuMenuProvider } from './PreferencesDuMenu';
+import { RelectureAuRetour } from './RelectureAuRetour';
 import { ContexteDuMenuDeLaCoque } from './contexte-du-menu-de-la-coque';
 import type { ModeIcones } from '@/lib/navigation/mode-icones';
 import { personaDeLaCoque } from '@/lib/navigation/personas';
@@ -135,10 +138,12 @@ function CoqueDeLApp({
   const focusAuRetour = () => {
     if (fermeParUnLien.current) {
       fermeParUnLien.current = false;
-      return false; // ne rien forcer : le focus repart du début du document, comme avec l'ancien burger
+      return false; // ne rien forcer : la page choisie prend le focus une fois rendue (`ChangementDePage`)
     }
     return boutonMenu.current; // Échap, voile : « Menu » (arbitrage 10)
   };
+  // P337.05 (ADR-0156 § 2) — une page choisie dans la colonne, le tiroir ou la palette : le focus ira à son `<main>`.
+  const choixDUnePage = useChoixDUnePage();
   // TCK-2482 — la palette de commandes : une par coque, ouverte par ⌘K / Ctrl K, par « Aller à » de la
   // colonne ou par le bouton de l'en-tête mobile (TCK-2491).
   // A7 — l'élément focalisé à l'ouverture (le bouton touché, que Safari iOS ne focalise pas) reçoit le
@@ -154,8 +159,10 @@ function CoqueDeLApp({
   };
   // ADR-0134 § 3 (TCK-2990) — sous `md`, en mode document : l'en-tête et la barre d'onglets s'effacent au
   // défilement. Jamais tiroir ou palette ouverts ; une navigation les rend (la clé est la route).
+  // TCK-3147 — et jamais sans barre d'onglets (écran plein, « ✕ ») : la pastille qui rappelle les barres vit à la même condition.
+  const barresEffacables = documentDefile && barreDOnglets;
   const sousMd = useMatchesMedia(REQUETE_DE_LA_BARRE);
-  const { effacees, rappeler } = useEffacementDesBarres(documentDefile && sousMd && !sidebarOpen && !paletteOuverte, pathname ?? '');
+  const { effacees, rappeler } = useEffacementDesBarres(barresEffacables && sousMd && !sidebarOpen && !paletteOuverte, pathname ?? '');
   // A6 — rien en plein écran : le parcours porte sa propre sortie, le navigateur garde son raccourci.
   useRaccourciDeLaPalette({ actif: !pleinEcran, ouverte: paletteOuverte, changer: changerPalette });
   // A17 — les mêmes arguments que ceux du menu de la barre (`AppSidebar`, `BarreDOnglets`), pour la
@@ -260,6 +267,7 @@ function CoqueDeLApp({
                 <div className="hidden md:block md:h-full md:shrink-0">
                   <AppSidebar
                     user={user}
+                    onNavigate={choixDUnePage.choisir}
                     agencyIsStandard={agencyIsStandard}
                     hasPendingUpgrade={hasPendingUpgrade}
                     typeProfilActif={typeProfilActif}
@@ -279,7 +287,8 @@ function CoqueDeLApp({
                   <SheetContent side="left" className="bg-background p-0" aria-label={t('navLabel')} finalFocus={focusAuRetour}>
                     <AppSidebar
                       user={user}
-                      onNavigate={() => {
+                      onNavigate={(evenement) => {
+                        choixDUnePage.choisir(evenement);
                         fermeParUnLien.current = true;
                         setSidebarOpen(false);
                       }}
@@ -347,6 +356,7 @@ function CoqueDeLApp({
               onOuverteChange={(ouverte) => changerPalette(ouverte)}
               contexteDuMenu={contexteDuMenu}
               retourDuFocus={retourDuFocus}
+              onChoisirUnePage={choixDUnePage.choisir}
             />
           )}
           {/* TCK-2481 (ADR-0089 §3) — la barre d'onglets, sous `md`. Enfant flex de la coque `h-dvh`
@@ -374,7 +384,7 @@ function CoqueDeLApp({
           {/* ADR-0134 § 3 — la pastille : barres effacées, un toucher les rappelle. Toujours montée (sa venue
               est une transition), inerte tant que les barres sont là. Et la mesure de la fenêtre (ADR-0133) :
               clavier ouvert, la barre d'onglets part. */}
-          {documentDefile && barreDOnglets ? (
+          {barresEffacables ? (
             <button
               type="button"
               data-slot="pastille-des-barres"
@@ -387,6 +397,8 @@ function CoqueDeLApp({
               <span aria-hidden />
             </button>
           ) : null}
+          <ChangementDePage contenu={CONTENU_PRINCIPAL_ID} choix={choixDUnePage} />
+          <RelectureAuRetour />
           {/* ADR-0136 — la mesure, sur tout profil : la saisie d'un formulaire ou d'une conversation y répond aussi. */}
           <AbonnementALaFenetre />
           {customerOnboardingActive ? (

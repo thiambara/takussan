@@ -37,15 +37,11 @@ const visite: PropertyVisit = {
 
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ user: { id: 30, roles: ['customer'] } }) }));
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
   usePathname: () => '/app/visits/1',
   useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock('@/components/ui/toast', () => ({ useToast: () => ({ add: vi.fn() }) }));
-vi.mock('@/lib/api', async (orig) => ({
-  ...(await orig<typeof import('@/lib/api')>()),
-  apiFetch: () => Promise.resolve({ data: { slots: [] } }),
-}));
 vi.mock('@/lib/queries/visits', () => ({
   useVisit: () => ({ data: { data: avecLesGestesDeLApi(visite) }, isLoading: false, isError: false }),
   useCancelVisit: () => mutation,

@@ -30,11 +30,13 @@ use App\Services\Maintenance\MaintenanceJournal;
 use App\Services\Maintenance\MaintenanceQueue;
 use App\Services\Maintenance\MaintenanceStateMachine;
 use App\Services\Maintenance\OwnerApprovalThreshold;
+use App\Services\Maintenance\UrgenceSansPersonnel;
 use App\Services\Membership\AdminsDeLAgence;
 use App\Services\Model\MaintenanceRequestService;
 use App\Services\Model\NotificationService;
 use App\Services\Property\PrimaryPropertyContact;
 use App\Support\Http\ParametreUnique;
+use App\Support\Security\DroitsSousSuspension;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -68,19 +70,27 @@ class MaintenanceRequestController extends Controller
         $paginator = $query
             ->defaultSorts(...MaintenanceRequest::defaultSortsWithRelevance(...MaintenanceRequest::triParDefaut()))
             ->paginate();
+        // TCK-3249 — les biens supprimés des interventions encore suivies, en une requête pour la page.
+        MaintenanceRequest::chargerLesBiensSuivis($paginator->getCollection());
 
         // TCK-592 (P17) — « Mes interventions » montre le quartier et l'agence : comme `show()`, le
         // bien inclus vient avec son adresse, et ici avec l'agence (le front demande `agency_id`).
         // P216.03 (TCK-2124) — `include[]=…` vaut un `include` absent (TCK-1407, TCK-1866), et n'est plus casté.
         $include = ParametreUnique::chaine($request, 'include');
         if ($include !== null && in_array('property', explode(',', $include), true)) {
-            $paginator->getCollection()->loadMissing(['property.address', 'property.agency:id,name']);
+            $paginator->getCollection()->loadMissing(['property.address', 'property.agency:id,name,currency']);
         }
+
+        // TCK-3617 — et le locataire dont l'agence est suspendue lit pourquoi, et qui joindre pour une urgence.
+        $signalement = app(DroitsSousSuspension::class)->signalement($user, $user->can('openRequests', MaintenanceRequest::class));
 
         return $this->paginated(
             $paginator,
             MaintenanceRequestResource::collection($paginator)->toArray($request),
-            ['abilities' => ['can_create' => $user->can('openRequests', MaintenanceRequest::class)]],
+            [
+                'abilities' => ['can_create' => $signalement['can_create']],
+                'agency_suspension' => $signalement['agency_suspension'],
+            ],
         );
     }
 
@@ -140,7 +150,7 @@ class MaintenanceRequestController extends Controller
         // TCK-1001 — un locataire en préavis (`terminating`) habite encore le logement : le
         // bail « en cours » se juge par la même liste que le rôle `tenant`.
         $isActiveTenant = $property->leases()
-            ->whereIn('status', User::ACTIVE_TENANT_LEASE_STATUSES)
+            ->locationsEnCours()
             ->whereHas('tenant', fn ($q) => $q->where('user_id', $user->id))
             ->exists();
         abort_unless($isStaff || $isActiveTenant, 403);
@@ -234,7 +244,7 @@ class MaintenanceRequestController extends Controller
 
         if ($includes->contains('property')) {
             // TCK-592 — l'agence du bien : le bloc d'assignation lit son carnet.
-            $maintenanceRequest->loadMissing(['property.address', 'property.agency:id,name']);
+            $maintenanceRequest->loadMissing(['property.address', 'property.agency:id,name,currency']);
         }
 
         $maintenanceRequest->loadMissing(
@@ -286,8 +296,10 @@ class MaintenanceRequestController extends Controller
                 app(OwnerApprovalThreshold::class)->forgetOwnerCost($locked);
             }
 
-            $assignmentChanged = array_key_exists('assigned_to', $data);
-            $assigneeId = $data['assigned_to'] ?? null;
+            // TCK-3961 — l'assigné renvoyé tel que la requête l'a lu n'est pas une assignation : la règle ne l'a pas
+            // jugé, il n'écrase donc pas une réassignation faite entre-temps.
+            $assigneeId = isset($data['assigned_to']) ? (int) $data['assigned_to'] : null;
+            $assignmentChanged = array_key_exists('assigned_to', $data) && $assigneeId !== $maintenanceRequest->assigned_to;
             unset($data['assigned_to']);
 
             $wasUrgent = $locked->priority === MaintenancePriority::Urgent;
@@ -316,6 +328,7 @@ class MaintenanceRequestController extends Controller
                     $locked,
                     $assigneeId !== null ? User::query()->findOrFail($assigneeId) : null,
                     $request->user(),
+                    keepSchedule: $scheduleChanged,
                 );
             }
 
@@ -330,7 +343,7 @@ class MaintenanceRequestController extends Controller
         // création : sans elle, l'escalade arrivait la première, ou personne n'était prévenu.
         if ($becameUrgent) {
             $maintenanceRequest->refresh();
-            $this->sendUrgentAlert($maintenanceRequest, $maintenanceRequest->property, becameUrgent: true);
+            $this->sendUrgentAlert($maintenanceRequest, $maintenanceRequest->bienSuivi(), becameUrgent: true);
         }
 
         return $this->json([
@@ -351,6 +364,10 @@ class MaintenanceRequestController extends Controller
         if ($notifiables->isNotEmpty()) {
             Notification::send($notifiables, new UrgentMaintenanceCreatedNotification($mr, becameUrgent: $becameUrgent));
         }
+
+        // TCK-3730 (P318.03) — plus personne dans l'agence fermée : l'assistance Takussan.
+        UrgenceSansPersonnel::assistance($property?->agency, $mr)
+            ?->notify(new UrgentMaintenanceCreatedNotification($mr, becameUrgent: $becameUrgent));
     }
 
     public function updateStatus(UpdateStatusMaintenanceRequestRequest $request, MaintenanceRequest $maintenanceRequest): JsonResponse
@@ -410,7 +427,7 @@ class MaintenanceRequestController extends Controller
      */
     public function accept(AcceptMaintenanceRequestRequest $request, MaintenanceRequest $maintenanceRequest): JsonResponse
     {
-        $mr = $this->service->accept($maintenanceRequest, $request->user(), $request->scheduledAt());
+        $mr = $this->service->accept($maintenanceRequest, $request->user(), $request->scheduledAt(), $request->expectedScheduledAt());
 
         return $this->json(['data' => MaintenanceRequestResource::make($mr)->resolve($request)]);
     }

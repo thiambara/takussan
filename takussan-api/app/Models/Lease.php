@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Http\Filters\AsLandlordFilter;
 use App\Listeners\Lease\CreateTenantOnboardingChecklist;
 use App\Models\Bases\AbstractModel;
 use App\Models\Bases\Auditable;
@@ -13,10 +14,12 @@ use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\LeaseType;
 use App\Models\Enums\PayeeRole;
 use App\Models\Enums\PaymentFrequency;
+use App\Models\Enums\PropertyStatus;
 use App\Services\Lease\LeaseAttention;
 use App\Services\Lease\LeaseRenewalService;
 use App\Services\Lease\LeaseSearch;
 use App\Services\Lecture\BauxLisibles;
+use App\Services\Media\PrivateMediaAccess;
 use App\Services\Property\Occupation;
 use App\Sorts\LeaseAttentionSort;
 use App\Sorts\LeaseStatusRankSort;
@@ -33,11 +36,13 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use RuntimeException;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\QueryBuilder\AllowedFilter;
 use Spatie\QueryBuilder\AllowedInclude;
 use Spatie\QueryBuilder\AllowedSort;
+use Throwable;
 
 class Lease extends AbstractModel implements HasMedia
 {
@@ -45,9 +50,8 @@ class Lease extends AbstractModel implements HasMedia
 
     /**
      * P162.02 (TCK-1714) — les baux EN COURS : `active`, et `terminating`, dont le loyer reste dû
-     * jusqu'à la date d'effet du préavis (`LeaseStatus`). Une seule définition, que lisent le
-     * locataire (`HasProfiles::ACTIVE_TENANT_LEASE_STATUSES`), le bailleur, l'agence, ses
-     * statistiques, son compteur `active_leases_count` et l'instantané plateforme.
+     * jusqu'à la date d'effet du préavis (`LeaseStatus`). Une seule définition, qui comprend les
+     * ventes : « locataire » et « baux actifs » se lisent par {@see self::scopeLocationsEnCours()}.
      */
     public const ONGOING_STATUSES = [LeaseStatus::Active->value, LeaseStatus::Terminating->value];
 
@@ -65,7 +69,7 @@ class Lease extends AbstractModel implements HasMedia
     private ?array $dueSummary = null;
 
     protected $fillable = [
-        'property_id', 'landlord_id', 'tenant_id', 'agency_id',
+        'property_id', 'landlord_id', 'tenant_id', 'agency_id', 'held_by_agency',
         'booking_id', 'renewed_from_lease_id', 'guarantor_id',
         // TCK-595 (ADR-0049 §1) — le négociateur, personnel de l'agence du bien.
         'agent_id',
@@ -92,7 +96,12 @@ class Lease extends AbstractModel implements HasMedia
         'early_termination_reason', 'notice_period_days', 'early_termination_invoice_id',
     ];
 
+    /** TCK-3982 — la réponse du bien (« gardé par l'agence »), que le bail né de lui porte. */
+    protected $attributes = ['held_by_agency' => false];
+
     protected $casts = [
+        'held_by_agency' => 'boolean',
+        'unbilled_months' => 'array',
         'type' => LeaseType::class,
         'status' => LeaseStatus::class,
         'currency' => Currency::class,
@@ -102,6 +111,9 @@ class Lease extends AbstractModel implements HasMedia
         'sale_price' => 'decimal:2',
         'deposit_amount' => 'decimal:2',
         'deposit_refunded_amount' => 'decimal:2',
+        // P351.02 (ADR-0159, point 4) — ce que garde le bailleur qui détenait la caution. Écrit par `DepositRefundService` seul.
+        'deposit_retained_amount' => 'decimal:2',
+        'activated_by_landlord' => 'boolean',
         'deposit_refunded_at' => 'datetime',
         'commission_amount' => 'decimal:2',
         'commission_rate' => 'decimal:2',
@@ -117,12 +129,18 @@ class Lease extends AbstractModel implements HasMedia
         'terminated_at' => 'datetime',
         // TCK-090
         'early_termination_requested_at' => 'datetime',
+        'early_termination_penalty_waived_at' => 'datetime',
         'early_termination_effective_date' => 'date',
         'early_termination_penalty_amount' => 'decimal:2',
         'notice_period_days' => 'integer',
         'metadata' => 'array',
         // TCK-596 §4B (ADR-0042).
         'signature_requested_at' => 'datetime',
+        // ADR-0152 (TCK-3756) — ce que l'agence a déclaré réglé avant Takussan ; écrites par `RepriseDuBail` seul.
+        'rent_settled_until' => 'date',
+        'deposit_settled' => 'boolean',
+        'arrears_rent' => 'decimal:2',
+        'settlement_declared_at' => 'datetime',
     ];
 
     // TCK-1067 (P60.03) — `id` : la lecture légère d'un bail passe par la liste filtrée par id, avec ses
@@ -154,6 +172,8 @@ class Lease extends AbstractModel implements HasMedia
         'early_termination_penalty_months', 'rent_review_max_pct',
         'terms', 'special_conditions',
         'signed_at', 'terminated_at', 'termination_reason',
+        // TCK-3766 — la modale de bienvenue du locataire se tait pour un bail repris.
+        'rent_settled_until',
         'created_at', 'updated_at',
         // TCK-090 — exposed so the frontend banner can read the workflow
         // state without a second round-trip (effective_date countdown,
@@ -243,6 +263,8 @@ class Lease extends AbstractModel implements HasMedia
                     LeaseSearch::apply($q, $term);
                 }
             })->delimiter(''),
+            // TCK-3958 (P342.09) — les seuls baux dont je suis le bailleur.
+            AllowedFilter::custom('as_landlord', new AsLandlordFilter('landlord_id')),
         ];
     }
 
@@ -271,16 +293,72 @@ class Lease extends AbstractModel implements HasMedia
         return $this->attention;
     }
 
-    /** @param  array{next_due: ?array<string, mixed>, overdue_count: int, overdue_amount: float, next_due_notice_date?: ?\DateTimeInterface}  $summary */
+    /** @param  array{next_due: ?array<string, mixed>, overdue_count: int, overdue_amount: float, late_fees_outstanding_amount: float, next_due_notice_date?: ?\DateTimeInterface}  $summary */
     public function setDueSummary(array $summary): void
     {
         $this->dueSummary = $summary;
     }
 
-    /** @return array{next_due: ?array<string, mixed>, overdue_count: int, overdue_amount: float, next_due_notice_date?: ?\DateTimeInterface}|null */
+    /** @return array{next_due: ?array<string, mixed>, overdue_count: int, overdue_amount: float, late_fees_outstanding_amount: float, next_due_notice_date?: ?\DateTimeInterface}|null */
     public function dueSummary(): ?array
     {
         return $this->dueSummary;
+    }
+
+    /**
+     * TCK-3786 (P326.09, ADR-0151 § 7) — les LOCATIONS en cours, préavis compris : la seule définition de « locataire »
+     * (rôle `tenant`, demande d'intervention, annonces, cartes du logement et du loyer) et de « bail actif » dans les comptes (P326.10). L'acheteur d'une vente n'en est
+     * pas un. Colonnes qualifiées : elle se lit aussi à travers une jointure de `customers`, qui porte un `status`.
+     *
+     * @param  Builder<Lease>  $query
+     * @return Builder<Lease>
+     */
+    public function scopeLocationsEnCours(Builder $query): Builder
+    {
+        return $query->whereIn($query->qualifyColumn('status'), self::ONGOING_STATUSES)->locations();
+    }
+
+    /**
+     * TCK-3788 (P326.10, ADR-0151 § 8) — hors ventes, de tout statut. `$table` : l'alias sous lequel la requête lit les baux.
+     *
+     * @param  Builder<Lease>  $query
+     * @return Builder<Lease>
+     */
+    public function scopeLocations(Builder $query, ?string $table = null): Builder
+    {
+        return $query->where(($table ?? $query->getModel()->getTable()).'.type', '!=', LeaseType::Sale->value);
+    }
+
+    /** {@see self::scopeLocationsEnCours()}, sur une ligne déjà lue (`status` et `type` chargés). */
+    public function estUneLocationEnCours(): bool
+    {
+        return in_array($this->status?->value, self::ONGOING_STATUSES, true) && $this->type !== LeaseType::Sale;
+    }
+
+    /**
+     * TCK-3782 (P326.07, ADR-0151 § 6) — hors ventes CONCLUES : une vente `active` dont le bien est passé « Vendu », supprimé
+     * depuis ou non. Elle ne retient plus ni un compte, ni une fiche, ni le bien, et reste `active` : le bien ne se revend
+     * pas (`BauxEnCours::ventesActives()`). La seule définition, à ajouter à une lecture d'{@see self::OPEN_STATUSES}.
+     *
+     * @param  Builder<Lease>  $query
+     * @return Builder<Lease>
+     */
+    public function scopeSaufVentesConclues(Builder $query): Builder
+    {
+        return $query->whereNot(fn (Builder $q) => $q->ventesConclues());
+    }
+
+    /**
+     * Les ventes conclues ({@see self::scopeSaufVentesConclues()}).
+     *
+     * @param  Builder<Lease>  $query
+     * @return Builder<Lease>
+     */
+    public function scopeVentesConclues(Builder $query): Builder
+    {
+        return $query->where($query->qualifyColumn('type'), LeaseType::Sale->value)
+            ->where($query->qualifyColumn('status'), LeaseStatus::Active->value)
+            ->whereIn($query->qualifyColumn('property_id'), Property::withTrashed()->where('status', PropertyStatus::Sold->value)->select('id'));
     }
 
     /**
@@ -443,22 +521,42 @@ class Lease extends AbstractModel implements HasMedia
     /**
      * TCK-596 (ADR-0042 §1) — les octets du contrat figé, SEULEMENT s'ils ont l'empreinte
      * enregistrée ; `null` si le média manque ou ne correspond plus. Les lecteurs ferment à l'échec.
+     *
+     * TCK-3431 (P289.06) — un stockage qui ne répond pas n'est pas un contrat introuvable : il lève un 503
+     * `lease_signature.contract_unavailable`, qui ferme aussi. Tout échec est rapporté.
      */
     public function frozenContractBytes(): ?string
     {
-        $media = $this->contract_sha256 !== null ? $this->getFirstMedia('signed_contract') : null;
+        if ($this->contract_sha256 === null) {
+            return null;
+        }
+        $media = $this->getFirstMedia('signed_contract');
         if ($media === null) {
+            report(new RuntimeException("Bail #{$this->id} : le contrat figé n'a plus de média."));
+
             return null;
         }
 
+        $fichiers = app(PrivateMediaAccess::class);
         try {
-            $stream = $media->stream();
-        } catch (\Throwable) {
+            $stream = $fichiers->readStream($media);
+            $bytes = stream_get_contents($stream);
+            fclose($stream);
+            throw_if($bytes === false, RuntimeException::class, "Bail #{$this->id} : la lecture du contrat figé a échoué.");
+        } catch (Throwable $e) {
+            report($e);
+            abort_code_if(rescue(fn () => $fichiers->fichierPresent($media), true, false), 503, 'lease_signature.contract_unavailable');
+
             return null;
         }
-        $bytes = is_resource($stream) ? (string) stream_get_contents($stream) : null;
 
-        return $bytes !== null && hash_equals((string) $this->contract_sha256, hash('sha256', $bytes)) ? $bytes : null;
+        if (! hash_equals((string) $this->contract_sha256, hash('sha256', $bytes))) {
+            report(new RuntimeException("Bail #{$this->id} : le contrat figé (média #{$media->id}) n'a plus l'empreinte enregistrée."));
+
+            return null;
+        }
+
+        return $bytes;
     }
 
     /**
@@ -498,7 +596,8 @@ class Lease extends AbstractModel implements HasMedia
      * TCK-596 (VERIF-596 M2) — les colonnes que le contrat IMPRIME, parce que le bail les exécute
      * après activation (échéancier, pénalités, préavis, conditions). `pdf.leases.contract` a une
      * ligne pour chacune ; `LeaseContractTermsTest` rougit si l'une manque au gabarit, et
-     * `LeaseController::update` refuse de les changer une fois le bail signé.
+     * `LeaseController::update` refuse de les changer une fois le bail signé. Le contrat d'une VENTE n'imprime que les siens
+     * (TCK-3784) : ni loyer, ni durée, ni préavis, ni pénalité, ni révision, qu'elle n'exécute pas.
      */
     public const CONTRACT_PRINTED_TERMS = [
         'type', 'start_date', 'end_date', 'renewal_date',
@@ -508,6 +607,26 @@ class Lease extends AbstractModel implements HasMedia
         'early_termination_penalty_months', 'rent_review_max_pct',
         'terms', 'special_conditions',
     ];
+
+    /**
+     * TCK-3784 (P326.08, ADR-0151 § 7) — le nom du contrat et son étiquette dans les documents : une vente n'est pas un bail.
+     *
+     * @return array{titre: string, etiquette: string}
+     */
+    public function nomDuContrat(): array
+    {
+        return $this->type === LeaseType::Sale
+            ? ['titre' => 'Contrat de vente', 'etiquette' => 'Vente']
+            : ['titre' => 'Contrat de bail', 'etiquette' => 'Bail'];
+    }
+
+    /**
+     * TCK-3624 — des termes imprimés, ceux que `PATCH /api/leases/{lease}` ne change que sur un brouillon ; les autres
+     * se changent encore pendant la signature, en défigeant le contrat.
+     *
+     * @var list<string>
+     */
+    public const DRAFT_ONLY_TERMS = ['payment_day', 'deposit_amount', 'end_date'];
 
     /**
      * Les colonnes remplissables que le contrat n'imprime PAS, chacune pour une raison. Avec
@@ -521,6 +640,7 @@ class Lease extends AbstractModel implements HasMedia
         'landlord_id' => 'imprimé par les parties',
         'tenant_id' => 'imprimé par les parties',
         'agency_id' => 'imprimé par les parties',
+        'held_by_agency' => 'à qui va le loyer côté bailleur, le locataire n\'y est pas partie',
         'agent_id' => 'négociateur interne à l\'agence (ADR-0049 §1), pas une partie au contrat',
         'guarantor_id' => 'ancienne colonne ; les garants imprimés sont ceux du pivot',
         'booking_id' => 'origine du bail, pas un terme',
@@ -549,7 +669,9 @@ class Lease extends AbstractModel implements HasMedia
     /** Les colonnes dont la modification ne change pas le contrat signé. */
     public const CONTRACT_NEUTRAL_COLUMNS = [
         'status', 'signed_at', 'contract_sha256', 'signature_requested_at', 'updated_at',
-        'metadata', 'tenant_welcomed_at',
+        'metadata', 'tenant_welcomed_at', 'held_by_agency',
+        // ADR-0152 — ce qui était réglé avant n'est pas un terme du contrat.
+        'rent_settled_until', 'deposit_settled', 'arrears_rent', 'settlement_declared_by_id', 'settlement_declared_at',
     ];
 
     protected static function booted(): void
@@ -587,10 +709,13 @@ class Lease extends AbstractModel implements HasMedia
      */
     public function getDepositRemainingAttribute(): float
     {
-        $total = min((float) ($this->deposit_amount ?? 0), $this->collectedDeposit());
-        $refunded = (float) ($this->deposit_refunded_amount ?? 0);
+        // TCK-4062 (ADR-0174) — d'une vente annulée, tout ce que l'acheteur a versé se rend, pas le seul acompte écrit au contrat.
+        $total = $this->type === LeaseType::Sale
+            ? $this->collectedDeposit()
+            : min((float) ($this->deposit_amount ?? 0), $this->collectedDeposit());
+        $refunded = (float) ($this->deposit_refunded_amount ?? 0) + (float) ($this->deposit_retained_amount ?? 0);
         foreach ($this->renewalAncestors() as $ancestor) {
-            $refunded += (float) ($ancestor->deposit_refunded_amount ?? 0) + $ancestor->liveDepositRetention();
+            $refunded += (float) ($ancestor->deposit_refunded_amount ?? 0) + (float) ($ancestor->deposit_retained_amount ?? 0) + $ancestor->liveDepositRetention();
         }
 
         return max(round($total - $refunded - $this->liveDepositRetention(), 2), 0.0);
@@ -603,6 +728,9 @@ class Lease extends AbstractModel implements HasMedia
      * l'activation, jamais pour un renouvellement (`LeaseService::writeDepositInstalment`) : celle du
      * bail d'origine reste la sienne. Une caution reçue hors plateforme y entre par le `mark-paid` de
      * son échéance (TCK-681).
+     *
+     * ADR-0152 — la caution déclarée versée avant Takussan est détenue sans échéance ({@see self::scopeCautionReprise()}).
+     * ADR-0174 — d'une vente : l'acompte et les parts du prix.
      */
     public function collectedDeposit(): float
     {
@@ -610,13 +738,56 @@ class Lease extends AbstractModel implements HasMedia
             return 0.0;
         }
 
-        $leaseIds = [$this->getKey(), ...array_map(fn (self $ancestor) => $ancestor->getKey(), $this->renewalAncestors())];
+        $encaissee = (float) $this->partsDeCautionEncaissees()->sum('amount');
 
-        return round((float) LeasePayment::query()
-            ->whereIn('lease_id', $leaseIds)
+        return round($encaissee + (float) self::query()->whereIn('id', $this->idsDeLaCaution())->cautionReprise()->sum('deposit_amount'), 2);
+    }
+
+    /**
+     * P351.02 (ADR-0159, point 4) — la caution du bail, ou du bail qu'il renouvelle, est-elle détenue par le bailleur ? Oui
+     * quand tout ce qui en a été encaissé l'a été par lui, les parts du prix d'une vente comprises. Une part reçue par l'agence, ou versée avant Takussan, la lui laisse.
+     */
+    public function cautionChezLeBailleur(): bool
+    {
+        if ($this->getKey() === null) {
+            return false;
+        }
+
+        $cautions = $this->partsDeCautionEncaissees()->pluck('received_by_landlord');
+
+        return $cautions->isNotEmpty() && $cautions->every(fn ($chezLui): bool => (bool) $chezLui)
+            && ! self::query()->whereIn('id', $this->idsDeLaCaution())->cautionReprise()->exists();
+    }
+
+    /**
+     * Les lignes encaissées de la caution du bail, ou du bail qu'il renouvelle, parts du prix d'une vente comprises.
+     *
+     * @return Builder<LeasePayment>
+     */
+    public function partsDeCautionEncaissees(): Builder
+    {
+        return LeasePayment::query()
+            ->whereIn('lease_id', $this->idsDeLaCaution())
             ->paidDepositMovements()
-            ->where('payment_type', LeasePaymentType::Deposit->value)
-            ->sum('amount'), 2);
+            ->where('payment_type', '!=', LeasePaymentType::DepositRefund->value);
+    }
+
+    /** @return list<int> */
+    private function idsDeLaCaution(): array
+    {
+        return [$this->getKey(), ...array_map(fn (self $ancestor) => $ancestor->getKey(), $this->renewalAncestors())];
+    }
+
+    /**
+     * ADR-0152 (TCK-3756) — les baux ACTIVÉS dont la caution (`deposit_amount`) a été déclarée versée avant Takussan : elle est
+     * détenue et se restitue, sans être un encaissement. Toute somme des cautions détenues l'ajoute aux mouvements payés.
+     *
+     * @param  Builder<Lease>  $query
+     * @return Builder<Lease>
+     */
+    public function scopeCautionReprise(Builder $query): Builder
+    {
+        return $query->where($query->qualifyColumn('deposit_settled'), true)->whereNotNull($query->qualifyColumn('signed_at'));
     }
 
     /**

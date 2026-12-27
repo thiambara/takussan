@@ -15,6 +15,7 @@ import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { ApiError } from '@/lib/api';
 import { formatCurrency, formatDate, formatPercent } from '@/lib/format';
+import { nomCompletDe } from '@/lib/identite';
 import {
   useBankStatement,
   useBankStatementLines,
@@ -102,6 +103,7 @@ export function StatementDetail({
   const releve = releveQuery.data.data;
   const fige = releveFige(releve);
   const ratio = releve.reconciled_ratio;
+  const finaliseur = nomCompletDe(releve.finalized_by);
   const nomDuReleve = releve.bank_name || t('list.fallbackName', { id: String(releve.id) });
   const lignes = lignesQuery.data?.data ?? [];
   const dernierePage = lignesQuery.data?.meta?.last_page ?? 1;
@@ -135,6 +137,13 @@ export function StatementDetail({
               </span>
             )}
           </div>
+          {releve.finalized_at ? (
+            <p className="mt-1 text-ui text-muted-foreground">
+              {finaliseur
+                ? t('detail.finaliseLePar', { date: formatDate(releve.finalized_at, locale), nom: finaliseur })
+                : t('detail.finaliseLe', { date: formatDate(releve.finalized_at, locale) })}
+            </p>
+          ) : null}
           {releveAVerifier(releve) && (
             <p role="alert" className="mt-2 text-xs text-destructive">
               {releve.status === 'failed' && (releve.skipped_lines_count ?? 0) === 0
@@ -258,6 +267,7 @@ export function StatementDetail({
                               lineId: l.id,
                               payment_type: l.matched_payment_type!,
                               payment_id: l.matched_payment_id!,
+                              part: l.matched_part,
                             }),
                           t('detail.matchFailed'),
                         )
@@ -330,6 +340,7 @@ export function StatementDetail({
               lineId: recherche.id,
               payment_type: candidat.type,
               payment_id: candidat.id,
+              part: candidat.part,
             });
             setRecherche(null);
           }}

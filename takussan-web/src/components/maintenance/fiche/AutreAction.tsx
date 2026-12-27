@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { ArrowUpDown, Ban, Check, ChevronDown, ClipboardCheck, Eye, FileText, MoreHorizontal, Play, RotateCcw, Archive } from 'lucide-react';
 
@@ -42,7 +43,16 @@ export function useEcrituresDAutreAction(id: number) {
   const devis = useRequestMaintenanceQuote(id);
   const transition = useTransitionMaintenanceStatus(id);
   const priorite = useUpdateMaintenanceRequest(id);
-  return { devis, transition, priorite, enCours: devis.isPending || transition.isPending || priorite.isPending, erreur: devis.error ?? transition.error ?? priorite.error };
+  const router = useRouter();
+  /** P322.07 — la fiche du bien, gardée par Next, compterait encore cette intervention au retour. */
+  const passerAuStatut = (corps: Parameters<typeof transition.mutate>[0], apres?: () => void) =>
+    transition.mutate(corps, {
+      onSuccess: () => {
+        apres?.();
+        router.refresh();
+      },
+    });
+  return { devis, passerAuStatut, transition, priorite, enCours: devis.isPending || transition.isPending || priorite.isPending, erreur: devis.error ?? transition.error ?? priorite.error };
 }
 export type EcrituresDAutreAction = ReturnType<typeof useEcrituresDAutreAction>;
 
@@ -76,7 +86,7 @@ export function useAutreAction(request: InterventionEnFile, ecritures: Ecritures
   ];
   const agir = (e: Entree) => {
     if (e.cle === 'devis') ecritures.devis.mutate();
-    else if (e.cle === 'transition') ecritures.transition.mutate({ status: e.statut });
+    else if (e.cle === 'transition') ecritures.passerAuStatut({ status: e.statut });
     else if (e.cle === 'priorite') setChoixPriorite(true);
     else onRapport();
   };
@@ -219,7 +229,7 @@ export function FeuillesDAutreAction({ etat }: { readonly etat: EtatDAutreAction
         onOpenChange={etat.setAnnulation}
         titre={request.title}
         enCours={ecritures.transition.isPending}
-        onConfirmer={(reason) => ecritures.transition.mutate({ status: 'cancelled', reason }, { onSuccess: () => etat.setAnnulation(false) })}
+        onConfirmer={(reason) => ecritures.passerAuStatut({ status: 'cancelled', reason }, () => etat.setAnnulation(false))}
       />
     </>
   );

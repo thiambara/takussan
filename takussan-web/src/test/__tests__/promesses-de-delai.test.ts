@@ -62,8 +62,14 @@ const REGISTRE: Readonly<Record<string, string>> = {
   'invitationAccept.ferme.expiree.texteInvitantSans': 'idem — InvitationService.php:140',
   // TCK-2606 — « Lien envoyé » de l'oubli (remplace `auth.forgotPassword.sentBody`).
   'auth.oubli.envoye.sousTitre': "takussan-api/config/auth.php:99 — `passwords.users.expire` = 60 (minutes)",
-  'account.deletion.dialog.codeSentHint':
-    'takussan-api/app/Services/Account/DeletionStepUpService.php:38 — CODE_TTL_SECONDS = 300, usage unique',
+  // TCK-4013 — par e-mail, par SMS, ou sans canal connu : le même code.
+  'account.deletion.dialog.codeParEmail.sent':
+    'takussan-api/app/Services/Account/CodeDeConfirmation.php:21 — CODE_TTL_SECONDS = 300, usage unique',
+  'account.deletion.dialog.codeParSms.sent': 'idem — CodeDeConfirmation.php:21',
+  'account.deletion.dialog.codeSansCanal.sent': 'idem — CodeDeConfirmation.php:21',
+  // TCK-3602 — le code qui lie ou détache un compte Google ou Facebook.
+  'profile.security.linkedAccounts.codeSent':
+    'takussan-api/app/Services/Account/CodeDeConfirmation.php:19 — CODE_TTL_SECONDS = 300, posé à :82, via LinkedAccountStepUpService',
   // TCK-596 §4B (ADR-0042 §2) — le code de signature d'un bail.
   'lease.signature.codeSentSms':
     'takussan-api/app/Services/Lease/LeaseSignatureOtpService.php:24 — CODE_TTL_SECONDS = 600, usage unique',
@@ -72,15 +78,12 @@ const REGISTRE: Readonly<Record<string, string>> = {
   // se reconnectant (AccountDeletionService::cancel).
   'profile.sommaire.aides.suppression':
     'takussan-api/app/Services/Account/AccountDeletionService.php:81 — graceDays() = config auth.account_deletion.grace_days, 30 par défaut',
-  // Ces cinq textes promettaient « jusqu'à 60 secondes pour arriver » : un délai de LIVRAISON du
+  // Ces textes promettaient « jusqu'à 60 secondes pour arriver » : un délai de LIVRAISON du
   // SMS, que rien ne tient (le transport est un journal en dev, un fournisseur tiers en prod). Le
   // 60 était le délai avant renvoi, une autre chose. Ils annoncent désormais ce que le serveur
   // applique : la durée de validité du code.
-  'owners.onboarding.steps.phone.sent.body':
+  'onboarding.host.steps.identity.otp.sentBody':
     'takussan-api/app/Services/Auth/PhoneVerificationService.php:22 — CODE_TTL_SECONDS = 300, posé à :49',
-  'agents.onboarding.steps.phone.sent.body': 'idem — PhoneVerificationService.php:22',
-  'serviceProviders.onboarding.steps.phone.sent.body': 'idem — PhoneVerificationService.php:22',
-  'onboarding.host.steps.identity.otp.sentBody': 'idem — PhoneVerificationService.php:22',
   'profile.contact.otpSent': 'idem — PhoneVerificationService.php:22',
   // TCK-589, TCK-2604 — le code de connexion par téléphone (« Valable 5 minutes » de l'écran du code,
   // qui remplace `auth.phoneLogin.codeSentTo`) : même service, sujet « numéro » (`sendCodeTo`).
@@ -107,10 +110,6 @@ const REGISTRE: Readonly<Record<string, string>> = {
   // l'API applique aussi à `open_over_24h_count` de `response-stats`.
   'contactLeads.inbox.lateCount':
     'takussan-web/src/lib/demandes/boite.ts:8 — DELAI_DE_RETARD_MS = 24 h, borne de `borneDuRetard` (:47) ; API : ContactLeadResponseStatsService.php:98, `open_over_24h_count`',
-  // TCK-592 — la clôture contradictoire : `completed_at <= subDays(7)` (:38), passe quotidienne à
-  // 04:00 (routes/console.php:79, sans `--days`) — close au premier passage après le septième jour.
-  'maintenance.intervention.resolution.body':
-    'takussan-api/app/Console/Commands/AutoCloseMaintenanceRequests.php:21 — `--days=7` par défaut',
   // TCK-602 (ADR-0051, décision 4) — la rétention par canal : 90 jours pour les paiements, 30 pour
   // la messagerie. La purge d'IntegrationService (subDays(30) pour tous) a disparu avec ce ticket.
   'superAdmin.integrations.webhooks.retention':
@@ -236,6 +235,15 @@ const REGISTRE: Readonly<Record<string, string>> = {
     'idem — DocumentVaultArchive.php:49, posé à BatirLArchiveDuCoffreJob.php:127',
   // TCK-2916 — l'archive préparée des quittances du locataire : le même modèle, la même durée.
   'payments.locataire.historique.archive.notes.prete': 'idem — DocumentVaultArchive.php:49',
+  // TCK-3152 — les deux mêmes phrases, datées de la demande : la durée et son mécanisme ne changent pas.
+  'documents.coffre.archive.preparee.preteLe':
+    'idem — DocumentVaultArchive.php:49, posé à BatirLArchiveDuCoffreJob.php:127',
+  'payments.locataire.historique.archive.notes.preteLe':
+    'idem — DocumentVaultArchive.php:49, posé à BatirLArchiveDuCoffreJob.php:127',
+  // TCK-3219 — la transcription d'une note vocale, vidée à 30 jours par la purge quotidienne (04:25, Dakar) ; la ligne
+  // vidée rend l'état `effacee` (`TranscriptionsDuFil`), et la note elle-même n'est pas touchée.
+  'messaging.copilote.transcription.effaceeTexte':
+    'takussan-api/app/Console/Commands/MessagingPurgeCopilotProposals.php:25 — subDays(retentionEnJours()), config/ai.php:169 `copilote.retention_en_jours` = 30, planifiée à routes/console.php:275',
   // TCK-2872 — une pièce du dossier ne se redemande pas avant 24 h.
   'bookings.fiche.dossier.erreurs.throttled':
     'takussan-api/app/Services/Booking/BookingDossierService.php:45 — REQUEST_COOLDOWN_HOURS = 24, appliqué à :174',
@@ -253,17 +261,16 @@ const CHIFFRE_TENU: Readonly<Record<string, number | readonly number[]>> = {
   'auth.oubli.envoye.sousTitre': 60,
   'superAdmin.webVitals.vide_description': 90,
   'publishRedirect.sansCompte.brouillon.purge': 30,
-  'account.deletion.dialog.codeSentHint': 5,
+  'account.deletion.dialog.codeParEmail.sent': 5,
+  'account.deletion.dialog.codeParSms.sent': 5,
+  'account.deletion.dialog.codeSansCanal.sent': 5,
+  'profile.security.linkedAccounts.codeSent': 5,
   'profile.sommaire.aides.suppression': 30,
-  'owners.onboarding.steps.phone.sent.body': 5,
-  'agents.onboarding.steps.phone.sent.body': 5,
-  'serviceProviders.onboarding.steps.phone.sent.body': 5,
   'onboarding.host.steps.identity.otp.sentBody': 5,
   'profile.contact.otpSent': 5,
   'profile.contact.changeProofCodeSent': 5,
   'lease.liste.regle': [3, 4, 7],
   'lease.liste.vide.en_attenteTexte': 7,
-  'maintenance.intervention.resolution.body': 7,
   'superAdmin.integrations.webhooks.retention': [90, 30],
   'superAdmin.personnes.consulter.effet': 15, // TCK-3087
   'superAdmin.operateurs.invitation.texte': 7, // TCK-3088
@@ -284,7 +291,10 @@ const CHIFFRE_TENU: Readonly<Record<string, number | readonly number[]>> = {
   'documents.coffre.archive.preparee.prete': 24,
   'notifications.codes.document.archive_ready.body': 24,
   'payments.locataire.historique.archive.notes.prete': 24,
+  'documents.coffre.archive.preparee.preteLe': 24, // TCK-3152
+  'payments.locataire.historique.archive.notes.preteLe': 24, // TCK-3152
   'bookings.fiche.dossier.erreurs.throttled': 24,
+  'messaging.copilote.transcription.effaceeTexte': 30, // TCK-3219
 };
 
 /**

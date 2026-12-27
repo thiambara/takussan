@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Domain\Notifications\NotificationCode;
 use App\Http\Controllers\Base\Controller;
 use App\Http\Requests\Api\Payments\StoreLeasePaymentReminderRequest;
 use App\Models\Enums\PaymentLinkSubject;
@@ -64,7 +65,7 @@ class LeasePaymentReminderController extends Controller
         // (payer) est celui du locataire. Rien sans salle ; jamais d'échec remonté à la route.
         $this->fil->parler($payment, 'lease_payment.reminded', [
             'due_date' => $payment->due_date?->toDateString(),
-        ], LeasePaymentService::locataireDe($payment));
+        ] + NotificationCode::natureDe($payment->payment_type), LeasePaymentService::locataireDe($payment));
 
         return $this->json(['data' => [
             'id' => $reminder->id,

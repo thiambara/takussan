@@ -30,6 +30,8 @@ type VilleAvecCompte = {
   readonly value: string;
   readonly count: number;
   readonly contracts?: ComptesParContrat;
+  /** TCK-3130 — plusieurs villes du référentiel portent ce nom (`SlugPublicDeLieu::nomPartage()`). */
+  readonly shared_name?: boolean;
 };
 
 type ReponseVilles = {
@@ -187,6 +189,20 @@ export async function compteDuLieu(ville: string, quartier?: string): Promise<nu
     return villes.find((v) => replie(v.value) === replie(ville))?.count;
   } catch {
     return undefined;
+  }
+}
+
+/**
+ * TCK-3130 (P256.05) — l'API dit-elle que plusieurs villes du référentiel portent ce nom ? Même entrée de cache que
+ * `compteDuLieu`. `false` sur une panne ou une ville absente : on n'affirme rien, et surtout pas depuis le 404 de la
+ * page de lieu, qui dit aussi « ville hors référentiel ».
+ */
+export async function nomDeVillePartage(ville: string): Promise<boolean> {
+  try {
+    const villes = await villesAvecComptes();
+    return villes.find((v) => replie(v.value) === replie(ville))?.shared_name === true;
+  } catch {
+    return false;
   }
 }
 

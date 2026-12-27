@@ -7,6 +7,7 @@ use App\Models\Bases\Auditable;
 use App\Models\Concerns\HasPaymentAttributes;
 use App\Models\Contracts\HasAuditAgency;
 use App\Models\Enums\BookingPaymentType;
+use App\Models\Enums\PaymentStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -47,12 +48,21 @@ class BookingPayment extends AbstractModel implements HasAuditAgency
         'platform_fee_pct_at_payment', 'platform_payout_id',
     ];
 
+    /**
+     * P283.02 — la commission de l'agence ne sort jamais avec la pièce brute (export du droit d'accès) :
+     * le locataire ne lit pas non plus celle de son bail. Écrits par `PaymentPlatformFeeObserver` seul.
+     */
+    protected $hidden = ['agency_commission_rate_at_payment'];
+
     protected $casts = [
         'payment_type' => BookingPaymentType::class,
         'refund_amount' => 'decimal:2',
         'metadata' => 'array',
         'bank_reconciled_at' => 'datetime',
         'platform_fee_pct_at_payment' => 'decimal:2',
+        'agency_commission_rate_at_payment' => 'decimal:2',
+        // P351.01 (ADR-0159) — le bailleur a reçu la somme lui-même. Écrit par `BookingPaymentService` seul.
+        'received_by_landlord' => 'boolean',
     ];
 
     /**
@@ -123,8 +133,13 @@ class BookingPayment extends AbstractModel implements HasAuditAgency
      */
     public function scopeAwaitingBankCredit(Builder $query, int $agencyId): Builder
     {
-        return $query->whereNotReconciled()
+        // TCK-3198 — un paiement ignoré n'aura pas de ligne de banque : ni proposé, ni trouvé par la recherche.
+        return ReconciliationIgnoredPayment::without($query)->whereNotReconciled()
+            // P352.04 — annulé, il n'attend aucun crédit : celui qui arrive est son doublon.
+            ->where($query->qualifyColumn('status'), '!=', PaymentStatus::Cancelled->value)
             ->whereHas('booking', fn (Builder $q) => $q->where('agency_id', $agencyId))
+            // P351.01 (ADR-0159, point 2) — reçu par le bailleur, il n'arrive pas sur le compte de l'agence.
+            ->where($query->qualifyColumn('received_by_landlord'), false)
             ->whereNotSettledByPlatform();
     }
 

@@ -2,8 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { jetonEspaceApplicatif } from '@/lib/impersonation';
 import { urlApiServeur } from '@/lib/api';
 import { enTetesDuRelais, fetchVersApi } from '@/lib/relais-api';
+import { refusDEcritureDAutreSite } from '@/lib/requete-d-un-autre-site';
 
 async function forward(request: NextRequest): Promise<NextResponse> {
+  const refus = refusDEcritureDAutreSite(request);
+  if (refus) return refus;
   const token = jetonEspaceApplicatif(request.cookies);
   if (!token) return NextResponse.json({ code: 'unauthenticated' }, { status: 401 });
 

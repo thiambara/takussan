@@ -32,12 +32,14 @@ export const INVARIABLES = {
     'property.cards.bedroomsShort': 'abréviation « ch », invariable',
     'property.cards.bedroomsAbbrev': 'abréviation « Ch. », invariable',
     'property.cards.bathroomsShort': 'abréviation « sdb », invariable',
+    'propertyDetail.specs.inline.bathrooms': 'abréviation « SDB », invariable',
     // TCK-2659 — « 34 j de retard » : l'abréviation de la maquette d'« Argent » (colonne étroite d'« À faire »).
     'admin.finances.argent.aFaire.joursDeRetardCourt': 'abréviation « j », invariable',
     // TCK-2660 — les impayés : « 34 j de retard », « 34 j », « 3 j après l'échéance » (abréviation de la maquette).
     'admin.finances.impayes.carte.retard': 'abréviation « j », invariable',
     'admin.finances.impayes.retardCourt': 'abréviation « j », invariable',
     'admin.finances.impayes.dossier.jalon.apres': 'abréviation « j », invariable',
+    'admin.finances.impayes.dossier.jalon.apresSignature': 'abréviation « j », invariable',
     'search.saveSearch.bedroomsShort': 'abréviation « ch », invariable',
     'propertyDetail.reviewsCount': '« avis » est invariable',
     'propertyReviews.countSuffix': '« avis » est invariable',
@@ -65,6 +67,7 @@ export const INVARIABLES = {
     'admin.finances.impayes.carte.retard': 'abbreviation “d”, invariable',
     'admin.finances.impayes.retardCourt': 'abbreviation “d”, invariable',
     'admin.finances.impayes.dossier.jalon.apres': 'abbreviation “d”, invariable',
+    'admin.finances.impayes.dossier.jalon.apresSignature': 'abbreviation “d”, invariable',
     // TCK-2682 — “4 selected”, “including 2 not shown”: English participles don't agree with the count.
     'admin.finances.impayes.lot.selection': '“selected” is invariable',
     'admin.finances.impayes.lot.nonAffiches': '“not shown” is invariable',

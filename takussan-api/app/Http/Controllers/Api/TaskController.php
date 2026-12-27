@@ -15,16 +15,20 @@ use App\Models\User;
 use App\Policies\TaskPolicy;
 use App\Rules\PersonnelDeLAgence;
 use App\Services\Agency\AgentAvailability;
+use App\Services\Crm\GestesDeLaTache;
+use App\Services\Lecture\ClientCite;
 use App\Services\Lecture\TachesLisibles;
 use App\Services\Media\PublicPhotoUrl;
 use App\Services\Media\WatermarkRequirement;
 use App\Support\Http\ParametreUnique;
+use App\Support\Security\DroitsSousSuspension;
 use App\Support\TelephoneSaisi;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 
 class TaskController extends Controller
 {
@@ -48,7 +52,13 @@ class TaskController extends Controller
 
         WatermarkRequirement::attach($paginator->getCollection()->map(fn (Task $t) => $t->taskable)->filter(fn ($p) => $p instanceof Property));
 
-        return $this->paginated($paginator, $paginator->getCollection()->map(fn (Task $t) => $this->format($t, $user))->values());
+        // P257.05 (ADR-0139 § 5) — une liste ne porte les gestes que demandés, jugés pour toute la page.
+        $gestes = in_array('abilities', array_map('trim', explode(',', ParametreUnique::chaine($request, 'include') ?? '')), true)
+            ? app(GestesDeLaTache::class)->pourLaPage($user, $paginator->getCollection()->map(fn (Task $t) => (int) $t->id)->values()->all())
+            : null;
+
+        return $this->paginated($paginator, $paginator->getCollection()
+            ->map(fn (Task $t) => $this->format($t, $user) + ($gestes === null ? [] : ['abilities' => app(DroitsSousSuspension::class)->rendus($user, $t, $gestes[(int) $t->id])]))->values());
     }
 
     /**
@@ -76,18 +86,27 @@ class TaskController extends Controller
         $data = $request->validatedAvecInstants();
 
         // Resolve & authorize the polymorphic parent: a user may only attach a
-        // task to a record their agency owns / they created (superadmin bypass).
+        // task to a record their agency owns / they created.
         // Previously the parent was persisted unchecked — a cross-tenant IDOR.
         // TCK-1069 (P62.03) — un parent interdit rend le 404 d'un parent introuvable, comme
         // `DocumentController::store()` (TCK-732) : un 403 dirait qu'une fiche d'une autre agence existe.
         $parent = $data['taskable_type']::query()->find($data['taskable_id']);
-        abort_if($parent === null || ! $user->can('attachTo', [Task::class, $parent]), 404);
+        // TCK-3697 (P309.04) — ou le client de la visite ou de la candidature citée, que l'auteur lit.
+        abort_code_unless($parent !== null && ($user->can('attachTo', [Task::class, $parent])
+            || ($parent instanceof Customer && ClientCite::dansLaSuiteDe($user, $parent, $data))), 404, 'task.parent_unavailable');
+        // TCK-4040 (P350.03) — la tâche garde la visite dont elle est la suite.
+        $visite = $parent instanceof Customer ? ClientCite::visite($user, $parent, $data) : null;
+        $data = ['visit_id' => $visite?->id] + Arr::except($data, ClientCite::CHAMPS);
 
         // The assignee must be the caller or staff of the parent's agency, so a
         // task can't be pushed into another tenant's task list.
         if (! empty($data['assigned_to_id'])) {
             $this->authorizeAssignee($user, (int) $data['assigned_to_id'], $parent);
             $data['assigned_to_id'] = $this->routeToSubstitute($user, (int) $data['assigned_to_id'], $parent);
+        } elseif (PersonnelDeLAgence::estPersonnel($user, $parent->getAttribute('agency_id'))) {
+            // TCK-3884 — TCK-083 : « assigned_to_id = creator par défaut ». Le créateur se juge comme tout
+            // assigné ; un bailleur, ou un parent sans agence, garde une tâche sans assigné.
+            $data['assigned_to_id'] = $user->id;
         }
 
         $status = $data['status'] ?? TaskStatus::Open->value;
@@ -99,7 +118,7 @@ class TaskController extends Controller
             'completed_at' => TaskStatus::from($status) === TaskStatus::Done ? now() : null,
         ]));
 
-        return $this->json(['data' => $this->format($task->load(['assignee', 'creator', 'taskable']), $user)], 201);
+        return $this->json(['data' => $this->fiche($task, $user)], 201);
     }
 
     /**
@@ -112,14 +131,6 @@ class TaskController extends Controller
      */
     protected function authorizeAssignee(User $user, int $assigneeId, ?Model $parent): void
     {
-        if ($user->agitEnConsole()) {
-            // TCK-1069 (P62.03) — sans `exists:` au FormRequest, un compte absent finirait en violation
-            // de clé étrangère (500).
-            abort_code_unless(User::query()->whereKey($assigneeId)->exists(), 422, 'task.assignee_not_staff');
-
-            return;
-        }
-
         // TCK-591 (verif-591 M1) — « soi-même » ne court-circuite le contrôle que sur un parent hors
         // agence ; ailleurs, l'appelant est jugé comme tout assigné. Un retiré se réassignait la
         // tâche que la passation venait de donner à son repreneur.
@@ -158,7 +169,7 @@ class TaskController extends Controller
     {
         $this->authorize('view', $task);
 
-        return $this->json(['data' => $this->format($task->load(['assignee', 'creator', 'taskable']), $request->user())]);
+        return $this->json(['data' => $this->fiche($task, $request->user())]);
     }
 
     public function update(UpdateTaskRequest $request, Task $task): JsonResponse
@@ -184,7 +195,7 @@ class TaskController extends Controller
 
         $task->fill($data)->save();
 
-        return $this->json(['data' => $this->format($task->refresh()->load(['assignee', 'creator', 'taskable']), $request->user())]);
+        return $this->json(['data' => $this->fiche($task->refresh(), $request->user())]);
     }
 
     public function destroy(Request $request, Task $task): JsonResponse
@@ -195,6 +206,13 @@ class TaskController extends Controller
         $task->delete();
 
         return $this->json(null, 204);
+    }
+
+    /** Une tâche seule : la fiche, et la réponse d'une création ou d'une modification, avec ses gestes. */
+    private function fiche(Task $task, User $viewer): array
+    {
+        return $this->format($task->load(['assignee', 'creator', 'taskable']), $viewer)
+            + ['abilities' => app(DroitsSousSuspension::class)->rendus($viewer, $task, app(GestesDeLaTache::class)->pour($viewer, $task))];
     }
 
     private function format(Task $task, User $viewer): array

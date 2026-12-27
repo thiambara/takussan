@@ -19,7 +19,7 @@ class ContactPreferencesTest extends TestCase
 
     public function test_le_schema(): void
     {
-        foreach (['phone_whatsapp', 'secondary_phone', 'secondary_phone_verified_at', 'secondary_phone_whatsapp', 'terms_accepted_at', 'terms_version'] as $colonne) {
+        foreach (['phone_whatsapp', 'secondary_phone', 'secondary_phone_verified_at', 'secondary_phone_whatsapp', 'secondary_phone_on_listings', 'terms_accepted_at', 'terms_version'] as $colonne) {
             $this->assertTrue(Schema::hasColumn('users', $colonne), $colonne);
         }
         $this->assertTrue(DB::table('pg_indexes')
@@ -41,6 +41,7 @@ class ContactPreferencesTest extends TestCase
             ->assertJsonPath('secondary_phone', null)
             ->assertJsonPath('secondary_phone_verified_at', null)
             ->assertJsonPath('secondary_phone_whatsapp', false)
+            ->assertJsonPath('secondary_phone_on_listings', false)
             ->assertJsonPath('terms_accepted_at', null);
     }
 
@@ -77,7 +78,7 @@ class ContactPreferencesTest extends TestCase
 
         $tableau = (new UserResource($autre))->resolve($requete);
 
-        foreach (['phone_whatsapp', 'secondary_phone', 'secondary_phone_verified_at', 'secondary_phone_whatsapp', 'terms_accepted_at'] as $cle) {
+        foreach (['phone_whatsapp', 'secondary_phone', 'secondary_phone_verified_at', 'secondary_phone_whatsapp', 'secondary_phone_on_listings', 'terms_accepted_at'] as $cle) {
             $this->assertArrayNotHasKey($cle, $tableau);
         }
         $this->assertStringNotContainsString('770000777', (string) json_encode($tableau));
@@ -208,7 +209,7 @@ class ContactPreferencesTest extends TestCase
         ])->assertCreated();
 
         $user = $reponse->json('user');
-        foreach (['phone_whatsapp', 'secondary_phone', 'secondary_phone_verified_at', 'secondary_phone_whatsapp', 'terms_accepted_at'] as $cle) {
+        foreach (['phone_whatsapp', 'secondary_phone', 'secondary_phone_verified_at', 'secondary_phone_whatsapp', 'secondary_phone_on_listings', 'terms_accepted_at'] as $cle) {
             $this->assertArrayHasKey($cle, $user, $cle);
         }
         $this->assertNull($user['phone_whatsapp']);

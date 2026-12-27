@@ -223,7 +223,7 @@ class LeaseDraftAbandonTest extends ApiTestCase
         $this->abandonner($this->brouillon, $this->agencyAdmin($this->agence))->assertOk();
 
         $bailleur = User::factory()->create();
-        $sansAgence = Property::factory()->create(['agency_id' => null, 'user_id' => $bailleur->id, 'contract_type' => ContractType::Rent]);
+        $sansAgence = Property::factory()->create(['user_id' => $bailleur->id, 'contract_type' => ContractType::Rent]);
         $bail = $this->bailDuBien($sansAgence, LeaseStatus::Draft, ['landlord_id' => $bailleur->id]);
         $this->abandonner($bail, $bailleur)->assertOk();
     }
@@ -277,9 +277,9 @@ class LeaseDraftAbandonTest extends ApiTestCase
             'reason' => 'Le candidat se désiste',
         ], collect($journal->properties)->only(['lease_id', 'property_id', 'booking_id', 'reason'])->all());
 
-        // Le document ne se lit plus que par son téléverseur : le porteur supprimé n'est plus atteint.
+        // TCK-3251 — le bail abandonné est en corbeille : son document garde ses lecteurs, l'agence comprise.
         $this->actingAsApi($televerseur)->getJson("/api/documents/{$document->id}")->assertOk();
-        $this->actingAsApi($this->agent)->getJson("/api/documents/{$document->id}")->assertForbidden();
+        $this->actingAsApi($this->agent)->getJson("/api/documents/{$document->id}")->assertOk();
     }
 
     /**
@@ -354,7 +354,10 @@ class LeaseDraftAbandonTest extends ApiTestCase
         $this->actingAsApi($this->agent)->getJson("/api/leases/{$this->brouillon->id}")
             ->assertOk()
             ->assertJsonPath('data.abilities.abandon', true)
-            ->assertJsonPath('data.origin_booking', ['id' => $this->candidatureA->id, 'status' => 'confirmed']);
+            ->assertJsonPath('data.origin_booking', ['id' => $this->candidatureA->id, 'status' => 'confirmed', 'customer_reach' => 'sms']);
+        // TCK-3619 — un candidat sans compte ni téléphone valide n'apprendra rien de la fermeture.
+        $this->clientA->update(['phone' => '12']);
+        $this->getJson("/api/leases/{$this->brouillon->id}")->assertOk()->assertJsonPath('data.origin_booking.customer_reach', 'none');
 
         $locataire = User::factory()->create();
         $this->clientA->update(['user_id' => $locataire->id]);

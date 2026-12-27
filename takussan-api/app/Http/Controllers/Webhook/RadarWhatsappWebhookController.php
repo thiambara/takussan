@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\Radar\Whatsapp\RadarWhatsappInbox;
 use App\Services\Radar\Whatsapp\RadarWhatsappReceipts;
 use App\Services\Webhooks\WebhookJournal;
+use App\Support\OctetNul;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -53,7 +54,8 @@ class RadarWhatsappWebhookController extends Controller
         $this->verifySignature($request);
         $journal->authenticated();
 
-        $entries = (array) $request->input('entry', []);
+        // TCK-3651 (P301.04) — le corps signé passe tel quel ; ce qui s'en écrit est nettoyé ici.
+        $entries = (array) OctetNul::retirer($request->input('entry', []));
         // Les accusés d'abord : un STOP de la même requête révoque l'annonceur, ce qui ne change rien à ce qui a été remis.
         $statuses = $receipts->receive($entries);
         $received = $inbox->receive($entries);

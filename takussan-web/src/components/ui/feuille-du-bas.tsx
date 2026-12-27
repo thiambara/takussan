@@ -5,6 +5,7 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { XIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
 
+import { PiedDeSurface } from "@/components/ui/pied-de-surface"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetClose, SheetOverlay, SheetPortal, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { useMatchesMedia } from "@/hooks/useMatchesMedia"
@@ -53,7 +54,8 @@ import { cn } from "@/lib/utils"
  * mesure de la fenêtre (`SuiviDeLaFenetre`). Sous `md`, pendant la saisie, elle se pose sur le haut du clavier
  * (`bottom: --clavier`) et ne dépasse jamais la fenêtre visible moins 8 px : son pied (l'action) reste au-dessus
  * du clavier, son corps défile, et le champ focalisé y est ramené en vue. La zone sûre du bas tombe (le clavier
- * la couvre). Clavier fermé, rien ne change. Le motif est celui de `CadreDeLaFeuille` (TCK-2601), qui garde son
+ * la couvre). Dès `md` (§ 15, TCK-3252), le panneau latéral se cale sur la fenêtre visible, à sa place et à sa largeur,
+ * et le dialogue s'y centre. Clavier fermé, rien ne change. Le motif est celui de `CadreDeLaFeuille` (TCK-2601), qui garde son
  * réglage en ligne, plus fin, et l'emporte.
  */
 interface FeuilleDuBasProps
@@ -116,15 +118,17 @@ function FeuilleDuBas({
           className={cn(
             "fixed z-50 flex flex-col bg-card text-card-foreground shadow-feuille outline-none duration-200",
             "inset-x-0 bottom-0 max-h-[90dvh] rounded-t-2xl",
+            // TCK-3250 — sans transition en saisie : le champ est ramené en vue dans la géométrie finale.
+            "saisie:transition-none",
             // ADR-0133 (TCK-2995) — en saisie, posée sur le clavier, bornée par la fenêtre visible.
-            "max-md:saisie:bottom-[var(--clavier,0px)] max-md:saisie:max-h-[min(90dvh,calc(var(--vue-h,90dvh)-var(--spacing)*2))]",
+            "saisie:bottom-[var(--clavier,0px)] saisie:max-h-[min(90dvh,calc(var(--vue-h,90dvh)-var(--spacing)*2))]",
             "data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 motion-reduce:data-open:animate-none motion-reduce:data-closed:animate-none",
             "max-md:data-open:slide-in-from-bottom max-md:data-closed:slide-out-to-bottom",
             // TCK-2688 — dès md, le panneau latéral droit (cf. `PanneauDroit`), modal.
             dialogue
               ? // TCK-2912 — ou le dialogue centré de la maquette (`app-baux` a-4) : 520 px, coins de 16 px.
-                "md:inset-auto md:top-1/2 md:left-1/2 md:w-130 md:max-w-[calc(100%-var(--spacing)*8)] md:max-h-[calc(100dvh-var(--spacing)*8)] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-2xl md:data-open:zoom-in-95 md:data-closed:zoom-out-95"
-              : "md:inset-x-auto md:inset-y-0 md:right-0 md:max-h-none md:w-panneau md:max-w-full md:rounded-none md:border-l md:border-border md:shadow-panneau md:data-open:slide-in-from-right md:data-closed:slide-out-to-right",
+                "md:inset-auto md:top-1/2 md:left-1/2 md:w-130 md:max-w-[calc(100%-var(--spacing)*8)] md:max-h-[calc(100dvh-var(--spacing)*8)] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-2xl md:data-open:zoom-in-95 md:data-closed:zoom-out-95 md:saisie:top-[calc(var(--vue-top,0px)+var(--vue-h,100dvh)/2)] md:saisie:bottom-auto md:saisie:max-h-[var(--vue-h,100dvh)]"
+              : "md:inset-x-auto md:inset-y-0 md:right-0 md:max-h-none md:w-panneau md:max-w-full md:rounded-none md:border-l md:border-border md:shadow-panneau md:data-open:slide-in-from-right md:data-closed:slide-out-to-right md:saisie:top-[var(--vue-top,0px)] md:saisie:bottom-auto md:saisie:h-[var(--vue-h,100dvh)] md:saisie:max-h-none",
             className
           )}
           {...props}
@@ -161,7 +165,8 @@ function FeuilleDuBas({
             {children}
           </div>
           {pied ? (
-            <div
+            <PiedDeSurface
+              centreDesMd={dialogue}
               data-slot="feuille-du-bas-pied"
               className={cn(
                 "flex-none border-t border-border px-4 pt-3 pb-[calc(var(--spacing)*3+env(safe-area-inset-bottom))] max-md:saisie:pb-3 md:flex md:justify-end md:gap-2 md:px-5 md:py-3",
@@ -169,7 +174,7 @@ function FeuilleDuBas({
               )}
             >
               {pied}
-            </div>
+            </PiedDeSurface>
           ) : null}
         </DialogPrimitive.Popup>
       </SheetPortal>

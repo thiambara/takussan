@@ -1,6 +1,8 @@
 # ADR-0041 — Une indisponibilité est une plage semi-ouverte du bien ; l'échange avec les calendriers externes passe par iCal, en jeton haché à l'export et derrière une garde SSRF à l'import
 
-- **Statut** : Accepté
+- **Statut** : Accepté ; **amendé le 2026-12-23** (couper le lien d'export, en fin de document)
+- **Amendé aussi le 2026-12-25** : un bail en cours occupe les nuits, à la réservation comme à l'export (cf. le dernier amendement)
+- **Amendé enfin le 2026-12-25** : l'export d'un bien archivé ou vendu reste ouvert tant qu'une nuit y est prise (§ 5) (cf. le dernier amendement)
 - **Date** : 2026-10-08
 - **Tickets** : [TCK-596](../backlog/tickets/done/TCK-596-cycle-locatif-conge-annulation-signature-edl.md) (O12)
 - **Précise** : [ADR-0031](0031-personnel-de-l-agence-et-cloisonnement-des-bailleurs.md) (qui modifie
@@ -119,3 +121,36 @@ aléatoire stocké haché, et par un import horaire qui passe par une garde SSRF
   `Public\IcalExportController`.
 - Tests : `PropertyUnavailabilityTest`, `BookingAvailabilityTest`, `IcalExportTest`,
   `SyncPropertyCalendarFeedsTest` (dont les refus SSRF avec `Http::assertNothingSent`).
+
+## Amendement du 2026-12-23 — le lien d'export se coupe
+
+*Validé par la session, sur la délégation du porteur du même jour (piste P271.06).*
+
+Le § 3 ne connaissait que la régénération. S'y ajoutent :
+
+- **couper** : l'empreinte est effacée, l'adresse rend 404. Le droit est celui de la génération ;
+- **dire** : ce même personnel lit qu'un lien est actif, par un booléen, jamais l'empreinte ni l'adresse, et l'écran
+  prévient avant de générer que l'ancien lien sera coupé.
+
+## Amendement du 2026-12-25 — un bail en cours occupe les nuits
+
+*Décisions du porteur du 2026-12-25 (« Ok, je valide tout »), piste P300.03.*
+
+1. **Un bail `active` ou `terminating`, hors vente, bloque les nuits** du début à la fin effective comprise, sans fin si elle est
+   nulle. La demande est refusée comme pour une réservation confirmée.
+2. **L'export (point 4) porte cette plage**, « Indisponible », sans nom ni référence. Sans cela, l'autre plateforme vendrait les
+   mêmes nuits.
+3. **Un bail activé sur un séjour déjà confirmé prévient l'agence**, sans refus ni annulation : une personne tranche, comme au
+   point 6.
+
+## Amendement du 2026-12-25 — l'export survit au bien archivé ou vendu tant qu'une nuit y est prise (§ 5)
+
+Piste P327.08, validée par la session sur la délégation du porteur du 2026-12-23. Archiver ou vendre un bien coupait son export au même
+instant : un séjour confirmé ici disparaissait du flux que lit l'autre plateforme, qui pouvait revendre ces nuits.
+
+1. **L'export d'un bien archivé ou vendu reste à 200 tant qu'il lui reste un séjour confirmé non terminé ou un bail en cours.** Il ne sert
+   alors que ces plages, pas les blocages manuels. Il rend 404 ensuite.
+2. **L'import, la synchronisation et l'ajout d'un flux restent fermés** dès l'archivage ou la vente, comme avant.
+3. Un lien coupé reste coupé.
+
+Ce que l'autre plateforme fait d'un flux en 404 n'est pas établi : aucun texte officiel trouvé. La règle évite d'en dépendre.

@@ -84,7 +84,7 @@ vi.mock('@/components/rapports/vues/LienDesIndicateurs', () => ({ LienDesIndicat
 vi.mock('@/app/actions/auth', () => ({ getMeAction: vi.fn(async () => ({ id: 3, roles: ['agency_admin'], agency_id: 1 })) }));
 vi.mock('@/lib/session', () => ({ getToken: async () => 'jeton' }));
 vi.mock('@/lib/access/server-guards', () => ({ resolveAgencyOrNull: async () => ({ id: 1, kind: 'standard', name: 'Dakar Immo' }) }));
-vi.mock('@/lib/access/pages-admin-server', () => ({ capacitesDuProfilActif: vi.fn(async () => []) }));
+vi.mock('@/lib/access/pages-admin-server', () => ({ capacitesDeLectureDuProfilActif: vi.fn(async () => []) }));
 vi.mock('@/lib/rapports/contexte-serveur', () => ({ lireLeContexteDesRapports: vi.fn() }));
 vi.mock('@/lib/queries/dashboard-agency', () => ({ fetchDashboardAgency: vi.fn() }));
 // TCK-2801 — les seuils des alertes actives (« seuil d’alerte » sous le taux d’impayés).

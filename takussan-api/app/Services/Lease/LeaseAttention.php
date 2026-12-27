@@ -34,9 +34,9 @@ use Illuminate\Support\Facades\DB;
  * | `rent_late` | une échéance de LOYER due, non soldée, échue depuis plus que le délai de grâce du bail | l'échéance la plus ancienne |
  * | `late_fee_unpaid` | bail en cours (`active`, `terminating`), une échéance payée dont la pénalité n'est pas réglée ({@see CollectedPayments::lateFeesOutstanding()}) | la pénalité la plus ancienne |
  * | `rent_review_open` | `active`, la date de révision possible passée ({@see RentReviewSchedule} : un an après le début et après la dernière révision ; ni vente ni plafond figé à 0 %) | le dernier anniversaire |
- * | `deposit_to_refund` | terminé ou expiré, caution restant à rendre > 0 ({@see DepositRemaining}) | la fin effective |
+ * | `deposit_to_refund` | terminé ou expiré, caution restant à rendre > 0 ({@see DepositRemaining}), détenue par l'agence ou par le lecteur | la fin effective |
  * | `ending_soon` | `active`, fin dans moins de 4 mois, aucun renouvellement | l'entrée dans la fenêtre |
- * | `onboarding_incomplete` | entrée en attente ({@see TenantOnboardingChecklist::scopePending()}) | la création de la liste |
+ * | `onboarding_incomplete` | entrée en attente ({@see TenantOnboardingChecklist::scopePending()}) | la création de la liste, ou `start_date` si l'entrée la suit |
  *
  * `onboarding_incomplete` ne se lit que pour le PERSONNEL de l'agence du bail (et le super-admin) :
  * la file des entrées en attente est une file de relance interne, fermée au bailleur (TCK-378).
@@ -111,9 +111,12 @@ final class LeaseAttention
                 "(att.start_date + (EXTRACT(YEAR FROM age({$q($this->today)}::date, att.start_date))::int * interval '1 year'))::date"),
             'deposit_to_refund' => $this->onLease($table, fn (Builder $l) => $l
                 ->whereIn('att.status', array_map(fn (LeaseStatus $s) => $s->value, self::DEPOSIT_REFUND_STATUSES))
-                ->whereRaw(DepositRemaining::sql('att').' > 0'),
+                ->whereRaw(DepositRemaining::sql('att').' > 0')
+                // ADR-0159, point 4 — chez le bailleur, elle n'est à rendre que par lui.
+                ->where(fn (Builder $q) => $q->whereRaw('NOT '.DepositRemaining::chezLeBailleurSql('att'))->orWhere('att.landlord_id', $this->viewer?->id)),
                 'COALESCE(att.terminated_at::date, att.end_date)'),
-            'ending_soon' => $this->onLease($table, fn (Builder $l) => $l
+            // TCK-3788 (P326.10) — une vente ne finit pas, même si une fin est restée sur sa ligne.
+            'ending_soon' => $this->onLease($table, fn (Builder $l) => $l->locations('att')
                 ->where('att.status', LeaseStatus::Active->value)
                 ->whereRaw('att.end_date >= ?::date', [$this->today])
                 ->whereRaw('att.end_date < ?::date + make_interval(months => ?)', [$this->today, self::ENDING_WITHIN_MONTHS])
@@ -260,7 +263,11 @@ final class LeaseAttention
     /**
      * Les échéances de loyer en retard du bail `$table` : dues et non soldées (la règle *Impayé*,
      * {@see CollectedPayments::leaseOwed()}), de LOYER, échues depuis plus que le délai de grâce du
-     * bail (`late_fee_grace_days`, 0 s'il est nul — la règle de `LateFeeCalculator`).
+     * bail (`late_fee_grace_days`, 0 s'il est nul).
+     *
+     * TCK-3768 — la grâce court ici depuis l'échéance seule. {@see LateFeeCalculator} la compte depuis la plus tardive de
+     * l'échéance et du jour de la signature (TCK-3621). L'écart est voulu : ce motif signale un loyer à encaisser, il ne
+     * pénalise personne.
      *
      * @return Builder<LeasePayment>
      */
@@ -297,7 +304,9 @@ final class LeaseAttention
 
         $pending = TenantOnboardingChecklist::query()->pending()
             ->whereColumn('tenant_onboarding_checklists.lease_id', "{$table}.id")
-            ->selectRaw('MIN(tenant_onboarding_checklists.created_at)::date');
+            // Le GREATEST est DANS le MIN : dehors, il ignorerait le NULL d'un bail sans liste en attente
+            // et rendrait `start_date`, donc le motif, à tous les baux.
+            ->selectRaw("MIN(GREATEST(tenant_onboarding_checklists.created_at::date, {$table}.start_date))");
         if (! $this->viewer->agitEnConsole()) {
             $staffAgencyId = $this->viewer->staffAgencyId();
             if ($staffAgencyId === null) {

@@ -12,8 +12,8 @@ use Illuminate\Database\Eloquent\Builder;
  * TCK-2383, TCK-2448 (ADR-0076 §5, ADR-0086) — les plafonds journaliers, en dollars : global
  * (`config`), par usage (console, à défaut l'usage), par agence (`config`). La somme se fait en SQL et
  * la comparaison par `bccomp` : ni l'une ni l'autre ne passe par un `float`, et le taux `usd_to_xof`
- * n'entre pas ici. Une évaluation n'y compte pas : elle se lance la nuit et ne doit pas épuiser la
- * journée de production.
+ * n'entre pas ici. Une évaluation n'y compte pas : elle se lance à la main, depuis la console
+ * ou par `ai:eval`, et ne doit pas épuiser la journée de production ; sa dépense se lit à part, au tableau de bord (P274.09).
  */
 final class AiBudget
 {

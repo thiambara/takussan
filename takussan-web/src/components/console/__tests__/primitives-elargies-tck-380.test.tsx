@@ -87,8 +87,8 @@ describe('<Pagination summary>', () => {
       ),
     );
     expect(screen.getByText('3 résultats')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /précédent/i })).toBeDisabled();
-    expect(screen.getByRole('button', { name: /suivant/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /précédent/i })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('button', { name: /suivant/i })).toHaveAttribute('aria-disabled', 'true');
   });
 
   it("borne toujours ce qu'elle émet, résumé ou pas", async () => {

@@ -12,6 +12,7 @@ use Illuminate\Support\Carbon;
 use Laravel\Sanctum\Sanctum;
 use Tests\Support\MaintenanceActors;
 use Tests\Support\SceneDEngagement;
+use Tests\Support\SuspensionDAgence;
 use Tests\TestCase;
 
 /**
@@ -21,7 +22,7 @@ use Tests\TestCase;
  */
 class SignalDesEngagementsTest extends TestCase
 {
-    use MaintenanceActors, RefreshDatabase, SceneDEngagement;
+    use MaintenanceActors, RefreshDatabase, SceneDEngagement, SuspensionDAgence;
 
     private Carbon $t0;
 
@@ -193,5 +194,58 @@ class SignalDesEngagementsTest extends TestCase
         $this->passer();
         $this->assertCount(2, $this->evenements('commitment.overdue'));
         $this->assertTrue($echeance->equalTo($engagement->refresh()->overdue_at), 'L\'historique garde le premier retard.');
+    }
+
+    /** TCK-3615 (P295.09 ; ADR-0130, amendement du 2026-12-25) — dû dans 2 jours, suspendue de J+1 à J+11 : signalé à J+12. */
+    public function test_agence_suspendue_aucun_signal_puis_un_seul_de_chaque_a_l_echeance_repoussee(): void
+    {
+        $engagement = $this->ouvert($this->t0->copy()->addDays(2), ['beneficiary_id' => $this->voisin->id]);
+        $this->a($this->t0->copy()->addDay()->subHour());
+        $this->suspendreParLaConsole($this->agence);
+
+        foreach ([25, 49, 24 * 6, 24 * 9] as $heures) {
+            $this->a($this->t0->copy()->addHours($heures));
+            $this->passer();
+        }
+        $this->assertSame([0, 0, 0, 0], $this->comptes());
+        $this->assertSame([], array_filter($engagement->refresh()->only([...Commitment::MARQUEURS_DU_SIGNAL, 'overdue_at'])));
+
+        $this->a($this->t0->copy()->addDays(11)->subHour());
+        $this->leverParLaConsole($this->agence);
+        $this->a($this->t0->copy()->addDays(11)->addHour());
+        $this->passer();
+        $this->assertSame([1, 0, 0, 0], $this->comptes(), 'le rappel, 24 h avant la nouvelle échéance');
+
+        $this->a($this->t0->copy()->addDays(12)->addHours(2));
+        $this->passer();
+        $this->passer();
+        $this->assertSame([1, 1, 0, 1], $this->comptes(), 'un retard et une question');
+        $this->assertTrue($engagement->refresh()->overdue_at->equalTo($this->t0->copy()->addDays(12)));
+
+        $this->a($this->t0->copy()->addDays(15)->addHours(3));
+        $this->passer();
+        $this->assertSame([1, 1, 1, 1], $this->comptes(), 'puis les relances');
+    }
+
+    public function test_deja_en_retard_avant_la_suspension_la_levee_n_ecrit_ni_second_retard_ni_rafale(): void
+    {
+        $this->ouvert($this->t0->copy()->addHour());
+        $this->a($this->t0->copy()->addHours(3));
+        $this->passer();
+        $this->suspendreParLaConsole($this->agence);
+        $this->a($this->t0->copy()->addDays(20));
+        $this->passer();
+        $this->assertSame([0, 1, 0, 0], $this->comptes());
+
+        $this->leverParLaConsole($this->agence);
+        $this->passer();
+        $this->passer();
+        $this->assertSame([0, 1, 1, 0], $this->comptes());
+    }
+
+    /** @return list<int> rappels, retards, relances, questions */
+    private function comptes(): array
+    {
+        return array_map(fn (string $signal): int => count($this->evenements('commitment.'.$signal)), SignalDesEngagements::SIGNAUX);
     }
 }

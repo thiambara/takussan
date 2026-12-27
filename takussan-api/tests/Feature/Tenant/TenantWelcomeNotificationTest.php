@@ -8,12 +8,14 @@ use App\Models\Activity as JournalActivite;
 use App\Models\Customer;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Lease;
+use App\Models\TenantOnboardingChecklist;
 use App\Models\User;
 use App\Notifications\TenantWelcomeNotification;
 use App\Services\Model\LeaseService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
+use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
@@ -134,6 +136,50 @@ class TenantWelcomeNotificationTest extends TestCase
         // TCK-1002 (P48.02) — rien n'est parti : le tampon ne se pose pas, et un compte rattaché
         // plus tard reçoit la bienvenue à la prochaine activation.
         $this->assertNull($lease->fresh()->tenant_welcomed_at);
+    }
+
+    /** P324.09 (ADR-0152 § 7, TCK-3766) — `jours` entre l'entrée et la signature, dernier mois déclaré réglé, déjà en place. */
+    public static function entrees(): array
+    {
+        return [
+            'bail de six mois, sans mois réglé' => ['2026-06-01', null, true],
+            'six semaines, réglées jusqu’en novembre' => ['2026-10-29', '2026-11-01', true],
+            'dix jours, novembre réglé' => ['2026-11-30', '2026-11-01', true],
+            'dix jours, mois en cours réglé à l’entrée' => ['2026-12-01', '2026-12-01', false],
+            'trente et un jours' => ['2026-11-09', null, true],
+            'trente jours' => ['2026-11-10', null, false],
+            'trois jours' => ['2026-12-07', null, false],
+            'signé avant l’entrée' => ['2027-01-01', null, false],
+        ];
+    }
+
+    #[DataProvider('entrees')]
+    public function test_un_locataire_deja_en_place_n_a_ni_bienvenue_ni_liste_d_entree(string $debut, ?string $regleJusqua, bool $dejaEnPlace): void
+    {
+        Notification::fake();
+        $this->travelTo('2026-12-10 10:00:00');
+        [, $lease, $tenantUser] = $this->scaffoldDraftWithTenantUser();
+        $lease->forceFill(['start_date' => $debut, 'end_date' => '2028-01-01', 'rent_settled_until' => $regleJusqua])->save();
+
+        event(new LeaseActivated($lease->fresh()));
+
+        $this->assertSame($dejaEnPlace ? 0 : 1, TenantOnboardingChecklist::query()->where('lease_id', $lease->id)->count());
+        $titre = $dejaEnPlace
+            ? "Votre bail {$lease->reference_number} est actif"
+            : "Bienvenue chez vous — bail {$lease->reference_number}";
+        Notification::assertSentTo($tenantUser, TenantWelcomeNotification::class, function (TenantWelcomeNotification $avis) use ($tenantUser, $titre, $lease): bool {
+            app()->setLocale('fr');
+            $this->assertSame($titre, $avis->toMail($tenantUser)->subject);
+            $this->assertSame([$titre, "Votre bail {$lease->reference_number} est désormais actif."], [$avis->toArray($tenantUser)['title'], $avis->toArray($tenantUser)['body']]);
+
+            return true;
+        });
+
+        // La fenêtre de bienvenue lit la même règle, sur la liste bornée qu'elle demande.
+        $this->actingAs($tenantUser, 'sanctum')
+            ->getJson('/api/leases?fields[leases]=id,reference_number,start_date,signed_at,rent_settled_until&filter[status]=active')
+            ->assertOk()->assertJsonPath('data.0.id', $lease->id)->assertJsonPath('data.0.tenant_already_housed', $dejaEnPlace);
+        $this->getJson('/api/leases?fields[leases]=id,reference_number')->assertOk()->assertJsonMissingPath('data.0.tenant_already_housed');
     }
 
     /**

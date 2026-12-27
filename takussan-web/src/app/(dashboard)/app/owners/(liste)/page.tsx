@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 
 import { getMeAction } from '@/app/actions/auth';
+import { lectureHorodatee } from '@/lib/lecture-horodatee';
 import { getToken } from '@/lib/session';
 import { fetchOwners } from '@/lib/queries/owners';
 import { OwnersList } from '@/components/owners/OwnersList';
@@ -56,19 +57,20 @@ export default async function Page({ searchParams }: { readonly searchParams?: S
   const canInvite = admin || (capacites ?? []).includes('team.invite');
   // TCK-2640 — les chiffres d'argent de la ligne suivent la règle du relevé (`payouts.create`).
   const lectureArgent = admin || (capacites ?? []).includes('payouts.create');
-  // TCK-2641 (3a) — la fiche est celle de l'admin de l'agence (`OwnerProfilePolicy::viewDetail`) :
+  // TCK-2641 (3a), TCK-3505 — la fiche est celle de l'admin de l'agence et de qui y tient `owners.update` :
   // le super-admin sans profil d'admin dans l'agence ne l'ouvre pas non plus.
-  const lienVersLaFiche = ouvreLaFicheDuBailleur(user.roles);
+  const lienVersLaFiche = ouvreLaFicheDuBailleur(user.roles, capacites);
 
   // TCK-2641 (4a) — le résumé du carnet et les comptes des vues arrivent avec la page
   // (`meta.summary`) : plus de lecture `per_page=1` par vue.
-  const owners = await fetchOwners(token, parametresDuCarnet(agencyId, etat, lectureArgent));
+  const { donnees: owners, lueA } = await lectureHorodatee(() => fetchOwners(token, parametresDuCarnet(agencyId, etat, lectureArgent)));
 
   return (
     <OwnersList
       agencyId={agencyId}
       canInvite={canInvite}
       initialData={owners}
+      lueA={lueA}
       etat={etat}
       lienVersLaFiche={lienVersLaFiche}
       lectureArgent={lectureArgent}

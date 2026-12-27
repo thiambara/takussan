@@ -334,10 +334,23 @@ class PrimaryAgentDesignationTest extends ApiTestCase
 
         $this->designer($this->ligneSecond)->assertOk();
         Queue::assertPushed(RevalidatePublicPropertyPage::class, 1);
-        Queue::assertPushed(RevalidatePublicPropertyPage::class, fn ($job) => $job->slugs === [$this->property->slug]);
+        Queue::assertPushed(RevalidatePublicPropertyPage::class, fn ($job) => $job->slugs === [$this->property->slug]
+            && $job->slugsPublics === [$this->property->slug]);
 
         $this->designer($this->ligneSecond)->assertOk();
         Queue::assertPushed(RevalidatePublicPropertyPage::class, 1);
+    }
+
+    /** TCK-3296 (P256.04) — bien privé : la fiche est revalidée, son adresse ne part pas aux moteurs. */
+    public function test_la_designation_sur_un_bien_prive_ne_livre_pas_son_adresse(): void
+    {
+        $this->property->update(['visibility' => 'private']);
+        Queue::fake();
+
+        $this->designer($this->ligneSecond)->assertOk();
+
+        Queue::assertPushed(RevalidatePublicPropertyPage::class, fn ($job) => $job->slugs === [$this->property->slug]
+            && $job->slugsPublics === []);
     }
 
     /**
@@ -458,5 +471,32 @@ class PrimaryAgentDesignationTest extends ApiTestCase
         $this->designer($this->ligneAncien, $this->ancien)->assertForbidden();
 
         $this->designer($this->ligneSecond)->assertOk()->assertJsonPath('can_designate', true);
+    }
+
+    /**
+     * TCK-3308 (P278.07) — la liste dit si l'annonce sert un numéro, par la règle de `…/contact` : l'agent
+     * désigné sans numéro vérifié ne laisse rien à appeler, et l'agence l'apprend dès la désignation.
+     */
+    public function test_la_liste_dit_si_un_numero_s_affiche_sur_l_annonce(): void
+    {
+        $this->designer($this->ligneAncien)->assertOk()->assertJsonPath('primary_contact.has_phone', true);
+
+        $this->second->forceFill(['phone_verified_at' => null])->save();
+        $reponse = $this->designer($this->ligneSecond)->assertOk()
+            ->assertJsonPath('primary_contact.user_id', $this->second->id)
+            ->assertJsonPath('primary_contact.has_phone', false);
+        // Le booléen seul : `primary_contact` ne porte jamais le numéro.
+        $this->assertSame(
+            ['user_id', 'collaborator_id', 'designated_collaborator_id', 'source', 'has_phone'],
+            array_keys($reponse->json('primary_contact')),
+        );
+        $this->getJson("/api/public/properties/{$this->property->slug}/contact")->assertOk()->assertJsonCount(0, 'data');
+
+        // Un contact sur place est un numéro servi : plus rien à signaler.
+        $this->property->contacts()->create(['phone' => '+221770000333', 'has_whatsapp' => false, 'position' => 1]);
+        $this->actingAsApi($this->admin)->apiGet("/api/properties/{$this->property->id}/collaborators")->assertOk()
+            ->assertJsonPath('primary_contact.has_phone', true);
+        $this->getJson("/api/public/properties/{$this->property->slug}/contact")->assertOk()
+            ->assertJsonPath('data.0.kind', 'on_site');
     }
 }

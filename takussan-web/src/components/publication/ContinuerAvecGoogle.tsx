@@ -6,6 +6,7 @@ import { Loader2 } from 'lucide-react';
 
 import { GoogleIcon } from '@/components/auth/IconeGoogle';
 import { memoriserIntentionOAuth } from '@/components/auth/intention-oauth';
+import { useRetourDuCache } from '@/hooks/useRetourDuCache';
 import { oauthProviders, oauthRedirect } from '@/lib/auth';
 import { DESTINATION_REPRISE_COMPTE } from '@/lib/publication/reprise-oauth';
 import { cn } from '@/lib/utils';
@@ -57,15 +58,10 @@ export function ContinuerAvecGoogle({ occupe, avantLeDepart, surDepart, surEchec
 
   // Revenu par « Précédent » depuis chez Google (le sélecteur de compte n'a pas d'« Annuler ») : une
   // page rendue par le cache d'historique garde la feuille figée au départ. On la rend.
-  useEffect(() => {
-    const auRetour = (evenement: PageTransitionEvent) => {
-      if (!evenement.persisted) return;
-      setEnCours(false);
-      surDepart(false);
-    };
-    window.addEventListener('pageshow', auRetour);
-    return () => window.removeEventListener('pageshow', auRetour);
-  }, [surDepart]);
+  useRetourDuCache(() => {
+    setEnCours(false);
+    surDepart(false);
+  });
 
   if (!configure) return null;
 

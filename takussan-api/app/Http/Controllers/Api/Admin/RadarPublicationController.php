@@ -33,7 +33,13 @@ class RadarPublicationController extends Controller
                 'last_name' => $result['user']->last_name,
                 'phone' => $result['user']->phone,
             ],
-            'agency' => ['id' => $result['agency']->id, 'name' => $result['agency']->name, 'slug' => $result['agency']->slug],
+            'agency' => [
+                'id' => $result['agency']->id,
+                'name' => $result['agency']->name,
+                'slug' => $result['agency']->slug,
+                // TCK-3195 — les biens attendent la validation de l'espace : leurs liens ne s'ouvrent pas encore.
+                'moderated' => $result['agency']->moderation_required === true,
+            ],
             'created_account' => $result['created'],
             'properties' => array_map(fn (Property $property): array => [
                 'id' => $property->id,

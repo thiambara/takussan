@@ -8,6 +8,7 @@ import { ToastProvider, Toaster } from '@/components/ui/toast';
 import { IntlProvider } from '@/i18n/IntlProvider';
 import { messagesPour } from '@/i18n/messages';
 import { configurationDoubleFacteurExigee } from '@/lib/double-facteur';
+import { SessionOuverte } from '@/components/auth/SessionOuverte';
 import { GardeDoubleFacteur } from '@/components/auth/GardeDoubleFacteur';
 import { EntreeConsoleDoubleFacteur } from '@/components/auth/EntreeConsoleDoubleFacteur';
 import { nomAffichable } from '@/lib/identite';
@@ -76,11 +77,14 @@ export default async function SuperAdminLayout({
   if (habilitations && 'doubleFacteur' in habilitations) {
     return (
       <IntlProvider messages={await messagesPour('(super-admin)/super-admin')}>
-        <EntreeConsoleDoubleFacteur
-          code={habilitations.doubleFacteur}
-          niveau={habilitations.niveau}
-          compte={{ nom: nomAffichable(user), email: user.email }}
-        />
+        {/* TCK-3720 — dix codes refusés ici ferment aussi la session. */}
+        <SessionOuverte>
+          <EntreeConsoleDoubleFacteur
+            code={habilitations.doubleFacteur}
+            niveau={habilitations.niveau}
+            compte={{ nom: nomAffichable(user), email: user.email }}
+          />
+        </SessionOuverte>
       </IntlProvider>
     );
   }
@@ -92,7 +96,9 @@ export default async function SuperAdminLayout({
     <IntlProvider messages={await messagesPour('(super-admin)/super-admin')}>
       <ToastProvider>
         <GardeDoubleFacteur>
-          <SuperAdminShell user={user} abilities={habilitations}>{children}</SuperAdminShell>
+          <SessionOuverte>
+            <SuperAdminShell user={user} abilities={habilitations}>{children}</SuperAdminShell>
+          </SessionOuverte>
           <Toaster />
         </GardeDoubleFacteur>
       </ToastProvider>

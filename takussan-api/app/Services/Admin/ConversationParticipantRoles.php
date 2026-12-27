@@ -76,8 +76,8 @@ final class ConversationParticipantRoles
         if ($lease !== null && $lease->tenant !== null && (int) $lease->tenant->user_id === $userId) {
             return ['tenant', null];
         }
-        if (($lease !== null && (int) $lease->landlord_id === $userId && BailleurDuBien::est(User::query()->find($userId), $lease->landlord_id, $lease->agency_id))
-            || ($property !== null && (int) $property->user_id === $userId && BailleurDuBien::est(User::query()->find($userId), $property->user_id, $property->agency_id))) {
+        if (($lease !== null && (int) $lease->landlord_id === $userId && BailleurDuBien::est(User::query()->find($userId), $lease->landlord_id, $lease->agency_id, $lease))
+            || ($property !== null && (int) $property->user_id === $userId && BailleurDuBien::est(User::query()->find($userId), $property->user_id, $property->agency_id, $property))) {
             return ['owner', null];
         }
         foreach (['agency_admin' => $this->admins, 'agent' => $this->agents] as $role => $profiles) {

@@ -9,11 +9,14 @@ use App\Models\Enums\BookingPaymentType;
 use App\Models\Enums\BookingStatus;
 use App\Models\Enums\Currency;
 use App\Models\Enums\LeasePaymentType;
+use App\Models\Enums\LeaseType;
 use App\Models\Enums\PayeeRole;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Enums\PayoutStatus;
 use App\Models\Enums\PlatformPayoutStatus;
 use App\Models\Enums\TaskStatus;
+use App\Models\Invoice;
+use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\PlatformPayout;
 use App\Models\ServiceProviderBill;
@@ -32,6 +35,8 @@ use Illuminate\Support\Collection;
  *  - **Loyers** : `LeasePayment` `paid`, de type `rent`, `charges`, `penalty` ou `regularization`.
  *    Une pièce remboursée en partie reste `paid` et compte pour `montant − refund_amount` (TCK-1214).
  *    `deposit` et `deposit_refund` sont exclus — la caution n'appartient pas au bailleur.
+ *  - **Prix d'une vente** (P362.02, ADR-0174, point 6) : l'acompte et les parts du prix, une fois la vente conclue, au taux de
+ *    SA commission ({@see self::whereReversable()}, {@see self::tauxDuBail()}).
  *  - **Séjours** : `BookingPayment` `paid`, de type `deposit` (l'acompte du séjour) ou `advance`.
  *    `fee` est exclu — ce sont les frais de l'agence.
  *  - **Commission** : taux du bail, à défaut celui de l'agence, appliqué LIGNE PAR LIGNE et arrondi à
@@ -45,6 +50,11 @@ use Illuminate\Support\Collection;
  *  - **Pénalités de retard réglées** (P206.01, ADR-0039, amendement du 2026-10-24, point 6) : une
  *    ligne propre, au mois de `late_fee_paid_at`, au taux du bail ; éligibles tant que
  *    `late_fee_payout_id` est nul : {@see self::lateFees()}.
+ *  - **Sommes reçues par le bailleur lui-même** (ADR-0159, point 2) : jamais éligibles, ni au brut. `$recuesParLeBailleur`
+ *    les lit seules, pour la ligne « reçu par vous » ({@see EncaissementDuBailleur}).
+ *  - **Factures du bailleur** (P355.01, P355.04, ADR-0039, dernier amendement du 2026-12-26) : l'indemnité de départ
+ *    anticipé réglée, au taux du bail, et la part retenue sur la caution, sans commission, chacune sur sa ligne :
+ *    {@see self::leaseInvoices()}.
  */
 final class PayoutCalculator
 {
@@ -55,6 +65,15 @@ final class PayoutCalculator
         LeasePaymentType::Penalty,
         LeasePaymentType::Regularization,
     ];
+
+    /** @var list<LeasePaymentType> l'argent d'une vente, au vendeur une fois la vente conclue (ADR-0174, point 6) */
+    public const SALE_TYPES = [
+        LeasePaymentType::Deposit,
+        LeasePaymentType::SalePrice,
+    ];
+
+    /** Ce que {@see self::tauxDuBail()} lit du bail, avec ce que les lignes en disent. */
+    public const BAIL = 'lease:id,reference_number,property_id,commission_rate,agency_id,landlord_id,held_by_agency,type,sale_price,commission_amount';
 
     /** @var list<BookingPaymentType> */
     public const BOOKING_TYPES = [
@@ -67,7 +86,7 @@ final class PayoutCalculator
      *
      * @return Builder<LeasePayment>
      */
-    public function leasePayments(int $agencyId, int|array $landlordId, ?CarbonInterface $from = null, ?CarbonInterface $to = null, bool $onlyUnpaidOut = true, bool $orPaidOut = false): Builder
+    public function leasePayments(int $agencyId, int|array $landlordId, ?CarbonInterface $from = null, ?CarbonInterface $to = null, bool $onlyUnpaidOut = true, bool $orPaidOut = false, bool $recuesParLeBailleur = false): Builder
     {
         $query = LeasePayment::query()
             ->select('lease_payments.*')
@@ -75,9 +94,11 @@ final class PayoutCalculator
             ->where('leases.agency_id', $agencyId)
             ->where(fn (Builder $q) => $this->whereLandlord($q, 'leases.landlord_id', $landlordId))
             ->where(fn (Builder $q) => $this->paidOrPaidOut($q, 'lease_payments', 'payout_lease_payment', 'lease_payment_id', $orPaidOut))
-            ->whereIn('lease_payments.payment_type', array_map(fn ($t) => $t->value, self::LEASE_TYPES))
+            ->where(fn (Builder $q) => $this->whereReversable($q))
             ->whereNotNull('lease_payments.paid_at')
-            ->with('lease:id,reference_number,property_id,commission_rate,agency_id,landlord_id');
+            ->where('lease_payments.received_by_landlord', $recuesParLeBailleur)
+            ->with(self::BAIL);
+        $this->horsPiecesGardees($query, 'leases', 'landlord_id', $agencyId, $landlordId, $onlyUnpaidOut);
 
         $this->period($query, 'lease_payments.paid_at', $from, $to);
 
@@ -90,6 +111,41 @@ final class PayoutCalculator
     }
 
     /**
+     * Les types de ligne de bail qui reviennent au bailleur : ceux d'une location, et l'argent d'une vente CONCLUE (P362.02,
+     * ADR-0174, point 6). Tant qu'elle ne l'est pas, il est détenu pour l'acheteur. Déjà versé, il reste au relevé de son mois,
+     * même si la vente s'annule ensuite : la reprise est une autre ligne.
+     *
+     * @param  Builder<LeasePayment>  $query
+     */
+    public function whereReversable(Builder $query): void
+    {
+        $valeurs = fn (array $types): array => array_map(fn (LeasePaymentType $t): string => $t->value, $types);
+        $query->whereIn('lease_payments.payment_type', $valeurs(self::LEASE_TYPES))
+            ->orWhere(fn (Builder $vente) => $vente->whereIn('lease_payments.payment_type', $valeurs(self::SALE_TYPES))
+                ->where(fn (Builder $q) => $q->whereIn('lease_payments.lease_id', Lease::withTrashed()->ventesConclues()->select('id'))
+                    ->orWhereExists(fn ($verse) => $verse->selectRaw('1')->from('payout_lease_payment')
+                        ->join('payouts', 'payouts.id', '=', 'payout_lease_payment.payout_id')
+                        ->whereColumn('payout_lease_payment.lease_payment_id', 'lease_payments.id')
+                        ->where('payouts.status', PayoutStatus::Completed->value)
+                        ->where('payouts.payee_role', PayeeRole::Landlord->value))));
+    }
+
+    /**
+     * Le taux de commission du contrat ; `null` : celui de l'agence. Une vente porte la sienne, en montant : le taux s'en déduit,
+     * et le taux de gestion de l'agence ne s'y applique jamais.
+     */
+    public static function tauxDuBail(?Lease $bail): ?float
+    {
+        if ($bail?->type !== LeaseType::Sale) {
+            return $bail?->commission_rate !== null ? (float) $bail->commission_rate : null;
+        }
+
+        return $bail->commission_amount !== null && (float) $bail->sale_price > 0
+            ? round((float) $bail->commission_amount * 100 / (float) $bail->sale_price, 8)
+            : (float) ($bail->commission_rate ?? 0);
+    }
+
+    /**
      * P206.01 (ADR-0039, amendement du 2026-10-24, point 6 ; TCK-594 : « pénalités […] reviennent
      * au bailleur, entrent dans le brut et portent commission ») — les lignes de loyer dont la
      * pénalité de retard a été réglée dans la période (`late_fee_paid_at`), quel que soit le statut
@@ -98,14 +154,16 @@ final class PayoutCalculator
      *
      * @return Builder<LeasePayment>
      */
-    public function lateFees(int $agencyId, int|array $landlordId, ?CarbonInterface $from = null, ?CarbonInterface $to = null, bool $onlyUnpaidOut = true): Builder
+    public function lateFees(int $agencyId, int|array $landlordId, ?CarbonInterface $from = null, ?CarbonInterface $to = null, bool $onlyUnpaidOut = true, bool $recuesParLeBailleur = false): Builder
     {
         $query = LeasePayment::query()
             ->select('lease_payments.*')
             ->join('leases', 'leases.id', '=', 'lease_payments.lease_id')
             ->where('leases.agency_id', $agencyId)
             ->where(fn (Builder $q) => $this->whereLandlord($q, 'leases.landlord_id', $landlordId))
-            ->where(fn (Builder $q) => $this->whereLateFeeSettled($q));
+            ->where(fn (Builder $q) => $this->whereLateFeeSettled($q, $recuesParLeBailleur));
+
+        $this->horsPiecesGardees($query, 'leases', 'landlord_id', $agencyId, $landlordId, $onlyUnpaidOut);
 
         $this->period($query, 'lease_payments.late_fee_paid_at', $from, $to);
 
@@ -113,20 +171,23 @@ final class PayoutCalculator
             $query->whereNull('lease_payments.late_fee_payout_id');
         }
 
-        return $query->with('lease:id,reference_number,property_id,commission_rate,agency_id,landlord_id')
+        return $query->with(self::BAIL)
             ->orderBy('lease_payments.late_fee_paid_at')
             ->orderBy('lease_payments.id');
     }
 
     /**
      * La pénalité réglée d'une ligne, en SQL : le prédicat de {@see self::lateFees()}, relu par la
-     * création sous verrou.
+     * création sous verrou. P349.04 — la ligne annulée qui garde une pénalité déjà versée ({@see EncaissementDejaVerse})
+     * y reste : le relevé du mois versé ne change pas, sa reprise en est une autre ligne.
      *
      * @param  Builder<LeasePayment>  $query
      */
-    public function whereLateFeeSettled(Builder $query): void
+    public function whereLateFeeSettled(Builder $query, bool $recuesParLeBailleur = false): void
     {
-        $query->where('lease_payments.status', '!=', PaymentStatus::Cancelled->value)
+        $query->where('lease_payments.late_fee_received_by_landlord', $recuesParLeBailleur)->where(fn (Builder $q) => $q->where('lease_payments.status', '!=', PaymentStatus::Cancelled->value)
+            ->orWhere(fn (Builder $archive) => $archive->whereNotNull('lease_payments.late_fee_payout_id')
+                ->whereNotNull('lease_payments.metadata->'.EncaissementDejaVerse::MARQUE)))
             ->whereIn('lease_payments.payment_type', array_map(fn ($t) => $t->value, self::LEASE_TYPES))
             ->whereNotNull('lease_payments.late_fee_paid_at')
             ->where('lease_payments.late_fee_amount', '>', 0);
@@ -165,13 +226,54 @@ final class PayoutCalculator
     }
 
     /**
+     * P355.01, P355.04 — les factures réglées d'un bail qui reviennent au bailleur ({@see FacturesDuBailleur}). Éligibles
+     * tant que `landlord_payout_id` est nul.
+     *
+     * @param  int|list<int>  $landlordId
+     * @return Builder<Invoice>
+     */
+    public function leaseInvoices(int $agencyId, int|array $landlordId, ?CarbonInterface $from = null, ?CarbonInterface $to = null, bool $onlyUnpaidOut = true): Builder
+    {
+        $query = FacturesDuBailleur::reglees()
+            ->where('leases.agency_id', $agencyId)
+            ->where(fn (Builder $q) => $this->whereLandlord($q, 'leases.landlord_id', $landlordId))
+            ->with('invoiceable');
+        $this->horsPiecesGardees($query, 'leases', 'landlord_id', $agencyId, $landlordId, $onlyUnpaidOut);
+
+        $this->period($query, 'invoices.paid_at', $from, $to);
+
+        if ($onlyUnpaidOut) {
+            $query->whereNull('invoices.landlord_payout_id');
+        }
+
+        return $query->orderBy('invoices.paid_at')->orderBy('invoices.id');
+    }
+
+    /**
+     * L'attente de la plateforme (TCK-2064) pour ces factures : payées en ligne à la plateforme, elles ne se reversent pas,
+     * hors agence `individual`.
+     *
+     * @param  Builder<Invoice>  $query
+     * @return Builder<Invoice>
+     */
+    public function exceptInvoicesAwaitingPlatform(Builder $query, Agency $agency): Builder
+    {
+        return $agency->kind?->isIndividual() ? $query : FacturesDuBailleur::horsPlateforme($query);
+    }
+
+    /**
      * TCK-2154 (P200.02, décision du porteur du 2026-10-24) — sans les pièces retenues pour
      * remboursement ({@see self::whereHeldForRefund()}).
      *
      * @return Builder<BookingPayment>
      */
-    public function bookingPayments(int $agencyId, int|array $landlordId, ?CarbonInterface $from = null, ?CarbonInterface $to = null, bool $onlyUnpaidOut = true, bool $orPaidOut = false): Builder
+    public function bookingPayments(int $agencyId, int|array $landlordId, ?CarbonInterface $from = null, ?CarbonInterface $to = null, bool $onlyUnpaidOut = true, bool $orPaidOut = false, bool $recuesParLeBailleur = false): Builder
     {
+        // Reçue par le bailleur, une pièce n'est retenue par personne : l'agence ne la détient pas.
+        if ($recuesParLeBailleur) {
+            return $this->bookingPaymentsIncludingHeld($agencyId, $landlordId, $from, $to, $onlyUnpaidOut, $orPaidOut, true);
+        }
+
         return $this->bookingPaymentsIncludingHeld($agencyId, $landlordId, $from, $to, $onlyUnpaidOut, $orPaidOut)
             ->whereNot(fn (Builder $q) => $this->whereHeldForRefund($q));
     }
@@ -241,7 +343,7 @@ final class PayoutCalculator
     }
 
     /** @return Builder<BookingPayment> */
-    private function bookingPaymentsIncludingHeld(int $agencyId, int|array $landlordId, ?CarbonInterface $from = null, ?CarbonInterface $to = null, bool $onlyUnpaidOut = true, bool $orPaidOut = false): Builder
+    private function bookingPaymentsIncludingHeld(int $agencyId, int|array $landlordId, ?CarbonInterface $from = null, ?CarbonInterface $to = null, bool $onlyUnpaidOut = true, bool $orPaidOut = false, bool $recuesParLeBailleur = false): Builder
     {
         $query = BookingPayment::query()
             ->select('booking_payments.*')
@@ -252,7 +354,10 @@ final class PayoutCalculator
             ->where(fn (Builder $q) => $this->paidOrPaidOut($q, 'booking_payments', 'payout_booking_payment', 'booking_payment_id', $orPaidOut))
             ->whereIn('booking_payments.payment_type', array_map(fn ($t) => $t->value, self::BOOKING_TYPES))
             ->whereNotNull('booking_payments.paid_at')
+            ->where('booking_payments.received_by_landlord', $recuesParLeBailleur)
             ->with('booking:id,reference_number,property_id,agency_id');
+
+        $this->horsPiecesGardees($query, 'properties', 'user_id', $agencyId, $landlordId, $onlyUnpaidOut);
 
         $this->period($query, 'booking_payments.paid_at', $from, $to);
 
@@ -274,6 +379,26 @@ final class PayoutCalculator
     private function whereLandlord(Builder $query, string $column, int|array $landlordId): void
     {
         is_array($landlordId) ? $query->whereIn($column, $landlordId) : $query->where($column, $landlordId);
+    }
+
+    /**
+     * TCK-3982 (P342.01) — les pièces d'un bien gardé par l'agence ({@see PiecesGardees}). `$reversable` : la lecture des
+     * pièces à reverser, où elles suivent la règle du personnel ; sinon le relevé, où un bailleur ne les lit pas.
+     *
+     * @param  int|list<int>  $landlordId
+     */
+    private function horsPiecesGardees(Builder $query, string $table, string $titulaire, int $agencyId, int|array $landlordId, bool $reversable): void
+    {
+        if (! $reversable) {
+            PiecesGardees::horsDuReleve($query, $table, $titulaire);
+
+            return;
+        }
+
+        $exclus = PiecesGardees::sansPersonnel($agencyId, $landlordId);
+        if ($exclus !== []) {
+            $query->whereNot(fn (Builder $q) => $q->where("{$table}.held_by_agency", true)->whereIn("{$table}.{$titulaire}", $exclus));
+        }
     }
 
     /**
@@ -334,7 +459,7 @@ final class PayoutCalculator
      */
     public function rechargeableBills(int $agencyId, int $landlordId): Builder
     {
-        return ServiceProviderBill::query()
+        $query = ServiceProviderBill::query()
             ->select('service_provider_bills.*')
             ->join('properties', 'properties.id', '=', 'service_provider_bills.property_id')
             ->where('service_provider_bills.agency_id', $agencyId)
@@ -345,6 +470,9 @@ final class PayoutCalculator
             // TCK-2270 (P224.01) — pour un travail rendu : ni contestée, ni reprise, ni annulée.
             ->whereRequestBillable()
             ->orderBy('service_provider_bills.id');
+        $this->horsPiecesGardees($query, 'properties', 'user_id', $agencyId, $landlordId, true);
+
+        return $query;
     }
 
     /**
@@ -357,23 +485,89 @@ final class PayoutCalculator
      * @param  array{lease_payments?: array<int, float>, booking_payments?: array<int, float>, late_fees?: array<int, float>}  $retainedRates
      * @param  Collection<int, LeasePayment>|null  $lateFees  les lignes de {@see self::lateFees()} (P206.01)
      * @param  array{lease_payments?: array<int, float>, booking_payments?: array<int, float>}  $retainedAmounts  TCK-2151 (P177.01) : le montant qu'un reversement versé a pris de la pièce (copie du pivot), qui l'emporte sur `montant − refund_amount` du jour
+     * @param  Collection<int, Invoice>|null  $invoices  les factures de {@see self::leaseInvoices()} (P355.01, P355.04)
      * @return array{
      *     currency: string,
-     *     lines: array{lease_payments: list<array<string,mixed>>, booking_payments: list<array<string,mixed>>, service_provider_bills: list<array<string,mixed>>, late_fees: list<array<string,mixed>>},
+     *     lines: array{lease_payments: list<array<string,mixed>>, booking_payments: list<array<string,mixed>>, service_provider_bills: list<array<string,mixed>>, late_fees: list<array<string,mixed>>, lease_invoices: list<array<string,mixed>>},
      *     totals: array{gross: float, commission: float, fees: float, net: float},
      * }
      */
-    public function compute(Agency $agency, Collection $leasePayments, Collection $bookingPayments, Collection $bills, array $retainedRates = [], ?Collection $lateFees = null, array $retainedAmounts = []): array
+    public function compute(Agency $agency, Collection $leasePayments, Collection $bookingPayments, Collection $bills, array $retainedRates = [], ?Collection $lateFees = null, array $retainedAmounts = [], ?Collection $invoices = null): array
     {
         $lateFees ??= collect();
-        $currency = $this->currencyOf($agency, $leasePayments, $bookingPayments, $bills, $lateFees);
+        $invoices ??= collect();
+        $currency = $this->currencyOf($agency, $leasePayments, $bookingPayments, $bills, $lateFees, $invoices);
+
+        return $this->computeIn($currency, $agency, $leasePayments, $bookingPayments, $bills, $retainedRates, $lateFees, $retainedAmounts, $invoices);
+    }
+
+    /**
+     * P268.01 (ADR-0039, amendement du 2026-12-23) — la LECTURE du même calcul : une computation par devise,
+     * celle de l'agence d'abord et toujours là, sans conversion ni somme commune. Le refus
+     * `payout.mixed_currencies` de {@see self::compute()} ne vaut que pour l'écriture d'un reversement.
+     *
+     * @param  Collection<int, LeasePayment>  $leasePayments
+     * @param  Collection<int, BookingPayment>  $bookingPayments
+     * @param  Collection<int, ServiceProviderBill>  $bills
+     * @param  array<string, array<int, float>>  $retainedRates
+     * @param  Collection<int, LeasePayment>|null  $lateFees
+     * @param  array<string, array<int, float>>  $retainedAmounts
+     * @param  Collection<int, Invoice>|null  $invoices  les factures de {@see self::leaseInvoices()}
+     * @return array<string, array<string, mixed>> par code de devise
+     */
+    public function computeByCurrency(Agency $agency, Collection $leasePayments, Collection $bookingPayments, Collection $bills, array $retainedRates = [], ?Collection $lateFees = null, array $retainedAmounts = [], ?Collection $invoices = null): array
+    {
+        $own = self::agencyCurrency($agency)->value;
+        $sets = array_map(
+            fn (Collection $set): Collection => $set->groupBy(fn (LeasePayment|BookingPayment|ServiceProviderBill|Invoice $item): string => self::currencyCodeOf($item->currency, $agency)),
+            [$leasePayments, $bookingPayments, $bills, $lateFees ?? collect(), $invoices ?? collect()],
+        );
+        $others = collect($sets)->flatMap(fn (Collection $set) => $set->keys())->unique()->reject(fn (string $code) => $code === $own)->sort();
+
+        $byCurrency = [];
+        foreach ([$own, ...$others] as $code) {
+            [$leases, $bookings, $billed, $fees, $billedToTenant] = array_map(fn (Collection $set): Collection => $set->get($code, collect()), $sets);
+            $byCurrency[$code] = $this->computeIn(Currency::from($code), $agency, $leases, $bookings, $billed, $retainedRates, $fees, $retainedAmounts, $billedToTenant);
+        }
+
+        return $byCurrency;
+    }
+
+    public static function agencyCurrency(Agency $agency): Currency
+    {
+        return $agency->currency instanceof Currency ? $agency->currency : Currency::default();
+    }
+
+    /** Le code de la devise d'une pièce, castée ou non ; absente ou inconnue, elle vaut celle de l'agence. */
+    public static function currencyCodeOf(Currency|string|null $currency, Agency $agency): string
+    {
+        $case = $currency instanceof Currency ? $currency : Currency::tryFrom((string) $currency);
+
+        return ($case ?? self::agencyCurrency($agency))->value;
+    }
+
+    /**
+     * Le calcul lui-même, sur des pièces qui sont toutes dans `$currency`.
+     *
+     * @param  Collection<int, LeasePayment>  $leasePayments
+     * @param  Collection<int, BookingPayment>  $bookingPayments
+     * @param  Collection<int, ServiceProviderBill>  $bills
+     * @param  array<string, array<int, float>>  $retainedRates
+     * @param  Collection<int, LeasePayment>  $lateFees
+     * @param  array<string, array<int, float>>  $retainedAmounts
+     * @param  Collection<int, Invoice>|null  $invoices  les factures de {@see self::leaseInvoices()}
+     * @return array<string, mixed>
+     */
+    private function computeIn(Currency $currency, Agency $agency, Collection $leasePayments, Collection $bookingPayments, Collection $bills, array $retainedRates, Collection $lateFees, array $retainedAmounts, Collection $invoices): array
+    {
         $places = $currency->decimalPlaces();
+        // P283.02 — le taux du jour ne sert qu'aux pièces encaissées avant que le leur ne soit figé.
         $agencyRate = $agency->commission_rate !== null ? (float) $agency->commission_rate : 0.0;
 
         $leaseLines = [];
         foreach ($leasePayments as $payment) {
             $rate = $retainedRates['lease_payments'][$payment->id]
-                ?? ($payment->lease?->commission_rate !== null ? (float) $payment->lease->commission_rate : $agencyRate);
+                ?? (self::tauxDuBail($payment->lease) ?? (float) ($payment->agency_commission_rate_at_payment ?? $agencyRate));
             $amount = $retainedAmounts['lease_payments'][$payment->id] ?? $this->kept($payment);
             $leaseLines[] = [
                 'id' => $payment->id,
@@ -385,7 +579,7 @@ final class PayoutCalculator
                 'paid_at' => $payment->paid_at?->toIso8601String(),
                 'amount' => $amount,
                 'commission_rate' => $rate,
-                'commission_rate_source' => $payment->lease?->commission_rate !== null ? 'lease' : 'agency',
+                'commission_rate_source' => self::tauxDuBail($payment->lease) !== null ? 'lease' : 'agency',
                 'commission' => $this->round($amount * $rate / 100, $places),
             ];
         }
@@ -393,7 +587,7 @@ final class PayoutCalculator
         $bookingLines = [];
         foreach ($bookingPayments as $payment) {
             $amount = $retainedAmounts['booking_payments'][$payment->id] ?? $this->kept($payment);
-            $rate = $retainedRates['booking_payments'][$payment->id] ?? $agencyRate;
+            $rate = $retainedRates['booking_payments'][$payment->id] ?? (float) ($payment->agency_commission_rate_at_payment ?? $agencyRate);
             $bookingLines[] = [
                 'id' => $payment->id,
                 'reference_number' => $payment->reference_number,
@@ -413,7 +607,7 @@ final class PayoutCalculator
         $lateFeeLines = [];
         foreach ($lateFees as $payment) {
             $rate = $retainedRates['late_fees'][$payment->id]
-                ?? ($payment->lease?->commission_rate !== null ? (float) $payment->lease->commission_rate : $agencyRate);
+                ?? (self::tauxDuBail($payment->lease) ?? (float) ($payment->late_fee_commission_rate_at_payment ?? $agencyRate));
             // P206.04 — net de la part rendue par un remboursement (ADR-0039, amendement du 2026-10-24, point 7).
             $amount = max(0.0, (float) $payment->late_fee_amount - (float) ($payment->late_fee_refund_amount ?? 0));
             $lateFeeLines[] = [
@@ -426,7 +620,31 @@ final class PayoutCalculator
                 'paid_at' => $payment->late_fee_paid_at?->toIso8601String(),
                 'amount' => $amount,
                 'commission_rate' => $rate,
-                'commission_rate_source' => $payment->lease?->commission_rate !== null ? 'lease' : 'agency',
+                'commission_rate_source' => self::tauxDuBail($payment->lease) !== null ? 'lease' : 'agency',
+                'commission' => $this->round($amount * $rate / 100, $places),
+            ];
+        }
+
+        // P355.01, P355.04 — la part retenue sur la caution n'est pas un revenu de gestion : elle ne porte pas commission.
+        $invoiceLines = [];
+        foreach ($invoices as $invoice) {
+            /** @var Lease|null $lease */
+            $lease = $invoice->invoiceable;
+            $rate = $invoice->landlord_share === FacturesDuBailleur::RETENUE ? 0.0
+                : $retainedRates['lease_invoices'][$invoice->id]
+                    ?? (self::tauxDuBail($lease) ?? (float) ($invoice->agency_commission_rate_at_payment ?? $agencyRate));
+            $amount = $retainedAmounts['lease_invoices'][$invoice->id] ?? FacturesDuBailleur::gardee($invoice);
+            $invoiceLines[] = [
+                'id' => $invoice->id,
+                'reference_number' => $invoice->reference_number,
+                'payment_type' => $invoice->landlord_share,
+                'lease_id' => $invoice->invoiceable_id,
+                'lease_reference' => $lease?->reference_number,
+                'property_id' => $lease?->property_id,
+                'paid_at' => $invoice->paid_at?->toIso8601String(),
+                'amount' => $amount,
+                'commission_rate' => $rate,
+                'commission_rate_source' => self::tauxDuBail($lease) !== null || $invoice->landlord_share === FacturesDuBailleur::RETENUE ? 'lease' : 'agency',
                 'commission' => $this->round($amount * $rate / 100, $places),
             ];
         }
@@ -442,8 +660,8 @@ final class PayoutCalculator
             ];
         }
 
-        $gross = $this->round(array_sum(array_column($leaseLines, 'amount')) + array_sum(array_column($bookingLines, 'amount')) + array_sum(array_column($lateFeeLines, 'amount')), $places);
-        $commission = $this->round(array_sum(array_column($leaseLines, 'commission')) + array_sum(array_column($bookingLines, 'commission')) + array_sum(array_column($lateFeeLines, 'commission')), $places);
+        $gross = $this->round(array_sum(array_column($leaseLines, 'amount')) + array_sum(array_column($bookingLines, 'amount')) + array_sum(array_column($lateFeeLines, 'amount')) + array_sum(array_column($invoiceLines, 'amount')), $places);
+        $commission = $this->round(array_sum(array_column($leaseLines, 'commission')) + array_sum(array_column($bookingLines, 'commission')) + array_sum(array_column($lateFeeLines, 'commission')) + array_sum(array_column($invoiceLines, 'commission')), $places);
         $fees = $this->round(array_sum(array_column($billLines, 'amount')), $places);
 
         return [
@@ -453,6 +671,7 @@ final class PayoutCalculator
                 'booking_payments' => $bookingLines,
                 'service_provider_bills' => $billLines,
                 'late_fees' => $lateFeeLines,
+                'lease_invoices' => $invoiceLines,
             ],
             'totals' => [
                 'gross' => $gross,
@@ -479,12 +698,11 @@ final class PayoutCalculator
      */
     private function currencyOf(Agency $agency, Collection ...$sets): Currency
     {
-        $agencyCurrency = $agency->currency instanceof Currency ? $agency->currency : Currency::default();
+        $agencyCurrency = self::agencyCurrency($agency);
 
         foreach ($sets as $set) {
             foreach ($set as $item) {
-                $currency = $item->currency instanceof Currency ? $item->currency : Currency::tryFrom((string) $item->currency);
-                if ($currency !== null && $currency !== $agencyCurrency) {
+                if (self::currencyCodeOf($item->currency, $agency) !== $agencyCurrency->value) {
                     abort_code(422, 'payout.mixed_currencies');
                 }
             }

@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { profileTypeLabel, type TraducteurTypeProfil } from '@/components/profile/ProfileBadge';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/context/AuthContext';
 import { ApiError } from '@/lib/api';
@@ -39,14 +40,14 @@ async function patchActiveProfileViaProxy(bascule: BasculeDEspace): Promise<{ da
 }
 
 /**
- * Libellé d'un espace. `secours` est le repli quand le profil n'a pas encore été chargé — il
- * arrive traduit de l'appelant, ce module n'ayant pas accès aux hooks (patron TCK-286 : la donnée
- * porte la clé, le rendu la résout).
+ * Libellé d'un espace : l'agence, sinon le rôle traduit, jamais le code du type (TCK-3873).
+ * `secours` est le repli quand le profil n'a pas encore été chargé. Il arrive traduit de l'appelant,
+ * comme le traducteur des rôles (patron TCK-286 : la donnée porte la clé, le rendu la résout).
  */
-function profileLabel(profile: Profile | undefined, secours: string): string {
+function profileLabel(profile: Profile | undefined, secours: string, tTypes: TraducteurTypeProfil): string {
   if (!profile) return secours;
   if (profile.agency?.name) return profile.agency.name;
-  return profile.type;
+  return profileTypeLabel(profile.type, tTypes);
 }
 
 type SwitchContext = {
@@ -69,6 +70,7 @@ export function useSwitchActiveProfile() {
   const router = useRouter();
   const toast = useToast();
   const t = useTranslations('profile.switcher');
+  const tTypes = useTranslations('profile.types');
   const messageErreur = useMessageErreurApi();
 
   return useMutation<{ data: Profile }, ApiError, BasculeDEspace, SwitchContext>({
@@ -98,7 +100,7 @@ export function useSwitchActiveProfile() {
       const profiles = queryClient.getQueryData<MyProfilesResponse>(profilesKeys.all);
       const switched = profiles?.data.find((p) => p.id === profileId);
       toast.add({
-        title: t('switched', { name: profileLabel(switched, t('fallbackLabel')) }),
+        title: t('switched', { name: profileLabel(switched, t('fallbackLabel'), tTypes) }),
         type: 'success',
       });
       // Re-render server components with the new cookie context so dashboard

@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
  * ({@see self::nextRevisionDate()}). La date est le plus tardif de :
  *
  *  - un an après le début du bail (`start_date + 12 mois`) ;
- *  - un an après la dernière révision journalisée (`lease_rent_reviewed`, son jour + 12 mois).
+ *  - un an après la dernière révision (`lease_rent_reviews`, son jour + 12 mois).
  *
  * `NULL` — aucune révision possible — pour un bail qui n'est pas (ou plus) en vigueur ni en préparation
  * (seuls `draft`, `pending_signature` et `active` en portent une), une vente, un bail sans début, et
@@ -38,7 +38,6 @@ final class RentReviewSchedule
         $pdo = DB::connection()->getPdo();
         $statuts = implode(', ', array_map(fn (LeaseStatus $s): string => $pdo->quote($s->value), self::STATUSES));
         $vente = $pdo->quote(LeaseType::Sale->value);
-        $morph = $pdo->quote((new Lease)->getMorphClass());
         $mois = self::REVIEW_EVERY_MONTHS;
 
         return "(CASE WHEN {$table}.status IN ({$statuts})"
@@ -46,9 +45,8 @@ final class RentReviewSchedule
             ." AND {$table}.start_date IS NOT NULL"
             ." AND COALESCE({$table}.rent_review_max_pct, 1) > 0"
             ." THEN GREATEST(({$table}.start_date + make_interval(months => {$mois}))::date,"
-            .' (SELECT (MAX(activity_log.created_at)::date + make_interval(months => '.$mois.'))::date FROM activity_log'
-            ." WHERE activity_log.subject_type = {$morph} AND activity_log.subject_id = {$table}.id"
-            ." AND activity_log.event = 'lease_rent_reviewed'))"
+            .' (SELECT (MAX(lease_rent_reviews.created_at)::date + make_interval(months => '.$mois.'))::date FROM lease_rent_reviews'
+            ." WHERE lease_rent_reviews.lease_id = {$table}.id))"
             .' END)';
     }
 

@@ -1,9 +1,11 @@
 import type { SpatieQueryParams } from '@/types/api';
+import { DEFAULT_LOCALE, isLocale } from '@/i18n/config';
 import { origineApi } from '@/lib/config-publique';
+import { formatDateTime } from '@/lib/format';
 import {
   cheminParLeRelais,
   profilActifEspaceApplicatif,
-  relaisImpersonationActif,
+  passeParLeRelais,
 } from '@/lib/impersonation';
 import { profilActifNavigateur } from '@/lib/profil-actif-navigateur';
 
@@ -260,8 +262,11 @@ export type RequestOptions = {
    * without relying on a browser-bound cookie. Soft signal: an invalid /
    * stale value is silently ignored by the backend (cookie-style). Set by
    * SSR fetchers — see TCK-141 / TCK-143.
+   *
+   * TCK-3724 — `null` n'est pas une absence : l'appelant DIT n'avoir aucun espace, et rien ne le
+   * remplace, ni le cookie ni celui de l'onglet. Omis, le repli de TCK-1996 joue.
    */
-  activeProfileId?: string;
+  activeProfileId?: string | null;
 };
 
 /**
@@ -294,6 +299,10 @@ export const CODES_ERREUR_BFF = [
   'upstream_timeout',
   // TCK-2621 — `remember` du changement d'espace envoyé autrement qu'en booléen (erreur d'appelant).
   'remember_must_be_boolean',
+  // TCK-3347 (P277.02) — une requête partie d'un autre site (`requete-d-un-autre-site.ts`).
+  'cross_site_request',
+  // TCK-3597 (P305.07) — l'espace d'une invitation acceptée, absent des profils actifs du compte.
+  'profile_not_found',
 ] as const;
 
 export type CodeErreurBff = (typeof CODES_ERREUR_BFF)[number];
@@ -302,6 +311,7 @@ export type CodeErreurBff = (typeof CODES_ERREUR_BFF)[number];
 export const CLE_I18N_ERREUR_BFF: Record<CodeErreurBff, string> = {
   unauthenticated: 'errors.api.unauthenticated',
   invalid_profile_id: 'errors.api.invalidProfileId',
+  profile_not_found: 'errors.api.invalidProfileId',
   invalid_json_body: 'errors.api.invalidJsonBody',
   profile_id_required: 'errors.api.profileIdRequired',
   unknown_entity: 'errors.api.unknownEntity',
@@ -313,6 +323,8 @@ export const CLE_I18N_ERREUR_BFF: Record<CodeErreurBff, string> = {
   upstream_timeout: 'errors.api.serverError',
   // TCK-2621 — un corps de requête mal formé : le libellé existant, aucun texte neuf.
   remember_must_be_boolean: 'errors.api.invalidJsonBody',
+  // TCK-3347 — aucun écran de Takussan ne le reçoit : le libellé existant, aucun texte neuf.
+  cross_site_request: 'errors.api.invalidJsonBody',
 };
 
 /** Clé du libellé générique, quand rien de plus précis n'est connu. */
@@ -635,6 +647,33 @@ export function codeMetierDe(erreur: unknown): string | undefined {
  */
 export type TraducteurRacine = (cle: string, valeurs?: Record<string, string | number>) => string;
 
+/** L'appel a été refusé par une fenêtre de maintenance : {@link messageErreurApi} dit jusqu'à quand. */
+export function estRefusDeMaintenance(erreur: unknown): boolean {
+  return codeMetierDe(erreur) === 'maintenance.in_progress';
+}
+
+/**
+ * TCK-3787 (P329.04) — le refus sait QUAND réessayer : une fenêtre de maintenance, un 429 qui porte ses secondes, ou un
+ * 429 que l'API a codé et rédigé (`phone.send_limit_day`). Un écran qui a sa propre phrase pour les autres échecs passe
+ * alors par {@link messageErreurApi}, au lieu d'un « patientez un instant » qui peut valoir 24 h.
+ */
+export function refusDitQuandReessayer(erreur: unknown): boolean {
+  if (estRefusDeMaintenance(erreur)) return true;
+  if (!(erreur instanceof ApiError) || erreur.status !== 429) return false;
+  return erreur.retryAfter !== undefined || erreur.codeErreur !== 'too_many_requests';
+}
+
+/**
+ * TCK-3456 (P294.09) — la fin de la fenêtre de maintenance qui a refusé l'appel, si le corps en porte une lisible et
+ * à venir. Le corps et non `Retry-After` : `cors.php` n'expose aucun en-tête au navigateur.
+ */
+function finDeLaMaintenance(erreur: ApiError): string | undefined {
+  if (!estRefusDeMaintenance(erreur)) return undefined;
+  const corps = erreur.data as { maintenance?: { window?: { ends_at?: unknown } | null } | null };
+  const fin = corps.maintenance?.window?.ends_at;
+  return typeof fin === 'string' && Date.parse(fin) > Date.now() ? fin : undefined;
+}
+
 /**
  * Traduit une erreur réseau en libellé affichable, dans la langue de l'utilisateur.
  *
@@ -652,6 +691,13 @@ export function messageErreurApi(
   repli: string,
 ): string {
   if (erreur instanceof ApiError) {
+    const fin = finDeLaMaintenance(erreur);
+    if (fin !== undefined) {
+      // La date suit la langue du dictionnaire qui écrit la phrase : `t` ne dit pas la sienne, et les server
+      // actions comme les composants n'ont que lui ici.
+      const langue = t('errors.api.dateLocale');
+      return t('errors.api.maintenanceUntil', { fin: formatDateTime(fin, isLocale(langue) ? langue : DEFAULT_LOCALE) });
+    }
     const code = erreur.codeErreur;
     // TCK-622 — « Réessayez dans 12 min » plutôt que « dans quelques minutes », quand on le sait.
     const attente = erreur.retryAfter;
@@ -907,11 +953,13 @@ export async function apiRequest<T>(
   // TCK-1996 — un appel authentifié du serveur qui ne nomme aucun profil prend celui du cookie ;
   // l'appelant qui passe le sien, un indice ou un `X-Profile-Id` l'emporte. TCK-2050 (P174.01) —
   // dans le navigateur, celui que tient `AuthProvider` : le cookie n'y atteint pas l'API.
+  // TCK-3724 (P316.01) — `null` : l'appelant dit n'avoir aucun espace, aucun repli.
   const profilActif =
-    activeProfileId ??
-    (token && !requestHeaders['X-Active-Profile-Hint'] && !requestHeaders['X-Profile-Id']
-      ? (profilActifNavigateur() ?? (await resolveServerActiveProfile()))
-      : undefined);
+    activeProfileId !== undefined
+      ? activeProfileId
+      : token && !requestHeaders['X-Active-Profile-Hint'] && !requestHeaders['X-Profile-Id']
+        ? (profilActifNavigateur() ?? (await resolveServerActiveProfile()))
+        : undefined;
   if (profilActif && !requestHeaders['X-Active-Profile-Hint']) {
     requestHeaders['X-Active-Profile-Hint'] = profilActif;
   }
@@ -938,11 +986,12 @@ export async function apiRequest<T>(
     requestHeaders['X-Request-Id'] = crypto.randomUUID();
   }
 
-  // TCK-600 (ADR-0055 §6) — pendant une session d'impersonation, le navigateur n'a AUCUN jeton :
-  // l'appel part au relais same-origin, qui ajoute le jeton d'impersonation côté serveur. Le profil
-  // actif de l'opérateur ne l'accompagne jamais (invariant 11).
-  const relais = !token && relaisImpersonationActif() ? cheminParLeRelais(path) : null;
+  // TCK-600 (ADR-0055 §6) — pendant une session d'impersonation, l'appel part au relais same-origin,
+  // qui ajoute le jeton d'impersonation côté serveur. Ni le jeton que la page tiendrait encore
+  // (TCK-3176), ni le profil actif de l'opérateur (invariant 11) ne l'accompagnent.
+  const relais = passeParLeRelais(token) ? cheminParLeRelais(path) : null;
   if (relais) {
+    delete requestHeaders['Authorization'];
     delete requestHeaders['X-Active-Profile-Hint'];
     delete requestHeaders['X-Profile-Id'];
   }

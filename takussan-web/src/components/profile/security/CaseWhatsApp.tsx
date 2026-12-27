@@ -10,14 +10,21 @@ import { useAuth } from '@/context/AuthContext';
  * TCK-633 (lot C) — la case « Ce numéro reçoit WhatsApp » d'un numéro du compte, enregistrée au
  * geste. Le bouton WhatsApp d'une annonce ne vise qu'un numéro ainsi déclaré.
  */
-export function CaseWhatsApp({
+export function CaseWhatsApp({ champ, id }: { readonly champ: 'phone_whatsapp' | 'secondary_phone_whatsapp'; readonly id: string }) {
+  const t = useTranslations('profile.contact');
+  return <CaseDuNumero champ={champ} id={id} libelle={t('whatsappLabel')} />;
+}
+
+/** Une case du compte, enregistrée au geste : WhatsApp, ou l'affichage du second numéro (TCK-3326). */
+export function CaseDuNumero({
   champ,
   id,
+  libelle,
 }: {
-  readonly champ: 'phone_whatsapp' | 'secondary_phone_whatsapp';
+  readonly champ: 'phone_whatsapp' | 'secondary_phone_whatsapp' | 'secondary_phone_on_listings';
   readonly id: string;
+  readonly libelle: string;
 }) {
-  const t = useTranslations('profile.contact');
   const { user, setUser } = useAuth();
   const [enCours, demarrer] = useTransition();
   const [erreur, setErreur] = useState<string | null>(null);
@@ -42,7 +49,7 @@ export function CaseWhatsApp({
           }}
           className="size-4 shrink-0 cursor-pointer rounded border-input accent-primary"
         />
-        {t('whatsappLabel')}
+        {libelle}
       </label>
       {erreur ? (
         <p role="alert" className="text-xs text-destructive">

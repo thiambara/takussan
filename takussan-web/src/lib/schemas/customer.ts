@@ -43,7 +43,7 @@ const montant = (v: string | undefined): number | null => {
 /**
  * Create / edit form. `email` and `phone` are both optional at the schema
  * level (a prospect may exist without them); the cross-field check
- * "au moins un des deux" is enforced in `customerFormSchema.superRefine`.
+ * "au moins un des deux" is enforced in `reglesCroisees`.
  *
  * The schema is intentionally kept as a plain `ZodObject` (no chained
  * transforms) so the hook-form resolver typings stay compatible with
@@ -53,7 +53,7 @@ const montant = (v: string | undefined): number | null => {
 // TCK-1905 (P195.09) — les bornes de longueur sont celles de `StoreCustomerRequest` et
 // `UpdateCustomerRequest` (255, et 100 pour le numéro de pièce) : plus étroites ici, elles
 // empêchaient de réenregistrer une fiche que l'API avait acceptée.
-export const customerFormSchema = z
+const champsDuClient = z
   .object({
     first_name: requiredStringSchema(msgValidation('common.firstNameRequired')).max(
       255,
@@ -106,9 +106,11 @@ export const customerFormSchema = z
       (v) => v === undefined || v.trim() === '' || (/^\d{1,2}$/.test(v.trim()) && Number(v) <= 50),
       msgValidation('agentCrm.bedroomsInvalid'),
     ),
-  })
-  .superRefine((data, ctx) => {
-    if (!data.email.trim() && !data.phone.trim()) {
+  });
+
+const reglesCroisees = (contactExige: boolean) =>
+  (data: z.infer<typeof champsDuClient>, ctx: z.RefinementCtx) => {
+    if (contactExige && !data.email.trim() && !data.phone.trim()) {
       ctx.addIssue({
         code: 'custom',
         path: ['email'],
@@ -131,9 +133,41 @@ export const customerFormSchema = z
         message: msgValidation('customer.idNumberRequired'),
       });
     }
-  });
+  };
+
+export const customerFormSchema = champsDuClient.superRefine(reglesCroisees(true));
 
 export type CustomerFormValues = z.infer<typeof customerFormSchema>;
+
+/** Ce qu'une fiche lue oblige à garder rempli en édition : ce qui l'était. */
+export function exigencesDeLaFiche(lue: Pick<CustomerFormValues, 'first_name' | 'last_name' | 'email' | 'phone'>) {
+  return {
+    first_name: lue.first_name.trim() !== '',
+    last_name: lue.last_name.trim() !== '',
+    contact: lue.email.trim() !== '' || lue.phone.trim() !== '',
+  };
+}
+
+/**
+ * P343.02 (TCK-3967) — le schéma de l'ÉDITION. L'application crée elle-même des fiches sans nom ou sans contact
+ * (une demande signée d'un seul mot, un compte créé par téléphone) : exiger ce qui manquait déjà bloquait toute
+ * autre modification. Vider ce qui était rempli reste refusé, comme à l'API.
+ */
+export function customerEditSchema(lue: CustomerFormValues): z.ZodType<CustomerFormValues> {
+  const nom = (cle: 'first_name' | 'last_name', requis: string, tropLong: string) =>
+    z
+      .string()
+      .refine((v) => v.trim() !== '' || (v === lue[cle] && !exigencesDeLaFiche(lue)[cle]), requis)
+      .trim()
+      .max(255, tropLong);
+
+  return champsDuClient
+    .extend({
+      first_name: nom('first_name', msgValidation('common.firstNameRequired'), msgValidation('common.firstNameTooLong')),
+      last_name: nom('last_name', msgValidation('common.lastNameRequired'), msgValidation('common.lastNameTooLong')),
+    })
+    .superRefine(reglesCroisees(exigencesDeLaFiche(lue).contact));
+}
 
 export interface CustomerFormPayload {
   first_name: string;
@@ -183,10 +217,10 @@ export function sansStatut(payload: CustomerFormPayload): CustomerFormPayload {
 }
 
 /** Le corps sans les critères : pour qui ne les a pas lus, les envoyer vides les effacerait. */
-export function sansCriteres(payload: CustomerFormPayload): CustomerFormPayload {
+export function sansCriteres<P extends Partial<CustomerFormPayload>>(payload: P): P {
   const copie: Partial<Record<keyof CustomerFormPayload, unknown>> = { ...payload };
   for (const cle of CRITERIA_KEYS) delete copie[cle];
-  return copie as CustomerFormPayload;
+  return copie as P;
 }
 
 /** « Dakar, Thiès » → `['Dakar', 'Thiès']` ; vide → `null` (le critère est effacé). */
@@ -247,6 +281,18 @@ export function normaliseCustomerForm(
     seeking_neighborhoods: liste(values.seeking_neighborhoods),
     min_bedrooms: blank(values.min_bedrooms) === undefined ? null : Number(values.min_bedrooms),
   };
+}
+
+/**
+ * TCK-3633 (P303.04) — le corps de l'édition, réduit à ce qui diffère de la fiche lue : renvoyé sans avoir été touché, un
+ * budget changé entre-temps par un collègue reprenait son ancienne valeur. Les deux côtés passent par la même mise en
+ * forme : une espace de trop dans la fiche n'est pas une modification.
+ */
+export function champsModifiesDuClient(values: CustomerFormValues, lues: CustomerFormValues): Partial<CustomerFormPayload> {
+  const avant: Readonly<Record<string, unknown>> = { ...normaliseCustomerForm(lues, lues) };
+  return Object.fromEntries(
+    Object.entries(normaliseCustomerForm(values, lues)).filter(([cle, valeur]) => JSON.stringify(valeur) !== JSON.stringify(avant[cle])),
+  );
 }
 
 /**

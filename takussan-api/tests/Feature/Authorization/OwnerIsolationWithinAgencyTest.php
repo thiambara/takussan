@@ -12,6 +12,7 @@ use App\Models\Enums\BookingStatus;
 use App\Models\Enums\Capability;
 use App\Models\Enums\ContractType;
 use App\Models\Enums\InventoryStatus;
+use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Enums\PayoutStatus;
 use App\Models\Enums\PropertyVisibility;
@@ -586,6 +587,9 @@ class OwnerIsolationWithinAgencyTest extends ApiTestCase
 
     public function test_l_agent_reserve_le_bien_prive(): void
     {
+        // TCK-3606 — un bail en cours prend les nuits du bien : le sien est clos, la réservation ne juge que l'accès.
+        $this->r['activeLease']->forceFill(['status' => LeaseStatus::Terminated])->save();
+
         $this->actingAsApi($this->agent)
             ->postJson('/api/bookings', $this->bookingPayload($this->r['property'], ['customer_id' => $this->r['customer']->id]))
             ->assertCreated();

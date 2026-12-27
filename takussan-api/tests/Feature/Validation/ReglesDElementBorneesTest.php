@@ -3,9 +3,11 @@
 namespace Tests\Feature\Validation;
 
 use App\Domain\Settings\EditablePlatformSettings;
+use App\Http\Requests\ActivateLeaseRequest;
 use App\Http\Requests\Api\Admin\UpdateFeatureFlagRequest;
 use App\Http\Requests\Api\Me\UpdateNotificationPreferencesRequest;
 use App\Http\Requests\Api\ReorderPropertyMediaRequest;
+use App\Http\Requests\Api\SendInvoiceRequest;
 use App\Http\Requests\Api\StorePropertyCollaboratorRequest;
 use App\Http\Requests\Api\UpdateKpiConfigRequest;
 use App\Http\Requests\BaseFormRequest;
@@ -14,6 +16,7 @@ use App\Http\Requests\Public\ContactClickPublicRequest;
 use App\Http\Requests\Public\IndexPublicProfilesRequest;
 use App\Http\Requests\Public\VisitRequestPublicPropertyRequest;
 use App\Http\Requests\Public\VisitSlotsPublicPropertyRequest;
+use App\Http\Requests\RequestLeaseSignatureRequest;
 use App\Models\Agency;
 use App\Models\Enums\SettingScope;
 use App\Models\Property;
@@ -70,6 +73,9 @@ class ReglesDElementBorneesTest extends TestCase
      * @var array<class-string<FormRequest>, string>
      */
     private const SANS_CONTEXTE = [
+        ActivateLeaseRequest::class => 'le bail de la route',
+        RequestLeaseSignatureRequest::class => 'le bail de la route',
+        SendInvoiceRequest::class => 'la facture de la route',
         StorePropertyCollaboratorRequest::class => 'le bien de la route',
         UpdateKpiConfigRequest::class => 'l\'agence du compte',
         BookingRequestPublicPropertyRequest::class => 'le bien publié de la route',
@@ -84,7 +90,7 @@ class ReglesDElementBorneesTest extends TestCase
     public function test_requete_de_base_liste_d_objets_hors_borne_rend_le_seul_422_du_parent(): void
     {
         $owner = User::factory()->create();
-        $bien = Property::factory()->create(['user_id' => $owner->id, 'agency_id' => null]);
+        $bien = Property::factory()->create(['user_id' => $owner->id]);
         Sanctum::actingAs($owner);
 
         $quatreInvalides = array_fill(0, 4, ['phone' => 'pas un numéro', 'has_whatsapp' => 'peut-être']);
@@ -164,7 +170,7 @@ class ReglesDElementBorneesTest extends TestCase
     public function test_borne_technique_l_ordre_des_photos_hors_borne_rend_le_seul_422_du_parent(): void
     {
         $owner = User::factory()->create();
-        $bien = Property::factory()->create(['user_id' => $owner->id, 'agency_id' => null]);
+        $bien = Property::factory()->create(['user_id' => $owner->id]);
         Sanctum::actingAs($owner);
         $borne = self::borneDe(ReorderPropertyMediaRequest::class, 'order');
         $this->assertGreaterThan(0, $borne, '`order` n\'a pas de borne');

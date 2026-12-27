@@ -6,16 +6,20 @@ import { useTranslations } from 'next-intl';
 
 import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-contexte';
 import { ErrorState } from '@/components/feedback';
+import { RefusDansLaSurface } from '@/components/feedback/RefusDansLaSurface';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/context/AuthContext';
 import { useApiQuery } from '@/hooks/useApiQuery';
+import { usePerimer } from '@/hooks/useEcriture';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { ApiError } from '@/lib/api';
 import { avecGardeDoubleFacteur } from '@/lib/double-facteur';
+import { direLesMontants, montantsDe } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { bailleursKeys } from '@/lib/queries/cles-des-familles';
 import {
   cheminDuDepart,
   deleteOwnerFromAgency,
@@ -36,7 +40,7 @@ import {
  *    authentification de l'agence (TCK-1203, `avecGardeDoubleFacteur`).
  *
  * Un refus du `DELETE` (l'inventaire a changé entre la lecture et le geste) relit l'inventaire : le
- * dialogue passe alors de lui-même à la liste de ce qui bloque.
+ * dialogue passe alors de lui-même à la liste de ce qui bloque. Le refus se dit au-dessus des boutons (P287.03).
  */
 export function RetirerLeBailleur({
   ownerProfileId,
@@ -55,12 +59,13 @@ export function RetirerLeBailleur({
   const tErr = useTranslations('errors');
   const f = useFormatteurs();
   const router = useRouter();
+  const perimer = usePerimer();
   const toast = useToast();
   const queryClient = useQueryClient();
   const messageErreur = useMessageErreurApi();
   const garde = useGardeDoubleFacteur();
   const { token } = useAuth();
-  const cle = ['owners', ownerProfileId, 'departure'] as const;
+  const cle = [...bailleursKeys.all(), ownerProfileId, 'departure'] as const;
 
   const lecture = useApiQuery<{ data: OwnerDepartureInventory }>(cle, cheminDuDepart(ownerProfileId), { enabled: open, staleTime: 0 });
   const inventaire = lecture.data?.data ?? null;
@@ -73,32 +78,34 @@ export function RetirerLeBailleur({
     onSuccess: () => {
       onOpenChange(false);
       toast.add({ title: t('retire', { nom }), type: 'success' });
+      void perimer('bailleur', [ownerProfileId]);
       // « Parti le … » et les gestes retirés se lisent sur la fiche, relue par la page serveur.
       router.refresh();
     },
     onError: (error) => {
-      toast.add({ title: t('echec'), description: messageErreur(error), type: 'error' });
       if (error.status === 422) void queryClient.invalidateQueries({ queryKey: cle });
     },
   });
 
+  // P268.01 — un solde par devise : ce qui reste à verser et ce qui est à recouvrer ne se compensent pas.
+  const soldes = montantsDe(inventaire?.balance ?? {}, 'remaining_to_pay', devise);
+  const aRecouvrer = soldes.filter((s) => s.montant < 0).map((s) => ({ ...s, montant: -s.montant }));
   const raisons = inventaire
     ? RAISONS_DU_DEPART.filter((raison) => inventaire.blocking[raison] > 0).map((raison) =>
         raison === 'positive_balance'
-          ? t('bloque.positive_balance', { montant: f.montantCourt(inventaire.balance?.remaining_to_pay ?? 0, devise) })
+          ? t('bloque.positive_balance', { montant: direLesMontants(soldes.filter((s) => s.montant > 0), f.montantCourt) })
           : t(`bloque.${raison}`, { count: inventaire.blocking[raison] }),
       )
     : [];
-  const solde = inventaire?.balance?.remaining_to_pay ?? 0;
+
+  const changerOuverture = (suivant: boolean) => {
+    if (retrait.isPending) return;
+    if (!suivant) retrait.reset();
+    onOpenChange(suivant);
+  };
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(suivant) => {
-        if (retrait.isPending) return;
-        onOpenChange(suivant);
-      }}
-    >
+    <Dialog open={open} onOpenChange={changerOuverture}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{t('titre', { nom })}</DialogTitle>
@@ -127,16 +134,19 @@ export function RetirerLeBailleur({
         ) : (
           <div className="space-y-2 text-sm">
             <p>{t('historique')}</p>
-            {solde < 0 ? <p>{t('aRecouvrer', { montant: f.montantCourt(-solde, devise) })}</p> : null}
+            {aRecouvrer.length > 0 ? <p>{t('aRecouvrer', { montant: direLesMontants(aRecouvrer, f.montantCourt) })}</p> : null}
           </div>
         )}
 
+        <RefusDansLaSurface titre={t('echec')} raisons={retrait.error ? [messageErreur(retrait.error)] : []} />
+
         <div className="mt-5 flex justify-between gap-2">
-          <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={retrait.isPending}>
+          <Button type="button" variant="ghost" onClick={() => changerOuverture(false)} disabled={retrait.isPending}>
             {inventaire && !inventaire.can_depart ? t('fermer') : t('annuler')}
           </Button>
+          {/* P287.09 — `disabled` seul ferait perdre le focus au navigateur : il reste sur le bouton pendant l'envoi. */}
           {inventaire?.can_depart ? (
-            <Button type="button" variant="destructive" onClick={() => retrait.mutate()} disabled={retrait.isPending}>
+            <Button type="button" variant="destructive" onClick={() => retrait.mutate()} disabled={retrait.isPending} focusableWhenDisabled={retrait.isPending}>
               {retrait.isPending ? t('enCours') : t('confirmer')}
             </Button>
           ) : null}

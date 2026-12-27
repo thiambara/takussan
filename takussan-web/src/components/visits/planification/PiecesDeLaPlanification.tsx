@@ -16,9 +16,11 @@ import { useApiQuery } from '@/hooks/useApiQuery';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { initialesDe, nomAffichable } from '@/lib/identite';
 import { formaterTelephone } from '@/lib/phone';
+import { biensKeys, clientsKeys } from '@/lib/queries/cles-des-familles';
 import { FUSEAU_DES_VISITES } from '@/lib/visites/heure-de-dakar';
 import { jourEnClair, jourEnToutesLettres } from '@/lib/visites/planification';
 import { cn } from '@/lib/utils';
+import type { CanauxRemis } from '@/lib/visites/canaux-remis';
 import type { PaginatedResponse } from '@/types/api';
 
 /**
@@ -187,7 +189,7 @@ export function ChoixDuBien({
   // Posé par l'appelant (fiche bien, demande), il se montre en carte, « Changer » rouvre la recherche.
   const [dansLaRecherche, setDansLaRecherche] = useState(false);
   const ouverte = bien === null || dansLaRecherche;
-  const recherche = useApiQuery<PaginatedResponse<BienTrouve>>(['properties', 'planifier', terme], '/api/properties', {
+  const recherche = useApiQuery<PaginatedResponse<BienTrouve>>([...biensKeys.all(), 'planifier', terme], '/api/properties', {
     params: { fields: { properties: [...PLANIFICATION_PROPERTY_FIELDS] }, filter: terme ? { search: terme } : {}, per_page: 8 },
     enabled: ouverte,
   });
@@ -346,7 +348,7 @@ export function ChoixDuClient({
   const t = useTranslations('visitPlanning.plan');
   const tEtape = useTranslations('crm.pipeline.stage');
   const [terme, setTerme] = useState('');
-  const recherche = useApiQuery<PaginatedResponse<ClientTrouve>>(['customers', 'planifier', terme], '/api/customers', {
+  const recherche = useApiQuery<PaginatedResponse<ClientTrouve>>([...clientsKeys.all(), 'planifier', terme], '/api/customers', {
     params: { fields: { customers: [...PLANIFICATION_CUSTOMER_FIELDS] }, filter: terme ? { search: terme } : {}, per_page: 8 },
     enabled: client === null && !sansFiche,
   });
@@ -526,28 +528,6 @@ export interface VisitePlanifiee {
    * n'en dit rien (la phrase d'avant, « Un SMS a prévenu … », reste alors).
    */
   readonly canaux?: CanauxRemis | null;
-}
-
-/** TCK-2883 — les canaux externes par lesquels le visiteur a été prévenu. */
-export interface CanauxRemis {
-  readonly sms: boolean;
-  readonly email: boolean;
-  readonly whatsapp: boolean;
-}
-
-/**
- * TCK-2883 — `notification` de `POST /api/property-visits` (TCK-2871) en canaux remis. Le SMS se lit
- * sur `notification.sms` (non nul = remis, repli d'un WhatsApp inéligible compris), JAMAIS sur
- * `channels` seul : un SMS retenu par la borne y figure encore. WhatsApp : `channels` sans SMS remis.
- * `null` sans `notification` lisible.
- */
-export function canauxRemis(reponse: unknown): CanauxRemis | null {
-  const n = (reponse as { notification?: unknown } | null)?.notification;
-  if (!n || typeof n !== 'object') return null;
-  const { channels, sms } = n as { channels?: unknown; sms?: unknown };
-  if (!Array.isArray(channels)) return null;
-  const smsRemis = Boolean(sms && typeof sms === 'object');
-  return { sms: smsRemis, email: channels.includes('email'), whatsapp: !smsRemis && channels.includes('whatsapp') };
 }
 
 /** La clé de `visitPlanning.plan.notified` pour une combinaison de canaux remis. */

@@ -85,9 +85,10 @@ export function PropertyModerationDetail({ property, onModerated, telephone = fa
 
   const publier = useMutation({
     mutationFn: () => avecGardeDoubleFacteur(() => approveProperty(property.id, token ?? ''), garde),
-    onSuccess: () => {
+    onSuccess: ({ data }) => {
       setErrorMessage(null);
-      onModerated(t('publie'));
+      // TCK-3357 (P279.01) — approuvé n'est pas en ligne : un bien privé reste à publier.
+      onModerated(t(data.is_online === false ? 'approuveHorsLigne' : 'publie'));
     },
     onError: (err) => setErrorMessage(messageErreur(err, t('publierEchec'))),
   });

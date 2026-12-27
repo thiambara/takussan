@@ -8,6 +8,7 @@ use App\Models\Enums\PropertyVisibility;
 use App\Models\Property;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 use Tests\Concerns\CreatesAgencyMembers;
 use Tests\Support\PubliePret;
@@ -108,5 +109,42 @@ class PropertyArchivageParPatchTest extends ApiTestCase
         $this->patchJson("/api/properties/{$bien->id}", ['status' => 'available'])->assertOk();
 
         $this->assertFalse(Property::query()->public()->whereKey($bien->id)->exists());
+    }
+
+    /** TCK-4063 (P363.01) — « Publier » un bien archivé l'en sort tout à fait : sa date d'archivage s'efface. */
+    public function test_publier_un_bien_archive_efface_sa_date_d_archivage(): void
+    {
+        $bien = $this->bienEnLigne();
+        $this->putJson("/api/properties/{$bien->id}/status", ['status' => 'archived'])->assertOk();
+
+        $this->postJson("/api/properties/{$bien->id}/publish")->assertOk();
+
+        $this->assertFalse($this->colonnes($bien)['archived_at']);
+        $this->assertTrue($bien->isOnline());
+    }
+
+    /** TCK-4063 (P363.02) — le changement de statut dit si le bien est en ligne : sorti d'archive, il ne l'est pas. */
+    public function test_le_changement_de_statut_dit_si_le_bien_est_en_ligne(): void
+    {
+        $bien = $this->bienEnLigne();
+        $changer = fn (string $statut) => $this->putJson("/api/properties/{$bien->id}/status", ['status' => $statut])->assertOk();
+
+        $changer('unavailable')->assertJsonPath('data.is_online', false);
+        $changer('available')->assertJsonPath('data.is_online', true);
+        $changer('archived');
+        $changer('available')->assertJsonPath('data.status', 'available')->assertJsonPath('data.is_online', false);
+    }
+
+    public function test_la_migration_efface_la_date_des_seuls_biens_rouverts(): void
+    {
+        $rouvert = $this->bienEnLigne();
+        $archive = $this->bienEnLigne();
+        DB::table('properties')->where('id', $rouvert->id)->update(['archived_at' => now()]);
+        DB::table('properties')->where('id', $archive->id)->update(['archived_at' => now(), 'status' => 'archived']);
+
+        (require database_path('migrations/2026_12_27_363010_clear_archived_at_of_reopened_properties.php'))->up();
+
+        $this->assertFalse($this->colonnes($rouvert)['archived_at']);
+        $this->assertTrue($this->colonnes($archive)['archived_at']);
     }
 }

@@ -119,7 +119,8 @@ export function NotificationsDesFournisseurs({ nonAppariees }: { readonly nonApp
         : log.status === 'rejected'
           ? t('detail.rejetee')
           : log.status === 'failed'
-            ? t('detail.echec')
+            ? // TCK-3320 — refusée par un arrêt complet : rien n'a échoué, rien n'a été traité.
+              t(log.error_code === 'maintenance.in_progress' ? 'detail.maintenance' : 'detail.echec')
             : t('detail.recue');
     const code = [log.http_status ? `HTTP ${log.http_status}` : null, log.error_code].filter(Boolean).join(' · ');
     return code && log.status !== 'processed' ? <Terme infobulle={t('detail.code', { code })}>{texte}</Terme> : texte;
@@ -236,6 +237,7 @@ export function NotificationsDesFournisseurs({ nonAppariees }: { readonly nonApp
       <EtatDeLecture
         chargement={journal.isPending}
         erreur={journal.error}
+        donnee={journal.data}
         onRetry={() => void journal.refetch()}
         quoi="liste"
         lignesDeSquelette={5}
@@ -259,6 +261,7 @@ export function NotificationsDesFournisseurs({ nonAppariees }: { readonly nonApp
                 className: cn('h-[2.5rem] [&>td]:align-middle [&>td]:whitespace-nowrap', nonApparie(log) && 'bg-warning/[0.05]'),
               })}
               density="compact"
+              colonneLibre={11}
               className="[&_table]:table-fixed [&_thead_tr]:h-[2.25rem] [&_thead]:bg-transparent [&_th]:text-[0.6875rem] [&_th]:font-semibold [&_th]:tracking-[0.05em] [&_th]:uppercase [&_th]:leading-normal [&_tbody_td]:text-ui [&_td]:leading-normal [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:last-child]:pr-4"
             />
             <Pagination page={journal.data.meta.current_page} lastPage={journal.data.meta.last_page} onChange={(next) => remplacer({ page: next })} />

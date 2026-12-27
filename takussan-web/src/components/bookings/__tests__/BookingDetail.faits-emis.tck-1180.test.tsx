@@ -10,6 +10,7 @@ import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 // TCK-2594 — la fiche lit le personnel actif (« Fiche » du client) : hors du sujet ici.
 // TCK-2963 — le bloc de la salle ouvre sa conversation (React Query) : hors du propos de ce test.
+vi.mock('next/navigation', async () => (await import('@/test/navigation-url')).moduleNavigation);
 vi.mock('@/components/messages/salle/BlocDeLaSalle', () => ({ BlocDeLaSalle: () => null }));
 vi.mock('@/hooks/usePersonnelActif', () => ({ usePersonnelActif: () => true, useAgenceDuPersonnelActif: () => 1 }));
 
@@ -103,6 +104,12 @@ describe('BookingDetail — faits émis par l’API (TCK-1180)', () => {
     rendre({ ...BASE, status: 'pending', confirmed_at: null, booking_payments: [] });
 
     expect(screen.getByText(fr.bookings.detail.expiresAt).nextElementSibling).toHaveTextContent(/6 sept\. 2026/);
+  });
+
+  it('TCK-3576 — une demande en attente sans échéance n’en affiche aucune', () => {
+    rendre({ ...BASE, status: 'pending', confirmed_at: null, booking_payments: [], expires_at: null });
+
+    expect(screen.queryByText(fr.bookings.detail.expiresAt)).toBeNull();
   });
 
   it('TCK-2594 — « Expire le » ne se dit pas d’une réservation confirmée (l’audit le relevait)', () => {

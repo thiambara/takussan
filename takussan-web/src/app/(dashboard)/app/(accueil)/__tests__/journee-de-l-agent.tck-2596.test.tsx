@@ -33,7 +33,8 @@ vi.mock('@/lib/session', () => ({ getActiveProfileId: async () => null }));
 vi.mock('@/lib/queries/kpis', () => ({ fetchKpisActifs: async () => [] }));
 vi.mock('@/components/agency/BrandingBanner', () => ({ BrandingBanner: () => null }));
 vi.mock('@/components/wizard/WizardDraftsBanner', () => ({ WizardDraftsBanner: () => <div data-testid="brouillons" /> }));
-vi.mock('@/components/tenant/TenantOnboardingChecklistWidget', () => ({ TenantOnboardingChecklistWidget: () => null }));
+vi.mock('@/components/tenant/TenantOnboardingChecklistWidget', () => ({ TenantOnboardingChecklistWidget: () => <div data-testid="check-list" /> }));
+vi.mock('@/components/accueil/locataire/LoyerDuLocataireAussi', () => ({ LoyerDuLocataireAussi: () => <div data-testid="loyer" /> }));
 vi.mock('@/components/dashboard/DashboardEmpty', () => ({ DashboardEmpty: () => null }));
 // TCK-2622 — les tuiles de l'ancien accueil vivent dans « Ce mois » ; les raccourcis sont retirés.
 vi.mock('@/components/accueil/CeMois', () => ({ CeMois: () => <div data-testid="tuiles" /> }));
@@ -54,6 +55,16 @@ describe('accueil — la journée de l’agent', () => {
     expect(journee.firstElementChild).toBe(screen.getByTestId('brouillons'));
     expect(screen.queryByTestId('tuiles')).toBeNull();
     expect(screen.queryByTestId('entete')).toBeNull();
+  });
+
+  it('P376.02 — l’agent qui loue un logement voit son loyer et son entrée dans les lieux ; un autre agent, non', async () => {
+    const { unmount } = render(await DashboardPage());
+    expect(screen.queryByTestId('loyer')).toBeNull();
+    unmount();
+    ETAT.user = { id: 3, roles: ['agent', 'customer', 'tenant'], agency_id: 7, first_name: 'Sokhna' };
+    render(await DashboardPage());
+    expect(screen.getByTestId('ma-journee')).toContainElement(screen.getByTestId('loyer'));
+    expect(screen.getByTestId('check-list')).toBeInTheDocument();
   });
 
   it('un admin d’agence qui est aussi agent, sur son profil d’admin : son accueil, pas la journée', async () => {

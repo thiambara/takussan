@@ -24,7 +24,7 @@ use Tests\TestCase;
 /**
  * TCK-607 (reliquat d'E11, contrainte 3) — les baux résiliés AVANT TCK-1151 (2026-10-21) ont gardé
  * leurs échéances postérieures à la sortie `pending`. L'état est construit tel quel (statut posé
- * sans passer par `terminate`), sinon ces tests seraient verts sans le correctif.
+ * sans passer par la confirmation du départ), sinon ces tests seraient verts sans le correctif.
  *
  * - `ApplyLateFeesJob` et `SendLeasePaymentReminders` ne visent plus une échéance dont la période
  *   commence après la sortie d'un bail `terminated` ou `renewed` (`LeasePayment::withinLeaseTerm`) ;

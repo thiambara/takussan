@@ -2,9 +2,11 @@
 
 import { useTranslations } from 'next-intl';
 
+import { EchecDeLecture } from '@/components/feedback';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { decalerJour } from '@/lib/jour-de-l-api';
+import { lectureManquante } from '@/lib/nature-de-l-erreur';
 import { useNuitsBloqueesDuBien, useSejoursDuBien } from '@/lib/queries/nuits-du-bien';
 import { cn } from '@/lib/utils';
 
@@ -117,9 +119,10 @@ export function NuitsDuBien({
   return (
     <CarteDuBureau titre={t('titre', { mois })}>
       <div data-slot="nuits-du-bien" className="p-4">
-        {sejours.isError ? (
-          <p className="text-sm text-muted-foreground">{t('erreur')}</p>
-        ) : sejours.isLoading ? (
+        {[sejours, bloquees].some(lectureManquante) ? (
+          // P269.06 (TCK-3275) — sans l'une des deux, une nuit prise se dirait libre.
+          <EchecDeLecture lectures={[sejours, bloquees]} message={t('erreur')} />
+        ) : sejours.isLoading || bloquees.isLoading ? (
           <Skeleton className="h-56 rounded-lg" />
         ) : (
           <>

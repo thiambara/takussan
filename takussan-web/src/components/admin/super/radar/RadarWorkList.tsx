@@ -416,7 +416,7 @@ function TableDesAnnonces({ lignes, vue }: { readonly lignes: readonly RadarList
   const avecEtape = vue.filtre === TOUTES_LES_ETAPES || vue.filtre === SOURCES_DISPARUES;
   return (
     <div className="overflow-x-auto rounded-xl border border-border bg-card max-md:hidden">
-      <table className="w-full table-fixed border-collapse text-[0.8125rem]" data-testid="radar-table">
+      <table className="w-full min-w-[48rem] table-fixed border-collapse text-[0.8125rem]" data-testid="radar-table">
         <caption className="sr-only">{t('caption')}</caption>
         <thead>
           <tr className="border-b border-border [&>th:first-child]:pl-4 [&>th:last-child]:pr-4 [&>th+th]:pl-3">
@@ -496,7 +496,7 @@ function TableDesSourcesDisparues({ lignes }: { readonly lignes: readonly RadarL
   const libelleDuSite = useLibelleDuSite();
   return (
     <div className="overflow-x-auto rounded-xl border border-border bg-card" data-testid="radar-disparues">
-      <table className="w-full table-fixed border-collapse text-[0.8125rem]">
+      <table className="w-full table-fixed border-collapse text-[0.8125rem] md:min-w-[46rem]">
         <caption className="sr-only">{t('captionDisparues')}</caption>
         <thead className="max-md:hidden">
           <tr className="border-b border-border [&>th:first-child]:pl-4 [&>th:last-child]:pr-4 [&>th+th]:pl-3">

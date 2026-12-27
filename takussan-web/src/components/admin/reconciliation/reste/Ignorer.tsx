@@ -13,6 +13,7 @@ import { ActionDuToast, useToast } from '@/components/ui/toast';
 import { ErrorState } from '@/components/feedback';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { nomCompletDe } from '@/lib/identite';
 import { useIgnorerPaiement, usePaiementsIgnores, useRetablirPaiement } from '@/lib/queries/reconciliation';
 import { cn } from '@/lib/utils';
 import type { MotifDIgnorer, PaiementIgnore, PendingPayment } from '@/types/reconciliation';
@@ -239,7 +240,9 @@ export function PaiementsIgnores({
             const p = g.payment;
             const qui = p?.payer?.name?.trim() || tCarte('sansPayeur');
             const montant = p ? f.montantCourt(enNombre(p.amount) ?? 0, p.currency ?? 'XOF') : null;
-            const quand = g.ignored_at ? t('quand', { motif: motifDe(g), date: f.jourMois(g.ignored_at) }) : motifDe(g);
+            const par = nomCompletDe(g.ignored_by);
+            const date = g.ignored_at ? f.jourMois(g.ignored_at) : null;
+            const quand = date === null ? motifDe(g) : par ? t('quandPar', { motif: motifDe(g), date, nom: par }) : t('quand', { motif: motifDe(g), date });
             return (
               <li key={g.id} className="flex items-center gap-3 px-4 py-2.5 text-sm" data-testid={`ignore-${g.id}`}>
                 <span className="min-w-0 flex-1 leading-tight">

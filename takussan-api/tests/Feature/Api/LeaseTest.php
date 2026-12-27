@@ -11,6 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 class LeaseTest extends TestCase
@@ -23,7 +24,7 @@ class LeaseTest extends TestCase
         $property = Property::factory()->create(['user_id' => $landlord->id]);
         // TCK-587 (B2) — le locataire doit être dans le périmètre du bailleur : un client de
         // fabrique appartient à un inconnu, et `LeaseService::create` refuse de le rattacher.
-        $tenant = Customer::factory()->create(['added_by_id' => $landlord->id]);
+        $tenant = Customer::factory()->create(['added_by_id' => $landlord->id, 'agency_id' => $property->agency_id]);
 
         Sanctum::actingAs($landlord);
 
@@ -74,12 +75,40 @@ class LeaseTest extends TestCase
         ])->assertUnprocessable()->assertJsonValidationErrors('special_conditions');
     }
 
+    /** P304.07 (TCK-3622) — un bail sans loyer réclamait 0 F chaque mois ; l'aperçu refuse comme la création. */
+    #[TestWith(['residential_rent', 'monthly_rent', 0])]
+    #[TestWith(['commercial_rent', 'monthly_rent', null])]
+    #[TestWith(['sale', 'sale_price', 0])]
+    #[TestWith(['sale', 'sale_price', null])]
+    public function test_a_lease_without_a_positive_rent_or_price_is_refused(string $type, string $field, ?int $amount): void
+    {
+        [$landlord, $payload] = $this->leaseCreationPayload();
+        Sanctum::actingAs($landlord);
+        $body = ['type' => $type, $field => $amount] + $payload;
+
+        foreach (['/api/leases', '/api/leases/contract-preview'] as $route) {
+            $this->postJson($route, $body)->assertUnprocessable()->assertJsonValidationErrors($field)->assertJsonCount(1, 'errors');
+        }
+        $this->assertDatabaseCount('leases', 0);
+    }
+
+    /** Un bien loué à l'année n'a pas de loyer mensuel à reprendre : le loyer se saisit. */
+    public function test_a_rent_the_property_cannot_supply_must_be_sent(): void
+    {
+        [$landlord, $payload] = $this->leaseCreationPayload();
+        Property::query()->whereKey($payload['property_id'])->update(['contract_type' => 'rent', 'rent_period' => 'yearly', 'price' => 6_000_000]);
+        Sanctum::actingAs($landlord);
+
+        $this->postJson('/api/leases', array_diff_key($payload, ['monthly_rent' => 0]))->assertUnprocessable()->assertJsonValidationErrors('monthly_rent');
+        $this->postJson('/api/leases', $payload)->assertCreated();
+    }
+
     /** @return array{0: User, 1: array<string, mixed>} */
     private function leaseCreationPayload(): array
     {
         $landlord = User::factory()->create();
         $property = Property::factory()->create(['user_id' => $landlord->id]);
-        $tenant = Customer::factory()->create(['added_by_id' => $landlord->id]);
+        $tenant = Customer::factory()->create(['added_by_id' => $landlord->id, 'agency_id' => $property->agency_id]);
 
         return [$landlord, [
             'property_id' => $property->id,
@@ -91,7 +120,7 @@ class LeaseTest extends TestCase
         ]];
     }
 
-    public function test_activate_and_terminate_lease(): void
+    public function test_activate_lease(): void
     {
         $landlord = User::factory()->create();
         $lease = Lease::factory()->create(['landlord_id' => $landlord->id]);
@@ -103,10 +132,6 @@ class LeaseTest extends TestCase
         $this->post("/api/leases/{$lease->id}/activate", ['contract' => UploadedFile::fake()->create('bail.pdf', 120, 'application/pdf')], ['Accept' => 'application/json'])
             ->assertOk()
             ->assertJsonPath('data.status', 'active');
-
-        $this->postJson("/api/leases/{$lease->id}/terminate", ['reason' => 'mutual agreement'])
-            ->assertOk()
-            ->assertJsonPath('data.status', 'terminated');
     }
 
     public function test_create_lease_payment_and_mark_paid(): void
@@ -244,27 +269,5 @@ class LeaseTest extends TestCase
             'period_start' => '2026-01-01',
             'period_end' => '2026-01-31',
         ])->assertCreated();
-    }
-
-    /** TCK-3017 — ex-LeaseRefundTest : résilier avant le terme écrit la ligne de pénalité. */
-    public function test_early_termination_creates_penalty_payment(): void
-    {
-        $landlord = User::factory()->create();
-        $lease = Lease::factory()->active()->withCollectedDeposit()->create([
-            'landlord_id' => $landlord->id,
-            'end_date' => now()->addMonths(6)->toDateString(),
-            'monthly_rent' => 300000,
-        ]);
-
-        Sanctum::actingAs($landlord);
-
-        $this->postJson("/api/leases/{$lease->id}/terminate", ['reason' => 'early exit'])
-            ->assertOk()
-            ->assertJsonPath('data.status', 'terminated');
-
-        $this->assertDatabaseHas('lease_payments', [
-            'lease_id' => $lease->id,
-            'payment_type' => 'penalty',
-        ]);
     }
 }

@@ -2,7 +2,9 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { TOUS_LES_GESTES_DU_BIEN } from '@/test/gestes-du-bien';
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 import type { PropertyDetail, PropertyListItem } from '@/types/property';
 import { PropertyHeaderActions } from '../PropertyHeaderActions';
 import { PropertyRowActions } from '../PropertyRowActions';
@@ -15,6 +17,11 @@ import { PropertyRowActions } from '../PropertyRowActions';
  * recevait en message brut, sans moyen de la lever. Le refus doit ouvrir la MÊME boîte que
  * « Publier », dont le bouton rejoue le changement de statut avec `accept_terms`.
  */
+// TCK-3775 — ce qui reste ouvert sur le bien : rien ici ; `LoueEncoreEnLigne.test` éprouve la liste.
+vi.mock('@/lib/queries/demandes-ouvertes', () => ({
+  useDemandesOuvertesDuBien: () => ({ data: { data: { bookings: [], visits: [] } }, isLoading: false, isFetching: false, isError: false }),
+  useCloreUneDemande: () => ({ mutateAsync: vi.fn() }),
+}));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
 }));
@@ -46,12 +53,13 @@ vi.mock('@/app/actions/publish-property', () => ({
 }));
 vi.mock('@/app/actions/contact-preferences', () => ({ updateContactPreferencesAction: vi.fn() }));
 vi.mock('@/app/actions/security', () => ({ phoneSendOtpAction: vi.fn(), phoneVerifyOtpAction: vi.fn() }));
+vi.mock('@/hooks/useProfiles', async () => (await import('@/test/espaces-du-compte')).SANS_ESPACE);
 vi.mock('@/context/AuthContext', () => ({
   useAuth: () => ({ user: m.user, setUser: vi.fn(), refreshUser: vi.fn() }),
 }));
 
 /** En ligne, puis retiré par son statut : `visibility` est restée `public`. */
-const BIEN = { id: 47, title: 'Studio à Ouakam', slug: 'studio-ouakam', status: 'unavailable', visibility: 'public' } as const;
+const BIEN = { id: 47, title: 'Studio à Ouakam', slug: 'studio-ouakam', status: 'unavailable', visibility: 'public', abilities: TOUS_LES_GESTES_DU_BIEN } as const;
 
 /** L'en-tête de la fiche dit « Plus d'actions » ; la ligne de liste y ajoute le bien (TCK-1035). */
 const MENU_DU_BIEN = (nom: string) => nom === 'Plus d’actions' || nom === `Plus d’actions — ${BIEN.title}`;
@@ -99,7 +107,7 @@ describe.each(Object.entries(MENUS))('remettre en ligne par le statut depuis « 
       .mockResolvedValueOnce({ ok: false, status: 422, message: 'Pour publier, les conditions…', missing: ['terms'], contactIsSelf: true })
       .mockResolvedValueOnce({ ok: true, data: { id: 47, status: 'available' } });
     const user = userEvent.setup();
-    render(withIntl(menu.rendre()));
+    render(avecRequetes(withIntl(menu.rendre())));
 
     // Le menu propose « Dépublier », pas « Publier » : le bien est encore `public`.
     await user.click(screen.getByRole('button', { name: MENU_DU_BIEN }));
@@ -107,7 +115,7 @@ describe.each(Object.entries(MENUS))('remettre en ligne par le statut depuis « 
     expect(screen.queryByRole('menuitem', { name: 'Publier' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('menuitem', { name: 'Disponible' }));
 
-    expect(m.changerStatut).toHaveBeenCalledWith(47, 'available', { acceptTerms: false });
+    expect(m.changerStatut).toHaveBeenCalledWith(47, 'available', { acceptTerms: false }, null);
     const dialogue = await screen.findByRole('dialog', { name: 'Avant de publier' });
     expect(within(dialogue).getByTestId('phrase-cgu')).toBeInTheDocument();
     // Pas de message brut de l'API à côté du menu.
@@ -120,11 +128,31 @@ describe.each(Object.entries(MENUS))('remettre en ligne par le statut depuis « 
     await waitFor(() => expect(publier).toBeEnabled());
     await user.click(publier);
 
-    await waitFor(() => expect(m.changerStatut).toHaveBeenLastCalledWith(47, 'available', { acceptTerms: true }));
+    await waitFor(() => expect(m.changerStatut).toHaveBeenLastCalledWith(47, 'available', { acceptTerms: true }, null));
     await menu.dit('success', /^Statut mis à jour\.$/);
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(m.publier).not.toHaveBeenCalled();
     expect(m.statutBrut).not.toHaveBeenCalled();
+  });
+
+  it('TCK-4063 — sorti d’archive, le bien « Disponible » mais hors ligne se dit', async () => {
+    m.changerStatut.mockResolvedValueOnce({ ok: true, data: { id: 47, status: 'available', is_online: false } });
+    const user = userEvent.setup();
+    render(avecRequetes(withIntl(menu.rendre())));
+
+    await choisirStatut(user, 'Disponible');
+
+    await menu.dit('success', 'Statut mis à jour. Le bien reste hors ligne : publiez-le pour le montrer.');
+  });
+
+  it('TCK-3357 (P279.01) — un statut qui part en validation ne promet aucune mise en ligne', async () => {
+    m.changerStatut.mockResolvedValueOnce({ ok: true, data: { id: 47, status: 'pending_review' } });
+    const user = userEvent.setup();
+    render(avecRequetes(withIntl(menu.rendre())));
+
+    await choisirStatut(user, 'Disponible');
+
+    await menu.dit('success', "Envoyé pour validation à l'administrateur de l'agence.");
   });
 
   // Contre-vérification de 263df479b (verif-commercial, 2026-11-12) — la branche `depuisLeDialogue`
@@ -135,7 +163,7 @@ describe.each(Object.entries(MENUS))('remettre en ligne par le statut depuis « 
       .mockResolvedValueOnce({ ok: false, status: 422, message: 'Pour publier, les conditions…', missing: ['terms'], contactIsSelf: true })
       .mockRejectedValueOnce(new TypeError('Failed to fetch'));
     const user = userEvent.setup();
-    render(withIntl(menu.rendre()));
+    render(avecRequetes(withIntl(menu.rendre())));
 
     await choisirStatut(user, 'Disponible');
     const dialogue = await screen.findByRole('dialog', { name: 'Avant de publier' });
@@ -146,7 +174,7 @@ describe.each(Object.entries(MENUS))('remettre en ligne par le statut depuis « 
     expect(await within(dialogue).findByRole('alert')).toHaveTextContent(
       'Le serveur est injoignable pour le moment. Réessayez dans un instant.',
     );
-    expect(m.changerStatut).toHaveBeenLastCalledWith(47, 'available', { acceptTerms: true });
+    expect(m.changerStatut).toHaveBeenLastCalledWith(47, 'available', { acceptTerms: true }, null);
     expect(screen.getByRole('dialog', { name: 'Avant de publier' })).toBeInTheDocument();
     await waitFor(() => expect(publier).toBeEnabled());
     menu.rienDit();
@@ -155,19 +183,19 @@ describe.each(Object.entries(MENUS))('remettre en ligne par le statut depuis « 
   it('un statut qui ne remet pas en ligne passe au premier geste, sans boîte', async () => {
     m.changerStatut.mockResolvedValue({ ok: true, data: { id: 47, status: 'under_maintenance' } });
     const user = userEvent.setup();
-    render(withIntl(menu.rendre()));
+    render(avecRequetes(withIntl(menu.rendre())));
 
     await choisirStatut(user, 'En maintenance');
 
     await menu.dit('success', /^Statut mis à jour\.$/);
-    expect(m.changerStatut).toHaveBeenCalledWith(47, 'under_maintenance', { acceptTerms: false });
+    expect(m.changerStatut).toHaveBeenCalledWith(47, 'under_maintenance', { acceptTerms: false }, null);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('un refus qui n’est pas un manque de coordonnées se dit, sans boîte', async () => {
     m.changerStatut.mockResolvedValue({ ok: false, status: 403, message: 'Action non autorisée.', missing: null, contactIsSelf: true });
     const user = userEvent.setup();
-    render(withIntl(menu.rendre()));
+    render(avecRequetes(withIntl(menu.rendre())));
 
     await choisirStatut(user, 'Disponible');
 

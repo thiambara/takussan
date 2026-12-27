@@ -5,14 +5,15 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { DELAI_ME_RACINE_MS } from '@/lib/auth';
 import { origineSite } from '@/lib/alternates';
 import { scriptDeConfigPublique } from '@/lib/config-publique';
-import { AUTH_COOKIE_NAME } from '@/lib/constants';
 import { utilisateurDuRendu } from '@/lib/utilisateur-du-rendu';
-import { IMPERSONATION_COOKIE, profilActifEspaceApplicatif } from '@/lib/impersonation';
+import { enImpersonation, jetonEspaceApplicatif, profilActifEspaceApplicatif } from '@/lib/impersonation';
 import { AuthProvider } from '@/context/AuthContext';
 import { QueryProvider } from '@/components/providers/QueryProvider';
 import { FeatureFlagProvider } from '@/components/providers/FeatureFlagProvider';
 import { UserLocationProvider } from '@/components/providers/UserLocationProvider';
 import { BandeauxDuSite } from '@/components/announcements/BandeauxDuSite';
+import { AnnonceDeLaPage } from '@/components/layout/changement-de-page/AnnonceDeLaPage';
+import { AvisDeMaintenance } from '@/components/maintenance/AvisDeMaintenance';
 import { ChatWidget } from '@/components/chat-widget/ChatWidget';
 import { IndicateurDeNavigation } from '@/components/shared/IndicateurDeNavigation';
 import { MemoireDeLaPagePublique } from '@/components/auth/MemoireDeLaPagePublique';
@@ -120,14 +121,16 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const cookieStore = await cookies();
   // TCK-600 (ADR-0055 §6) — pendant une session d'impersonation, la page se lit en tant que la
   // cible, et `AuthContext` ne reçoit AUCUN jeton : les appels du navigateur passent par le relais.
-  const impersonation = cookieStore.get(IMPERSONATION_COOKIE)?.value;
-  const token = impersonation ? undefined : cookieStore.get(AUTH_COOKIE_NAME)?.value;
+  // TCK-3345 — session ouverte mais jeton absent (navigation partie d'un autre site) : ni jeton ni compte.
+  const impersonation = enImpersonation(cookieStore);
+  const jetonDuRendu = jetonEspaceApplicatif(cookieStore);
+  const token = impersonation ? undefined : jetonDuRendu;
   // TCK-2050 (P174.01) — le profil actif, que le navigateur pose en indice sur ses appels à l'API
   // (le cookie `httpOnly` ne la rejoint pas). Rien pendant une impersonation (invariant 11).
   const activeProfileId = token ? profilActifEspaceApplicatif(cookieStore) : undefined;
 
   let initialUser = null;
-  if (impersonation ?? token) {
+  if (jetonDuRendu) {
     // TCK-1374 (P138.02, P138.03) — la même promesse que `getMeAction` : un seul `/api/auth/me`
     // par document, lu sous le profil actif (sans lui, un compte de plusieurs agences recevait
     // `agency_id: null`). TCK-1217 (P79.02) — borné : au-delà, le repli anonyme, au lieu d'une
@@ -168,13 +171,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="font-sans antialiased">
         <IntlProviderRacine locale={locale} messages={messages}>
           <QueryProvider>
-            {/* TCK-2816 — l'impersonation part en BOOLÉEN : `impersonation` porte ici la valeur du
-                cookie, c'est-à-dire le jeton de la cible, qui ne rejoint jamais la page. */}
+            {/* TCK-2816 — l'impersonation part en BOOLÉEN : le jeton de la cible ne rejoint jamais
+                la page. */}
             <AuthProvider
               initialUser={initialUser}
               initialToken={token ?? null}
               initialActiveProfileId={activeProfileId ?? null}
-              impersonation={Boolean(impersonation)}
+              impersonation={impersonation}
             >
               <FeatureFlagProvider>
                 <UserLocationProvider>
@@ -191,11 +194,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                           s'efface. Ici, ils passaient sous la barre publique fixe. */}
                       <BandeauxDuSite emplacement="racine" />
                       {children}
+                      {/* ADR-0156 § 1 — la page neuve, dite une fois, sur toutes les surfaces. */}
+                      <AnnonceDeLaPage />
                       {/* TCK-2485 — APRÈS `{children}`, et ce n'est pas un détail : ouvert, le
                           panneau vaut le z des dialogues et de la barre publique fixe (50), et
                           à z égal c'est l'ordre du document qui pose le panneau sur la barre.
                           Garde : `ChatWidget.test.tsx`. */}
                       <ChatWidget />
+                      {/* TCK-3460 — un arrêt complet recouvre la page ouverte, sans la démonter. */}
+                      <AvisDeMaintenance />
                       {libellesDuLabo && <LaboDePalettes libelles={libellesDuLabo} />}
                     </ChatDraftProvider>
                   </FloatingDockProvider>

@@ -34,6 +34,7 @@ import type {
   IntegrationTestResponse,
   IntegrationWebhooksResponse,
   PaymentSupervisionResponse,
+  PaymentSupervisionRow,
   WebhookLog,
   WebhookLogsResponse,
   MaintenanceStatusResponse,
@@ -173,14 +174,14 @@ export async function fetchAdminAgencyHealth(agencyId: number): Promise<AdminAge
   return appelBff<AdminAgencyHealthResponse>(cheminApi`/api/super-admin/agencies/${agencyId}/health`);
 }
 
-export async function fetchAdminAgencyTeam(agencyId: number): Promise<AdminAgencyTeamResponse> {
+export async function fetchAdminAgencyTeam(agencyId: number, perPage = 10): Promise<AdminAgencyTeamResponse> {
   const qs = new URLSearchParams();
   // TCK-278 — PAS d'`include=roles` : `roles` n'est plus une relation Eloquent
   // (spatie/laravel-permission est désinstallé) et cet endpoint est monté sur
   // `User::buildQuery()`, qui répond `400 InvalidIncludeQuery` sur un include
   // non déclaré. Le backend renvoie déjà `roles` dans le payload.
   qs.set('fields[users]', 'id,first_name,last_name,email,status,last_login_at');
-  qs.set('per_page', '10');
+  qs.set('per_page', String(perPage));
   return appelBff<AdminAgencyTeamResponse>(cheminApi`/api/super-admin/agencies/${agencyId}/team?${qs.toString()}`);
 }
 
@@ -320,7 +321,7 @@ export async function cancelAdminAgencySubscription(agencyId: number, reason: st
 
 // TCK-3080 — la vérification n'a qu'une porte, la décision KYC (décision 1a) : `verify` et `unverify` ne sont plus des
 // transitions de modération (routes retirées de l'API).
-export type AgencyModerationAction = 'suspend' | 'reinstate';
+export type AgencyModerationAction = 'suspend' | 'reinstate' | 'reopen';
 
 /**
  * TCK-600 (ADR-0048) — `suspend` et `reinstate` exigent un motif (422 sans) : il part dans le
@@ -332,6 +333,16 @@ export async function postAgencyAction(
   reason?: string,
 ): Promise<unknown> {
   return appelBff<unknown>(cheminApi`/api/super-admin/agencies/${agencyId}/${action}`, { method: 'POST', body: reason ? { reason } : {} });
+}
+
+/** TCK-3738 (P318.06) — un membre de l'agence, ou une personne du dehors qui reçoit une invitation. */
+export type NominationDAdministrateur = { reason: string } & ({ user_id: number } | { email: string; first_name: string; last_name: string });
+
+export async function postAgencyAdministrator(
+  agencyId: number,
+  nomination: NominationDAdministrateur,
+): Promise<{ data: { outcome: 'named' | 'invited'; user_id: number | null } }> {
+  return appelBff(cheminApi`/api/super-admin/agencies/${agencyId}/administrator`, { method: 'POST', body: nomination });
 }
 
 export type AgencyOnboardingPayload = {
@@ -417,6 +428,11 @@ export async function postUserLifecycleAction(
   reason: string,
 ): Promise<{ data: unknown }> {
   return appelBff<{ data: unknown }>(cheminApi`/api/super-admin/users/${userId}/${action}`, { method: 'POST', body: { reason } });
+}
+
+/** P345.02 — mettre fin au bail d'un hôte bloqué, au terme de son préavis (`super_admin`). Rend la date de fin. */
+export async function postEndLease(leaseId: number, reason: string): Promise<{ data: { id: number; effective_date: string } }> {
+  return appelBff<{ data: { id: number; effective_date: string } }>(cheminApi`/api/super-admin/leases/${leaseId}/end`, { method: 'POST', body: { reason } });
 }
 
 export async function deleteAdminUserSession(
@@ -622,8 +638,9 @@ export async function patchNotificationTemplate(
   event: string,
   channel: NotificationTemplateChannel,
   payload: {
-    is_active: boolean;
-    templates: Record<NotificationTemplateLocale, { subject?: string | null; body: string }>;
+    /** Absent, il garde l'état du modèle (TCK-2114) ; une langue absente garde son texte, `fr` est exigé (TCK-748). */
+    is_active?: boolean;
+    templates: Partial<Record<NotificationTemplateLocale, { subject?: string | null; body: string }>>;
   },
 ): Promise<NotificationTemplateResponse> {
   return appelBff<NotificationTemplateResponse>(cheminApi`/api/super-admin/notification-templates/${event}/${channel}`, { method: 'PATCH', body: payload });
@@ -685,7 +702,7 @@ export async function fetchIntegrationWebhooks(id: number): Promise<IntegrationW
 
 export type PaymentSupervisionFilters = {
   // TCK-3042 — `failed,late` : « tout ce qui est à suivre » (sans les restitutions, comptées à part).
-  status?: 'failed' | 'late' | 'refund_due' | 'failed,late';
+  status?: 'failed' | 'late' | 'refund_due' | 'duplicate_refund' | 'failed,late';
   /** `none` : « sans fournisseur ». */
   provider?: string;
   // TCK-3042 — la fenêtre des chiffres-filtres (les bornes de `summary`), et le tri de la liste blanche.
@@ -704,6 +721,11 @@ export async function fetchPaymentSupervision(filters: PaymentSupervisionFilters
   if (filters.days) qs.set('filter[days]', String(filters.days)); // TCK-3042
   if (filters.sort) qs.set('sort', filters.sort); // TCK-3042
   return appelBff<PaymentSupervisionResponse>(cheminApi`/api/super-admin/payments${requete(qs)}`);
+}
+
+/** ADR-0159, point 7 — la plateforme a rendu ce qu'elle avait encaissé en trop : le geste le constate, il n'envoie rien. */
+export async function postDoublonRembourse(piece: Pick<PaymentSupervisionRow, 'type' | 'id'>): Promise<unknown> {
+  return appelBff<unknown>(cheminApi`/api/super-admin/payments/duplicate-refunded`, { method: 'POST', body: { payable_type: piece.type, payable_id: piece.id } });
 }
 
 // TCK-3042 — le résumé des paiements est lu par la coque (pastille de la colonne) : `fetchResumeDesPaiements` de
@@ -831,8 +853,8 @@ export async function patchAdminAnnouncement(
   return appelBff<{ data: AnnouncementPayload & { id: number } }>(cheminApi`/api/super-admin/announcements/${id}`, { method: 'PATCH', body: payload });
 }
 
-export async function deactivateAdminAnnouncement(id: number): Promise<{ data: AnnouncementPayload & { id: number } }> {
-  return appelBff<{ data: AnnouncementPayload & { id: number } }>(cheminApi`/api/super-admin/announcements/${id}/deactivate`, { method: 'POST' });
+export async function deactivateAdminAnnouncement(id: number): Promise<{ data: Announcement }> {
+  return appelBff<{ data: Announcement }>(cheminApi`/api/super-admin/announcements/${id}/deactivate`, { method: 'POST' });
 }
 
 // TCK-3055 — les colonnes de la liste des annonces : les quatre que lit `state` (TCK-3054) y sont toutes.
@@ -1117,6 +1139,8 @@ export interface SuperAdminEntry {
   granted_at?: string | null;
   granted_by?: { id: number; name: string | null } | null;
   is_self?: boolean;
+  /** TCK-3455 — son départ (ou sa baisse de niveau) laisse l'appelant seul super-admin ; `null` sinon. */
+  leaves_you_sole_super_admin?: { payouts_to_approve: number } | null;
 }
 
 export interface SuperAdminPendingInvitation {
@@ -1135,7 +1159,6 @@ export interface SuperAdminPendingInvitation {
    * le ferait dépendre de l'horloge du navigateur.
    */
   is_expired: boolean;
-  metadata: Record<string, unknown> | null;
 }
 
 export interface SuperAdminCooptationListing {
@@ -1382,7 +1405,7 @@ export async function fetchAdminAiUsages(): Promise<AdminAiUsagesResponse> {
 
 export async function patchAdminAiUsage(
   key: string,
-  payload: { enabled?: boolean; forced_provider?: string | null; forced_model?: string | null; daily_budget_usd?: string | null },
+  payload: { enabled?: boolean; forced_provider?: string | null; forced_model?: string | null; daily_budget_usd?: string | null; override_reason?: string },
 ): Promise<AdminAiUsagesResponse> {
   return appelBff<AdminAiUsagesResponse>(cheminApi`/api/super-admin/ai/usages/${key}`, { method: 'PATCH', body: payload });
 }
@@ -1412,7 +1435,7 @@ export async function testAdminAiProvider(provider: string): Promise<AiProviderT
   return appelBff<AiProviderTestResponse>(cheminApi`/api/super-admin/ai/providers/${provider}/test`, { method: 'POST' });
 }
 
-export async function postAdminAiEvaluation(payload: { role: AiModelRole; provider: string; model: string; max_tokens?: number | null }): Promise<AdminAiEvaluationResponse> {
+export async function postAdminAiEvaluation(payload: { role: AiModelRole; provider: string; model: string; max_tokens?: number | null; chain_length?: number }): Promise<AdminAiEvaluationResponse> {
   return appelBff<AdminAiEvaluationResponse>('/api/super-admin/ai/evaluations', { method: 'POST', body: payload });
 }
 
@@ -1424,6 +1447,12 @@ export async function fetchAdminAiEvaluationSuite(): Promise<AdminAiEvaluationSu
 /** TCK-2459 — lance l'évaluation complète : de vrais appels, à la charge du compte. */
 export async function postAdminAiEvaluationSuite(): Promise<AdminAiEvaluationResponse> {
   return appelBff<AdminAiEvaluationResponse>('/api/super-admin/ai/evaluations/suite', { method: 'POST' });
+}
+
+/** P274.05 — l'évaluation à montrer d'un candidat : en cours, sinon la dernière terminée ; `null` s'il n'y en a pas. */
+export async function fetchAdminAiEvaluationLatest(role: AiModelRole, provider: string, model: string): Promise<AdminAiEvaluationSuiteResponse> {
+  const qs = new URLSearchParams({ role, provider, model });
+  return appelBff<AdminAiEvaluationSuiteResponse>(cheminApi`/api/super-admin/ai/evaluations/latest${requete(qs)}`);
 }
 
 export async function fetchAdminAiEvaluation(id: number): Promise<AdminAiEvaluationResponse> {

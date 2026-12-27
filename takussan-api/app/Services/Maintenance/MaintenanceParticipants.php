@@ -23,7 +23,7 @@ class MaintenanceParticipants
      */
     public function principals(MaintenanceRequest $mr): Collection
     {
-        $property = $mr->property;
+        $property = $mr->bienSuivi();
         if ($property === null) {
             return collect();
         }

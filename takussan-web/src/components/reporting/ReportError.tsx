@@ -30,7 +30,7 @@ export function ReportError({ erreur, onReset, onRetry }: { erreur: unknown; onR
 
   if (!(erreur instanceof ApiError && erreur.status === 422)) {
     return (
-      <EtatDeLecture chargement={false} erreur={erreur} onRetry={onRetry}>
+      <EtatDeLecture chargement={false} erreur={erreur} donnee={null} onRetry={onRetry}>
         {null}
       </EtatDeLecture>
     );

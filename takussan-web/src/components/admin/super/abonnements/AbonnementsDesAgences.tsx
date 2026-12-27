@@ -135,6 +135,7 @@ export function AbonnementsDesAgences({ telephone }: { readonly telephone: boole
       <EtatDeLecture
         chargement={liste.isPending}
         erreur={liste.error}
+        donnee={liste.data}
         onRetry={() => void liste.refetch()}
         quoi="liste"
         lignesDeSquelette={5}

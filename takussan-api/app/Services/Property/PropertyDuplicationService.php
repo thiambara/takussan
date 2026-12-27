@@ -8,7 +8,10 @@ use App\Models\Property;
 use App\Models\PropertyCollaborator;
 use App\Models\User;
 use App\Rules\CollaboratorEligibleForProperty;
+use App\Services\Media\PrivateMediaAccess;
+use App\Services\Radar\MandatedProperty;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 /**
  * TCK-074 — clone a Property into a fresh draft.
@@ -21,7 +24,7 @@ use Illuminate\Support\Facades\DB;
  *  - Address (new row, same data)
  *  - Collaborators (optional, `copy_collaborators=true`)
  *  - Media collection `photos` via spatie/laravel-medialibrary `copy()`
- *    (optional, `copy_media=true`).
+ *    (optional, `copy_media=true`), a photo whose file is lost excepted.
  *
  * What is NOT copied:
  *  - `reference_number`, `slug` — regenerated via the boot hook.
@@ -42,6 +45,8 @@ class PropertyDuplicationService
      */
     public function duplicate(Property $source, User $actor, array $options = []): Property
     {
+        abort_code_if(MandatedProperty::is($source), 422, MandatedProperty::NOT_DUPLICABLE);
+
         $copyMedia = (bool) ($options['copy_media'] ?? false);
         $copyCollaborators = (bool) ($options['copy_collaborators'] ?? false);
         $titleSuffix = $options['title_suffix'] ?? ' (copie)';
@@ -65,13 +70,22 @@ class PropertyDuplicationService
                 'approved_by_user_id',
             ]);
 
-            $clone->title = trim(((string) $source->title).($titleSuffix ?? ''));
+            // TCK-3973 — la copie tient dans la colonne (255) : c'est le titre d'origine qui se raccourcit.
+            $clone->title = trim(rtrim(mb_substr((string) $source->title, 0, 255 - mb_strlen($titleSuffix))).$titleSuffix);
             $clone->status = PropertyStatus::Draft;
             $clone->visibility = PropertyVisibility::Private;
             // TCK-997 (P50.03 ; ADR-0036, amendement du 2026-10-19) — la copie est une création :
             // elle reste au bailleur de la source, et ne passe à `$actor` que si la source est tenue
-            // par le personnel (ou sans agence).
+            // par le personnel.
             $clone->user_id = app(TitulaireALaSaisie::class)->titulaireDeLaCopie($source, $actor);
+            // TCK-3982 (P342.01) — au nom de l'acteur, la copie d'un bien de l'agence reste à l'agence.
+            $clone->held_by_agency = app(TitulaireALaSaisie::class)->gardeParLAgence(
+                $actor,
+                (int) $clone->agency_id,
+                (int) $clone->user_id,
+                TitulaireALaSaisie::tenuParUnBailleur($source),
+                null,
+            );
             // TCK-597 (verif-597 B1) — le verrou plateforme SUIT la copie, délibérément : copier
             // une annonce masquée ne doit pas la remettre en ligne sous un autre identifiant.
             $clone->platform_hold_at = $source->platform_hold_at;
@@ -150,7 +164,16 @@ class PropertyDuplicationService
         // want those side effects rolled back by a DB failure, and we
         // don't want a slow copy to hold a transaction open.
         if ($copyMedia) {
+            $fichiers = app(PrivateMediaAccess::class);
             foreach ($source->getMedia('photos') as $media) {
+                // TCK-3435 (P289.08) — la copie existe déjà : une photo au fichier perdu est sautée, les autres
+                // suivent. Un disque qui ne répond pas lève ici : il n'a rien perdu.
+                if (! $fichiers->fichierPresent($media)) {
+                    report(new RuntimeException("Bien #{$source->id} : la photo (média #{$media->id}) n'est plus sur le disque « {$media->disk} », la copie #{$clone->id} s'enregistre sans elle."));
+
+                    continue;
+                }
+
                 // TCK-539 (D4) — `copy()` recopie les `custom_properties`, donc la trace de
                 // filigrane de la source, alors que les conversions du clone sont régénérées NUES.
                 // Rien à faire ICI, et c'est délibéré : chaque conversion du clone passe par

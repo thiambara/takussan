@@ -31,6 +31,7 @@ export const HORS_MENU: Readonly<Record<string, string>> = {
   '/app/profile/public-profile': 'Rubrique du sommaire du profil, TCK-2635 (profil public).',
   '/app/profile/search-preferences': 'Rubrique du sommaire du profil, TCK-2635 (préférences de recherche).',
   '/app/profile/security': 'Rubrique du sommaire du profil, TCK-2635 (double authentification, téléphone, courriel, sessions actives).',
+  '/app/profile/security/linked-accounts': 'Retour de Google ou Facebook après « Lier », depuis la rubrique « Sécurité » (TCK-3602) : aucun lien n’y mène.',
   '/app/profile/spaces': 'Rubrique du sommaire du profil, TCK-2635 (mes espaces).',
   '/app/profile/timezone': 'Rubrique du sommaire du profil, TCK-2635 (fuseau horaire).',
   '/app/settings/agency/upgrade': 'Atteinte par la carte « Passer en pro » (TCK-267).',

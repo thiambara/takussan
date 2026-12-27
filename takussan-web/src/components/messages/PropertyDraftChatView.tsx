@@ -10,6 +10,7 @@ import { Home } from 'lucide-react';
 
 import { Textarea } from '@/components/ui/textarea';
 import { submitContactMessage } from '@/app/actions/property';
+import { attendreLaRelecture } from '@/lib/attendre-la-relecture';
 import { construireBrouillonBien } from '@/lib/messages/brouillonBien';
 import { propertyConversationQueryKey } from '@/lib/queries/conversations';
 import { useTriggerMinimalProfileOnce } from '@/hooks/useTriggerMinimalProfileOnce';
@@ -103,9 +104,7 @@ export function PropertyDraftChatView({
       // reposerait le brouillon PAR-DESSUS une conversation déjà ouverte. Le défaut ne se voit
       // qu'en cliquant deux fois de suite : passé le délai, la vue se corrige toute seule, ce qui
       // est exactement ce qui rend ce genre de bogue difficile à croire sur parole.
-      await queryClient.invalidateQueries({
-        queryKey: propertyConversationQueryKey(property.slug),
-      });
+      await attendreLaRelecture(queryClient, propertyConversationQueryKey(property.slug));
       onCreated(res.data.conversation_id);
     } finally {
       setPending(false);
@@ -148,10 +147,11 @@ export function PropertyDraftChatView({
       </header>
 
       <div
-        className="flex flex-1 items-center justify-center bg-muted/50 px-6 py-8"
+        // TCK-3637 (P307.02) — la zone rétrécit et défile : à police agrandie, le champ et « Envoyer » restent à l'écran.
+        className="flex min-h-0 flex-1 overflow-y-auto bg-muted/50 px-6 py-8"
         data-testid="chat-draft-empty-thread"
       >
-        <p className="max-w-xs text-center text-sm text-pretty text-muted-foreground">
+        <p className="m-auto max-w-xs text-center text-sm text-pretty text-muted-foreground">
           {recipientName
             ? tBrouillon('newThreadHint', { name: recipientName })
             : tBrouillon('newThreadHintNoName')}

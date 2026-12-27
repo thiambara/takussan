@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Check } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+import { EchecDeLecture } from '@/components/feedback';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { PagePleineLargeur } from '@/components/layout/PagePleineLargeur';
 import { BarreDAction } from '@/components/ui/barre-d-action';
@@ -13,7 +14,9 @@ import { FeuilleDuBas } from '@/components/ui/feuille-du-bas';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { jourDeLInstant } from '@/lib/commissions/vue';
+import { direLesMontants, sommerParDevise } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { lectureManquante } from '@/lib/nature-de-l-erreur';
 import {
   SOLDE_MAX,
   useCommissionEntries,
@@ -110,14 +113,17 @@ export function Solder({
 
   const lignes = query.data?.data ?? [];
   const cochees = lignes.filter((e) => !decochees.has(e.id));
-  const total = cochees.reduce((s, e) => s + e.amount, 0);
-  const devise = lignes[0]?.currency || 'XOF';
-  const montant = f.montantCourt(total, devise);
+  // P268.07 — un paiement est dans une devise : deux se paient séparément (422 `commission.mixed_currencies`).
+  const totaux = sommerParDevise(cochees.map((e) => ({ currency: e.currency, montant: e.amount })), lignes[0]?.currency);
+  const devisesMelees = new Set(cochees.map((e) => e.currency || 'XOF')).size > 1;
+  const montant = direLesMontants(totaux, f.montantCourt);
   const tronque = (query.data?.meta.total ?? 0) > lignes.length;
   const min = premierJourPossible(cochees);
-  const pret = cochees.length > 0 && preuveComplete(etat, min) && !solder.isPending;
+  const pret = cochees.length > 0 && !devisesMelees && preuveComplete(etat, min) && !solder.isPending;
   const champs = erreursDeChamp(erreur);
   const nbDues = query.data?.meta.total ?? lignes.length;
+  // P269.05 (TCK-3273) — ni compte, ni total, ni « Confirmer le paiement de 0 F » sans les commissions lues.
+  const lues = query.data !== undefined;
 
   const basculer = (id: number) =>
     setDecochees((avant) => {
@@ -151,12 +157,19 @@ export function Solder({
         <Skeleton key={i} className="h-14 rounded-lg" />
       ))}
     </div>
+  ) : lectureManquante(query) ? (
+    <EchecDeLecture lectures={[query]} />
   ) : lignes.length === 0 ? (
     <p className="text-sm text-muted-foreground">{t('payer.aucune')}</p>
   ) : (
     <>
       {!bureau ? <p className="mb-2 text-sm font-medium">{t('payer.lignesPayees')}</p> : null}
       <LignesASolder lignes={lignes} decochees={decochees} basculer={basculer} bureau={bureau} />
+      {devisesMelees ? (
+        <p role="alert" className="mt-2 text-sm text-destructive">
+          {t('payer.devisesMelees')}
+        </p>
+      ) : null}
       {tronque ? <p className="mt-2 text-ui text-muted-foreground">{t('payer.tronque', { max: SOLDE_MAX })}</p> : null}
       <div className="mt-5">
         <ChampsDeLaPreuve etat={etat} poser={poser} min={min} erreurs={champs} bureau={bureau} />
@@ -179,19 +192,23 @@ export function Solder({
         onFermer={onFermer}
         largeur="large"
         titre={t('payer.titreSolde', { nom: beneficiaire.nom })}
-        sousTitre={`${t('payer.dues', { count: nbDues })} · ${t('payer.decocher')}`}
+        sousTitre={lues ? `${t('payer.dues', { count: nbDues })} · ${t('payer.decocher')}` : undefined}
         pied={
           <>
-            <span className="mr-auto text-sm text-muted-foreground">
-              {t('payer.total', { count: cochees.length })}{' '}
-              <span className="ml-2 font-display text-xl font-semibold text-foreground tabular-nums">{montant}</span>
-            </span>
+            {lues ? (
+              <span className="mr-auto text-sm text-muted-foreground">
+                {t('payer.total', { count: cochees.length })}{' '}
+                <span className="ml-2 font-display text-xl font-semibold text-foreground tabular-nums">{montant}</span>
+              </span>
+            ) : null}
             <Button type="button" variant="ghost" onClick={onFermer}>
               {t('payer.fermer')}
             </Button>
-            <Button type="button" disabled={!pret} onClick={() => void confirmer()}>
-              {confirmerLibelle}
-            </Button>
+            {lues ? (
+              <Button type="button" disabled={!pret} onClick={() => void confirmer()}>
+                {confirmerLibelle}
+              </Button>
+            ) : null}
           </>
         }
       >
@@ -202,19 +219,21 @@ export function Solder({
 
   return (
     <PagePleineLargeur data-slot="solder" className="pt-4 pb-8">
-      <DeclarerEnTete forme="plein-ecran" titre={t('payer.titreSolde', { nom: beneficiaire.nom })} sousTitre={t('payer.dues', { count: nbDues })} repli="/app/commissions" />
+      <DeclarerEnTete forme="plein-ecran" titre={t('payer.titreSolde', { nom: beneficiaire.nom })} sousTitre={lues ? t('payer.dues', { count: nbDues }) : undefined} repli="/app/commissions" />
       <div className="px-4">{corps}</div>
-      <BarreDAction taille="action">
-        <div>
-          <div className="mb-2.5 flex items-baseline justify-between">
-            <p className="text-sm text-muted-foreground">{t('payer.total', { count: cochees.length })}</p>
-            <p className="font-display text-xl font-semibold tabular-nums">{montant}</p>
+      {lues ? (
+        <BarreDAction taille="action">
+          <div>
+            <div className="mb-2.5 flex items-baseline justify-between">
+              <p className="text-sm text-muted-foreground">{t('payer.total', { count: cochees.length })}</p>
+              <p className="font-display text-xl font-semibold tabular-nums">{montant}</p>
+            </div>
+            <Button type="button" size="xl" className="w-full" disabled={!pret} onClick={() => void confirmer()}>
+              {confirmerLibelle}
+            </Button>
           </div>
-          <Button type="button" size="xl" className="w-full" disabled={!pret} onClick={() => void confirmer()}>
-            {confirmerLibelle}
-          </Button>
-        </div>
-      </BarreDAction>
+        </BarreDAction>
+      ) : null}
     </PagePleineLargeur>
   );
 }

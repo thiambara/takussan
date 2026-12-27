@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Webhooks;
 
+use App\Events\Webhooks\WebhookProcessingFailed;
 use App\Models\Agency;
 use App\Models\AppNotification;
 use App\Models\Integration;
@@ -12,8 +13,12 @@ use App\Services\Notifications\Sms\SmsResult;
 use App\Services\Webhooks\WebhookJournal;
 use App\Support\RelativeSignedUrl;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\LeaseDueFixture;
 use Tests\Support\WebhookJournalFixture;
 use Tests\TestCase;
@@ -297,6 +302,91 @@ class WebhookJournalTest extends TestCase
         $this->assertNotNull($log->authenticated_at, 'Authentifiée : ses en-têtes sont écrits.');
         $this->assertSame(['content-type', 'wave-signature'], array_keys($log->headers));
         $this->assertStringNotContainsString('602-secret', (string) json_encode($log->headers));
+    }
+
+    /**
+     * TCK-3549 (P301.03) — un octet nul ou un octet hors UTF-8 dans un champ gardé : la vue s'écrit sans lui,
+     * l'accusé est traité, et le corps gardé reste celui du fournisseur, octet pour octet.
+     */
+    public function test_un_octet_nul_dans_un_champ_garde_n_empeche_pas_le_traitement(): void
+    {
+        $corps = '{"MsgId":"m\\u00001","Status":"3"}';
+        $this->mtarget($corps)->assertNotFound();
+
+        $log = IntegrationWebhookLog::query()->sole();
+        $this->assertSame(IntegrationWebhookLog::STATUS_PROCESSED, $log->status);
+        $this->assertSame(404, $log->http_status);
+        $this->assertSame(0, $log->matched_count);
+        $this->assertSame('m1', $log->payload['MsgId']);
+        $this->assertSame($corps, $log->body);
+        $this->assertTrue($log->isReplayable());
+    }
+
+    public function test_un_octet_nul_dans_la_reference_d_un_webhook_wave_n_empeche_pas_le_traitement(): void
+    {
+        $integration = $this->journalWaveIntegration(Agency::factory()->create());
+        $corps = json_encode(['type' => 'checkout.session.completed', 'data' => ['id' => 'txn_nul', 'client_reference' => "ref\0-1"]]);
+
+        $this->postWave($integration, $corps)->assertOk();
+
+        $log = IntegrationWebhookLog::query()->sole();
+        $this->assertSame(IntegrationWebhookLog::STATUS_PROCESSED, $log->status);
+        $this->assertSame('ref-1', data_get($log->payload, 'data.client_reference'));
+        $this->assertSame($corps, $log->body);
+    }
+
+    /** TCK-3549 — un formulaire peut porter un octet hors UTF-8 : la vue ET les colonnes annotées s'écrivent sans lui. */
+    public function test_un_octet_hors_utf8_dans_un_formulaire_n_empeche_pas_d_ecrire_la_ligne(): void
+    {
+        $corps = 'MsgId=m%FF1%002&Status=3';
+        $journal = app(WebhookJournal::class);
+        $journal->open(Request::create('/webhooks/sms', 'POST', [], [], [], [], $corps), IntegrationWebhookLog::CHANNEL_SMS, 'mtarget');
+        $journal->authenticated();
+        $journal->annotate(['external_id' => "m\xFF1\x002", 'event_type' => "3\xFF"]);
+        $journal->close(new Response('', 500));
+
+        $log = IntegrationWebhookLog::query()->sole();
+        $this->assertSame(IntegrationWebhookLog::STATUS_FAILED, $log->status);
+        $this->assertSame('m?12', $log->payload['MsgId']);
+        $this->assertSame('m?12', $log->external_id);
+        $this->assertSame('3?', $log->event_type);
+        $this->assertSame($corps, $log->body);
+    }
+
+    /**
+     * TCK-3549 (P301.03) — ADR-0051 § 4 : la ligne se ferme toujours. Une vue que PostgreSQL refuse (22P05) est
+     * abandonnée : la ligne est `failed`, avec son corps, donc rejouable, jamais `received`.
+     */
+    public function test_une_vue_qui_ne_s_ecrit_pas_laisse_une_ligne_failed_et_rejouable(): void
+    {
+        IntegrationWebhookLog::updating(function (IntegrationWebhookLog $log): void {
+            if (isset($log->payload['MsgId'])) {
+                $log->payload = ['MsgId' => "m\0"];
+            }
+        });
+        Event::fake([WebhookProcessingFailed::class]);
+
+        $this->mtarget('{"MsgId":"m1","Status":"3"}')->assertStatus(500);
+
+        $log = IntegrationWebhookLog::query()->sole();
+        $this->assertSame(IntegrationWebhookLog::STATUS_FAILED, $log->status);
+        $this->assertSame(500, $log->http_status);
+        $this->assertNotNull($log->authenticated_at);
+        $this->assertSame(['body_bytes' => 27], $log->payload);
+        $this->assertSame('{"MsgId":"m1","Status":"3"}', $log->body);
+        $this->assertTrue($log->isReplayable());
+        Event::assertDispatched(WebhookProcessingFailed::class);
+    }
+
+    private function mtarget(string $corps): TestResponse
+    {
+        config()->set('sms.mtarget.webhook_enabled', true);
+        config()->set('sms.webhook_allowed_ips.mtarget', []);
+
+        return $this->call('POST', route('sms.webhook.mtarget', ['token' => 'sms-url-token-602'], false), [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_ACCEPT' => 'application/json',
+        ], $corps);
     }
 
     private function orangeDlr(string $messageId): array

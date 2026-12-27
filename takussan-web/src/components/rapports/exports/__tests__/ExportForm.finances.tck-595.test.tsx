@@ -18,7 +18,10 @@ function avecClient(ui: ReactElement) {
  * commissions, impayés par ancienneté, cautions détenues) s'offrent au personnel qui tient
  * `reports.export`, comme l'API les juge, et jamais au bailleur, à qui l'API les refuse.
  */
-vi.mock('@/hooks/useCan', () => ({ useCan: vi.fn() }));
+vi.mock('@/hooks/useCan', () => {
+  const useCan = vi.fn();
+  return { useCan, useCanRead: useCan };
+});
 
 function tenant(capacites: readonly string[]) {
   vi.mocked(useCan).mockImplementation((capability) => ({

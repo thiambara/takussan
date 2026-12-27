@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 import { useTranslations } from 'next-intl';
 import { Loader2 } from 'lucide-react';
 
@@ -15,6 +16,7 @@ import {
 } from '@/components/ui/dialog';
 import { useDeleteAgencyRole } from '@/lib/queries/agency-roles';
 import type { ApiError } from '@/lib/api';
+import { estProfilPerdu } from '@/lib/profil-perdu';
 import type { AgencyRole, BlockingProfile } from '@/types/agency-role';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 
@@ -23,6 +25,8 @@ interface DeleteRoleDialogProps {
   readonly role: AgencyRole | null;
   readonly onCancel: () => void;
   readonly onDeleted: (role: AgencyRole) => void;
+  /** P306.02 — où va le focus à la fermeture (`useFocusFinal`). */
+  readonly finalFocus?: DialogPrimitive.Popup.Props['finalFocus'];
 }
 
 /** Le corps du 409 (`{message, profiles}`), quand la réponse en porte un. */
@@ -52,6 +56,7 @@ export function DeleteRoleDialog({
   role,
   onCancel,
   onDeleted,
+  finalFocus,
 }: DeleteRoleDialogProps) {
   const t = useTranslations('admin.roles');
   const tCommon = useTranslations('common.actions');
@@ -65,7 +70,7 @@ export function DeleteRoleDialog({
    */
   const [failure, setFailure] = useState<ApiError | null>(null);
   const blocking: readonly BlockingProfile[] | null =
-    failure?.status === 409 ? (readConflict(failure.data) ?? []) : null;
+    failure?.status === 409 && !estProfilPerdu(failure) ? (readConflict(failure.data) ?? []) : null;
 
   /**
    * Ouvrir le dialogue sur un AUTRE rôle doit repartir d'un état vierge :
@@ -90,7 +95,7 @@ export function DeleteRoleDialog({
 
   return (
     <Dialog open={role !== null} onOpenChange={(next) => (!next ? onCancel() : undefined)}>
-      <DialogContent>
+      <DialogContent finalFocus={finalFocus}>
         <DialogHeader>
           <DialogTitle>
             {blocking ? t('remove.conflict_title') : t('remove.title')}

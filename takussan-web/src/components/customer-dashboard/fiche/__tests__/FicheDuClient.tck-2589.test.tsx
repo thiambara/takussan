@@ -11,7 +11,7 @@
  *    bureau et dans la feuille du ⋯ de l'en-tête ; un document ajouté relit la page et ouvre sa ligne.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -141,7 +141,6 @@ const MARIAMA: CustomerDetail = {
   next_action: { type: 'visit', id: 3, at: '2030-11-14T10:00:00Z', label: 'Studio meublé · Mermoz', overdue: false },
   follow_up: null,
   referent: { id: 2, name: 'Khady Diallo' },
-  birth_date: null,
   id_type: null,
   id_number_masked: null,
   emergency_contact_name: null,
@@ -151,7 +150,7 @@ const MARIAMA: CustomerDetail = {
   metadata: null,
   agency_id: 4,
   origin: { contact_lead_id: 5, received_at: '2026-11-03T14:31:00Z', message: 'Une visite samedi est-elle possible ?', property: { id: 9, title: 'Studio meublé · Mermoz', slug: 's' } },
-  upcoming_visits: [{ id: 3, property_id: 9, status: 'scheduled', scheduled_at: '2030-11-14T10:00:00Z', preferred_window: null, manage: true }],
+  upcoming_visits: [{ id: 3, property_id: 9, status: 'scheduled', scheduled_at: '2030-11-14T10:00:00Z', preferred_window: null, abilities: { confirm: true } }],
   visits_count: 1,
   bookings_count: 0,
   leases_count: 0,
@@ -228,14 +227,14 @@ describe('TCK-2589 — la tête et le résumé de la fiche client', () => {
     expect(visites.detail).not.toHaveBeenCalled();
   });
 
-  it('1a — sans le droit de gérer la visite, aucun « Confirmer »', () => {
-    rendu({ ...MARIAMA, upcoming_visits: [{ ...MARIAMA.upcoming_visits![0], manage: false }] });
+  it('1a — sans l’aptitude à confirmer la visite, aucun « Confirmer »', () => {
+    rendu({ ...MARIAMA, upcoming_visits: [{ ...MARIAMA.upcoming_visits![0], abilities: { confirm: false } }] });
     expect(screen.queryByRole('button', { name: 'Confirmer' })).toBeNull();
     expect(screen.getByText('À confirmer')).toBeInTheDocument();
   });
 
   it('a-3 « la veille » — une visite confirmée se montre sans « À confirmer » ni « Confirmer »', () => {
-    rendu({ ...MARIAMA, upcoming_visits: [{ ...MARIAMA.upcoming_visits![0], status: 'confirmed' }] });
+    rendu({ ...MARIAMA, upcoming_visits: [{ ...MARIAMA.upcoming_visits![0], status: 'confirmed', abilities: { confirm: false } }] });
     const prochaine = document.querySelector('[data-slot="prochaine-action"]') as HTMLElement;
     expect(within(prochaine).getByText(/^Visite .+ · \d{2}:\d{2}$/)).toBeInTheDocument();
     expect(within(prochaine).getByText('Studio meublé · Mermoz')).toBeInTheDocument();
@@ -340,7 +339,7 @@ describe('TCK-2589 — la tête et le résumé de la fiche client', () => {
 });
 
 describe('TCK-2589 (a-3, groupe 2) — la fiche, la veille de la visite', () => {
-  const CONFIRMEE: CustomerDetail = { ...MARIAMA, upcoming_visits: [{ ...MARIAMA.upcoming_visits![0], status: 'confirmed' }] };
+  const CONFIRMEE: CustomerDetail = { ...MARIAMA, upcoming_visits: [{ ...MARIAMA.upcoming_visits![0], status: 'confirmed', abilities: { confirm: false } }] };
   const prochaine = () => document.querySelector('[data-slot="prochaine-action"]') as HTMLElement;
   // Seule l'horloge est simulée : les minuteurs restent réels pour userEvent et React Query.
   const fixerMaintenant = (iso: string) => {
@@ -417,7 +416,7 @@ describe('TCK-2589 (lot D) — les actions secondaires de la fiche', () => {
   it('7a — le ⋯ du bureau : « Saisir » au seul personnel actif, « Ajouter un document » à tous', async () => {
     rendu();
     await userEvent.click(screen.getByRole('button', { name: 'Plus d’actions' }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: /candidature ou une offre/ }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Saisir une demande' }));
     expect(await screen.findByText('saisie de la demande ouverte')).toBeInTheDocument();
   });
 
@@ -433,7 +432,7 @@ describe('TCK-2589 (lot D) — les actions secondaires de la fiche', () => {
     await userEvent.click(screen.getByRole('button', { name: '⋯ de l’en-tête' }));
     const feuille = await screen.findByRole('dialog', { name: 'Plus d’actions' });
     expect(within(feuille).getByRole('button', { name: 'Modifier' })).toBeInTheDocument();
-    expect(within(feuille).queryByRole('button', { name: /candidature ou une offre/ })).toBeNull();
+    expect(within(feuille).queryByRole('button', { name: 'Saisir une demande' })).toBeNull();
   });
 
   it('7a — au téléphone, la feuille du ⋯ de l’en-tête porte les trois, et se ferme sur le geste', async () => {
@@ -441,7 +440,7 @@ describe('TCK-2589 (lot D) — les actions secondaires de la fiche', () => {
     await userEvent.click(screen.getByRole('button', { name: '⋯ de l’en-tête' }));
     const feuille = await screen.findByRole('dialog', { name: 'Plus d’actions' });
     const libelles = within(feuille).getAllByRole('button').map((b) => b.textContent?.trim()).filter((l) => l && l !== 'Fermer');
-    expect(libelles).toEqual(['Modifier', expect.stringMatching(/candidature ou une offre/), 'Ajouter un document']);
+    expect(libelles).toEqual(['Modifier', 'Saisir une demande', 'Ajouter un document']);
 
     await userEvent.click(within(feuille).getByRole('button', { name: 'Ajouter un document' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Plus d’actions' })).toBeNull());
@@ -585,5 +584,24 @@ describe('TCK-2589 (lot « Écrire », maquette a-1) — le troisième geste', (
     expect(within(gestes()).getByRole('button', { name: 'Écrire' })).toBeInTheDocument();
     expect(within(gestes()).queryByRole('link')).toBeNull();
     expect(gestes().className).toMatch(/(^|\s)grid-cols-1(\s|$)/);
+  });
+});
+
+describe('TCK-3166 — la fiche se relit quand un bloc est refusé', () => {
+  it('les tâches lues puis refusées (403) : la page se relit une fois', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      withIntl(
+        <QueryClientProvider client={client}>
+          <FicheDuClient customer={MARIAMA} relationships={[]} suggestionsDEtiquettes={[]} notes={[]} peutInviter={false} peutReveler={false} />
+        </QueryClientProvider>,
+      ),
+    );
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    lectures.taches.mockRejectedValue(new ApiError(403, {}));
+    lectures.correspondances.mockRejectedValue(new ApiError(403, {}));
+    await act(() => client.refetchQueries());
+    await waitFor(() => expect(nav.refresh).toHaveBeenCalled());
+    expect(nav.refresh).toHaveBeenCalledTimes(1);
   });
 });

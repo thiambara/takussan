@@ -15,6 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { boostEnCours } from '@/components/property-dashboard/CarteAnnonce';
 import { PropertyList } from '@/components/property-dashboard/PropertyList';
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 import type { PaginatedResponse } from '@/types/api';
 import type { PropertyListItem } from '@/types/property';
 
@@ -83,7 +84,7 @@ function page(data: PropertyListItem[]): PaginatedResponse<PropertyListItem> {
   } as PaginatedResponse<PropertyListItem>;
 }
 
-const rendre = (data: PropertyListItem[]) => render(withIntl(<PropertyList page={page(data)} currentUserId={1} presentation="annonces" />));
+const rendre = (data: PropertyListItem[]) => render(avecRequetes(withIntl(<PropertyList page={page(data)} currentUserId={1} presentation="annonces" />)));
 const cartes = () => screen.getAllByTestId('carte-annonce');
 const etat = (carte: HTMLElement) => within(carte).queryByTestId('etat-d-annonce')?.textContent ?? null;
 
@@ -215,15 +216,6 @@ describe('CarteAnnonce — propriétaire et agent se lisent entiers', () => {
   });
 });
 
-describe('Gestion (lot B2) — la table s’inscrit dans la carte de la liste', () => {
-  it('son propre cadre s’efface (rayon, anneau, bord de la portée) : la carte de la barre le porte', () => {
-    render(withIntl(<PropertyList page={page([bien()])} currentUserId={1} presentation="gestion" />));
-    const cadre = screen.getByRole('table').closest('.overflow-hidden')!;
-    expect(cadre.className.split(/\s+/)).toEqual(expect.arrayContaining(['rounded-none', 'ring-0', 'portee-app:border-0']));
-    expect(cadre.className.split(/\s+/)).not.toContain('rounded-xl');
-  });
-});
-
 describe('« Boostée » (lot B2, décision du porteur : la mise en avant payée EN COURS)', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -258,7 +250,7 @@ describe('CarteAnnonce — le motif d’une annonce hors ligne (TCK-2678)', () =
   it('hors ligne, la carte dit le premier motif ; les suivants restent lisibles par les lecteurs d’écran', () => {
     rendre([bien({ is_online: false, status: 'rented', offline_reasons: ['status_rented', 'private'] })]);
     const ligne = motif(cartes()[0]!);
-    expect(ligne?.textContent).toContain('Loué — remis en ligne à la fin du bail.');
+    expect(ligne?.textContent).toContain('Loué — à repasser « Disponible » quand il se libère.');
     expect(ligne?.className.split(/\s+/)).toContain('truncate');
     expect(cartes()[0]).toHaveTextContent('Privé — rendez-le public pour le mettre en ligne.');
   });

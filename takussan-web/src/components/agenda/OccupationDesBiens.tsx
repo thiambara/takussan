@@ -3,10 +3,12 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
+import { EchecDeLecture } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { estEnAttente } from '@/lib/agenda/agenda';
 import { barresDeLaRangee, biensDesEvenements, etatDuBien, joursEntre, jourDe, lignesDOccupation, resumeDeLOccupation, sejourLaNuitDu, nuitsOccupees, type EtatDuBien, type LigneDOccupation } from '@/lib/agenda/occupation';
+import { lectureManquante } from '@/lib/nature-de-l-erreur';
 import { useBienDeLAgenda, useBiensLocatifs, useBiensParIdentifiants, type BienDeLAgenda } from '@/lib/queries/agenda';
 import { cn } from '@/lib/utils';
 import type { CalendarEvent } from '@/types/calendar';
@@ -117,6 +119,8 @@ export interface ParametresDeLOccupation {
   readonly bien: number | null;
   /** `false` : aucune lecture (« Mon agenda » est affiché). */
   readonly actif: boolean;
+  /** TCK-3958 — les seuls biens dont la personne est le bailleur. */
+  readonly commeBailleur?: boolean;
 }
 
 /**
@@ -124,12 +128,12 @@ export interface ParametresDeLOccupation {
  * par la page, qui pose le résumé dans la tête de page au bureau. Les biens touchés par la fenêtre
  * d'abord, puis le reste du parc en location.
  */
-export function useOccupationDesBiens({ jour, de, a, aujourdhui, evenements, bien, actif }: ParametresDeLOccupation) {
+export function useOccupationDesBiens({ jour, de, a, aujourdhui, evenements, bien, actif, commeBailleur = false }: ParametresDeLOccupation) {
   const t = useTranslations('agenda.occupation');
   const ids = biensDesEvenements(evenements);
   const concernes = useBiensParIdentifiants(ids, actif && bien === null);
   const seul = useBienDeLAgenda(actif ? bien : null);
-  const locatifs = useBiensLocatifs(actif && bien === null);
+  const locatifs = useBiensLocatifs(actif && bien === null, commeBailleur);
   const reference = jour >= de && jour <= a ? jour : de;
   const biens: BienDeLAgenda[] = (() => {
     if (bien !== null) return seul.data?.data ?? [];
@@ -141,8 +145,11 @@ export function useOccupationDesBiens({ jour, de, a, aujourdhui, evenements, bie
   const charge = bien !== null ? seul.isPending : (ids.length > 0 && concernes.isPending) || locatifs.isPending;
   const lignes = lignesDOccupation(biens.map((b) => ({ id: b.id, titre: b.title, quartier: quartierDuBien(b, evenements) })), evenements);
   const resume = resumeDeLOccupation(lignes, aujourdhui >= de && aujourdhui <= a ? aujourdhui : reference);
-  const enTete = [t('enCours', { n: resume.enCours }), t('libres', { n: resume.libres }), resume.enAttente > 0 ? t('enAttente', { n: resume.enAttente }) : null].filter(Boolean).join(' · ');
-  return { lignes, charge, enTete, reference, voirPlus: locatifs.hasNextPage && bien === null ? { chargement: locatifs.isFetchingNextPage, suivante: () => void locatifs.fetchNextPage() } : null };
+  // P269.06 (TCK-3275) — sans tous ses biens lus, l'occupation n'a ni lignes ni résumé.
+  const lectures = bien !== null ? [seul] : [concernes, locatifs];
+  const echec = lectures.some(lectureManquante) ? lectures : null;
+  const enTete = echec ? undefined : [t('enCours', { n: resume.enCours }), t('libres', { n: resume.libres }), resume.enAttente > 0 ? t('enAttente', { n: resume.enAttente }) : null].filter(Boolean).join(' · ');
+  return { lignes, charge, echec, enTete, reference, voirPlus: locatifs.hasNextPage && bien === null ? { chargement: locatifs.isFetchingNextPage, suivante: () => void locatifs.fetchNextPage() } : null };
 }
 
 export type OccupationLue = ReturnType<typeof useOccupationDesBiens>;
@@ -167,10 +174,11 @@ export function OccupationDesBiens({ de, a, aujourdhui, bureau, occupation, onOu
   const d = useDatesDeLAgenda();
   const etatEnClair = useEtatEnClair();
   const libelleDuSejour = useLibelleDuSejour();
-  const { lignes, charge, enTete, reference, voirPlus } = occupation;
+  const { lignes, charge, echec, enTete, reference, voirPlus } = occupation;
   const jours = joursEntre(de, a);
 
   if (charge) return <Skeleton className="mx-4 h-96 rounded-xl md:mx-0" aria-busy="true" />;
+  if (echec) return <EchecDeLecture lectures={echec} className="mx-4 md:mx-0" />;
 
   const plus = voirPlus ? (
     <div className="flex justify-center px-4 py-4">

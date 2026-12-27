@@ -7,7 +7,7 @@ use App\Http\Requests\ActivateLeaseRequest;
 use App\Http\Requests\Api\AbandonLeaseDraftRequest;
 use App\Http\Requests\Api\AttachGuarantorLeaseRequest;
 use App\Http\Requests\Api\StoreLeaseRequest;
-use App\Http\Requests\Api\TerminateLeaseRequest;
+use App\Http\Requests\IssueMissingRentsRequest;
 use App\Http\Requests\UpdateLeaseRequest;
 use App\Http\Resources\CustomerResource;
 use App\Http\Resources\LeaseResource;
@@ -23,15 +23,20 @@ use App\Models\Property;
 use App\Models\User;
 use App\Policies\DocumentPolicy;
 use App\Services\Audit\AuditScope;
+use App\Services\Commission\CommissionLedgerService;
 use App\Services\Documents\DocumentVault;
+use App\Services\Lease\CoherenceDuContrat;
+use App\Services\Lease\DeviseDuBail;
 use App\Services\Lease\LeaseAttention;
 use App\Services\Lease\LeaseDueSummary;
 use App\Services\Lease\LeaseSignatureService;
+use App\Services\Lease\LoyersManquants;
 use App\Services\Maintenance\MaintenanceSummary;
 use App\Services\Model\LeaseService;
 use App\Services\Property\ContactDeLAgenceDuBien;
 use App\Sorts\LeaseStatusRankSort;
 use App\Support\Http\ParametreUnique;
+use App\Support\Security\DroitsSousSuspension;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -156,9 +161,6 @@ class LeaseController extends Controller
         if (! $user->can('viewAny', Activity::class)) {
             return false;
         }
-        if ($user->agitEnConsole()) {
-            return true;
-        }
         $agencyId = $request->activeProfile()?->agency_id ?? $user->agency_id;
 
         return $agencyId === null || Agency::query()->whereKey($agencyId)->first(['id', 'kind'])?->kind === AgencyKind::Standard;
@@ -199,6 +201,9 @@ class LeaseController extends Controller
         $this->authorize('update', $lease);
 
         $data = $request->validated();
+        // TCK-3238 (P268.03) — la devise d'un bail se juge, elle ne se réécrit pas.
+        DeviseDuBail::aLaModification($data['currency'] ?? null, $lease);
+        unset($data['currency']);
         // TCK-595 (verif-595 B1) — la base de commission et le négociateur : le personnel de l'agence
         // du bail sous `leases.create`, jamais le bailleur (403) ; et seulement en brouillon (422 plus
         // bas) : un bail activé a déjà ventilé sa commission dans le grand livre (ADR-0049 §3).
@@ -208,7 +213,8 @@ class LeaseController extends Controller
         // entre le contrôle et l'écriture laissait écrire les termes d'un bail devenu actif, et la
         // garde du modèle (qui lit l'ancien statut) défigeait son contrat. Patron de
         // `LeaseSignatureService::sign`.
-        $lease = DB::transaction(function () use ($lease, $data): Lease {
+        $auteur = $request->user();
+        $lease = DB::transaction(function () use ($lease, $data, $auteur): Lease {
             $locked = Lease::query()->whereKey($lease->getKey())->lockForUpdate()->firstOrFail();
             // VERIF-596 M2 (ADR-0042 §1) — un terme imprimé au contrat ne bouge plus une fois le bail
             // signé : la pénalité exécutée doit rester celle que les parties ont lue. Avant la
@@ -219,18 +225,32 @@ class LeaseController extends Controller
                 422,
                 'lease.terms_locked'
             );
+            // TCK-3624 (P304.09) — ceux-là se figent dès l'envoi : le locataire a reçu le contrat qui les porte.
             abort_code_if(
                 $locked->status !== LeaseStatus::Draft
-                    && array_intersect(array_keys($data), LeaseService::COMMISSION_TERMS) !== [],
+                    && array_intersect(array_keys($data), Lease::DRAFT_ONLY_TERMS) !== [],
+                422,
+                'lease.terms_locked'
+            );
+            $commission = array_intersect(array_keys($data), LeaseService::COMMISSION_TERMS);
+            // P351.07 (ADR-0049, amendement du 2026-12-26) — une fois, avec un montant : lui seul fait naître les lignes.
+            $completee = $locked->status !== LeaseStatus::Draft && $commission !== [] && LeaseService::commissionACompleter($locked);
+            abort_code_if($completee && ! LeaseService::peutCompleterLaCommission($auteur, $locked), 403, 'lease.commission_forbidden');
+            abort_code_if(
+                $locked->status !== LeaseStatus::Draft && $commission !== []
+                    && (! $completee || ! isset($data['commission_amount']) || array_key_exists('commission_rate', $data)),
                 422,
                 'lease.commission_locked'
             );
             // TCK-1924 (P170.06) — une commission saisie s'arrondit à la devise du bail.
             if (array_key_exists('commission_amount', $data)) {
-                $data['commission_amount'] = LeaseService::roundCommission($data['commission_amount'], $data['currency'] ?? $locked->currency);
+                $data['commission_amount'] = LeaseService::roundCommission($data['commission_amount'], $locked->currency);
             }
             if ($data !== []) {
                 $locked->fill($data)->save();
+            }
+            if ($completee) {
+                app(CommissionLedgerService::class)->generateFor($locked);
             }
 
             return $locked;
@@ -248,7 +268,7 @@ class LeaseController extends Controller
     public function activate(ActivateLeaseRequest $request, Lease $lease, LeaseSignatureService $signatures): JsonResponse
     {
         $this->authorize('update', $lease);
-        $lease = $signatures->signOnPaper($lease, $request->file('contract'), $request->user());
+        $lease = $signatures->signOnPaper($lease, $request->file('contract'), $request->user(), $request->reprise());
 
         return $this->json([
             'data' => LeaseResource::make($lease)->forViewer($request->user())->resolve($request),
@@ -279,18 +299,6 @@ class LeaseController extends Controller
         return $candidature === null ? null : ['id' => $candidature->id, 'status' => $candidature->status?->value];
     }
 
-    public function terminate(TerminateLeaseRequest $request, Lease $lease): JsonResponse
-    {
-
-        $data = $request->validated();
-
-        $lease = $this->leases->terminate($lease, $request->user(), $data['reason'] ?? null);
-
-        return $this->json([
-            'data' => LeaseResource::make($lease)->forViewer($request->user())->resolve($request),
-        ]);
-    }
-
     public function generateSchedule(Request $request, Lease $lease): JsonResponse
     {
         // P46.05 (TCK-958) — écrire l'échéancier, c'est écrire des échéances de loyer : la règle de
@@ -299,6 +307,12 @@ class LeaseController extends Controller
         $count = $this->leases->generateSchedule($lease);
 
         return $this->json(['data' => ['payments_created' => $count]]);
+    }
+
+    /** ADR-0152 § 5 (P324.02, TCK-3758) — les loyers des mois signalés que l'agence choisit ; `store` reste fermé aux loyers. */
+    public function issueMissingRents(IssueMissingRentsRequest $request, Lease $lease, LoyersManquants $loyers): JsonResponse
+    {
+        return $this->json(['data' => ['payments_created' => $loyers->emettre($lease, $request->validated('months'))]]);
     }
 
     /**
@@ -356,6 +370,13 @@ class LeaseController extends Controller
                 $pivotRows->count() >= 3,
                 422,
                 'lease.max_guarantors'
+            );
+
+            // TCK-4092 (P392.03) — personne ne se porte garant de soi-même.
+            abort_code_if(
+                CoherenceDuContrat::garantEstLeLocataire($guarantor ?? new Guarantor(array_intersect_key($data, array_flip(['first_name', 'last_name', 'phone', 'email']))), $locked->tenant),
+                422,
+                'lease.guarantor_is_tenant'
             );
 
             $guarantor ??= Guarantor::create([
@@ -446,7 +467,7 @@ class LeaseController extends Controller
                 'email' => $g->email,
                 'phone' => $g->phone,
                 'role' => $g->pivot->role ?? null,
-                'can_edit' => $modifiable,
+                'can_edit' => app(DroitsSousSuspension::class)->rendu($g, $modifiable),
                 ...($modifiable ? [
                     'id_on_file' => $g->id_type !== null && is_string($g->id_number) && trim($g->id_number) !== '',
                     'leases_count' => (int) $g->leases_pivot_count,

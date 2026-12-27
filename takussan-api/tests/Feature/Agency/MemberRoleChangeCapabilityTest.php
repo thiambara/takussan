@@ -64,14 +64,20 @@ class MemberRoleChangeCapabilityTest extends ApiTestCase
         $this->assertFalse($this->landlord->fresh()->isAgentAt((int) $this->agency->id));
     }
 
-    public function test_un_agent_qui_porte_team_assign_role_change_le_role(): void
+    /**
+     * TCK-3507 (P291.05 ; ADR-0031, amendement du 2026-12-24, point 4) — il affecte le rôle d'agent, dont il tient chaque
+     * capacité, et non celui d'administrateur, qui lui en ferait accorder qu'il n'a pas. Avant, il nommait un admin.
+     */
+    public function test_un_agent_qui_porte_team_assign_role_n_affecte_que_ce_qu_il_tient(): void
     {
         $actor = $this->agentWith($this->agency, Capability::TeamAssignRole);
 
-        $this->changeByUserRoute($actor)->assertOk();
+        $this->changeByUserRoute($actor)->assertForbidden()->assertJsonPath('code', 'agency_role.capability_not_held');
+        $this->putJson("/api/agencies/{$this->agency->id}/members/{$this->agent->id}/role", ['role' => 'agency_admin'])
+            ->assertForbidden()->assertJsonPath('code', 'agency_role.capability_not_held');
         $this->changeByMemberRoute($actor)->assertOk();
 
-        $this->assertTrue($this->agent->fresh()->isAgencyAdminAt((int) $this->agency->id));
+        $this->assertFalse($this->agent->fresh()->isAgencyAdminAt((int) $this->agency->id));
         $this->assertTrue($this->landlord->fresh()->isAgentAt((int) $this->agency->id));
     }
 

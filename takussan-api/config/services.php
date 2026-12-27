@@ -35,16 +35,19 @@ return [
         ],
     ],
 
+    // P296.08 (TCK-3588) — `guzzle` : les délais de chaque appel au fournisseur, que Socialite passe à son client.
     'google' => [
         'client_id' => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),
         'redirect' => env('GOOGLE_REDIRECT_URI'),
+        'guzzle' => ['connect_timeout' => 5, 'timeout' => 10],
     ],
 
     'facebook' => [
         'client_id' => env('FACEBOOK_CLIENT_ID'),
         'client_secret' => env('FACEBOOK_CLIENT_SECRET'),
         'redirect' => env('FACEBOOK_REDIRECT_URI'),
+        'guzzle' => ['connect_timeout' => 5, 'timeout' => 10],
     ],
 
     /*
@@ -90,18 +93,6 @@ return [
         'user_agent' => 'TakussanGeoCovers/1.0 (+https://www.takussan.com)',
         'timeout' => 5,
         'download_timeout' => 20,
-    ],
-
-    'apple' => [
-        'client_id' => env('APPLE_CLIENT_ID'),
-        // Generated dynamically at runtime by AppleClientSecretGenerator from
-        // the .p8 private key. Left null so that the service never reads a
-        // stale value from env.
-        'client_secret' => null,
-        'team_id' => env('APPLE_TEAM_ID'),
-        'key_id' => env('APPLE_KEY_ID'),
-        'private_key_path' => env('APPLE_PRIVATE_KEY_PATH'),
-        'redirect' => env('APPLE_REDIRECT_URI'),
     ],
 
 ];

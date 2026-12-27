@@ -19,6 +19,7 @@ import type { PropertyVisit } from '@/types/visit';
 
 import { VISIT_STATUS_LABEL_KEY, VISIT_STATUS_TONE } from '../visit-status';
 import { ConfirmerALHeure, TypeDeVisite } from './cartes';
+import { dureeAppliquee } from '@/lib/visites/duree';
 import { jourADakar } from '@/lib/visites/par-le-temps';
 import { jourEnClair } from '@/lib/visites/planification';
 import { type HeureProposee, nomDuVisiteur, useDureeEnClair, useHeuresProposees } from './pieces';
@@ -148,7 +149,7 @@ function Ligne({ v, coche, refus, onCocher, onHeureProposee, gestes, agence }: L
       <td className="px-3 py-3">
         <p className="font-medium whitespace-nowrap text-foreground">{v.scheduled_at ? jourDeLaLigne(v.scheduled_at, f.locale) : '—'}</p>
         <p className={cn('text-ui whitespace-nowrap tabular-nums', tranche ? 'font-medium text-warning' : 'text-muted-foreground')}>
-          {tranche ? t('aFixer', { tranche: t(`tranchesCourtes.${tranche}`) }) : `${f.heure(v.scheduled_at)} · ${duree(v.duration_minutes ?? 30)}`}
+          {tranche ? t('aFixer', { tranche: t(`tranchesCourtes.${tranche}`) }) : `${f.heure(v.scheduled_at)} · ${duree(dureeAppliquee(v))}`}
         </p>
       </td>
       <td className="px-3">

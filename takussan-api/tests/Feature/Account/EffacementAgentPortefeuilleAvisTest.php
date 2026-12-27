@@ -6,10 +6,12 @@ use App\Domain\Notifications\NotificationCode;
 use App\Models\Agency;
 use App\Models\Customer;
 use App\Models\Enums\TaskStatus;
+use App\Models\Profiles\OwnerProfile;
 use App\Models\Task;
 use App\Models\User;
 use App\Notifications\CodedNotification;
 use App\Services\Account\AccountDeletionService;
+use App\Services\Notifications\NotificationRenderer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Tests\ApiTestCase;
@@ -65,6 +67,20 @@ class EffacementAgentPortefeuilleAvisTest extends ApiTestCase
         $this->assertSame(0, $avis->first()->params['maintenance']);
         $this->assertSame('team', $avis->first()->target['kind'] ?? null);
         Notification::assertNotSentTo($this->agent, CodedNotification::class, self::deCode(NotificationCode::AgencyMemberDeletionRequested));
+    }
+
+    /** TCK-3301 (P275.08) — les bailleurs dont il est le référent suffisent à prévenir, et se comptent. */
+    public function test_les_bailleurs_dont_il_est_le_referent_comptent_dans_l_avis(): void
+    {
+        OwnerProfile::factory()->count(2)->create(['agency_id' => $this->agence->id, 'referent_agent_id' => $this->agent->id]);
+
+        app(AccountDeletionService::class)->requestDeletion($this->agent);
+
+        $avis = Notification::sent($this->admin, CodedNotification::class, self::deCode(NotificationCode::AgencyMemberDeletionRequested));
+        $this->assertCount(1, $avis);
+        $this->assertSame(2, $avis->first()->params['owner_referents'] ?? null);
+        $this->assertStringContainsString('2 bailleur(s) dont il est le référent', app(NotificationRenderer::class)
+            ->render(NotificationCode::AgencyMemberDeletionRequested, $avis->first()->params, 'fr'));
     }
 
     public function test_un_portefeuille_vide_ne_previent_personne(): void

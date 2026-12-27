@@ -9,6 +9,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // TCK-2594 — la fiche lit le personnel actif (« Fiche » du client) : hors du sujet ici.
 // TCK-2963 — le bloc de la salle ouvre sa conversation (React Query) : hors du propos de ce test.
+vi.mock('next/navigation', async () => (await import('@/test/navigation-url')).moduleNavigation);
 vi.mock('@/components/messages/salle/BlocDeLaSalle', () => ({ BlocDeLaSalle: () => null }));
 vi.mock('@/hooks/usePersonnelActif', () => ({ usePersonnelActif: () => true, useAgenceDuPersonnelActif: () => 1 }));
 
@@ -48,7 +49,7 @@ const BOOKING = {
       status: 'paid',
       payment_type: 'deposit',
       payment_method: 'wave',
-      payment_date: '2026-09-01T10:00:00+00:00',
+      paid_at: '2026-09-01T10:00:00+00:00',
       created_at: '2026-09-01T10:00:00+00:00',
       transaction_id: null,
     },
@@ -97,6 +98,20 @@ describe('BookingDetail — reçu d’acompte (TCK-593 AC1)', () => {
     const origine = origineApi();
     expect(url).toBe(`${origine}/api/booking-payments/44/receipt`);
     expect((init.headers as Record<string, string>).Authorization).toBe('Bearer jeton-client');
+  });
+
+  it.each([
+    ['refunded', 1],
+    ['pending', 0],
+  ])('%s : %i bouton de reçu (TCK-3744)', (status, attendus) => {
+    const paiement = { ...BOOKING.booking_payments[0], status };
+    vi.mocked(useBooking).mockReturnValue({
+      data: { data: { ...BOOKING, booking_payments: [paiement] } },
+      isLoading: false,
+      isError: false,
+    } as unknown as ReturnType<typeof useBooking>);
+    rendre();
+    expect(screen.queryAllByRole('button', { name: fr.bookings.detail.receipt })).toHaveLength(attendus);
   });
 
   it('un 422 se lit dans la langue de l’utilisateur', async () => {

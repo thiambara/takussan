@@ -28,7 +28,7 @@ function moteurQuiEchoue(comment: 'quota' | 'refus'): MoteurDeStockage {
   return {
     lire: comment === 'refus' ? async () => Promise.reject(erreur()) : sous.lire,
     ecrire: async () => Promise.reject(erreur()),
-    effacer: sous.effacer,
+    modifier: sous.modifier,
   };
 }
 

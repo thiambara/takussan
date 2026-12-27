@@ -5,6 +5,7 @@ namespace Tests\Feature\Api;
 use App\Models\Agency;
 use App\Models\Customer;
 use App\Models\Enums\InventoryStatus;
+use App\Models\Enums\OwnerProfileStatus;
 use App\Models\Inventory;
 use App\Models\Lease;
 use App\Models\Property;
@@ -114,7 +115,7 @@ class InventoryDisputeAuthorizationTest extends TestCase
     {
         $inventory = $this->inventory();
         $collaborator = User::factory()->create();
-        $this->property->collaborators()->create(['user_id' => $collaborator->id, 'role' => 'co_owner', 'accepted_at' => now()]);
+        $this->property->collaborators()->create(['user_id' => $collaborator->id, 'role' => 'co_owner']);
 
         foreach ([$collaborator, User::factory()->withOwnerProfile($this->agency)->create()] as $user) {
             Sanctum::actingAs($user);
@@ -132,5 +133,43 @@ class InventoryDisputeAuthorizationTest extends TestCase
 
         Sanctum::actingAs($this->tenantUser);
         $this->postJson("/api/inventories/{$inventory->id}/dispute", [])->assertStatus(422);
+    }
+
+    /**
+     * P273.03 (TCK-3261) — `leases.landlord_id` recopie le créateur du bien : l'agent qui l'a saisi n'est pas le
+     * bailleur (ADR-0031, amendement du 2026-10-25), en poste ou parti.
+     */
+    public function test_l_agent_qui_a_saisi_le_bien_ne_conteste_pas_au_nom_du_bailleur(): void
+    {
+        $agent = $this->agencyAgent($this->agency);
+        $this->lease->forceFill(['landlord_id' => $agent->id])->save();
+        $inventory = $this->inventory();
+
+        Sanctum::actingAs($agent);
+        $this->getJson("/api/inventories/{$inventory->id}")->assertOk()->assertJsonPath('data.abilities.dispute', false);
+        $this->dispute($inventory)->assertForbidden();
+
+        $agent->agentProfiles()->delete();
+        Sanctum::actingAs($agent->fresh());
+        $this->dispute($inventory)->assertForbidden();
+        $this->assertSame(InventoryStatus::PendingSignature, $inventory->refresh()->status);
+    }
+
+    /** P273.03 — le bailleur garde le geste : bloqué dans l'agence (ADR-0031 § 2 ne nomme pas la contestation), ou hôte de son espace individuel. */
+    public function test_le_bailleur_bloque_et_l_hote_individuel_contestent(): void
+    {
+        $this->owner->ownerProfiles()->update(['status' => OwnerProfileStatus::Blocked->value]);
+        $inventory = $this->inventory();
+        Sanctum::actingAs($this->owner->fresh());
+        $this->getJson("/api/inventories/{$inventory->id}")->assertOk()->assertJsonPath('data.abilities.dispute', true);
+        $this->dispute($inventory)->assertOk();
+
+        $hote = User::factory()->hoteIndividuel()->create();
+        $espace = Agency::query()->where('primary_admin_id', $hote->id)->sole()->id;
+        $this->property->forceFill(['user_id' => $hote->id, 'agency_id' => $espace])->save();
+        $this->lease->forceFill(['landlord_id' => $hote->id, 'agency_id' => $espace])->save();
+        $inventory = $this->inventory();
+        Sanctum::actingAs($hote);
+        $this->dispute($inventory)->assertOk();
     }
 }

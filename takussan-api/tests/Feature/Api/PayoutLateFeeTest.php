@@ -136,7 +136,7 @@ class PayoutLateFeeTest extends TestCase
             'late_fee_lease_payment_ids' => [$rent->id],
         ])->assertCreated()->json('data.id');
 
-        $this->postJson("/api/payouts/{$id}/cancel")->assertOk();
+        $this->postJson("/api/payouts/{$id}/cancel", ['reason' => 'Préparé par erreur'])->assertOk();
 
         $rent->refresh();
         $this->assertNull($rent->late_fee_payout_id);

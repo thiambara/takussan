@@ -50,8 +50,18 @@ class InvoicePolicy extends BasePolicy
         }
 
         return $user->agitEnConsole()
-            || $this->auteurEncoreMembre($user, $model->issued_by_id, $model->agency_id)
-            || $this->isStaffOf($user, $model->agency_id);
+            || (! self::estLeClient($user, $model->customer)
+                && ($this->auteurEncoreMembre($user, $model->issued_by_id, $model->agency_id)
+                    || $this->isStaffOf($user, $model->agency_id)));
+    }
+
+    /**
+     * TCK-3205 (P257.07, décision du porteur) — ouvrir le paiement en ligne : le client facturé seul.
+     * `update`, qui ne l'admet pas, l'ouvrait au personnel et à l'émetteur ; ils enregistrent (`markPaid`).
+     */
+    public function pay(User $user, Invoice $invoice): bool
+    {
+        return $invoice->customer?->user_id !== null && (int) $invoice->customer->user_id === (int) $user->id;
     }
 
     /**
@@ -79,10 +89,27 @@ class InvoicePolicy extends BasePolicy
         return $this->staffHolding($user, $invoice, Capability::InvoicesWriteOff);
     }
 
+    /** TCK-3742 (P320.02) — constater un doublon remboursé : personnel de l'agence tenant `payments.refund`, comme pour un loyer. */
+    public function refundDuplicate(User $user, Invoice $invoice): bool
+    {
+        return $this->staffHolding($user, $invoice, Capability::PaymentsRefund);
+    }
+
+    /** P349.05 (ADR-0158, point 3) — remettre à payer une facture notée payée par erreur : l'administrateur, comme pour un loyer. */
+    public function reopen(User $user, Invoice $invoice): bool
+    {
+        return $this->staffHolding($user, $invoice, Capability::PaymentsRefund);
+    }
+
     private function staffHolding(User $user, Invoice $invoice, Capability $capability): bool
     {
         if ($user->agitEnConsole()) {
             return true;
+        }
+
+        // TCK-4086 — jamais sur la facture qui lui est adressée.
+        if (self::estLeClient($user, $invoice->customer)) {
+            return false;
         }
 
         // Une facture hors de toute agence reste à son émetteur : aucun rôle ne peut porter la

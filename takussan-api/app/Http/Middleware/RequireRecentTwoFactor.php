@@ -41,8 +41,8 @@ class RequireRecentTwoFactor
             return $next($request);
         }
 
-        // Vérification adverse B1 — tout profil plateforme, pas seulement le super-admin.
-        if (! ProtectedActions::requiresStepUp($action) && ! $user->holdsPlatformProfile()) {
+        // Vérification adverse B1 — tout profil plateforme actif, pas seulement le super-admin.
+        if (! ProtectedActions::requiresStepUp($action) && ! $user->hasActivePlatformProfile()) {
             return $next($request);
         }
 

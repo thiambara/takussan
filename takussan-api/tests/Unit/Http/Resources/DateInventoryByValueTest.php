@@ -65,6 +65,8 @@ class DateInventoryByValueTest extends TestCase
         'App\Http\Resources\Api\Admin\PlatformPayoutResource::breakdown' => '`when()` sur un `additional()` que seul '
             .'`PlatformPayoutController::presenter()` pose (TCK-1205) : `PlatformPayoutService::breakdown()`, '
             .'`{booking, lease}` × `{count, gross, fees}` — un ENTIER et deux montants, jamais une date.',
+        'App\Http\Resources\Api\Admin\PlatformPayoutResource::no_approver_left' => '`when()` sur un `additional()` que seul '
+            .'`PlatformPayoutController::presenter()` pose (TCK-3455) : un BOOLÉEN, jamais une date.',
         // TCK-3043
         'App\Http\Resources\Api\Admin\PlatformPayoutResource::payments' => '`when()` sur un `additional()` que seul '
             .'`PlatformPayoutController::presenter()` pose : `PlatformPayoutService::payments()`, dont la seule date, '
@@ -100,9 +102,14 @@ class DateInventoryByValueTest extends TestCase
             .'de refus ou null, jamais une date (TCK-3081).',
         'App\Http\Resources\BookingResource::abilities' => '`when()` sur un lecteur passé par `avecGestes()` (TCK-2958) : '
             .'`confirm`, `reject`, `cancel`, trois booléens, jamais une date.',
+        'App\Http\Resources\BookingResource::agency_suspension' => '`when()` sur le même lecteur que `abilities` (TCK-3617) : `null` '
+            .'ou deux textes, le contact de l\'assistance, jamais une date.',
         // TCK-2879
         'App\Http\Resources\BookingResource::amount_paid' => '`when()` sur une somme que seul le `withSum` de '
             .'`BookingController::index` pose (TCK-2879) : un MONTANT (float), jamais une date.',
+        // TCK-3619
+        'App\Http\Resources\BookingResource::customer_reach' => '`when()` sur un lecteur passé par `avecGestes()` (TCK-3619) : '
+            .'`account`, `sms` ou `none`, un code, jamais une date.',
         // TCK-2893 — posés par `BookingGuarantorFacts::prime()` pour le seul personnel de l'agence du bien.
         'App\Http\Resources\BookingResource::declared_monthly_income_masked' => '`when()` sur un masque que seul '
             .'`BookingGuarantorFacts::prime()` pose (TCK-2893) : `Masking::presence()`, `••••` ou `null` — jamais une date.',
@@ -126,6 +133,8 @@ class DateInventoryByValueTest extends TestCase
             .'pose (TCK-2870) : un ENTIER (`(int)`), jamais une date.',
         'App\Http\Resources\BookingResource::other_pending_on_property' => '`when()` sur un compte que seul '
             .'`BookingCustomerFacts::prime()` pose (TCK-2870) : un ENTIER (`(int)`), jamais une date.',
+        'App\Http\Resources\BookingResource::property_has_public_page' => '`when()` sur `avecPagePublique()`, posé par la seule '
+            .'fiche (TCK-3781) : un BOOLÉEN, jamais une date. `PagePubliqueDuBienTest`.',
         'App\Http\Resources\BookingResource::property_visits_count' => '`when()` sur un compte que seul '
             .'`BookingCustomerFacts::prime()` pose (TCK-2870) : un ENTIER (`(int)`), jamais une date.',
         // TCK-2874
@@ -228,6 +237,8 @@ class DateInventoryByValueTest extends TestCase
         'App\Http\Resources\InventoryResource::can_sign_as' => '`when()` sur un lecteur posé par `forViewer()`, '
             .'que seul `InventoryController::show` appelle (TCK-596) : une liste de rôles (`tenant`, `landlord`), '
             .'jamais une date.',
+        'App\Http\Resources\InventoryResource::content_version' => '`when()` sur un lecteur posé par `forViewer()` '
+            .'(P367.01) : une empreinte SHA-256, jamais une date.',
         // TCK-2648 — les parties et les signataires nommés de la fiche, sous `forViewer()` seulement (rangés
         // dans l'ordre alphabétique, autour de `sign_on_behalf_of`).
         'App\Http\Resources\InventoryResource::landlord' => '`when()` sur le lecteur de `forViewer()` (TCK-2648) : '
@@ -253,23 +264,32 @@ class DateInventoryByValueTest extends TestCase
             .'`revoke`), jamais une date.',
         'App\Http\Resources\InvoiceResource::abilities' => '`when()` sur le lecteur de `forViewer()` (TCK-3011, ADR-0139) : '
             .'`send`, `mark_paid`, `cancel`, `pay`, quatre booléens, jamais une date.',
+        'App\Http\Resources\KycDossierResource::reviewer' => '`when(console)` (TCK-3708) : '
+            .'un identifiant ENTIER et un nom (`Decideur::nom()`), jamais une date.',
         'App\Http\Resources\KycDossierResource::shared_identifiers' => '`when(super-admin)` — même forme, même absence de date (TCK-601).',
-        // TCK-2958 — sur demande (`avecGestes`) : l'échéancier du bail et la relecture d'une carte du fil.
-        'App\Http\Resources\LeasePaymentResource::abilities' => '`when()` sur un lecteur passé par `avecGestes()` (TCK-2958) : '
-            .'`pay`, `remind`, `record_payment`, trois booléens, jamais une date.',
         'App\Http\Resources\LeaseResource::abilities' => '`when()` sur le lecteur de `forViewer()` (P152.02) : '
             .'quatre booléens, jamais une date.',
+        'App\Http\Resources\LeaseResource::agency_suspension' => '`when()` sur le même lecteur que `abilities` (TCK-3617) : `null` '
+            .'ou deux textes, le contact de l\'assistance, jamais une date.',
         'App\Http\Resources\LeaseResource::can_activate_on_paper' => '`when()` sur le même lecteur (VERIF-596 M1) : '
             .'un booléen, jamais une date.',
         'App\Http\Resources\LeaseResource::can_request_signature' => '`when()` sur un lecteur posé par `forViewer()`, '
             .'que seuls `LeaseController::show` et `LeaseSignatureController` appellent (TCK-596 §4B) : un booléen, jamais une date.',
         'App\Http\Resources\LeaseResource::can_sign_as' => '`when()` sur le même lecteur (TCK-596 §4B) : une liste de rôles '
             .'(`tenant`, `landlord`), jamais une date.',
+        'App\Http\Resources\LeaseResource::conclusion_refusal' => '`when()` sur le lecteur qui gère le bail (TCK-3783) : un '
+            .'CODE de refus ou `null`, jamais une date. `BailSurUnBienFermeTest`.',
+        'App\Http\Resources\LeaseResource::early_termination_penalty_applies' => '`when()` sur le même lecteur, au détail '
+            .'seul (TCK-3863) : un BOOLÉEN (`penaltyApplies(): bool`), jamais une date. `LeaseContractTermsTest`.',
         'App\Http\Resources\LeaseResource::early_termination_penalty_months' => '`when()` sur le même lecteur posé par '
             .'`forViewer()` (P98.05, TCK-1166) : un nombre de mois ENTIER (`penaltyMonthsFor(): int`), jamais une date.',
+        'App\Http\Resources\LeaseResource::early_termination_requested_by_party' => '`when()` sur le même lecteur posé par '
+            .'`forViewer()` (TCK-3902) : un code de partie (`tenant`, `landlord`, `agency`) ou `null`, jamais une date. `GestesDuBailTest`.',
         // TCK-2764 r1 (2881df543) — déclarée ici par back-4 (TCK-2648) : la garde rougissait sur HEAD sans elle.
         'App\Http\Resources\LeaseResource::has_inventory' => '`when()` sur le lecteur d\'`origin_booking` (qui peut '
             .'abandonner le brouillon) : un booléen, jamais une date.',
+        'App\Http\Resources\LeaseResource::missing_rent_months' => '`when()` sur le même lecteur posé par `forViewer()` '
+            .'(TCK-3758) : une liste de mois `AAAA-MM`, jamais une date ; sa forme est gardée par `ExtendOpenEndedSchedulesJobTest`.',
         // TCK-2906 — une DATE, comme `sponsored_until` : sa forme est gardée ailleurs.
         'App\Http\Resources\LeaseResource::next_revision_date' => '`when()` sur le lecteur posé par `forViewer()` (TCK-2906), '
             .'que seul `LeaseController::show` appelle. C\'EST une date de calendrier (`RentReviewSchedule::nextRevisionDate()`), '
@@ -280,13 +300,25 @@ class DateInventoryByValueTest extends TestCase
             .'`BookingStatus`, ou `null` ; jamais une date.',
         'App\Http\Resources\LeaseResource::rent_review_cap_pct' => '`when()` sur le même lecteur posé par `forViewer()` '
             .'(TCK-2642) : un pourcentage (`RentReviewService::maxPctFor(): float`), jamais une date.',
+        // TCK-3756 — deux DATES, dont la forme est gardée ailleurs.
+        'App\Http\Resources\LeaseResource::sale_settlement' => '`when()` sur le même lecteur (TCK-4062) : quatre montants, '
+            .'aucune date — `PrixDeVente::etat()`.',
+        'App\Http\Resources\LeaseResource::settlement' => '`when()` sur le même lecteur posé par `forViewer()` : '
+            .'`rent_settled_until` par `$this->calendarDate()` et `declared_at` par `$this->iso()`, que garde '
+            .'`scripts/check-resource-date-format.mjs`, ou `null`.',
+        'App\Http\Resources\LeaseResource::settlement_question' => '`when()` sur le même lecteur (TCK-3756) : deux mois `AAAA-MM` '
+            .'et deux booléens, ou `null`, jamais une date.',
+        'App\Http\Resources\LeaseResource::special_conditions' => '`when()` sur le même lecteur posé par `forViewer()` '
+            .'(TCK-3552) : le texte des conditions particulières, ou `null`, jamais une date.',
+        'App\Http\Resources\LeaseResource::terms' => '`when()` sur le même lecteur posé par `forViewer()` '
+            .'(TCK-3552) : le texte des conditions générales, ou `null`, jamais une date.',
         // TCK-2959 — sur un événement : le lecteur figure-t-il dans `action_for` ?
         'App\Http\Resources\MessageResource::action_attendue' => '`when()` sur un message `event` (TCK-2959) : un booléen '
             .'(`EvenementsDuFil::actionAttenduePar(): bool`), jamais une date ; `NonLusDesEvenementsTest` le relit.',
         // TCK-2958 — sur une carte ou un événement : l'objet relu par `ObjetsDesMessages`.
         // TCK-2980 (ADR-0132 § 4) — rendu au seul personnel de l'agence du fil et à l'auteur, lecteur authentifié.
         // TCK-2982
-        'App\Http\Resources\MessageResource::action_link' => '`when()` sur une page de messages lue par le personnel actif du fil, '
+        'App\Http\Resources\MessageResource::action_links' => '`when()` sur une page de messages lue par le personnel actif du fil, '
             .'pour un porteur de lien d\'action (TCK-2982) : ses instants passent par `instantOnWire`.',
         'App\Http\Resources\MessageResource::channel' => '`when()` sur le lecteur de la requête (TCK-2980) : le canal du message, '
             .'une chaîne courte (`app`, `whatsapp`), jamais une date.',
@@ -302,12 +334,14 @@ class DateInventoryByValueTest extends TestCase
         'App\Http\Resources\PropertyCollaboratorResource::commission_share' => '`when()` sur `partsLisibles()` (P241.01, '
             .'TCK-2364) : réservée à qui peut fixer les conditions de commission, absente pour le bailleur. Le cast `decimal:2` '
             .'du modèle, une chaîne numérique, jamais une date.',
-        'App\Http\Resources\PropertyResource::abilities' => '`when()` sur le détail lu par un appelant connu (TCK-999) : '
-            .'un booléen `transfer_owner`, jamais une date.',
+        'App\Http\Resources\PropertyResource::abilities' => '`when()` sur le détail lu par un appelant connu (TCK-999), '
+            .'ou sur les gestes posés par le contrôleur (TCK-3129) : des booléens, jamais une date.',
         'App\Http\Resources\PropertyResource::owner_profile_id' => '`when()` sur le détail lu par un appelant connu (TCK-2639) : '
             .'un identifiant ENTIER (le profil de bailleur que la fiche ouvrirait) ou nul, jamais une date.',
         'App\Http\Resources\PropertyResource::pending_owner' => '`when()` sur `pending_owner_profile_id` et la lecture du '
             .'personnel (TCK-1000) : un identifiant ENTIER et un nom, jamais une date.',
+        'App\Http\Resources\PropertyResource::platform_hold' => '`when()` sur le détail lu par un appelant connu (TCK-4020) : '
+            .'nul, ou un objet qui ne porte que `reason_code`, un code de la liste des motifs, jamais une date.',
         'App\Http\Resources\PropertyResource::primary_contact_source' => '`when()` refusé sur `public.*` (TCK-603, '
             .'ADR-0059 §6) — or la route du second appelant répond « oui » à tout `routeIs()`, `public.*` compris. '
             .'Un vocabulaire fermé (`designated`, `invitation_order`, `owner`, `null`), jamais une date.',
@@ -320,13 +354,28 @@ class DateInventoryByValueTest extends TestCase
             .'`2026-11-18T23:59:59+00:00` de `Tests\Feature\Property\BoostEnCoursDansLaListeTest`.',
         'App\Http\Resources\PropertyVisitResource::abilities' => '`when()` sur la seule visite de la route (P152.04) : '
             .'un booléen, jamais une date.',
+        'App\Http\Resources\PropertyVisitResource::agency_suspension' => '`when()` sur le même lecteur que `abilities` (TCK-3617) : `null` '
+            .'ou deux textes, le contact de l\'assistance, jamais une date.',
         // TCK-2849 — sur la visite de la route, ou nommée dans `fields[property_visits]` : un `bool`.
         'App\Http\Resources\PropertyVisitResource::can_confirm' => '`when()` sur la visite de la route ou sur demande '
             .'(`fields[property_visits]=…,can_confirm`, TCK-2849) : un booléen (`peutConfirmer`), jamais une date.',
+        'App\Http\Resources\PropertyVisitResource::follow_up_task' => '`when()` sur la seule visite de la route, pour le personnel '
+            .'(TCK-4040). `{due_at}` : C\'EST une date (échéance, cast `datetime`), émise par `$this->iso()` : sa forme est gardée par '
+            .'`scripts/check-resource-date-format.mjs` et par la valeur exacte de `Tests\Feature\Crm\RelanceDeLaVisiteTest`.',
+        'App\Http\Resources\PropertyVisitResource::property_has_public_page' => '`when()` sur la seule visite de la route '
+            .'(TCK-3781) : un BOOLÉEN, jamais une date. `PagePubliqueDuBienTest`.',
+        'App\Http\Resources\PropertyVisitResource::property_no_longer_available' => '`when()` sur la seule visite de la route '
+            .'(TCK-3855) : un BOOLÉEN, jamais une date. `CreneauxDeLaVisiteTest`.',
+        'App\Http\Resources\ReviewResource::decided_by' => '`when()` sur le personnel de l\'agence de l\'avis (TCK-3708) : '
+            .'un identifiant ENTIER et un nom (`Decideur::nom()`), jamais une date.',
         'App\Http\Resources\ReviewResource::reported_count' => '`when(viewReports)` (TCK-2722) : même lecteur que '
             .'`risk`, que le parcours n\'atteint pas. Un compteur ENTIER (`(int)`), jamais une date.',
         'App\Http\Resources\ReviewResource::risk' => '`when(viewReports)` (TCK-2672) : le parcours ne lit pas en '
             .'modérateur de l\'avis. `{level, reasons}`, deux vocabulaires fermés (`high|low`, codes), jamais une date.',
+        'App\Http\Resources\ServiceProviderBillResource::abilities' => '`when()` sur les gestes posés par `avecGestes()` '
+            .'(TCK-3135) : `validate`, `reject`, `pay`, `recharge`, `submit`, des booléens, jamais une date.',
+        'App\Http\Resources\ServiceProviderBillResource::decided_by' => '`when()` sur le personnel de l\'agence de la facture (TCK-3708) : '
+            .'un identifiant ENTIER et un nom (`Decideur::nom()`), jamais une date.',
     ];
 
     /** Profondeur maximale du parcours — un garde-fou contre un graphe cyclique, pas une limite métier. */

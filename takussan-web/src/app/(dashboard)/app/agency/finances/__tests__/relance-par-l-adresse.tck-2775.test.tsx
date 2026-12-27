@@ -35,7 +35,9 @@ vi.mock('@/components/payments/InvoicesTable', () => ({ InvoicesTable: () => nul
 vi.mock('@/components/payments/PayoutsTable', () => ({ PayoutsTable: () => null }));
 
 beforeEach(() => {
-  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ data: [], meta: { current_page: 1, last_page: 0, per_page: 20, total: 0 } }), text: async () => '{}' })));
+  // Aucune lecture n'aboutit : seule l'adresse est jugée ici. Une réponse servie après le démontage de jsdom rougissait
+  // le job entier, tous les tests verts (« window is not defined », PR #2352).
+  vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})));
   vi.spyOn(window.history, 'replaceState').mockImplementation((_etat, _titre, url) => navigationDeTest.replace(String(url ?? '')));
 });
 afterEach(() => {

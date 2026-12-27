@@ -96,6 +96,7 @@ export interface AffinageDesDemandes {
 }
 
 export const contactLeadsQueryKeys = {
+  all: ['contact-leads'] as const,
   list: (filtre: FiltreDesDemandes, page: number, affinage: AffinageDesDemandes = {}) =>
     ['contact-leads', 'list', filtre, page, affinage] as const,
   detail: (id: number) => ['contact-leads', 'detail', id] as const,
@@ -286,6 +287,8 @@ export interface BienDeLaDemande {
   readonly type?: string | null;
   readonly rent_period?: string | null;
   readonly location?: { readonly quarter?: string | null } | null;
+  /** TCK-4064 — faux : la page publique ne s'ouvre pas, la carte mène à la fiche de gestion. */
+  readonly has_public_page?: boolean;
 }
 
 export function useBienDeLaDemande(id: number | null) {

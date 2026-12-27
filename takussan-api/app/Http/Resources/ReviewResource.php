@@ -7,9 +7,11 @@ use App\Models\Agency;
 use App\Models\Profiles\ServiceProviderProfile;
 use App\Models\Property;
 use App\Models\User;
+use App\Services\Lecture\Decideur;
 use App\Services\Media\PublicPhotoUrl;
 use App\Services\Property\PrimaryPropertyContact;
 use App\Services\Review\ReviewEligibility;
+use App\Services\Review\ReviewModerationScope;
 use App\Services\Review\ReviewRiskClassifier;
 use App\Support\NomPublic;
 use Illuminate\Http\Request;
@@ -62,6 +64,12 @@ class ReviewResource extends BaseResource
             'content' => $this->content,
             'is_approved' => (bool) $this->is_approved,
             'status' => $this->status?->value,
+            // TCK-3708 (P314.09) — qui a publié ou masqué : au personnel de l'agence, jamais à l'auteur de l'avis.
+            'decided_by' => $this->when(
+                $viewer !== null && ! $request->routeIs('public.*')
+                    && Decideur::lisiblePar($viewer, app(ReviewModerationScope::class)->staffAgencyId($viewer), $this->agency_id, $this->author_id),
+                fn (): ?array => Decideur::nom($this->resource->decideur()),
+            ),
             // TCK-2722 (décision du porteur du 2026-11-11) — clé absente pour l'auteur et le public :
             // le compte, et sa trace après ré-approbation, ne se lisent que par qui modère.
             'reported_count' => $this->when($readsReports, fn (): int => (int) ($this->reported_count ?? 0)),
@@ -74,12 +82,14 @@ class ReviewResource extends BaseResource
             'context_kind' => ReviewEligibility::contextKindOf($this->resource->context_type),
             // verif-597 m1 — les gestes que l'API ACCEPTERA, jugés par la policy : le front ne les
             // devine plus (il offrait « Répondre » ou « Approuver » que l'API refusait en 403).
-            'can_reply' => $canReply,
-            'can_moderate' => $canModerate,
+            // TCK-3617 — et faux sous une agence suspendue, comme tout droit rendu.
+            ...$this->droits(['can_reply' => $canReply, 'can_moderate' => $canModerate]),
             // TCK-2930 (ADR-0043, amendement du 2026-11-15) — supprimer et ignorer les signalements
             // ont leur propre capacité : l'admin d'agence les tient aussi sur un avis publié.
-            'can_delete' => $viewer !== null && $viewer->can('delete', $this->resource),
-            'can_dismiss_reports' => $viewer !== null && $viewer->can('dismissReports', $this->resource),
+            ...$this->droits([
+                'can_delete' => $viewer !== null && $viewer->can('delete', $this->resource),
+                'can_dismiss_reports' => $viewer !== null && $viewer->can('dismissReports', $this->resource),
+            ]),
             // TCK-2672 — le risque ({@see ReviewRiskClassifier}), pour qui modère dans le périmètre
             // de l'avis (la règle de `GET …/reports`) : absent pour l'auteur et le public.
             'risk' => $this->when(
@@ -107,6 +117,8 @@ class ReviewResource extends BaseResource
                 'id' => $target->id,
                 'title' => $target->title,
                 'slug' => $target->slug,
+                // TCK-4064 (P364.03) — posé sur « mes avis publiés » : faux, le lien mènerait à une page introuvable.
+                ...($target->publicPageFlag() !== null ? ['has_public_page' => $target->publicPageFlag()] : []),
                 'subtitle' => $target->reference_number,
                 'photo_url' => $photo === null ? null : PublicPhotoUrl::upTo($photo, 'preview', fn () => $target->requiresWatermark()),
                 'agent' => $agent === null ? null : [

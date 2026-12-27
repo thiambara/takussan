@@ -12,9 +12,14 @@ export interface MatchingProperty {
   price: string | number;
   bedrooms: number | null;
   visibility: 'public' | 'private';
+  /** TCK-4091 (P391.02) — il a une page publique (ADR-0097) : lui seul s'envoie. */
+  is_online: boolean;
   status: string;
   city: string | null;
   neighborhood: string | null;
+  /** TCK-3544 (P300.10) — un bail l'occupe aujourd'hui ; `occupied_until` : sa fin, `null` sans terme. */
+  occupied?: boolean;
+  occupied_until?: string | null;
 }
 
 export interface MatchingCustomer {
@@ -33,13 +38,28 @@ export type PortfolioCategory =
   | 'collaborations'
   | 'customers'
   // TCK-2170 (P204.04) — les demandes de contact non traitées dont il est le destinataire.
-  | 'contact_leads';
+  | 'contact_leads'
+  // TCK-3301 (P275.08) — les bailleurs dont il est le référent du mandat.
+  | 'owner_referents';
 
 export interface MemberPortfolio {
   user_id: number;
   portfolio: Record<PortfolioCategory, number>;
   transferable: PortfolioCategory[];
   pending: PortfolioCategory[];
+  /** P275.06 (TCK-3339) — ce qu'il laisse d'ouvert, à part du portefeuille. */
+  traces?: MemberTraces;
+}
+
+/** Le sort des invitations d'équipe ouvertes d'un partant ; absent, elles restent bloquées. */
+export type OpenInvitationsChoice = 'take_over' | 'revoke';
+
+export interface MemberTraces {
+  open_invitations: number;
+  can_take_over_invitations: boolean;
+  can_revoke_invitations: boolean;
+  /** P275.07 (TCK-3341) — ses liens de partage encore ouverts sur les pièces de l'agence. */
+  open_share_links: number;
 }
 
 export interface AgentAbsence {
@@ -73,7 +93,8 @@ export type BulkFailureReason =
   | 'unchanged'
   | 'invalid_target'
   | 'invalid_status'
-  | 'already_archived';
+  | 'already_archived'
+  | 'has_open_lease';
 
 export interface BulkFailure {
   id: number;
@@ -124,4 +145,6 @@ export interface TaskableOption {
 export interface AgencyStaffMember {
   id: number;
   name: string;
+  /** TCK-3701 — lit-il la fiche nommée par `reads_customer` ? Absent : pas demandé, ou l'API n'a rien rendu. */
+  readsCustomer?: boolean;
 }

@@ -7,6 +7,7 @@ import { ArrowUpRight, ChevronRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import type { ChiffreDuMois } from '@/lib/accueil/chiffres-du-mois';
+import { direLeChiffre } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { cn } from '@/lib/utils';
 import { ErreurDeBloc, SqueletteDesChiffres } from './EtatsDeBloc';
@@ -40,7 +41,7 @@ function useTexteDuChiffre() {
       c.valeur === null
         ? '—'
         : c.forme === 'montant'
-          ? f.montantAbrege(c.valeur, 'XOF')
+          ? direLeChiffre(c.valeur, c.montants, f.montantAbrege)
           : c.forme === 'pourcent'
             ? f.pourcentage(c.valeur / 100)
             : f.nombre(c.valeur);
@@ -49,7 +50,9 @@ function useTexteDuChiffre() {
       ? t(`contextes.${x.cle}`, {
           n: x.n ?? 0,
           libres: x.libres ?? 0,
-          montant: x.montant !== undefined ? f.montantAbrege(x.montant, 'XOF') : '',
+          occupes: x.occupes ?? 0,
+          eligibles: x.eligibles ?? 0,
+          montant: x.montant !== undefined ? direLeChiffre(x.montant, x.montants, f.montantAbrege) : '',
           jour: x.jour ? f.jourMois(x.jour) : '',
         })
       : null;
@@ -67,6 +70,8 @@ function useTexteDuChiffre() {
 type CleConnue = 'encaisse' | 'impayes' | 'occupation' | 'bauxActifs' | 'biens' | 'enRetard' | 'prochaineEcheance' | 'documentsRecents';
 
 const LIEN = 'outline-none focus-visible:ring-3 focus-visible:ring-ring';
+/** « Rapport », « Voir le rapport du mois » : une cible de 44 px au doigt, sans rien déplacer. */
+const CIBLE = 'relative before:absolute before:-inset-x-2 before:-bottom-2 before:h-controle';
 
 export function CeMois({ chiffres, rapport, pleineLargeur = false }: CeMoisProps) {
   const t = useTranslations('accueil.ceMois');
@@ -87,7 +92,7 @@ export function CeMois({ chiffres, rapport, pleineLargeur = false }: CeMoisProps
             {t('titre')}
           </h2>
           {rapport ? (
-            <Link href={rapport} className={cn('inline-flex items-center gap-0.5 rounded text-ui font-medium text-primary', LIEN)}>
+            <Link href={rapport} className={cn('inline-flex items-center gap-0.5 rounded text-ui font-medium text-primary', LIEN, CIBLE)}>
               {t('rapportCourt')}
               <ChevronRight className="size-3.5" aria-hidden="true" />
             </Link>
@@ -121,7 +126,7 @@ export function CeMois({ chiffres, rapport, pleineLargeur = false }: CeMoisProps
         <div className="mb-2 flex items-baseline justify-between gap-3">
           <h2 className="text-ui font-semibold text-muted-foreground">{t('titre')}</h2>
           {rapport ? (
-            <Link href={rapport} className={cn('inline-flex items-center gap-0.5 rounded text-sm font-medium text-primary', LIEN)}>
+            <Link href={rapport} className={cn('inline-flex items-center gap-0.5 rounded text-sm font-medium text-primary', LIEN, CIBLE)}>
               {t('rapport')}
               <ChevronRight className="size-4" aria-hidden="true" />
             </Link>
@@ -182,7 +187,7 @@ export function SqueletteDeCeMois({ rapport, pleineLargeur = false }: { readonly
           {t('titre')}
         </h2>
         {rapport ? (
-          <Link href={rapport} className={cn('inline-flex items-center gap-0.5 rounded text-ui font-medium text-primary', LIEN)}>
+          <Link href={rapport} className={cn('inline-flex items-center gap-0.5 rounded text-ui font-medium text-primary', LIEN, CIBLE)}>
             {t('rapportCourt')}
             <ChevronRight className="size-3.5" aria-hidden="true" />
           </Link>

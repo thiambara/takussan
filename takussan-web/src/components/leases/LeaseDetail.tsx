@@ -1,6 +1,8 @@
 'use client';
 
+import { AvisDAgenceSuspendue } from '@/components/agency/AvisDAgenceSuspendue';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import {
@@ -15,11 +17,13 @@ import {
   LogOut,
   MoreHorizontal,
   PenLine,
+  Percent,
   Plus,
   RefreshCw,
   ScrollText,
   Send,
   ShieldCheck,
+  SlidersHorizontal,
   Trash2,
   TrendingUp,
   Wallet,
@@ -31,7 +35,7 @@ import { IconeWhatsApp } from '@/components/crm/IconeWhatsApp';
 import { whatsappHref } from '@/components/crm/contact';
 import { BoutonTelechargement } from '@/components/documents/BoutonTelechargement';
 import { DocumentUploadDialog } from '@/components/documents/DocumentUploadDialog';
-import { ErreurDeLecture, ErrorState } from '@/components/feedback';
+import { EchecDeLecture, ErreurDeLecture, ErrorState } from '@/components/feedback';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { RetenirLaFiche } from '@/components/layout/RetenirLaFiche';
 import { PagePleineLargeur } from '@/components/layout/PagePleineLargeur';
@@ -40,6 +44,7 @@ import { detailMontantDu } from '@/components/payments/montant-du';
 import { LeaveReviewCta } from '@/components/reviews/LeaveReviewCta';
 import { canLeaseLeaveReview } from '@/components/reviews/reviewEligibility';
 import { BarreDAction } from '@/components/ui/barre-d-action';
+import { EcrireA } from '@/components/messages/EcrireA';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { FeuilleDuBas } from '@/components/ui/feuille-du-bas';
 import { IconeDeLigne, LigneDeListe } from '@/components/ui/ligne-de-liste';
@@ -51,6 +56,7 @@ import { usePaymentProviders } from '@/hooks/usePaymentProviders';
 import { useVueDansLUrl } from '@/hooks/useVueDansLUrl';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { initialesDe, nomCompletDe } from '@/lib/identite';
+import { erreurRemplaceLEcran, lectureManquante } from '@/lib/nature-de-l-erreur';
 import { useDocumentsGeneres } from '@/lib/queries/documents';
 import { useGenerateSchedule, useLease, useLeaseGuarantors, useLeasePayments, type LeaseGuarantor, type LeaseWithRelations } from '@/lib/queries/leases';
 import { cn } from '@/lib/utils';
@@ -63,18 +69,25 @@ import { EarlyTerminationBanner } from './EarlyTerminationBanner';
 import { EarlyTerminationDialog } from './EarlyTerminationDialog';
 import { LeaseChainTimeline } from './LeaseChainTimeline';
 import { LeasePaymentDialog } from './LeasePaymentDialog';
+import { PartDuPrixDialog } from './PartDuPrixDialog';
 import { LeaseRenewalDialog } from './LeaseRenewalDialog';
 import { LeaseSchedule, ordreDeLEcheancier } from './LeaseSchedule';
+import { BienDuBailALouer } from './BienDuBailALouer';
+import { BienResteVendu } from './BienResteVendu';
 import { LeaseSignaturePanel } from './LeaseSignaturePanel';
 import { AbandonnerLeBrouillon } from './fiche/AbandonnerLeBrouillon';
 import { CarteCaution, CarteDuree, CarteLoyer, totalDuDeLEcheance } from './fiche/CartesDuBail';
 import { useRelanceDeLaFiche } from './fiche/RelanceDuLoyer';
+import { LoyersManquants } from './fiche/LoyersManquants';
 import { FeuilleDeRevision } from './fiche/FeuilleDeRevision';
+import { FeuilleDesTermes } from './fiche/FeuilleDesTermes';
+import { FeuilleDeLaCommission } from './fiche/FeuilleDeLaCommission';
 import { FeuilleDesGarants, nomDuGarant, useEtatDeLaPiece } from './fiche/FeuilleDesGarants';
 import { OngletDocumentsDuBail, OngletHistoriqueDuBail } from './fiche/OngletsDuBail';
 import { Carte, Partie, TitreBloc, type PartieDuBail } from './fiche/PiecesDuBail';
 import {
   echeanceAPayer,
+  estLAcheteur,
   estLeLocataireDuBail,
   gestePrincipal,
   gestesSecondaires,
@@ -151,7 +164,7 @@ export function LeaseDetail({ leaseId, historique = false }: LeaseDetailProps) {
       </div>
     );
   }
-  if (isError || !lease) {
+  if (erreurRemplaceLEcran(leaseQuery) || !lease) {
     // TCK-2807, TCK-2814 — trois cas, jugés par `natureDeLErreur` comme dans `QueryBoundary` : un 403 dit
     // le refus sans rien nommer du bail, un 404 dit « Bail introuvable. », et ni l'un ni l'autre ne
     // propose « Réessayer ». Seule une panne (5xx, réseau) garde sa reprise — et ne se dit plus introuvable.
@@ -230,10 +243,19 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
   const tPages = useTranslations('dashboard.pages');
   const tConsole = useTranslations('console.pageHeader');
   const messageErreur = useMessageErreurApi();
+  const router = useRouter();
   const generer = useGenerateSchedule(lease.id);
   const [gesteOuvert, setGesteOuvert] = useState<GesteSecondaire | null>(null);
-  const [encaisser, setEncaisser] = useState<{ readonly paiement: number | null } | null>(null);
+  const [encaisser, setEncaisser] = useState<{ readonly paiement: number | null; readonly ouvert: boolean }>({ paiement: null, ouvert: false });
+  // P322.07 — la fiche du bien, gardée par Next, dirait encore « Vacant » au retour.
+  const activeDIci = () => {
+    setPasserLeBien(true);
+    router.refresh();
+  };
+  const ouvrirLEncaissement = (paiement: number | null) => setEncaisser({ paiement, ouvert: true });
   const [feuilleGestes, setFeuilleGestes] = useState(false);
+  // TCK-3536 — vrai dès l'activation d'ici : le dialogue s'ouvre quand le bail relu porte le geste.
+  const [passerLeBien, setPasserLeBien] = useState(false);
   const [erreurEcheancier, setErreurEcheancier] = useState<string | null>(null);
   // TCK-2645 (lot 3) — « Les n échéances » est l'action de la carte (maquette a-1) : la fiche tient l'état.
   const [toutesLesEcheances, setToutesLesEcheances] = useState(echeancierDeLUrl);
@@ -243,7 +265,11 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
   }, [echeancierDeLUrl]);
   // TCK-2762 — les garants se lisent une fois, pour « Parties » (bureau), le dossier (téléphone) et leur
   // feuille : le dossier est rendu deux fois (`xl:hidden`, `max-xl:hidden`), l'état n'y vit donc pas.
-  const garants = useLeaseGuarantors(lease.id).data?.data ?? [];
+  const lectureDesGarants = useLeaseGuarantors(lease.id);
+  const garants = lectureDesGarants.data?.data ?? [];
+  // P269.09 (TCK-3281) — « Ajouter un garant » ne s'offre que sur une liste lue et vide.
+  const sansGarant = lectureDesGarants.data !== undefined && garants.length === 0;
+  const garantsNonLus = lectureManquante(lectureDesGarants);
   const [feuilleGarants, setFeuilleGarants] = useState<'liste' | 'ajout' | null>(null);
   const etatDeLaPiece = useEtatDeLaPiece();
   // TCK-2818 — « Relancer » un impayé mène à l'écran Impayés (TCK-2775), au personnel qui l'ouvre.
@@ -254,6 +280,8 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
   const nomLocataire = nomCompletDe(lease.tenant);
   const titre = locataire ? t('monBail') : nomLocataire ? t('titre', { nom: nomLocataire }) : reference;
   const a = lease.abilities;
+  // L'API en juge : une location propose « Loué », une vente signée « Vendu » (TCK-3610).
+  const statutAProposer = a?.mark_property_sold === true ? 'sold' : a?.mark_property_rented === true ? 'rented' : null;
   // TCK-2764 — une échéance saisie ou un état des lieux empêche l'abandon : il n'est pas offert, sa raison l'est.
   const empeche = raisonDAbandonEmpeche(lease, paiements);
   const peutTelechargerLeContrat = a?.download_contract === true;
@@ -279,6 +307,7 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
   };
   const choisirOnglet = (o: Onglet) => remplacer({ onglet: o === 'dossier' ? null : o });
 
+  const nomDeLAgent = lease.agent ? (lease.agent.full_name ?? nomCompletDe(lease.agent) ?? '—') : '';
   const parties: PartieDuBail[] = [
     !locataire && lease.tenant
       ? { qualite: 'locataire' as const, nom: nomLocataire ?? reference, initiales: initialesDe(lease.tenant), telephone: lease.tenant.phone ?? null }
@@ -287,7 +316,7 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
       ? { qualite: 'bailleur' as const, nom: lease.landlord.full_name ?? nomCompletDe(lease.landlord) ?? '—', initiales: initialesDe(lease.landlord), telephone: lease.landlord.phone ?? null }
       : null,
     lease.agent
-      ? { qualite: 'agent' as const, nom: lease.agent.full_name ?? nomCompletDe(lease.agent) ?? '—', initiales: initialesDe(lease.agent), telephone: lease.agent.phone ?? null }
+      ? { qualite: 'agent' as const, nom: nomDeLAgent, initiales: initialesDe(lease.agent), telephone: lease.agent.phone ?? null }
       : null,
   ].filter((p): p is PartieDuBail => p !== null);
 
@@ -368,7 +397,10 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
       lignes={lignes}
       peutTelechargerLeContrat={peutTelechargerLeContrat}
       onDocuments={() => choisirOnglet('documents')}
+      echeancierLu={paiements !== undefined}
       garants={garants}
+      sansGarant={sansGarant}
+      echecDesGarants={garantsNonLus ? <EchecDeLecture lectures={[lectureDesGarants]} message={tLease('guarantor.lectureEchouee')} /> : null}
       peutGererLesGarants={peutGererLesGarants}
       onGarants={setFeuilleGarants}
     />
@@ -407,13 +439,13 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
         locataire={locataire}
         limite={ECHEANCES_VISIBLES}
         toutes={toutesLesEcheances}
-        onEncaisser={(id) => setEncaisser({ paiement: id })}
+        onEncaisser={ouvrirLEncaissement}
         relance={relance}
       />
     </Carte>
   );
 
-  const principalProps = { lease, geste: principal, paiements, fournisseurs, onEncaisser: (id: number | null) => setEncaisser({ paiement: id }) };
+  const principalProps = { lease, geste: principal, paiements, fournisseurs, onEncaisser: ouvrirLEncaissement };
 
   return (
     <PagePleineLargeur data-slot="fiche-du-bail" className="max-md:pb-6">
@@ -472,12 +504,13 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
         <div className="flex flex-col gap-3 px-4 pt-4 md:px-0 md:pt-6 xl:grid xl:grid-cols-[minmax(0,1fr)_calc(var(--spacing)*94.44)] xl:items-start xl:gap-6">
           <div className="contents xl:block xl:space-y-5">
             <div className="order-1 space-y-3 empty:hidden">
+              <AvisDAgenceSuspendue suspension={lease.agency_suspension} />
               <LeaseChainTimeline leaseId={lease.id} currentId={lease.id} />
               {/* TCK-596 §4B (ADR-0042) — la signature par code remplace l'« Activer » sans preuve. */}
               {/* Le panneau ne se rend qu'avant l'activation : vide, son ancre empêcherait `empty:hidden` (maquette a-1 : +13,5 px). */}
               {lease.status === 'draft' || lease.status === 'pending_signature' ? (
                 <div id="signature" className="scroll-mt-20">
-                  <LeaseSignaturePanel lease={lease} />
+                  <LeaseSignaturePanel lease={lease} onActive={activeDIci} />
                 </div>
               ) : null}
               {principal?.type === 'envoyer-signature' && principal.bloque ? (
@@ -485,7 +518,25 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
                   {t(`gestes.bloque.${principal.bloque}`)}
                 </p>
               ) : null}
+              {statutAProposer && lease.property ? (
+                <BienDuBailALouer leaseId={lease.id} property={lease.property} statut={statutAProposer} ouvert={passerLeBien} onOuvrir={setPasserLeBien} />
+              ) : null}
+              {a?.relist_property === true && lease.property ? <BienResteVendu propertyId={lease.property.id} /> : null}
               <EarlyTerminationBanner lease={lease} canCancel={a?.cancel_early_termination === true} locataire={locataire} />
+              {lease.status === 'active' && estLAcheteur(lease) ? (
+                // TCK-3780 (P326.06) — l'acheteur n'annule pas la vente : il le demande à l'agence, à son agent s'il en a un.
+                <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground" data-testid="annuler-l-achat">
+                  <p>{t('gestes.annulerLAchat')}</p>
+                  {lease.agent ? (
+                    <EcrireA
+                      personne={{ id: lease.agent.id, nom: nomDeLAgent }}
+                      libelle={t('gestes.ecrire')}
+                      titre={t('gestes.messageA', { nom: nomDeLAgent })}
+                      className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                    />
+                  ) : null}
+                </div>
+              ) : null}
               <DepositRefundBanner
                 lease={lease}
                 canRefund={a?.refund_deposit === true}
@@ -506,12 +557,11 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
             <div className="order-6">{echeancier}</div>
             <div className="max-xl:hidden">{dossier}</div>
             {/* P201.02 (TCK-2035) — l'avis n'est offert qu'au locataire du bail (`abilities.leave_review`). */}
-            {a?.leave_review === true && canLeaseLeaveReview(lease) && lease.property?.slug ? (
+            {a?.leave_review === true && canLeaseLeaveReview(lease) ? (
               <div className="order-8">
                 <LeaveReviewCta
-                  slug={lease.property.slug}
                   context={lease.status === 'active' ? tLease('detail.reviewContextActive') : tLease('detail.reviewContextEnded')}
-                  propertyTitle={lease.property.title}
+                  propertyTitle={lease.property?.title}
                 />
               </div>
             ) : null}
@@ -520,7 +570,7 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
           <aside className="contents xl:sticky xl:top-6 xl:block xl:space-y-4">
             {/* TCK-2963 (maquette `fil-salle-bail` A, « fiche ») — avant les parties, au téléphone comme au bureau. */}
             <BlocDeLaSalle nature="lease" id={lease.id} className="order-2" />
-            {parties.length > 0 || garants.length > 0 || peutGererLesGarants ? (
+            {parties.length > 0 || garants.length > 0 || peutGererLesGarants || garantsNonLus ? (
               <Carte
                 titre={t('parties.titre')}
                 enteteClassName="max-md:hidden"
@@ -548,7 +598,12 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
                     onClick={() => setFeuilleGarants('liste')}
                   />
                 ))}
-                {garants.length === 0 && peutGererLesGarants ? (
+                {garantsNonLus ? (
+                  <div className="p-4 max-md:hidden">
+                    <EchecDeLecture lectures={[lectureDesGarants]} message={tLease('guarantor.lectureEchouee')} />
+                  </div>
+                ) : null}
+                {sansGarant && peutGererLesGarants ? (
                   <LigneDeListe
                     className="max-md:hidden"
                     debut={
@@ -606,6 +661,8 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
           onFermer={() => setFeuilleGarants(null)}
         />
       ) : null}
+      {ouvert === 'termes' ? <FeuilleDesTermes lease={lease} onFermer={fermerLeGeste} /> : null}
+      {ouvert === 'commission' ? <FeuilleDeLaCommission lease={lease} onFermer={fermerLeGeste} /> : null}
       {ouvert === 'reviser' ? (
         <FeuilleDeRevision
           lease={lease}
@@ -615,18 +672,27 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
           libelle={[nomLocataire, lease.property?.title].filter(Boolean).join(' · ') || reference}
         />
       ) : null}
+      {ouvert === 'loyersManquants' ? <LoyersManquants leaseId={lease.id} mois={lease.missing_rent_months ?? []} onFermer={fermerLeGeste} /> : null}
       {a?.record_payment ? (
         <LeasePaymentDialog
           leaseId={lease.id}
-          open={encaisser !== null}
-          onOpenChange={(o) => (o ? undefined : setEncaisser(null))}
-          paiementInitial={encaisser?.paiement ?? undefined}
+          open={encaisser.ouvert}
+          onOpenChange={(o) => (o ? undefined : setEncaisser((e) => ({ ...e, ouvert: false })))}
+          paiementInitial={encaisser.paiement ?? undefined}
+          typeDuBail={lease.type}
+          personne={nomLocataire}
+          bien={lease.property?.title}
+          // P322.01 — la fiche du bien, rendue au serveur, est gardée par Next : au retour, elle dirait encore « En retard ».
+          onEncaisse={() => router.refresh()}
         />
+      ) : null}
+      {ouvert === 'partDuPrix' && lease.sale_settlement ? (
+        <PartDuPrixDialog leaseId={lease.id} recevable={lease.sale_settlement.recordable} devise={lease.currency} onFermer={fermerLeGeste} />
       ) : null}
       {a?.renew ? <LeaseRenewalDialog open={ouvert === 'renouveler'} onOpenChange={(o) => (o ? setGesteOuvert('renouveler') : fermerLeGeste())} parent={lease} /> : null}
       {a?.request_early_termination ? (
         <EarlyTerminationDialog
-          open={ouvert === 'preavis' || ouvert === 'resilier'}
+          open={ouvert === 'preavis' || ouvert === 'resilier' || ouvert === 'annulerLaVente'}
           onOpenChange={(o) => (o ? undefined : fermerLeGeste())}
           lease={lease}
         />
@@ -751,13 +817,18 @@ function BoutonPrincipal({
 }
 
 const ICONES: Record<GesteSecondaire, typeof Wallet> = {
+  termes: SlidersHorizontal,
+  commission: Percent,
   reviser: TrendingUp,
   renouveler: RefreshCw,
   document: Plus,
   restituer: Banknote,
+  partDuPrix: Wallet,
   generer: CalendarPlus,
+  loyersManquants: CalendarPlus,
   preavis: Send,
   resilier: LogOut,
+  annulerLaVente: LogOut,
   abandonner: Trash2,
 };
 
@@ -783,8 +854,8 @@ function ListeDesGestes({
   readonly abandonEmpeche: RaisonDAbandonEmpeche | null;
 }) {
   const t = useTranslations('lease.fiche.gestes');
-  const libelle = (g: GesteSecondaire) => (g === 'generer' && enCours ? t('generation') : t(g));
-  const estDeFin = (g: GesteSecondaire) => g === 'preavis' || g === 'resilier' || g === 'abandonner';
+  const libelle = (g: GesteSecondaire) => (g === 'generer' && enCours ? t('generation') : g === 'restituer' && lease.type === 'sale' ? t('rendreALAcheteur') : t(g));
+  const estDeFin = (g: GesteSecondaire) => g === 'preavis' || g === 'resilier' || g === 'annulerLaVente' || g === 'abandonner';
   const courants = gestes.filter((g) => !estDeFin(g));
   const fin = gestes.find(estDeFin) ?? null;
   const raison = abandonEmpeche ? (
@@ -796,7 +867,10 @@ function ListeDesGestes({
     fin === 'preavis'
       ? [
           lease.notice_period_days ? t('preavisJours', { jours: lease.notice_period_days }) : null,
-          lease.early_termination_penalty_months ? t('indemniteMois', { mois: lease.early_termination_penalty_months }) : null,
+          // TCK-3863 — sans date de fin, aucune indemnité : la ligne le dit.
+          lease.early_termination_penalty_applies === false
+            ? t('sansIndemnite')
+            : lease.early_termination_penalty_months ? t('indemniteMois', { mois: lease.early_termination_penalty_months }) : null,
         ]
           .filter(Boolean)
           .join(' · ')
@@ -863,7 +937,10 @@ function DossierDuBail({
   lignes,
   peutTelechargerLeContrat,
   onDocuments,
+  echeancierLu,
   garants,
+  sansGarant,
+  echecDesGarants,
   peutGererLesGarants,
   onGarants,
 }: {
@@ -871,7 +948,11 @@ function DossierDuBail({
   readonly lignes: readonly LeasePayment[];
   readonly peutTelechargerLeContrat: boolean;
   readonly onDocuments: () => void;
+  /** `false` : les échéances ne sont pas lues, leur nombre est inconnu. */
+  readonly echeancierLu: boolean;
   readonly garants: readonly LeaseGuarantor[];
+  readonly sansGarant: boolean;
+  readonly echecDesGarants: ReactNode;
   readonly peutGererLesGarants: boolean;
   readonly onGarants: (vue: 'liste' | 'ajout') => void;
 }) {
@@ -901,13 +982,13 @@ function DossierDuBail({
         href="#echeancier"
         chevron
         debut={icone(CalendarClock)}
-        titre={t('echeancier', { n: lignes.length })}
+        titre={echeancierLu ? t('echeancier', { n: lignes.length }) : tLease('fiche.echeancier.titre')}
         detail={[payees ? t('payees', { n: payees }) : null, retards ? t('enRetard', { n: retards }) : null, aVenir ? t('aVenir', { n: aVenir }) : null].filter(Boolean).join(' · ')}
       />
       <LigneDeListe
         debut={icone(ClipboardCheck)}
         titre={t('edl')}
-        detail={edl?.date ? t('edlEtabli', { date: f.jourMois(edl.date) }) : t('edlAbsent')}
+        detail={edl?.date ? t('edlEtabli', { date: f.jourMois(edl.date) }) : generes.data ? t('edlAbsent') : undefined}
         fin={
           edl ? (
             <BoutonTelechargement chemin={edl.download_path} nomFichier={`${t('edl')}.pdf`} size="sm" variant="ghost">
@@ -917,6 +998,11 @@ function DossierDuBail({
           ) : undefined
         }
       />
+      {lectureManquante(generes) ? (
+        <div className="border-b border-border p-4">
+          <EchecDeLecture lectures={[generes]} message={tLease('fiche.documents.erreur')} />
+        </div>
+      ) : null}
       <LigneDeListe
         className="md:hidden"
         debut={icone(FileText)}
@@ -984,7 +1070,9 @@ function DossierDuBail({
           chevron
           onClick={() => onGarants('liste')}
         />
-      ) : peutGererLesGarants ? (
+      ) : echecDesGarants ? (
+        <div className="border-b border-border p-4 md:hidden">{echecDesGarants}</div>
+      ) : sansGarant && peutGererLesGarants ? (
         <LigneDeListe className="md:hidden" debut={icone(ShieldCheck)} titre={tLease('guarantor.add')} chevron onClick={() => onGarants('ajout')} />
       ) : null}
       <LigneDeListe className="md:hidden" debut={icone(FolderOpen)} titre={t('documents')} detail={t('documentsDetail')} chevron onClick={onDocuments} />

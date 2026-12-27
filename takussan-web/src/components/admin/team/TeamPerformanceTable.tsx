@@ -12,8 +12,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { formatCurrency, formatNumber } from '@/lib/format';
 import { useTeamPerformance, type TeamPerformanceRow } from '@/lib/queries/agency-reporting';
 import type { Locale } from '@/i18n/config';
+import { direLaCle } from '@/lib/format/par-devise';
 
-type Colonne = Exclude<keyof TeamPerformanceRow, 'user_id'>;
+type Colonne = Exclude<keyof TeamPerformanceRow, 'user_id' | 'currency' | 'other_currencies'>;
 
 const NUMERIQUES: readonly Exclude<Colonne, 'name'>[] = [
   'leases_signed',
@@ -64,7 +65,7 @@ export function TeamPerformanceTable({ agencyId }: { readonly agencyId: number }
       align: 'end',
       className: 'whitespace-nowrap tabular-nums',
       cell: (row) =>
-        cle === 'commissions_earned' ? formatCurrency(row[cle], locale) : formatNumber(row[cle], locale),
+        cle === 'commissions_earned' ? direLaCle(row, cle, (n, devise) => formatCurrency(n, locale, { currency: devise ?? 'XOF' })) : formatNumber(row[cle], locale),
     })),
   ];
 

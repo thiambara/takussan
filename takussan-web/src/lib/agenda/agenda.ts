@@ -1,5 +1,6 @@
 import { decalerJour } from '@/lib/jour-de-l-api';
 import { compteARebours, instantDeLEvenement, rangDansLaSemaine, semaineDe } from '@/lib/journee/journee';
+import { dureeAppliquee } from '@/lib/visites/duree';
 import { heureMuraleADakar } from '@/lib/visites/heure-de-dakar';
 import type { CalendarEvent, CalendarEventType, CalendarView } from '@/types/calendar';
 
@@ -131,12 +132,10 @@ export interface JourneeDeLAgenda {
   readonly sejours: readonly CalendarEvent[];
 }
 
-const DUREE_PAR_DEFAUT = 30;
-
 function minuteDe(e: CalendarEvent): Minute {
   const debut = minutesADakar(e.start);
   const finLue = e.end && e.end !== e.start && jourDeLEvenement({ start: e.end, all_day: false }) === jourDeLEvenement(e) ? minutesADakar(e.end) : null;
-  const fin = finLue !== null && finLue > debut ? finLue : Math.min(24 * 60, debut + (e.duration_minutes && e.duration_minutes > 0 ? e.duration_minutes : DUREE_PAR_DEFAUT));
+  const fin = finLue !== null && finLue > debut ? finLue : Math.min(24 * 60, debut + dureeAppliquee(e));
   return { evenement: e, debut, fin };
 }
 

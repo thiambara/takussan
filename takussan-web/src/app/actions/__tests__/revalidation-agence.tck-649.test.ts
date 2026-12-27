@@ -49,8 +49,8 @@ beforeEach(() => {
 
 describe('TCK-649 — les écritures invalident la page à son adresse de `/app/agency`', () => {
   it.each([
-    ['updateAgencyAction', () => agence.updateAgencyAction(7, {} as never)],
-    ['confirmPayoutThresholdAction', () => agence.confirmPayoutThresholdAction(7, null)],
+    ['updateAgencyAction', () => agence.updateAgencyAction(7, {} as never, null)],
+    ['confirmPayoutThresholdAction', () => agence.confirmPayoutThresholdAction(7, null, null)],
   ])('%s invalide la configuration de l’agence', async (_nom, appel) => {
     await expect(appel()).resolves.toMatchObject({ ok: true });
 
@@ -59,9 +59,9 @@ describe('TCK-649 — les écritures invalident la page à son adresse de `/app/
   });
 
   it.each([
-    ['createIntegrationAction', () => reglages.createIntegrationAction({ provider: 'wave', credentials: {} } as never)],
-    ['updateIntegrationAction', () => reglages.updateIntegrationAction(1, {})],
-    ['deleteIntegrationAction', () => reglages.deleteIntegrationAction(1)],
+    ['createIntegrationAction', () => reglages.createIntegrationAction({ provider: 'wave', credentials: {} } as never, null)],
+    ['updateIntegrationAction', () => reglages.updateIntegrationAction(1, {}, null)],
+    ['deleteIntegrationAction', () => reglages.deleteIntegrationAction(1, null)],
   ])('%s invalide la page des intégrations', async (_nom, appel) => {
     await expect(appel()).resolves.toMatchObject({ ok: true });
 
@@ -70,8 +70,8 @@ describe('TCK-649 — les écritures invalident la page à son adresse de `/app/
   });
 
   it('aucune action n’invalide une adresse de l’ancienne console', async () => {
-    await agence.updateAgencyAction(7, {} as never);
-    await reglages.updateIntegrationAction(1, {});
+    await agence.updateAgencyAction(7, {} as never, null);
+    await reglages.updateIntegrationAction(1, {}, null);
 
     const chemins = revalidatePathMock.mock.calls.map(([chemin]) => String(chemin));
     expect(chemins.length).toBeGreaterThan(0);

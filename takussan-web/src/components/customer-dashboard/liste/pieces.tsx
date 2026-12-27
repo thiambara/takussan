@@ -83,14 +83,18 @@ export function useLecteurDuClient(maintenant: Date) {
     return quoi || budget ? { quoi: quoi || null, budget } : null;
   };
 
-  return (c: CustomerListItem): LectureDuClient => {
+  /**
+   * `contacte` (TCK-3522) : contacté depuis cette page. La relance « sans contact » est alors tenue, et la ligne le
+   * dit ; une tâche échue ou un compte rendu manquant ne tombe pas avec un appel, et garde son texte.
+   */
+  return (c: CustomerListItem, contacte = false): LectureDuClient => {
     const nom = nomAffichable(c);
     return {
       nom,
       prenom: c.first_name?.trim() || nom,
       initiales: initiales(nom),
       contact: c.phone ? formaterTelephone(c.phone) : (c.email ?? null),
-      prochaine: prochaine(c),
+      prochaine: contacte && c.follow_up?.reason === 'no_contact' ? { texte: t('relance.contacte'), enRetard: false } : prochaine(c),
       cherche: cherche(c),
     };
   };

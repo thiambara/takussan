@@ -16,7 +16,7 @@ const memoire = vi.hoisted(() => ({ mode: undefined as string | undefined }));
 const utilisateur = vi.hoisted(() => ({ roles: ['agent'] as string[] }));
 const recus = vi.hoisted(() => ({
   avertissement: [] as unknown[],
-  tuiles: [] as unknown[],
+  bandes: [] as unknown[],
   liste: [] as unknown[],
   filtres: [] as unknown[],
   pastillesAnnonces: [] as unknown[],
@@ -45,10 +45,11 @@ vi.mock('@/components/property-dashboard/PropertyList', () => ({
 }));
 vi.mock('@/components/property-dashboard/PropertyListFilters', () => ({
   // TCK-2638 (lot B2) — la barre ENVELOPPE la liste et sa pagination : le double les rend en place.
-  PropertyListFilters: (props: { sousLaBarre?: React.ReactNode; children?: React.ReactNode; pied?: React.ReactNode }) => {
+  PropertyListFilters: (props: { enTete?: React.ReactNode; sousLaBarre?: React.ReactNode; children?: React.ReactNode; pied?: React.ReactNode }) => {
     recus.filtres.push(props);
     return (
       <>
+        {props.enTete}
         {props.sousLaBarre}
         {props.children}
         {props.pied}
@@ -65,8 +66,8 @@ vi.mock('@/components/property-dashboard/PropertyPagination', () => ({
 vi.mock('@/components/property-dashboard/ModesDeLaListe', () => ({
   SelecteurDeMode: ({ mode }: { mode: string }) => <p data-testid="mode">{mode}</p>,
   PastillesGestion: () => null,
-  TuilesGestion: (props: unknown) => {
-    recus.tuiles.push(props);
+  BandeOccupation: (props: unknown) => {
+    recus.bandes.push(props);
     return null;
   },
   PastillesAnnonces: (props: unknown) => {
@@ -107,7 +108,7 @@ vi.mock('@/components/contact/AvertissementNumeroNonVerifie', () => ({
   },
 }));
 
-import Page from '../page';
+import Page, { generateMetadata } from '../page';
 
 const RESUME = {
   total: 84,
@@ -185,7 +186,7 @@ describe('/app/properties — mode Gestion (TCK-2638)', () => {
     await rendre({ mode: 'gestion' });
 
     expect(listes()).toHaveLength(1);
-    expect(listes()[0]).toContain('include=address,owner,collaborators,occupancy,online');
+    expect(listes()[0]).toContain('include=address,owner,collaborators,occupancy,online,abilities');
     expect(resumes()).toHaveLength(1);
     expect(comptes()).toHaveLength(0);
     expect(apiRequest).toHaveBeenCalledTimes(2);
@@ -193,10 +194,10 @@ describe('/app/properties — mode Gestion (TCK-2638)', () => {
     expect(recus.jauges).toHaveLength(0);
   });
 
-  it('les tuiles et l’avertissement de numéro lisent le résumé (« en ligne » au sens du catalogue)', async () => {
+  it('la bande et l’avertissement de numéro lisent le résumé (« en ligne » au sens du catalogue)', async () => {
     await rendre({ mode: 'gestion' });
 
-    expect(recus.tuiles.at(-1)).toMatchObject({ resume: RESUME });
+    expect(recus.bandes.at(-1)).toMatchObject({ resume: RESUME });
     expect(recus.avertissement.at(-1)).toMatchObject({ annoncesEnLigne: 67 });
     expect(recus.liste.at(-1)).toMatchObject({ presentation: 'gestion' });
     expect(recus.filtres.at(-1)).toMatchObject({ mode: 'gestion' });
@@ -256,9 +257,12 @@ describe('/app/properties — mode Gestion (TCK-2638)', () => {
     expect(listes()[0]).toContain('sort=-created_at');
   });
 
-  it('TCK-2638 (lot B2) — la barre reçoit le mode, le résumé (occupation du panneau) et le total (« N biens ») ; elle enveloppe la liste et sa pagination', async () => {
+  it('TCK-2638 (lot B2) — la barre reçoit le mode, la bande d’occupation et le total (« N biens ») ; elle enveloppe la liste et sa pagination', async () => {
     await rendre({ mode: 'gestion' });
-    expect(recus.filtres.at(-1)).toMatchObject({ mode: 'gestion', resume: RESUME, total: expect.any(Number) });
+    expect(recus.filtres.at(-1)).toMatchObject({ mode: 'gestion', total: expect.any(Number) });
+    // TCK-3851 — la bande est en tête de la carte de la liste, avec les comptes du résumé.
+    expect(recus.filtres.at(-1)).toHaveProperty('enTete');
+    expect(recus.bandes.at(-1)).toMatchObject({ resume: RESUME });
     expect(recus.liste.at(-1)).toMatchObject({ presentation: 'gestion' });
     expect(recus.pagination).not.toHaveLength(0);
 
@@ -288,15 +292,22 @@ describe('/app/properties — le titre (TCK-2638)', () => {
     await rendre();
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Mes biens');
   });
+
+  // P337.06 — l'onglet disait « Mes biens » à l'agence, sous le H1 « Biens ».
+  it.each([['agent'], ['agency_admin'], ['owner']])('l’onglet dit le mot du H1 (%s)', async (role) => {
+    utilisateur.roles = [role, 'customer'];
+    await rendre();
+    expect((await generateMetadata()).title).toBe(screen.getByRole('heading', { level: 1 }).textContent);
+  });
 });
 
 describe('/app/properties — mode Annonces (TCK-2638, lot B)', () => {
-  it('AC3 : la liste porte `is_online` (pas l’occupation), les comptes viennent d’UN résumé, aucun per_page=1', async () => {
+  it('AC3 : la liste porte `is_online`, et l’occupation pour « loué et encore en ligne » (TCK-3536), les comptes viennent d’UN résumé, aucun per_page=1', async () => {
     await rendre({ mode: 'annonces' });
 
     expect(listes()).toHaveLength(1);
-    expect(listes()[0]).toContain('include=address,owner,collaborators,online');
-    expect(listes()[0]).not.toContain('occupancy');
+    expect(listes()[0]).toContain('include=address,owner,collaborators,online,offlineReasons,stats30d,occupancy,abilities');
+    expect(listes()[0]).not.toContain('filter[occupancy]');
     expect(resumes()).toHaveLength(1);
     expect(comptes()).toHaveLength(0);
     expect(apiRequest).toHaveBeenCalledTimes(2);
@@ -310,7 +321,7 @@ describe('/app/properties — mode Annonces (TCK-2638, lot B)', () => {
     expect(recus.pastillesAnnonces.at(-1)).toMatchObject({ resume: RESUME });
     expect(recus.onglets.at(-1)).toMatchObject({ resume: RESUME });
     expect(recus.avertissement.at(-1)).toMatchObject({ annoncesEnLigne: 67 });
-    expect(recus.tuiles).toHaveLength(0);
+    expect(recus.bandes).toHaveLength(0);
   });
 
   it('une pastille filtre par `filter[listing]` ; une valeur inconnue est ignorée ; les pastilles de Gestion ne filtrent pas', async () => {
@@ -370,8 +381,8 @@ describe('/app/properties — le sélecteur et un compte sans bien à louer (TCK
 
     expect(screen.queryByTestId('mode')).toBeNull();
     expect(recus.liste.at(-1)).toMatchObject({ presentation: 'annonces' });
-    // La liste servie est celle des annonces : relue sans l'occupation ni « Retards d'abord ».
-    expect(listes().at(-1)).not.toContain('occupancy');
+    // La liste servie est celle des annonces : relue avec leurs chiffres, sans « Retards d'abord ».
+    expect(listes().at(-1)).toContain('stats30d');
     expect(listes().at(-1)).not.toContain('sort=retard');
     expect(recus.liste.at(-1)).toMatchObject({ page: { data: [{ id: 1 }] } });
   });

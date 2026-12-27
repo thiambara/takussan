@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, renderHook, screen, waitFor } from '@testing-library/react';
+import { render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import userEvent from '@testing-library/user-event';
 
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 
 /**
  * TCK-997 (P15.06, P50.01, lot C) — le choix du bailleur dans l'assistant de création. Le personnel
@@ -83,6 +84,7 @@ vi.mock('@/app/actions/property-contacts', () => ({
 }));
 
 const auth = vi.hoisted(() => ({ user: null as Record<string, unknown> | null }));
+vi.mock('@/hooks/useProfiles', async () => (await import('@/test/espaces-du-compte')).SANS_ESPACE);
 vi.mock('@/context/AuthContext', () => ({
   useAuth: () => ({ user: auth.user, setUser: vi.fn(), refreshUser: vi.fn() }),
 }));
@@ -108,10 +110,10 @@ const BAILLEURS = {
 
 const LIBELLE = 'Au nom de qui saisissez-vous ce bien ?';
 
-async function allerAuBoutDepuisLePremierPas(choisir: string | null, agence: number | null = 3) {
+async function allerAuBoutDepuisLePremierPas(choisir: string | null, agence: number | null = 3, illisible = false) {
   brouillon.etat.draft = { step: 0, data: COMPLET };
   const user = userEvent.setup();
-  render(withIntl(<PropertyWizard agenceDuChoixDuBailleur={agence} />));
+  render(avecRequetes(withIntl(<PropertyWizard agenceDuChoixDuBailleur={agence} choixDuBailleurIllisible={illisible} />)));
   await screen.findByRole('progressbar', { value: { text: 'Étape 1 sur 6' } });
   if (choisir !== null) {
     await user.click(screen.getByRole('combobox', { name: LIBELLE }));
@@ -157,7 +159,7 @@ describe('avecBailleur — le corps de la création', () => {
 describe('ChoixDuBailleur — la liste proposée', () => {
   it('demande les seuls bailleurs actifs de l’agence, en colonnes restreintes, toutes les pages', async () => {
     renderHook(() => ChoixDuBailleur({ agencyId: 3, valeur: null, onChange: () => {} }), {
-      wrapper: ({ children }: { children: ReactNode }) => withIntl(<>{children}</>),
+      wrapper: ({ children }: { children: ReactNode }) => avecRequetes(withIntl(<>{children}</>)),
     });
     const { queryFn } = requete.useQuery.mock.calls[0][0] as {
       queryFn: (c: { signal: AbortSignal }) => Promise<unknown>;
@@ -187,7 +189,7 @@ describe('ChoixDuBailleur — la liste proposée', () => {
   it('propose l’agence par défaut, puis les comptes des bailleurs — jamais un invité sans compte', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
-    render(withIntl(<ChoixDuBailleur agencyId={3} valeur={null} onChange={onChange} />));
+    render(avecRequetes(withIntl(<ChoixDuBailleur agencyId={3} valeur={null} onChange={onChange} />)));
     const choix = screen.getByRole('combobox', { name: LIBELLE });
 
     await user.click(choix);
@@ -202,6 +204,40 @@ describe('ChoixDuBailleur — la liste proposée', () => {
     await user.click(choix);
     await user.click(await screen.findByRole('option', { name: "L'agence (aucun bailleur)" }));
     expect(onChange).toHaveBeenLastCalledWith(null);
+  });
+});
+
+describe('TCK-3982 (P342.01) — l’auteur est aussi bailleur de l’agence', () => {
+  const QUESTION = /dites si ce bien est à vous ou à l'agence/;
+  const options = async () => {
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('combobox', { name: LIBELLE }));
+    return { user, noms: (await screen.findAllByRole('option')).map((o) => o.textContent) };
+  };
+
+  it('la question lui est posée : « à moi » part avec son compte', async () => {
+    auth.user = { id: 71 };
+    const onChange = vi.fn();
+    render(avecRequetes(withIntl(<ChoixDuBailleur agencyId={3} valeur={null} onChange={onChange} />)));
+    expect(screen.getByText(QUESTION)).toBeInTheDocument();
+
+    const { user, noms } = await options();
+    expect(noms).toEqual(["L'agence (aucun bailleur)", 'À moi (Bineta Sarr)', 'Ousmane Ba']);
+    await user.click(screen.getByRole('option', { name: 'À moi (Bineta Sarr)' }));
+    expect(onChange).toHaveBeenLastCalledWith(71);
+  });
+
+  it('qui ne désigne personne d’autre n’a que ces deux réponses', async () => {
+    auth.user = { id: 71 };
+    render(avecRequetes(withIntl(<ChoixDuBailleur agencyId={3} valeur={null} onChange={vi.fn()} aMoiSeulement />)));
+
+    expect((await options()).noms).toEqual(["L'agence (aucun bailleur)", 'À moi (Bineta Sarr)']);
+  });
+
+  it('un auteur qui n’est pas bailleur ne voit pas la question', () => {
+    render(avecRequetes(withIntl(<ChoixDuBailleur agencyId={3} valeur={null} onChange={vi.fn()} />)));
+
+    expect(screen.queryByText(QUESTION)).toBeNull();
   });
 });
 
@@ -228,11 +264,69 @@ describe('PropertyWizard — le choix du bailleur (TCK-997)', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  // TCK-3982 — « à moi » : le contact du bien reste l'auteur, la feuille de compte le juge comme sans choix.
+  it('« à moi » : l’auteur sans numéro vérifié voit la feuille de compte', async () => {
+    auth.user = { id: 71, first_name: 'Bineta', phone: null, phone_verified_at: null, terms_accepted_at: null };
+    brouillon.etat.draft = { step: 0, data: COMPLET };
+    const user = userEvent.setup();
+    render(avecRequetes(withIntl(<PropertyWizard agenceDuChoixDuBailleur={3} />)));
+    await user.click(await screen.findByRole('combobox', { name: LIBELLE }));
+    await user.click(await screen.findByRole('option', { name: 'À moi (Bineta Sarr)' }));
+    for (let etape = 2; etape <= 6; etape++) {
+      await user.click(screen.getByRole('button', { name: /^continuer$/i }));
+      await screen.findByRole('progressbar', { value: { text: `Étape ${etape} sur 6` } });
+    }
+    await user.click(screen.getByRole('button', { name: /publier/i }));
+
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(createPropertyAction).not.toHaveBeenCalled();
+  });
+
   it('sans agence du choix (bailleur, indépendant, agent sans `update_any`), le choix n’est pas offert', async () => {
     const corps = await allerAuBoutDepuisLePremierPas(null, null);
 
     expect(screen.queryByLabelText(LIBELLE)).toBeNull();
     expect(requete.useQuery).not.toHaveBeenCalled();
     expect(corps).not.toHaveProperty('owner_id');
+  });
+});
+
+describe('P269.11 (TCK-3285) — bailleurs non lus', () => {
+  it('l’échec et « Réessayer », sans « Aucun bailleur actif »', async () => {
+    const refetch = vi.fn();
+    requete.useQuery.mockImplementation(() => ({ data: undefined, isLoading: false, isError: true, error: new Error('panne'), refetch }));
+    render(avecRequetes(withIntl(<ChoixDuBailleur agencyId={7} valeur={null} onChange={vi.fn()} />)));
+    expect(screen.queryByText(/^Aucun bailleur actif/)).toBeNull();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Réessayer' }));
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('P286.08 (TCK-3394) — l’agence n’a pas pu être lue : le choix absent se dit', () => {
+  it('le libellé du champ, l’erreur commune et « Réessayer » ; le choix revient sans perdre la saisie', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(avecRequetes(withIntl(<PropertyWizard choixDuBailleurIllisible />)));
+    const bloc = await screen.findByRole('group', { name: LIBELLE });
+    expect(within(bloc).getByRole('alert')).toHaveTextContent('Une erreur est survenue');
+    expect(screen.queryByRole('combobox', { name: LIBELLE })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('radio', { name: 'Villa' }));
+    await user.click(within(bloc).getByRole('button', { name: 'Réessayer' }));
+    expect(routeur.refresh).toHaveBeenCalledTimes(1);
+
+    rerender(avecRequetes(withIntl(<PropertyWizard agenceDuChoixDuBailleur={3} />)));
+    expect(await screen.findByRole('combobox', { name: LIBELLE })).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: LIBELLE })).not.toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Villa' })).toBeChecked();
+  });
+
+  it('la publication reste possible, au nom de personne d’autre', async () => {
+    expect(await allerAuBoutDepuisLePremierPas(null, null, true)).not.toHaveProperty('owner_id');
+  });
+
+  it('sans ce signal, rien ne s’affiche', async () => {
+    render(avecRequetes(withIntl(<PropertyWizard />)));
+    await screen.findByRole('progressbar', { value: { text: 'Étape 1 sur 6' } });
+    expect(screen.queryByText(LIBELLE)).not.toBeInTheDocument();
   });
 });

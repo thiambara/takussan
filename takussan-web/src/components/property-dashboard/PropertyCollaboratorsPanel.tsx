@@ -1,7 +1,8 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Loader2, Star } from 'lucide-react';
+import { Loader2, PhoneOff, Star } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
 import { ErrorState } from '@/components/feedback';
@@ -9,7 +10,9 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/context/AuthContext';
+import { usePerimer } from '@/hooks/useEcriture';
 import { ApiError, messageErreurApi } from '@/lib/api';
+import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import {
   PROPERTY_COLLABORATORS_QUERY_KEY,
   collaboratorName,
@@ -18,6 +21,8 @@ import {
   type CollaboratorRole,
   type PropertyCollaboratorsPayload,
 } from '@/lib/queries/property-collaborators';
+
+import { PartDeCommission } from './PartDeCommission';
 
 interface PropertyCollaboratorsPanelProps {
   readonly propertyId: number;
@@ -40,12 +45,17 @@ const ROLES: readonly CollaboratorRole[] = ['agent', 'manager', 'co_owner', 'vie
  * propriétaire) est énoncé sobrement, sans alerte. Seul un `agent` porte le bouton, et seulement
  * pour qui peut désigner (`can_designate`, la règle de l'endpoint dite par le serveur) ; le serveur
  * refuse le reste de toute façon, et son refus s'affiche tel quel.
+ *
+ * TCK-3308 (P278.07) — quand l'annonce ne sert aucun numéro (`has_phone`), le panneau le signale : la
+ * désignation reste permise et le bien en ligne, mais aucun visiteur ne peut appeler.
  */
 export function PropertyCollaboratorsPanel({ propertyId }: PropertyCollaboratorsPanelProps) {
   const t = useTranslations('propertyDashboard.collaborators');
   const tRacine = useTranslations();
   const { token } = useAuth();
   const queryClient = useQueryClient();
+  const perimer = usePerimer();
+  const router = useRouter();
   const queryKey = PROPERTY_COLLABORATORS_QUERY_KEY.list(propertyId);
 
   const query = useQuery<PropertyCollaboratorsPayload, ApiError>({
@@ -58,17 +68,19 @@ export function PropertyCollaboratorsPanel({ propertyId }: PropertyCollaborators
   const designation = useMutation<PropertyCollaboratorsPayload, unknown, number>({
     mutationFn: (collaboratorId) => designatePrimaryCollaborator(token ?? '', propertyId, collaboratorId),
     onSuccess: (payload) => {
+      void perimer('bien', [propertyId]);
       queryClient.setQueryData(queryKey, payload);
-      queryClient.invalidateQueries({ queryKey: ['property', propertyId] });
+      // TCK-3512 — l'en-tête et la carte du responsable lisent le contact principal servi par la page.
+      router.refresh();
     },
   });
 
-  // Un refus de lecture (le bien n'est pas de ceux que l'appelant voit) ne s'affiche pas : la
-  // page elle-même l'aurait déjà refusé.
-  if (query.isError && (query.error.status === 401 || query.error.status === 403)) return null;
-  // TCK-2639 — toute autre panne LE DIT (le bloc rendait `null` : « qui répond » disparaissait sans
-  // trace), avec de quoi réessayer.
-  if (query.isError) {
+  if (erreurRemplaceLEcran(query)) {
+    // Un refus de lecture (le bien n'est pas de ceux que l'appelant voit) ne s'affiche pas : la
+    // page elle-même l'aurait déjà refusé.
+    if (query.error?.status === 401 || query.error?.status === 403) return null;
+    // TCK-2639 — toute autre panne LE DIT (le bloc rendait `null` : « qui répond » disparaissait sans
+    // trace), avec de quoi réessayer.
     return (
       <section className="rounded-xl bg-card p-6" data-testid="property-collaborators" aria-labelledby="property-collaborators-title">
         <h2 id="property-collaborators-title" className="text-base font-semibold text-foreground">
@@ -110,6 +122,13 @@ export function PropertyCollaboratorsPanel({ propertyId }: PropertyCollaborators
               {source === 'designated_unavailable'
                 ? t('source.designated_unavailable', { repli: contact?.collaborator_id != null ? 'agent' : 'owner' })
                 : t(`source.${source}`)}
+            </p>
+          ) : null}
+
+          {contact?.has_phone === false ? (
+            <p role="status" className="mt-2 flex items-start gap-2 text-sm text-foreground">
+              <PhoneOff className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+              <span className="min-w-0 text-pretty">{t('sansNumero')}</span>
             </p>
           ) : null}
 
@@ -159,6 +178,7 @@ export function PropertyCollaboratorsPanel({ propertyId }: PropertyCollaborators
                         {t('designate')}
                       </Button>
                     ) : null}
+                    {row.role === 'agent' && row.commission_share !== undefined ? <PartDeCommission propertyId={propertyId} row={row} /> : null}
                   </li>
                 );
               })}

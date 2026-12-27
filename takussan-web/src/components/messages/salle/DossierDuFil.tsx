@@ -5,9 +5,12 @@ import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { ChevronRight, FileText, FolderOpen } from 'lucide-react';
 
+import { EchecDeLecture } from '@/components/feedback';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/context/AuthContext';
+import { finDuBail } from '@/lib/fin-du-bail';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { lectureManquante } from '@/lib/nature-de-l-erreur';
 import { useBooking } from '@/lib/queries/bookings';
 import { useConversationContext } from '@/lib/queries/conversations';
 import { useDocuments, useDocumentsGeneres, type DocumentGenere } from '@/lib/queries/documents';
@@ -164,6 +167,8 @@ function DocumentsDuBail({ id }: { readonly id: number }) {
   const deposes = useDocuments({ documentable_type: 'lease', documentable_id: id, per_page: PIECES_DU_DOSSIER });
   const generes = useDocumentsGeneres({ type: 'lease', id });
   if (deposes.isPending || generes.isPending) return null;
+  // P269.10 (TCK-3283) — une des deux lectures manque : ni « Aucun document », ni un total partiel.
+  const incomplet = [deposes, generes].some(lectureManquante);
   const listeGeneres: readonly DocumentGenere[] = generes.data?.data ?? [];
   const listeDeposes = deposes.data?.data ?? [];
   const total = listeGeneres.length + (deposes.data?.meta?.total ?? listeDeposes.length);
@@ -182,14 +187,15 @@ function DocumentsDuBail({ id }: { readonly id: number }) {
       titre={t('documents')}
       testId="documents-de-la-salle"
       action={
-        total > 0 ? (
+        total > 0 && !incomplet ? (
           <Link href={versLOnglet} className="flex-none text-xs font-medium text-primary underline-offset-2 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring">
             {t('toutVoir', { n: total })}
           </Link>
         ) : undefined
       }
     >
-      {lignes.length === 0 ? (
+      <EchecDeLecture lectures={[deposes, generes]} className="my-2" />
+      {lignes.length === 0 ? incomplet ? null : (
         <p className="py-2 text-ui text-muted-foreground">{t('aucunDocument')}</p>
       ) : (
         lignes.map((l) => (
@@ -214,6 +220,7 @@ function DossierDuBail({ id, conversation }: { readonly id: number; readonly con
   const bail: BailDeLaSalle | undefined = data?.data;
   if (isError || !bail) return <p className="text-ui text-muted-foreground">{t('erreur')}</p>;
 
+  const fin = finDuBail(bail);
   const devise = bail.currency ?? 'XOF';
   const montant = (v: number | null | undefined) => f.montantCourt(v, devise);
   // Le personnel de l'agence du bail est le seul lecteur à qui l'API rend `commission_amount` : la
@@ -227,7 +234,7 @@ function DossierDuBail({ id, conversation }: { readonly id: number; readonly con
       <DocumentsDuBail id={id} />
       <Section titre={t('datesCles')}>
         {bail.payment_day ? <Ligne cle={t('echeance')} valeur={t('leJourDuMois', { jour: bail.payment_day })} /> : null}
-        <Ligne cle={t('periode')} valeur={t('periodeValeur', { debut: f.jourMois(bail.start_date), fin: f.jourMois(bail.end_date) })} />
+        <Ligne cle={t('periode')} valeur={t('periodeValeur', { debut: f.jourMois(bail.start_date), fin: fin ? f.jourMois(fin) : t('sansTerme') })} />
         {bail.next_revision_date ? <Ligne cle={t('revisionPossible')} valeur={f.jourMois(bail.next_revision_date)} /> : null}
         {bail.notice_period_days ? <Ligne cle={t('preavis')} valeur={t('preavisJours', { n: bail.notice_period_days })} /> : null}
       </Section>
@@ -253,11 +260,11 @@ function DossierDeLaReservation({ id, conversation }: { readonly id: number; rea
   if (isError || !resa) return <p className="text-ui text-muted-foreground">{t('dossier.erreur')}</p>;
 
   const devise = resa.currency ?? 'XOF';
-  const montant = resa.total_amount ?? resa.price_at_booking;
+  const montant = resa.total_amount;
   return (
     <div data-testid="dossier-de-la-reservation">
       <Section titre={t('dossier.datesCles')}>
-        <Ligne cle={t('reservation.demandeeLe')} valeur={f.jourMois(resa.booking_date ?? resa.created_at)} />
+        <Ligne cle={t('reservation.demandeeLe')} valeur={f.jourMois(resa.created_at)} />
         {resa.start_date ? <Ligne cle={t('reservation.arrivee')} valeur={f.jourMois(resa.start_date)} /> : null}
         {resa.end_date ? <Ligne cle={t('reservation.depart')} valeur={f.jourMois(resa.end_date)} /> : null}
       </Section>

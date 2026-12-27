@@ -16,6 +16,7 @@ import type {
 import type { SortDuSms } from '@/lib/visites/sort-du-sms';
 import type { CreneauDuServeur } from '@/lib/visites/planification';
 import { cheminApi } from '@/lib/chemin-api';
+import { FIL_QUERY_KEY } from '@/lib/queries/customer-timeline';
 import type { CorpsDuCompteRendu, VisiteAvecCompteRendu } from '@/lib/visites/compte-rendu';
 
 /**
@@ -172,17 +173,19 @@ export type VisitActionResponse = ApiResponse<PropertyVisit> & SortDuSms;
 export function useConfirmVisit(id: number) {
   // TCK-2587 — la fiche confirme à une heure choisie (« 15:00 », « Autre… ») : `scheduled_at`
   // facultatif, exigé par l'API pour une demande par tranche (`visit.time_required`).
-  return useApiMutation<VisitActionResponse, { readonly scheduled_at?: string } | void>(
+  return useApiMutation<VisitActionResponse, { readonly scheduled_at?: string; readonly expected_scheduled_at?: string | null }>(
     {
       path: cheminApi`/api/property-visits/${id}/confirm`,
       method: 'POST',
-      body: (v) => (v && v.scheduled_at ? { scheduled_at: v.scheduled_at } : undefined),
+      // P367.05 — l'heure LUE part avec l'accord : 409 si la visite a été déplacée depuis.
+      body: ({ scheduled_at, expected_scheduled_at }) => ({ scheduled_at, expected_scheduled_at: expected_scheduled_at ?? undefined }),
     },
     {
       relireSurErreur: true,
       invalidate: [
         ['visits', 'list'],
         ['visits', 'detail', id],
+        FIL_QUERY_KEY.tousLesClients(),
       ],
     },
   );
@@ -196,6 +199,8 @@ export function useCompleteVisit(id: number) {
     { path: cheminApi`/api/property-visits/${id}/complete`, method: 'POST' },
     {
       relireSurErreur: true,
+      // L'écran passe au compte rendu, qui se lit sur la visite terminée.
+      attendreLaRelecture: true,
       invalidate: [
         ['visits', 'list'],
         ['visits', 'detail', id],
@@ -242,6 +247,8 @@ export function useUpdateVisit(id: number) {
   >(
     { path: cheminApi`/api/property-visits/${id}`, method: 'PATCH' },
     {
+      // « Reprogrammer » se remplit de la lecture : rouvert, il remontrerait l'ancienne heure.
+      attendreLaRelecture: true,
       invalidate: [
         ['visits', 'list'],
         ['visits', 'detail', id],
@@ -254,6 +261,8 @@ export function useSubmitVisitFeedback(id: number) {
   return useApiMutation<ApiResponse<PropertyVisit>, VisitFeedbackPayload>(
     { path: cheminApi`/api/property-visits/${id}/feedback`, method: 'POST' },
     {
+      // L'avis s'efface quand la visite relue le porte : il resterait à envoyer.
+      attendreLaRelecture: true,
       invalidate: [
         ['visits', 'list'],
         ['visits', 'detail', id],
@@ -302,6 +311,8 @@ export interface PlanVisitPayload {
   property_id: number;
   scheduled_at: string;
   customer_id?: number;
+  /** TCK-3697 — la visite qui porte ce client : l'API l'y lit quand sa fiche est fermée à l'agent. */
+  from_visit_id?: number;
   visitor_name?: string;
   visitor_phone?: string;
   /** TCK-2586 — `in_person` par défaut côté serveur. */
@@ -319,7 +330,11 @@ export function usePlanVisit() {
   return useApiMutation<VisitActionResponse, PlanVisitPayload>(
     { path: '/api/property-visits', method: 'POST' },
     // TCK-2586 — la demande traitée et la fiche née d'elle bougent aussi.
-    { invalidate: [['visits'], ['calendar'], ['contact-leads'], ['customers']] },
+    // TCK-4097 (ADR-0072) — rejouée après une réponse perdue, la visite se rend au lieu de buter sur son propre créneau.
+    {
+      idempotence: true,
+      invalidate: [['visits'], ['calendar'], ['contact-leads'], ['customers'], FIL_QUERY_KEY.tousLesClients()],
+    },
   );
 }
 
@@ -382,7 +397,11 @@ export function useCreateVisitReport(id: number) {
 export function useUpdateVisitReport(id: number) {
   return useApiMutation<ReponseDuCompteRendu, CorpsDuCompteRendu>(
     { path: cheminApi`/api/property-visits/${id}/report`, method: 'PATCH' },
-    { invalidate: INVALIDE_LA_VISITE(id) },
+    {
+      // Le compte rendu et la suite choisie montrent la lecture : ils reviendraient aux anciens.
+      attendreLaRelecture: true,
+      invalidate: INVALIDE_LA_VISITE(id),
+    },
   );
 }
 
@@ -502,6 +521,8 @@ export const VISIT_CLIENT_FIELDS: string[] = [
   'duration_minutes',
   'rating',
   'created_at',
+  // TCK-3135 (ADR-0139) — « Annuler » et « Proposer un autre créneau » : servis en liste à qui les nomme.
+  'abilities',
 ];
 
 /**
@@ -562,13 +583,13 @@ export function useDelaiDeReponse(agencyId: number | null | undefined) {
 
 /** Confirmer depuis la liste : l'heure fixée pour une tranche (`scheduled_at`), sinon rien. */
 export function useConfirmerDepuisLaListe() {
-  return useApiMutation<VisitActionResponse, { readonly id: number; readonly scheduled_at?: string }>(
+  return useApiMutation<VisitActionResponse, { readonly id: number; readonly scheduled_at?: string; readonly expected_scheduled_at?: string | null }>(
     {
       path: ({ id }) => cheminApi`/api/property-visits/${id}/confirm`,
       method: 'POST',
-      body: ({ scheduled_at }) => (scheduled_at ? { scheduled_at } : {}),
+      body: ({ scheduled_at, expected_scheduled_at }) => ({ scheduled_at, expected_scheduled_at: expected_scheduled_at ?? undefined }),
     },
-    { invalidate: [['visits', 'list'], ['visits', 'detail']] },
+    { relireSurErreur: true, invalidate: [['visits', 'list'], ['visits', 'detail']] },
   );
 }
 
@@ -587,7 +608,7 @@ export interface ReponseDuLot {
 }
 
 export function useConfirmerEnLot() {
-  return useApiMutation<ReponseDuLot, { readonly visits: readonly { readonly id: number; readonly scheduled_at?: string }[] }>(
+  return useApiMutation<ReponseDuLot, { readonly visits: readonly { readonly id: number; readonly scheduled_at?: string; readonly expected_scheduled_at?: string }[] }>(
     { path: '/api/property-visits/bulk-confirm', method: 'POST' },
     { invalidate: [['visits', 'list'], ['visits', 'detail']] },
   );

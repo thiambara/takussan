@@ -34,10 +34,13 @@ export function LeasesList({
   vue,
   peutCreer,
   agencyId = null,
+  commeBailleur = false,
 }: {
   readonly vue: 'agence' | 'bailleur' | 'locataire';
   readonly peutCreer: boolean;
   readonly agencyId?: number | null;
+  /** TCK-3958 — les seuls baux dont la personne est le bailleur (`filter[as_landlord]`). */
+  readonly commeBailleur?: boolean;
 }) {
   const t = useTranslations('lease.liste');
   const statut = statutDeLUrl(useSearchParams().get('status'));
@@ -48,5 +51,5 @@ export function LeasesList({
       {t('nouveauBail')}
     </Link>
   ) : undefined;
-  return <ListeDesBauxDuLecteur statut={statut} peutCreer={peutCreer} nouveauBail={nouveauBail} />;
+  return <ListeDesBauxDuLecteur statut={statut} peutCreer={peutCreer} nouveauBail={nouveauBail} commeBailleur={commeBailleur} />;
 }

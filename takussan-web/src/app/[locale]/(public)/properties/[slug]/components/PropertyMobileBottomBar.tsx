@@ -4,10 +4,12 @@ import { WhatsAppButton } from '@/components/contact/WhatsAppButton';
 import { ListeDeNumeros } from '@/components/contact/ListeDeNumeros';
 import { useFloatingDockSlot } from '@/components/floating-dock';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
-import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
+import { REQUETE_SOUS_LG } from '@/lib/seuils-d-ecran';
+import type { PlaceSurLeBien } from '@/lib/property/placeSurLeBien';
 import type { PropertyDetail, PropertyOwnerLite } from '@/types/property';
 import { actionsDuContrat, canalPrincipal } from './actions-de-la-fiche';
-import { PropertyActionButton, PropertyCallButton, PropertyMessageButton } from './PropertyContactActions';
+import { PropertyCallButton, PropertyContractAction, PropertyMessageButton, VotreBien } from './PropertyContactActions';
 import { useAppelDuBien } from './useAppelDuBien';
 
 /**
@@ -18,9 +20,6 @@ import { useAppelDuBien } from './useAppelDuBien';
  */
 const MOBILE_BOTTOM_BAR_HEIGHT_PX = 73;
 
-/** Tailwind `lg` breakpoint (matches the `lg:hidden` wrapper class below). */
-const LG_BREAKPOINT_PX = 1024;
-
 interface PropertyMobileBottomBarProps {
   property: PropertyDetail;
   /** TCK-2501 — le destinataire (TCK-502) : son canal de premier rang occupe la moitié gauche. */
@@ -29,6 +28,8 @@ interface PropertyMobileBottomBarProps {
   onMessage: () => void;
   onRequestVisit: () => void;
   onRequestBooking: () => void;
+  /** TCK-3951 — ce que l'API dit du compte connecté ; `null` tant qu'on ne sait pas. */
+  readonly place?: PlaceSurLeBien | null;
 }
 
 /**
@@ -47,6 +48,7 @@ export function PropertyMobileBottomBar({
   onMessage,
   onRequestVisit,
   onRequestBooking,
+  place = null,
 }: PropertyMobileBottomBarProps) {
   const t = useTranslations('propertyDetail');
   const canal = canalPrincipal(contact, canMessage);
@@ -56,10 +58,10 @@ export function PropertyMobileBottomBar({
   // Register with the FloatingDock orchestrator (TCK-275) so the chat FAB and
   // comparator pill float ABOVE us instead of being hidden behind the sticky
   // bar. Mirror the `lg:hidden` visual gate on the dock registration: above the
-  // `lg` breakpoint (1024px) the bar is `display: none`, so we MUST NOT
+  // `lg` breakpoint (64rem) the bar is `display: none`, so we MUST NOT
   // claim a `bottom-full` slot — otherwise desktop chat/compare slots would
   // float above an invisible bar (phantom offset → AC3 regression).
-  const isMobile = useMatchesMaxWidth(LG_BREAKPOINT_PX - 1);
+  const isMobile = useMatchesMedia(REQUETE_SOUS_LG);
   // TCK-477 — `safeAreaInset` est EXIGÉ par le type pour tout slot `bottom-full`, et
   // le hook le rend sous `paddingBottom` : la valeur déclarée ici est celle qui est
   // posée plus bas, il n'y en a pas deux. La somme n'est pas décorative — mesurée
@@ -84,31 +86,37 @@ export function PropertyMobileBottomBar({
       className="lg:hidden fixed inset-x-0 z-40 border-t border-border bg-card/95 backdrop-blur px-4 py-3"
       data-testid="barre-d-actions-de-la-fiche"
     >
-      <div className="flex gap-2.5">
-        {canal === 'whatsapp' && (
-          <WhatsAppButton
-            slug={property.slug}
-            title={property.title}
-            hasWhatsApp
-            className={`${moitie} gap-2 py-0`}
-          >
-            {t('actions.whatsapp')}
-          </WhatsAppButton>
-        )}
-        {canal === 'call' && (
-          <PropertyCallButton onClick={appel.appeler} enCours={appel.enCours} className={moitie} />
-        )}
-        {canal === 'message' && (
-          <PropertyMessageButton onClick={onMessage} court variant="outline" className={moitie} />
-        )}
-        <PropertyActionButton
-          action={primaire}
-          court
-          onRequestVisit={onRequestVisit}
-          onRequestBooking={onRequestBooking}
-          className={moitie}
-        />
-      </div>
+      {place === 'proprietaire' ? (
+        <VotreBien propertyId={property.id} barre />
+      ) : (
+        <div className="flex gap-2.5">
+          {canal === 'whatsapp' && (
+            <WhatsAppButton
+              slug={property.slug}
+              title={property.title}
+              hasWhatsApp
+              className={`${moitie} gap-2 py-0`}
+            >
+              {t('actions.whatsapp')}
+            </WhatsAppButton>
+          )}
+          {canal === 'call' && (
+            <PropertyCallButton onClick={appel.appeler} enCours={appel.enCours} className={moitie} />
+          )}
+          {canal === 'message' && (
+            <PropertyMessageButton onClick={onMessage} court variant="outline" className={moitie} />
+          )}
+          <PropertyContractAction
+            place={place}
+            propertyId={property.id}
+            action={primaire}
+            court
+            onRequestVisit={onRequestVisit}
+            onRequestBooking={onRequestBooking}
+            className={moitie}
+          />
+        </div>
+      )}
 
       {/* Plusieurs numéros (TCK-633) : la liste monte en feuille, au-dessus de la barre. */}
       <Sheet open={appel.numeros !== null} onOpenChange={(ouvert) => !ouvert && appel.fermerNumeros()}>

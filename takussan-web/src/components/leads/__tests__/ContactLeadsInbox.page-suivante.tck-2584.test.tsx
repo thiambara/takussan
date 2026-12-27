@@ -122,6 +122,7 @@ vi.mock('@/components/ui/toast', () => ({
   ActionDuToast: (p: Record<string, unknown>) => <button type="button" {...p} />,
 }));
 vi.mock('@/hooks/useNomDeLAgenceActive', () => ({ useNomDeLAgenceActive: () => null }));
+vi.mock('@/hooks/usePersonnelActif', () => ({ useAgenceDuPersonnelActif: () => 3 }));
 
 // L'en-tête du téléphone est rendu PAR LA COQUE : on retient ce que la boîte y déclare.
 const declarations = vi.hoisted(() => [] as Record<string, unknown>[]);

@@ -333,6 +333,8 @@ describe('vérification adverse de TCK-2659', () => {
     expect(parametresDuLien(lien)).toEqual({
       chemin: '/api/export/payment_history',
       format: 'csv',
+      // TCK-3188 — l'agence affichée.
+      'filter[agency_id]': '1',
       'filter[entity_type]': 'lease',
       'filter[entity_id]': '7',
       'filter[paid_from]': '2026-10-01',
@@ -595,7 +597,7 @@ describe('vérification adverse de TCK-2659', () => {
 });
 
 describe('D2 — les bornes de la lecture selon le statut filtré (m1 de la contre-vérification)', () => {
-  const lire = (statut: string) => parametresDesEncaissements(new URLSearchParams(`period=2026-11&status=${statut}`), '2026-11');
+  const lire = (statut: string) => parametresDesEncaissements(new URLSearchParams(`period=2026-11&status=${statut}`), '2026-11', 1);
 
   it.each(['late', 'pending', 'failed', 'partially_paid', 'cancelled'])('« %s » (non soldé) borne par l’échéance : date_from / date_to', (statut) => {
     const p = lire(statut);
@@ -612,7 +614,7 @@ describe('D2 — les bornes de la lecture selon le statut filtré (m1 de la cont
   });
 
   it('sans statut, la lecture borne par l’encaissement', () => {
-    const p = parametresDesEncaissements(new URLSearchParams('period=2026-11'), '2026-11');
+    const p = parametresDesEncaissements(new URLSearchParams('period=2026-11'), '2026-11', 1);
     expect(p).toMatchObject({ paid_from: '2026-11-01', paid_to: '2026-11-30' });
     expect(p.date_from).toBeUndefined();
   });
@@ -620,7 +622,7 @@ describe('D2 — les bornes de la lecture selon le statut filtré (m1 de la cont
 
 describe('TCK-2677 (reprise) — un statut inconnu dans l’adresse vaut « tous », sans erreur', () => {
   it('`parametresDesEncaissements` ne garde pas `status=completed`', () => {
-    const p = parametresDesEncaissements(new URLSearchParams('period=2026-11&status=completed'), '2026-11');
+    const p = parametresDesEncaissements(new URLSearchParams('period=2026-11&status=completed'), '2026-11', 1);
     expect(p.status).toBeUndefined();
     expect(p).toMatchObject({ paid_from: '2026-11-01', paid_to: '2026-11-30' });
   });

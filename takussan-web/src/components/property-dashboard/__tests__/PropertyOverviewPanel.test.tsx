@@ -95,3 +95,17 @@ describe('date de disponibilité sur l’aperçu (TCK-489)', () => {
     expect(screen.queryByText(/disponibilité/i)).not.toBeInTheDocument();
   });
 });
+
+describe('P257.03 — « Modifier » et « Compléter » à qui modifie le bien', () => {
+  it.each([
+    ['accordé', { update: true }, true],
+    ['refusé (l’agent sur le bien d’un collègue)', { publish: true }, false],
+    ['non servi', undefined, false],
+  ])('%s', (_cas, abilities, offerts) => {
+    rendre(bien({ abilities }));
+    expect(screen.queryAllByRole('button', { name: 'Compléter' }).length > 0).toBe(offerts);
+    expect(screen.queryByRole('button', { name: 'Modifier' }) !== null).toBe(offerts);
+    // La liste des tâches se lit dans les deux cas.
+    expect(screen.getByText(/4 éléments à compléter/i)).toBeInTheDocument();
+  });
+});

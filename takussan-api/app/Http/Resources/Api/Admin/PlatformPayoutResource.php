@@ -50,6 +50,8 @@ class PlatformPayoutResource extends BaseResource
             // sur la seule projection du `show` de la console.
             'payments' => $this->when(array_key_exists('payments', $this->additional), fn () => $this->additional['payments']),
             'payments_count' => $this->when(array_key_exists('payments_count', $this->additional), fn () => $this->additional['payments_count']),
+            // TCK-3455 (P293.08) — personne ne peut approuver aujourd'hui, sur la même projection.
+            'no_approver_left' => $this->when(array_key_exists('no_approver_left', $this->additional), fn () => $this->additional['no_approver_left']),
             'created_at' => $this->iso($this->created_at),
             'updated_at' => $this->iso($this->updated_at),
         ];

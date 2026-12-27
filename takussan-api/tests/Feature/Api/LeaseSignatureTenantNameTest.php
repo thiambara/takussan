@@ -140,7 +140,7 @@ class LeaseSignatureTenantNameTest extends TestCase
         $this->assertNull($enfant->contract_sha256);
 
         Sanctum::actingAs($this->owner);
-        $this->postJson("/api/leases/{$enfant->id}/signature-request")
+        $this->postJson("/api/leases/{$enfant->id}/signature-request", ['rent_settled_until' => 'none', 'deposit_settled' => '0'])
             ->assertStatus(422)->assertJsonPath('code', 'lease_signature.tenant_without_name');
 
         $enfant->refresh();

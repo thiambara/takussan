@@ -12,10 +12,12 @@ use App\Http\Middleware\ExposeOtpPreview;
 use App\Http\Middleware\ForceJsonResponseMiddleware;
 use App\Http\Middleware\JournalizeIncomingWebhook;
 use App\Http\Middleware\MaintenanceMode;
+use App\Http\Middleware\RefuserLeJsonIllisible;
 use App\Http\Middleware\RequireRecentTwoFactor;
 use App\Http\Middleware\RequireTwoFactor;
 use App\Http\Middleware\ResolveActiveProfile;
 use App\Http\Middleware\RestrictIpMiddleware;
+use App\Http\Middleware\RetirerLOctetNul;
 use App\Http\Middleware\SetLocaleMiddleware;
 use App\Http\Middleware\ShareRequestLogContext;
 use App\Http\Requests\Accounting\UpdateBankCsvMappingRequest;
@@ -64,6 +66,9 @@ return Application::configure(basePath: dirname(__DIR__))
             headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO | Request::HEADER_X_FORWARDED_PORT,
         );
 
+        // TCK-3651 (P301.04) — l'octet nul, que PostgreSQL ne garde pas, retiré AVANT le trim et `''` → `null`.
+        $middleware->prepend(RetirerLOctetNul::class);
+
         // TCK-574 — l'écriture d'un brouillon d'assistant échappe au trim et à la conversion
         // `''` → `null` : son `data` est opaque, et la reprise doit rendre la saisie telle
         // qu'elle a été laissée. Toutes les autres routes restent normalisées. Le détail, et le
@@ -84,6 +89,8 @@ return Application::configure(basePath: dirname(__DIR__))
             ForceJsonResponseMiddleware::class,
             SetLocaleMiddleware::class,
             MaintenanceMode::class,
+            // TCK-3655 (P301.07) — après la langue (son message) et la maintenance (503 d'abord).
+            RefuserLeJsonIllisible::class,
         ]);
         // TCK-141/142 — résout le profil ACTIF de la requête (ADR-0004), devenu la seule
         // source du scope d'agence depuis que `users.agency_id` a été droppée.

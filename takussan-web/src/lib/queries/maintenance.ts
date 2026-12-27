@@ -10,7 +10,12 @@
  * consistent with the rest of the app.
  */
 
+import type { AgencySuspension } from '@/types/agency-suspension';
+import { useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+
 import { useApiMutation, useApiQuery } from '@/hooks/useApiQuery';
+import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import { DUREE_URL_SIGNEE_MEDIA_MS, rafraichirAvantExpiration } from '@/lib/url-signee';
 import type { PaginatedResponse, ApiResponse, SpatieQueryParams } from '@/types/api';
 import type { ServiceProviderProfileSummary } from '@/lib/queries/service-providers';
@@ -71,6 +76,8 @@ export interface MaintenanceListParams {
   readonly property_id?: number;
   /** TCK-2919 — les interventions d'un bail (`filter[lease_id]`, lien « Interventions » de la fiche du bail). */
   readonly lease_id?: number;
+  /** TCK-3958 — les interventions des biens dont le lecteur est le bailleur (`filter[as_landlord]`). */
+  readonly as_landlord?: boolean;
   readonly page?: number;
   readonly per_page?: number;
   readonly sort?: string;
@@ -88,6 +95,7 @@ function toSpatieParams(
   if (params?.category) filter.category = params.category;
   if (params?.property_id) filter.property_id = params.property_id;
   if (params?.lease_id) filter.lease_id = params.lease_id;
+  if (params?.as_landlord) filter.as_landlord = 1;
   if (params?.search) filter.search = params.search;
 
   return {
@@ -110,6 +118,8 @@ function toSpatieParams(
 export type MaintenanceListResponse = PaginatedResponse<MaintenanceRequest> & {
   readonly meta: PaginatedResponse<MaintenanceRequest>['meta'] & {
     readonly abilities?: { readonly can_create: boolean };
+    /** TCK-3617 — pourquoi une panne ne se signale plus, et l'assistance à joindre. */
+    readonly agency_suspension?: AgencySuspension | null;
   };
 };
 
@@ -153,6 +163,26 @@ export function useMaintenanceRequest(id: number | null) {
   );
 }
 
+/**
+ * P262.06 (TCK-3162) — la fiche qu'une CARTE de liste lit pour ses gestes et l'adresse (`abilities`, `access`,
+ * servis au détail seulement), ou `undefined` : pas encore lue, ou qui n'est plus lisible (403, 404). React Query
+ * garde la dernière réponse à côté de l'erreur ; la carte en gardait les gestes. Une panne, elle, ne retire rien.
+ *
+ * Quand la fiche se perd, les listes sont relues, une fois : la ligne en sort si l'API ne la rend plus.
+ */
+export function useFicheDUneCarte(id: number): MaintenanceRequest | undefined {
+  const lue = useMaintenanceRequest(id);
+  const queryClient = useQueryClient();
+  const perdue = lue.data !== undefined && erreurRemplaceLEcran(lue);
+
+  useEffect(() => {
+    if (!perdue) return;
+    void queryClient.invalidateQueries({ queryKey: maintenanceKeys.all, predicate: (q) => q.queryKey[1] !== 'detail' });
+  }, [perdue, queryClient]);
+
+  return !perdue && lue.data?.data?.id === id ? lue.data.data : undefined;
+}
+
 /** `POST /api/maintenance-requests`. */
 export function useCreateMaintenanceRequest() {
   return useApiMutation<ApiResponse<MaintenanceRequest>, MaintenanceCreateInput>(
@@ -170,7 +200,9 @@ export function useUpdateMaintenanceRequest(id: number) {
   return useApiMutation<ApiResponse<MaintenanceRequest>, Partial<MaintenanceUpdateInput>>(
     { path: cheminApi`/api/maintenance-requests/${id}`, method: 'PATCH' },
     {
-      invalidate: [maintenanceKeys.all, maintenanceKeys.detail(id)],
+      // L'assignation et la priorité montrent la lecture : elles reviendraient aux anciennes.
+      attendreLaRelecture: true,
+      invalidate: [maintenanceKeys.all],
     },
   );
 }
@@ -180,7 +212,7 @@ export function useTransitionMaintenanceStatus(id: number) {
   return useApiMutation<ApiResponse<MaintenanceRequest>, MaintenanceStatusInput>(
     { path: cheminApi`/api/maintenance-requests/${id}/status`, method: 'PUT' },
     {
-      invalidate: [maintenanceKeys.all, maintenanceKeys.detail(id)],
+      invalidate: [maintenanceKeys.all],
     },
   );
 }
@@ -212,16 +244,25 @@ export function useCompleteMaintenanceRequest(id: number) {
       },
     },
     {
-      invalidate: [maintenanceKeys.all, maintenanceKeys.detail(id)],
+      invalidate: [maintenanceKeys.all],
     },
   );
 }
 
+/**
+ * TCK-4052 — `scheduled_at` : le créneau que le prestataire propose en acceptant (TCK-2680) ; `expected_scheduled_at` : le
+ * passage que l'écran montrait, l'API refuse (409) s'il a changé entre-temps.
+ */
+export interface AcceptationInput {
+  readonly scheduled_at?: string;
+  readonly expected_scheduled_at: string | null;
+}
+
 /** TCK-592 — le prestataire assigné accepte l'intervention. */
 export function useAcceptMaintenance(id: number) {
-  return useApiMutation<ApiResponse<MaintenanceRequest>, void>(
+  return useApiMutation<ApiResponse<MaintenanceRequest>, AcceptationInput>(
     { path: cheminApi`/api/maintenance-requests/${id}/accept`, method: 'POST' },
-    { relireSurErreur: true, invalidate: [maintenanceKeys.all, maintenanceKeys.detail(id)] },
+    { relireSurErreur: true, invalidate: [maintenanceKeys.all] },
   );
 }
 
@@ -229,7 +270,7 @@ export function useAcceptMaintenance(id: number) {
 export function useDeclineMaintenance(id: number) {
   return useApiMutation<ApiResponse<MaintenanceRequest>, { reason: string }>(
     { path: cheminApi`/api/maintenance-requests/${id}/decline`, method: 'POST' },
-    { relireSurErreur: true, invalidate: [maintenanceKeys.all, maintenanceKeys.detail(id)] },
+    { relireSurErreur: true, invalidate: [maintenanceKeys.all] },
   );
 }
 
@@ -246,7 +287,7 @@ export interface DemandeDeCreneauInput {
 export function useDemanderUnAutreCreneau(id: number) {
   return useApiMutation<ApiResponse<MaintenanceRescheduleRequest>, DemandeDeCreneauInput>(
     { path: cheminApi`/api/maintenance-requests/${id}/reschedule-requests`, method: 'POST' },
-    { invalidate: [maintenanceKeys.all, maintenanceKeys.detail(id)] },
+    { invalidate: [maintenanceKeys.all] },
   );
 }
 
@@ -254,7 +295,7 @@ export function useDemanderUnAutreCreneau(id: number) {
 export function useConfirmMaintenanceResolution(id: number) {
   return useApiMutation<ApiResponse<MaintenanceRequest>, void>(
     { path: cheminApi`/api/maintenance-requests/${id}/confirm-resolution`, method: 'POST' },
-    { invalidate: [maintenanceKeys.all, maintenanceKeys.detail(id)] },
+    { invalidate: [maintenanceKeys.all] },
   );
 }
 
@@ -275,7 +316,7 @@ export function useContestMaintenanceResolution(id: number) {
         return fd;
       },
     },
-    { invalidate: [maintenanceKeys.all, maintenanceKeys.detail(id)] },
+    { invalidate: [maintenanceKeys.all] },
   );
 }
 
@@ -295,6 +336,7 @@ export function useAssignableProviders(agencyId: number | null, specialty?: stri
         filter: {
           collaboration_status: 'active',
           status: 'active',
+          assignable: 1, // TCK-3367 — ni compte bloqué, ni supprimé : l'assignation les refuse.
           ...(specialty ? { specialty } : {}),
         },
         sort: '-created_at',
@@ -349,8 +391,11 @@ export interface UploadMaintenancePhotosInput {
   readonly collection?: 'photos' | 'completion_photos' | 'before_photos';
 }
 
+/** TCK-3920 (P336.05) — comme `useUploadInventoryRoomPhotos` : l'appelant relit UNE fois, à la fin de son lot. */
 export function useUploadMaintenancePhotos() {
-  return useApiMutation<unknown, UploadMaintenancePhotosInput>(
+  const queryClient = useQueryClient();
+  const relire = () => queryClient.invalidateQueries({ queryKey: maintenanceKeys.all });
+  const envoi = useApiMutation<unknown, UploadMaintenancePhotosInput>(
     {
       path: ({ id }) => cheminApi`/api/maintenance-requests/${id}/photos`,
       method: 'POST',
@@ -362,16 +407,14 @@ export function useUploadMaintenancePhotos() {
         return fd;
       },
     },
-    {
-      invalidate: ({ variables }) => [maintenanceKeys.detail(variables.id), maintenanceKeys.all],
-    },
   );
+  return { ...envoi, relire };
 }
 
 export function useRequestMaintenanceQuote(id: number) {
   return useApiMutation<ApiResponse<MaintenanceRequest>, void>(
     { path: cheminApi`/api/maintenance-requests/${id}/quote/request`, method: 'POST' },
-    { invalidate: [maintenanceKeys.all, maintenanceKeys.detail(id)] },
+    { invalidate: [maintenanceKeys.all] },
   );
 }
 
@@ -415,28 +458,37 @@ export function useSubmitMaintenanceQuote(id: number) {
         return fd;
       },
     },
-    { invalidate: [maintenanceKeys.all, maintenanceKeys.detail(id)] },
+    { invalidate: [maintenanceKeys.all] },
   );
 }
 
+/** P367.02 — la décision dit quel devis a été lu (`quote_version`) ; 409 s'il a été remplacé, et la fiche se relit. */
 export function useApproveMaintenanceQuote(id: number) {
-  return useApiMutation<ApiResponse<MaintenanceRequest>, void>(
+  return useApiMutation<ApiResponse<MaintenanceRequest>, { readonly expected_version?: string }>(
     { path: cheminApi`/api/maintenance-requests/${id}/quote/approve`, method: 'POST' },
-    { invalidate: [maintenanceKeys.all, maintenanceKeys.detail(id)] },
+    { relireSurErreur: true, invalidate: [maintenanceKeys.all] },
+  );
+}
+
+/** TCK-3712 — la décision se reprend tant que les travaux n'ont pas commencé (`can_reopen_quote`) ; 409 ensuite. */
+export function useReopenMaintenanceQuote(id: number) {
+  return useApiMutation<ApiResponse<MaintenanceRequest>, void>(
+    { path: cheminApi`/api/maintenance-requests/${id}/quote/reopen`, method: 'POST' },
+    { invalidate: [maintenanceKeys.all] },
   );
 }
 
 export function useRejectMaintenanceQuote(id: number) {
-  return useApiMutation<ApiResponse<MaintenanceRequest>, { reason: string }>(
+  return useApiMutation<ApiResponse<MaintenanceRequest>, { reason: string; expected_version?: string }>(
     { path: cheminApi`/api/maintenance-requests/${id}/quote/reject`, method: 'POST' },
-    { invalidate: [maintenanceKeys.all, maintenanceKeys.detail(id)] },
+    { relireSurErreur: true, invalidate: [maintenanceKeys.all] },
   );
 }
 
 export function useStartMaintenance(id: number) {
   return useApiMutation<ApiResponse<MaintenanceRequest>, void>(
     { path: cheminApi`/api/maintenance-requests/${id}/start`, method: 'POST' },
-    { invalidate: [maintenanceKeys.all, maintenanceKeys.detail(id)] },
+    { invalidate: [maintenanceKeys.all] },
   );
 }
 
@@ -448,7 +500,7 @@ export function useStartMaintenance(id: number) {
 export function useRemindMaintenanceOwner(id: number) {
   return useApiMutation<ApiResponse<MaintenanceRequest>, void>(
     { path: cheminApi`/api/maintenance-requests/${id}/owner-reminders`, method: 'POST' },
-    { relireSurErreur: true, invalidate: [maintenanceKeys.all, maintenanceKeys.detail(id), maintenanceKeys.journal(id)] },
+    { relireSurErreur: true, invalidate: [maintenanceKeys.all] },
   );
 }
 
@@ -464,6 +516,8 @@ export interface EntreeDuJournal {
   readonly to: MaintenanceStatus | null;
   /** TCK-2917 (ADR-0118 § 1) — le motif, sur la seule entrée d'une annulation (clé absente ailleurs). */
   readonly reason?: string | null;
+  /** TCK-3749 — le passage prévu qui tombe avec le prestataire, refusé ou retiré (clé absente ailleurs). */
+  readonly previous_scheduled_at?: string;
   /** TCK-2900 (ADR-0113 § 6) — sur la seule entrée `created` : les photos du signalement, lues à la lecture. */
   readonly photos_count?: number;
   /** TCK-2900 (ADR-0113 § 6) — sur la seule entrée `created` : la demande porte une note vocale. */

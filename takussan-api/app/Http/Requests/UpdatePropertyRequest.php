@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Http\Requests\Api\UpdateStatusPropertyRequest;
+use App\Models\Address;
 use App\Models\Agency;
 use App\Models\Enums\ContractType;
 use App\Models\Enums\Currency;
@@ -97,7 +98,7 @@ class UpdatePropertyRequest extends BaseFormRequest
             'address.latitude' => ['sometimes', 'nullable', 'numeric', 'between:-90,90'],
             'address.longitude' => ['sometimes', 'nullable', 'numeric', 'between:-180,180'],
             // TCK-633 — la ville et le quartier du référentiel (ADR-0062).
-            ...GeoAddressRules::regles($this->user(), $this->input('address.geo_city_id'), partiel: true),
+            ...GeoAddressRules::regles($this->user(), $this->input('address.geo_city_id'), partiel: true, actuelle: $this->adresseActuelle()),
             // TCK-598 — la visite virtuelle : un LIEN https vers un hôte autorisé, jamais un fichier.
             'virtual_tour_url' => ['sometimes', 'nullable', 'string', 'max:2048', 'url:https', new HoteDeVisiteVirtuelle],
             // TCK-598 — le coût d'entrée, d'une location MENSUELLE seulement (422 sinon). Le contrat
@@ -130,6 +131,15 @@ class UpdatePropertyRequest extends BaseFormRequest
         $bien = $this->route('property');
 
         return $bien?->agency;
+    }
+
+    /** TCK-3656 (P312.02) — lue seulement quand le corps désigne un quartier. */
+    private function adresseActuelle(): ?Address
+    {
+        /** @var Property|null $bien */
+        $bien = $this->route('property');
+
+        return $this->filled('address.geo_neighborhood_id') ? $bien?->address : null;
     }
 
     /** TCK-2892 — même lecture que {@see self::coutDEntreeApplicable()}. */

@@ -51,6 +51,8 @@ describe('VISIT_CLIENT_FIELDS', () => {
         'duration_minutes',
         'rating',
         'created_at',
+        // TCK-3135 (ADR-0139) — les gestes du lecteur (`cancel`, `propose`), pas une donnée de l'agence.
+        'abilities',
       ].sort(),
     );
   });

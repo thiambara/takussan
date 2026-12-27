@@ -6,6 +6,8 @@ use App\Models\Address;
 use App\Models\Customer;
 use App\Models\Enums\ContractType;
 use App\Models\Enums\PropertyStatus;
+use App\Models\GeoCity;
+use App\Models\GeoRegion;
 use App\Models\Property;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -71,6 +73,26 @@ class PropertyCitiesTest extends TestCase
             ->all();
 
         $this->assertSame(['Dakar'], $villes);
+    }
+
+    /**
+     * TCK-3130 (P256.05) — `shared_name` : plusieurs villes du RÉFÉRENTIEL portent ce nom, quelle que soit la
+     * graphie de l'annonce. Une ville unique, ou hors du référentiel, ne le porte pas.
+     */
+    public function test_dit_quand_le_nom_est_partage_par_plusieurs_villes_du_referentiel(): void
+    {
+        foreach (['kolda', 'kaffrine'] as $region) {
+            GeoCity::factory()->for(GeoRegion::factory()->create(['slug' => $region]), 'region')->create(['slug' => 'velingara', 'name' => 'Vélingara']);
+        }
+        GeoCity::factory()->for(GeoRegion::factory()->create(['slug' => 'dakar']), 'region')->create(['slug' => 'dakar', 'name' => 'Dakar']);
+        foreach (['Vélingara', 'Velingara', 'Dakar', 'Hors Référentiel'] as $ville) {
+            $this->bienA($ville);
+        }
+
+        $partages = collect($this->getJson('/api/public/properties/cities')->assertOk()->json('data'))->pluck('shared_name', 'value')->all();
+
+        ksort($partages);
+        $this->assertSame(['Dakar' => false, 'Hors Référentiel' => false, 'Velingara' => true, 'Vélingara' => true], $partages);
     }
 
     public function test_excludes_empty_city(): void
@@ -243,8 +265,8 @@ class PropertyCitiesTest extends TestCase
 
         $this->assertSame(
             [
-                ['value' => 'Dakar', 'count' => 3, 'contracts' => ['sale' => 1, 'rent' => 2]],
-                ['value' => 'Thiès', 'count' => 1, 'contracts' => ['sale' => 1, 'rent' => 0]],
+                ['value' => 'Dakar', 'count' => 3, 'contracts' => ['sale' => 1, 'rent' => 2], 'shared_name' => false],
+                ['value' => 'Thiès', 'count' => 1, 'contracts' => ['sale' => 1, 'rent' => 0], 'shared_name' => false],
             ],
             $this->getJson('/api/public/properties/cities')->assertOk()->json('data'),
         );

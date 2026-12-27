@@ -5,9 +5,12 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Domain\Notifications\NotificationCode;
 use App\Http\Controllers\Base\Controller;
 use App\Http\Filters\DateBoundaryFilter;
+use App\Http\Requests\Admin\NameAgencyAdministratorRequest;
 use App\Http\Requests\Admin\ReinstateAgencyRequest;
+use App\Http\Requests\Admin\ReopenAgencyRequest;
 use App\Http\Requests\Admin\SuspendAgencyRequest;
 use App\Http\Resources\Api\Admin\AgencyResource;
+use App\Jobs\Notifications\PrevenirLesTiersDeLaSuspension;
 use App\Models\Address;
 use App\Models\Agency;
 use App\Models\Enums\AgencyStatus;
@@ -16,11 +19,14 @@ use App\Models\Enums\AgencyUpgradeRequestStatus;
 use App\Models\Enums\KycDossierStatus;
 use App\Models\Enums\PlatformAbility;
 use App\Models\User;
+use App\Services\Admin\NominationDAdministrateur;
 use App\Services\Agency\AgencyAttention;
+use App\Services\Agency\TempsDeSuspension;
 use App\Services\Dashboard\AgencyRevenue;
 use App\Services\Kyc\AgencyKycState;
 use App\Services\Lead\ContactLeadService;
 use App\Services\Model\NotificationService;
+use App\Services\Payout\PayoutCalculator;
 use App\Sorts\CollatedNameSort;
 use App\Support\CaseInsensitive;
 use App\Support\Http\ParametreUnique;
@@ -28,6 +34,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -37,6 +44,7 @@ use Illuminate\Validation\ValidationException;
  *
  *   suspend   → status=Suspended  (verification flag preserved)
  *   reinstate → status=Active     (TCK-600 : suspended seulement, vérification intacte)
+ *   reopen    → status=Active     (TCK-3738 : inactive seulement, au dossier encore vérifié)
  *
  * TCK-3080 (audit 09, décision 1a) — `verify` et `unverify` sont RETIRÉS : la vérification d'une agence
  * n'a qu'une porte, la décision KYC (`KycWorkflowService::verify` pose `is_verified`), et l'échéance la
@@ -208,7 +216,7 @@ class AgencyModerationController extends Controller
     }
 
     /**
-     * TCK-3080 — chaque ligne : la ressource d'admin, plus `kyc` (complet ou réduit), `plan`, `revenue_30d`, `city`,
+     * TCK-3080 — chaque ligne : la ressource d'admin, plus `kyc` (complet ou réduit), `plan`, `revenue_30d` et sa `currency`, `city`,
      * et `pending_upgrade` au seul `super_admin` (clé ABSENTE sinon). Abonnements et passages chargés par lot.
      *
      * @param  Collection<int, Agency>  $agencies
@@ -218,15 +226,20 @@ class AgencyModerationController extends Controller
     {
         $ids = $agencies->pluck('id')->all();
         $abonnements = AgencyAttention::currentSubscriptions($ids);
+        // P268.06 — le revenu des autres devises, en une requête pour la page.
+        $autresDevises = AgencyRevenue::otherCurrencies($ids, now()->subDays(30), 'revenue_30d');
         $passages = $superAdmin ? AgencyAttention::pendingUpgrades($ids) : collect();
 
-        return $agencies->map(function (Agency $agency) use ($request, $litKyc, $superAdmin, $abonnements, $passages): array {
+        return $agencies->map(function (Agency $agency) use ($request, $litKyc, $superAdmin, $abonnements, $passages, $autresDevises): array {
             $ligne = (new AgencyResource($agency))->resolve($request) + [
                 'kyc' => $litKyc
                     ? AgencyKycState::full($agency->kyc_dossier_id, $agency->kyc_status, $agency->kyc_submitted_at, $agency->kyc_expires_at)
                     : AgencyKycState::reduced((bool) $agency->is_verified, $agency->kyc_expires_at),
                 'plan' => AgencyAttention::plan($abonnements->get($agency->id)),
                 'revenue_30d' => AgencyRevenue::decimal($agency->revenue_30d),
+                // P328.01 — la devise de `revenue_30d` : sans elle, l'écran lit des francs et tait les autres devises.
+                'currency' => PayoutCalculator::agencyCurrency($agency)->value,
+                ...($autresDevises[$agency->id] ?? []),
                 'city' => $agency->city,
             ];
             if ($superAdmin) {
@@ -368,6 +381,12 @@ class AgencyModerationController extends Controller
         throw ValidationException::withMessages([$cle => __('validation.in', ['attribute' => $cle])]);
     }
 
+    /**
+     * P328.05 (TCK-3800) — les personnes de {@see User::scopeMembreDe()}, celles que l'onglet Équipe montre : agent,
+     * bailleur ou administrateur, sans regard au statut du profil, une fois chacune, compte supprimé exclu. Écrit par
+     * `agency_id` et non par la portée : corrélée à chaque agence, elle relirait tous les comptes.
+     * `AgencyModerationTest` compare les deux nombres.
+     */
     private function memberCountSubquery(): string
     {
         return <<<'SQL'
@@ -376,23 +395,19 @@ class AgencyModerationController extends Controller
                 from owner_profiles
                 where owner_profiles.agency_id = agencies.id
                     and owner_profiles.deleted_at is null
-                    and owner_profiles.status = 'active'
                 union
                 select agent_profiles.user_id
                 from agent_profiles
                 where agent_profiles.agency_id = agencies.id
                     and agent_profiles.deleted_at is null
-                    and agent_profiles.status = 'active'
                 union
-                select service_provider_profiles.user_id
-                from service_provider_profiles
-                inner join service_provider_agency_collaborations
-                    on service_provider_agency_collaborations.service_provider_profile_id = service_provider_profiles.id
-                where service_provider_agency_collaborations.agency_id = agencies.id
-                    and service_provider_agency_collaborations.deleted_at is null
-                    and service_provider_agency_collaborations.status = 'active'
-                    and service_provider_profiles.deleted_at is null
+                select agency_admin_profiles.user_id
+                from agency_admin_profiles
+                where agency_admin_profiles.agency_id = agencies.id
+                    and agency_admin_profiles.deleted_at is null
             ) as agency_member_users
+            inner join users on users.id = agency_member_users.user_id
+                and users.deleted_at is null
         SQL;
     }
 
@@ -424,7 +439,10 @@ class AgencyModerationController extends Controller
     {
         $reason = (string) $request->validated('reason');
         $response = $this->transition($request, $agency, AgencyStatus::Suspended, 'super_admin_agency_suspended', [], $reason);
+        app(TempsDeSuspension::class)->enCours($agency)?->update(['reason' => $reason]);
         $this->notifyAdmins($agency, NotificationCode::AgencySuspended, $reason);
+        // TCK-3617 (P295.05) — et ses locataires et clients, en file, sans le motif.
+        PrevenirLesTiersDeLaSuspension::dispatch((int) $agency->id);
 
         return $response;
     }
@@ -453,6 +471,44 @@ class AgencyModerationController extends Controller
         $this->notifyAdmins($agency, NotificationCode::AgencyReinstated, $reason);
 
         return $response;
+    }
+
+    /**
+     * TCK-3738 (P318.06 ; ADR-0048, amendement du 2026-12-25, point 6) — rouvrir une agence fermée, au dossier encore
+     * vérifié : `inactive` n'était pas une sanction, personne d'autre n'en est donc avisé. La vérification ne change pas ;
+     * un dossier qui ne l'est plus repasse par la décision KYC.
+     */
+    public function reopen(ReopenAgencyRequest $request, Agency $agency): JsonResponse
+    {
+        return DB::transaction(function () use ($request, $agency): JsonResponse {
+            $ligne = Agency::query()->whereKey($agency->getKey())->lockForUpdate()->firstOrFail();
+            abort_code_unless($ligne->status === AgencyStatus::Inactive, 422, 'agency.not_closed');
+
+            $dossier = $ligne->kycDossier;
+            abort_code_unless(
+                $ligne->is_verified && $dossier?->status === KycDossierStatus::Verified && $dossier->expires_at?->isPast() !== true,
+                422,
+                'agency.reopen_kyc_not_verified',
+            );
+
+            return $this->transition($request, $ligne, AgencyStatus::Active, 'super_admin_agency_reopened', [], (string) $request->validated('reason'));
+        });
+    }
+
+    /** TCK-3738 (P318.06) — donner un administrateur à l'agence qui n'en a plus. */
+    public function administrator(NameAgencyAdministratorRequest $request, Agency $agency, NominationDAdministrateur $nomination): JsonResponse
+    {
+        $saisie = $request->validated();
+        $membre = isset($saisie['user_id']) ? User::query()->findOrFail($saisie['user_id']) : null;
+
+        $membre !== null
+            ? $nomination->membre($agency, $membre, $request->user(), $saisie['reason'])
+            : $nomination->dehors($agency, Arr::only($saisie, ['email', 'first_name', 'last_name']), $request->user(), $saisie['reason']);
+
+        return $this->json(['data' => [
+            'outcome' => $membre !== null ? NominationDAdministrateur::NOMME : NominationDAdministrateur::INVITE,
+            'user_id' => $membre?->id,
+        ]]);
     }
 
     private function transition(

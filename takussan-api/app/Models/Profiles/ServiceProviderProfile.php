@@ -7,16 +7,20 @@ use App\Models\Activity;
 use App\Models\Agency;
 use App\Models\Bases\AbstractModel;
 use App\Models\Document;
+use App\Models\Enums\CollaborationStatus;
 use App\Models\Enums\DocumentType;
 use App\Models\Enums\MaintenanceStatus;
 use App\Models\Enums\ServiceProviderProfileStatus;
+use App\Models\Enums\UserStatus;
 use App\Models\Invitation;
 use App\Models\MaintenanceRequest;
 use App\Models\Property;
 use App\Models\Review;
 use App\Models\User;
+use App\Rules\AssignableProvider;
 use App\Services\Maintenance\MaintenanceJournal;
 use App\Services\Maintenance\MaintenanceQueue;
+use App\Services\Property\PrimaryPropertyContact;
 use App\Support\CaseInsensitive;
 use Database\Factories\Profiles\ServiceProviderProfileFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -88,13 +92,13 @@ class ServiceProviderProfile extends AbstractModel
      * TCK-1325 (P117.06) — la pièce d'assurance VIVANTE du profil : non supprimée (`SoftDeletes`),
      * non expirée, et dont le fichier est présent. C'est d'elle que se dérive le badge « Assuré »
      * du carnet (`withExists`), et non d'un drapeau recopié en `metadata`, qui ne se remettait
-     * jamais à faux.
+     * jamais à faux. TCK-3204 (P260.05) — sans échéance, rien ne dit qu'elle court encore : elle ne vaut pas.
      */
     public function liveInsuranceDocuments(): MorphMany
     {
         return $this->morphMany(Document::class, 'documentable')
             ->where('type', DocumentType::Insurance)
-            ->where(fn (Builder $q) => $q->whereNull('expiry_date')->orWhereDate('expiry_date', '>=', now()->toDateString()))
+            ->whereDate('expiry_date', '>=', now()->toDateString())
             ->whereHas('media', fn (Builder $q) => $q->where('collection_name', 'file'));
     }
 
@@ -113,6 +117,8 @@ class ServiceProviderProfile extends AbstractModel
     {
         return [
             AllowedFilter::callback('collaboration_status', static fn (): null => null),
+            // TCK-3367 — même raison : l'agence n'est connue que du contrôleur, qui l'applique.
+            AllowedFilter::callback('assignable', static fn (): null => null),
             AllowedFilter::callback('specialty', static fn (Builder $q, mixed $value) => $q->where(
                 static fn (Builder $inner) => collect((array) $value)->each(
                     static fn ($v) => $inner->orWhereJsonContains('specialties', (string) $v),
@@ -322,6 +328,23 @@ class ServiceProviderProfile extends AbstractModel
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('status', ServiceProviderProfileStatus::Active->value);
+    }
+
+    /**
+     * TCK-3367 (P281.03) — les prestataires que l'assignation accepte pour un bien de cette agence : la
+     * branche « prestataire » d'{@see AssignableProvider}, écrite une fois en SQL. Profil actif,
+     * collaboration active avec CETTE agence, compte joignable ({@see PrimaryPropertyContact::joignable()} :
+     * ni bloqué, ni supprimé ; un compte absent ou en corbeille ne passe pas le `whereHas`). Bloquer un
+     * compte n'écrit que `users.status` : sans la troisième condition, il restait proposé puis refusé.
+     */
+    public function scopeAssignableAt(Builder $query, int $agencyId): Builder
+    {
+        return $query->active()
+            ->whereHas('agencyCollaborations', fn (Builder $q) => $q
+                ->where('agency_id', $agencyId)
+                ->where('status', CollaborationStatus::Active->value))
+            ->whereHas('user', fn (Builder $q) => $q
+                ->whereNotIn('users.status', [UserStatus::Blocked->value, UserStatus::Deleted->value]));
     }
 
     /**

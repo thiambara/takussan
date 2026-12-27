@@ -5,6 +5,7 @@ namespace Tests\Feature\Api;
 use App\Exceptions\ApiError;
 use App\Models\Enums\InventoryStatus;
 use App\Models\Inventory;
+use App\Models\User;
 use App\Services\Model\InventoryService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -84,7 +85,7 @@ class InventoryGestesSousVerrouTest extends TestCase
         $perime = Inventory::query()->findOrFail($inventory->id);
         Inventory::query()->whereKey($inventory->id)->update(['status' => InventoryStatus::Signed->value]);
 
-        $this->assertRefus(fn () => app(InventoryService::class)->submit($perime), 422, 'inventory.not_draft_submit');
+        $this->assertRefus(fn () => app(InventoryService::class)->submit($perime, User::factory()->create()), 422, 'inventory.not_draft_submit');
 
         $this->assertSame(InventoryStatus::Signed, Inventory::query()->findOrFail($inventory->id)->status);
     }
@@ -95,8 +96,8 @@ class InventoryGestesSousVerrouTest extends TestCase
         $perime = Inventory::query()->findOrFail($inventory->id);
         $service = app(InventoryService::class);
 
-        $service->dispute($inventory, 'compteur faux');
-        $this->assertRefus(fn () => $service->dispute($perime, 'mur abîmé'), 422, 'inventory.cannot_dispute');
+        $service->dispute($inventory, 'compteur faux', User::factory()->create());
+        $this->assertRefus(fn () => $service->dispute($perime, 'mur abîmé', User::factory()->create()), 422, 'inventory.cannot_dispute');
 
         $this->assertSame('[Dispute] compteur faux', Inventory::query()->findOrFail($inventory->id)->notes);
     }
@@ -106,7 +107,7 @@ class InventoryGestesSousVerrouTest extends TestCase
         $perime = $this->brouillonSigneDerriere();
 
         $this->assertRefus(
-            fn () => app(InventoryService::class)->addRoomPhotos($perime, [UploadedFile::fake()->image('a.jpg')], 'Living room'),
+            fn () => app(InventoryService::class)->addRoomPhotos($perime, [UploadedFile::fake()->image('a.jpg')], ['room_name' => 'Living room']),
             422,
             'inventory.not_draft',
         );
@@ -134,7 +135,7 @@ class InventoryGestesSousVerrouTest extends TestCase
         $service = app(InventoryService::class);
 
         $rendu = $service->update($inventory, ['notes' => 'ok'], ['notes' => true]);
-        $service->addRoomPhotos($inventory, [UploadedFile::fake()->image('a.jpg')], 'Living room');
+        $service->addRoomPhotos($inventory, [UploadedFile::fake()->image('a.jpg')], ['room_name' => 'Living room']);
 
         $this->assertSame('ok', $rendu->notes);
         $this->assertCount(1, $inventory->refresh()->getMedia('room_photos'));

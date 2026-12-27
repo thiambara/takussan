@@ -10,6 +10,7 @@ import { PageHeader } from '@/components/console';
 import { EmptyState } from '@/components/feedback';
 import { MediaDropzone } from '@/components/media';
 import { QueryBoundary } from '@/components/shared/QueryBoundary';
+import { VignettePrivee } from '@/components/shared/VignettePrivee';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
@@ -28,7 +29,7 @@ import type { Inventory, InventoryRoomPhoto } from '@/types/inventory';
  * l'affiche et réduit chaque photo jusque sous lui avant de valider : une photo de téléphone plus
  * lourde passe, réduite, au lieu d'être refusée.
  */
-import { INVENTORY_PHOTO_MAX_BYTES } from './terrain/parcours';
+import { INVENTORY_PHOTO_MAX_BYTES, photosDeLaPiece } from './terrain/parcours';
 export { INVENTORY_PHOTO_MAX_BYTES };
 
 import {
@@ -38,6 +39,7 @@ import {
 } from './InventoryBadges';
 import { InventorySignatures } from './InventorySignatures';
 import { InventoryPdfButton } from './InventoryPdfButton';
+import { RemettreEnBrouillon } from './RemettreEnBrouillon';
 import { gestesDeLEtatDesLieux } from './gestes';
 import { ParcoursDeTerrain } from './terrain/ParcoursDeTerrain';
 import { RecapEtSignatures } from './terrain/RecapEtSignatures';
@@ -150,17 +152,21 @@ function InventoryBody({ inventory }: { readonly inventory: Inventory }) {
               {inventory.property?.title ?? tTerrain(inventory.type === 'move_out' ? 'titre.move_out' : 'titre.move_in')}
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">
-              {inventory.property?.slug ? (
-                <Link
-                  href={`/properties/${inventory.property.slug}`}
-                  className="underline-offset-2 hover:text-foreground hover:underline"
-                >
-                  {t('viewProperty')}
-                </Link>
-              ) : (
-                <>{tTerrain('contexte.bienSansTitre')}</>
+              {inventory.property?.has_public_page === false ? null : (
+                <>
+                  {inventory.property?.slug ? (
+                    <Link
+                      href={`/properties/${inventory.property.slug}`}
+                      className="underline-offset-2 hover:text-foreground hover:underline"
+                    >
+                      {t('viewProperty')}
+                    </Link>
+                  ) : (
+                    tTerrain('contexte.bienSansTitre')
+                  )}
+                  {' · '}
+                </>
               )}
-              {' · '}
               <Link
                 href={`/app/leases/${inventory.lease_id}`}
                 className="underline-offset-2 hover:text-foreground hover:underline"
@@ -219,9 +225,7 @@ function InventoryBody({ inventory }: { readonly inventory: Inventory }) {
                 room={room}
                 inventoryId={inventory.id}
                 canUpload={canEditDraft}
-                photos={
-                  inventory.room_photos?.find((g) => g.room_name === room.name)?.photos ?? []
-                }
+                photos={photosDeLaPiece(inventory, room)}
               />
             ))}
           </div>
@@ -260,12 +264,13 @@ function RoomCard({
     setErreurEnvoi(null);
     try {
       for (const photo of photos) {
-        await upload.mutateAsync({ files: [photo], roomName: room.name });
+        await upload.mutateAsync({ files: [photo], roomId: room.id, roomName: room.name });
         setPhotos((restantes) => restantes.filter((p) => p !== photo));
       }
     } catch (e) {
       setErreurEnvoi(e);
     } finally {
+      void upload.relire();
       setEnvoi(false);
     }
   };
@@ -315,10 +320,9 @@ function RoomCard({
                 rel="noopener noreferrer"
                 className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                {/* URL d'API signée, servie par Laravel : ni `next/image` ni son optimiseur n'y ont accès. */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={photo.preview_url ?? photo.url}
+                <VignettePrivee
+                  vignette={photo.preview_url}
+                  original={photo.url}
                   alt={t('roomPhotoAlt', { index: i + 1, room: room.name })}
                   className="aspect-square w-full object-cover"
                   loading="lazy"
@@ -409,13 +413,14 @@ function ActionBar({ inventory }: { readonly inventory: Inventory }) {
   const canSubmit = gestes.envoyer;
   const canDispute = gestes.contester;
   const surPlace = gestes.signerSurPlace;
+  const canReturnToDraft = gestes.remettreEnBrouillon;
   // L'action principale quand rien n'est à soumettre ; secondaire à côté de « Soumettre ».
   const varianteSurPlace = canSubmit ? 'outline' : 'default';
   // PDF download is surfaced here (always visible when signed) so it sits
   // next to the other actions. Signing itself happens in <SignatureSection>.
   const showPdfAction = inventory.signed_at !== undefined && inventory.signed_at !== null;
 
-  if (!canSubmit && !canDispute && !showPdfAction && !surPlace) {
+  if (!canSubmit && !canDispute && !showPdfAction && !surPlace && !canReturnToDraft) {
     return (
       <div className="rounded-xl bg-card p-4 text-sm text-muted-foreground sm:p-5">
         {t('terminalState', { status: tStatus(inventory.status) })}
@@ -450,10 +455,12 @@ function ActionBar({ inventory }: { readonly inventory: Inventory }) {
             {submit.isPending ? t('submitting') : t('submitForSignature')}
           </Button>
         ) : null}
+        {canReturnToDraft ? <RemettreEnBrouillon inventory={inventory} /> : null}
         {canDispute ? (
           <Button
             type="button"
             variant="outline"
+            disabled={dispute.isPending}
             onClick={() => setShowDispute((v) => !v)}
           >
             {showDispute ? t('cancelDispute') : t('dispute')}
@@ -485,6 +492,7 @@ function ActionBar({ inventory }: { readonly inventory: Inventory }) {
             id="dispute-reason"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
+            readOnly={dispute.isPending}
             rows={3}
             className="bg-card"
             placeholder={t('disputeReasonPlaceholder')}

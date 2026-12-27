@@ -108,15 +108,17 @@ export interface DashboardPropertyFilters {
   readonly owner_profile_id?: string;
   /** TCK-2928 — les biens que ce membre gère (`filter[agent]`, TCK-2926) : saisis ou suivis en collaborateur. */
   readonly agent?: string;
+  /** TCK-3958 — `'1'` : les biens dont le lecteur est le bailleur (`filter[as_landlord]`). */
+  readonly as_landlord?: string;
 }
 
 /**
  * TCK-2638 — les blocs que les modes ajoutent à la ligne : l'occupation (`occupancy`, TCK-2637, mode
  * Gestion seulement : son calcul lit les baux de la page) et « En ligne » (`online` → `is_online`,
  * ADR-0097), que lisent les deux modes ; le motif d'un bien hors ligne (`offlineReasons`, TCK-2678), que
- * lit la carte du mode Annonces.
+ * lit la carte du mode Annonces ; les gestes du lecteur sur chaque bien (`abilities`, P257.03, ADR-0139).
  */
-export type InclusionDeGestion = 'occupancy' | 'online' | 'offlineReasons' | 'stats30d';
+export type InclusionDeGestion = 'occupancy' | 'online' | 'offlineReasons' | 'stats30d' | 'abilities';
 
 export interface FetchDashboardPropertiesParams {
   readonly page?: number;
@@ -154,6 +156,7 @@ function buildListParams({
   if (filters?.owner_profile_id) filter.owner_profile_id = filters.owner_profile_id;
   // TCK-2928 — la liste ouverte depuis la fiche d'un membre de l'équipe.
   if (filters?.agent) filter.agent = filters.agent;
+  if (filters?.as_landlord) filter.as_landlord = filters.as_landlord;
 
   return {
     fields: { properties: DASHBOARD_PROPERTY_FIELDS },
@@ -183,17 +186,18 @@ export async function fetchDashboardProperties(
  * TCK-2638 — les comptes des tuiles et des pastilles des DEUX modes, en UN appel
  * (`GET /api/properties/portfolio-summary`, TCK-2637) : il a remplacé les listes `per_page=1` de
  * comptage (TCK-1382), et `countDashboardProperties` avec elles.
- * Même portée que la liste : seuls `user_id` (« Mes biens », l'agent choisi) et `include_archived`
- * la changent, si bien que chaque compte égale le `meta.total` du filtre qu'il ouvre.
+ * Même portée que la liste : seuls `user_id` (« Mes biens », l'agent choisi), `agent`, `as_landlord` et
+ * `include_archived` la changent, si bien que chaque compte égale le `meta.total` du filtre qu'il ouvre.
  */
 export async function fetchPortfolioSummary(
   token: string,
-  portee: { readonly user_id?: string; readonly agent?: string; readonly include_archived?: string } = {},
+  portee: { readonly user_id?: string; readonly agent?: string; readonly as_landlord?: string; readonly include_archived?: string } = {},
 ): Promise<ResumeDuPortefeuille> {
   // TCK-2928 — la portée « biens d'un membre » (`filter[agent]`) compte aussi les pastilles.
   const portage: Record<string, string> = {};
   if (portee.user_id) portage.user_id = portee.user_id;
   if (portee.agent) portage.agent = portee.agent;
+  if (portee.as_landlord) portage.as_landlord = portee.as_landlord;
   const qs = buildQueryString({
     filter: Object.keys(portage).length > 0 ? portage : undefined,
     extra: portee.include_archived === '1' ? { include_archived: '1' } : undefined,
@@ -225,11 +229,16 @@ export async function fetchDashboardProperty(
 export async function createProperty(
   token: string,
   payload: PropertyCreatePayload,
+  activeProfileId?: string | null,
+  /** ADR-0072 § 7 — reçue du composant, jamais engendrée ici : elle serait neuve à chaque essai. */
+  cleIdempotence?: string,
 ): Promise<PropertyDetail> {
   const res = await apiRequest<ApiResponse<PropertyDetail>>('/api/properties', {
     method: 'POST',
     body: payload,
     token,
+    activeProfileId,
+    ...(cleIdempotence ? { headers: { 'Idempotency-Key': cleIdempotence } } : {}),
   });
   return res.data;
 }
@@ -238,6 +247,7 @@ export async function updateProperty(
   token: string,
   propertyId: number,
   payload: PropertyUpdatePayload,
+  activeProfileId?: string | null,
 ): Promise<PropertyDetail> {
   const res = await apiRequest<ApiResponse<PropertyDetail>>(
     cheminApi`/api/properties/${propertyId}`,
@@ -245,6 +255,7 @@ export async function updateProperty(
       method: 'PUT',
       body: payload,
       token,
+      activeProfileId,
     },
   );
   return res.data;
@@ -253,16 +264,19 @@ export async function updateProperty(
 export async function deleteProperty(
   token: string,
   propertyId: number,
+  activeProfileId?: string | null,
 ): Promise<void> {
   await apiRequest<void>(cheminApi`/api/properties/${propertyId}`, {
     method: 'DELETE',
     token,
+    activeProfileId,
   });
 }
 
 export async function duplicateProperty(
   token: string,
   propertyId: number,
+  activeProfileId?: string | null,
 ): Promise<PropertyDetail> {
   const res = await apiRequest<ApiResponse<PropertyDetail>>(
     cheminApi`/api/properties/${propertyId}/duplicate`,
@@ -270,6 +284,7 @@ export async function duplicateProperty(
       method: 'POST',
       body: {},
       token,
+      activeProfileId,
     },
   );
   return res.data;
@@ -279,6 +294,7 @@ export async function updatePropertyStatus(
   token: string,
   propertyId: number,
   status: string,
+  activeProfileId?: string | null,
 ): Promise<PropertyDetail> {
   const res = await apiRequest<ApiResponse<PropertyDetail>>(
     cheminApi`/api/properties/${propertyId}/status`,
@@ -286,6 +302,7 @@ export async function updatePropertyStatus(
       method: 'PUT',
       body: { status },
       token,
+      activeProfileId,
     },
   );
   return res.data;
@@ -295,6 +312,7 @@ export async function updatePropertyVisibility(
   token: string,
   propertyId: number,
   visibility: 'public' | 'private',
+  activeProfileId?: string | null,
 ): Promise<PropertyDetail> {
   const res = await apiRequest<ApiResponse<PropertyDetail>>(
     cheminApi`/api/properties/${propertyId}/visibility`,
@@ -302,6 +320,7 @@ export async function updatePropertyVisibility(
       method: 'PUT',
       body: { visibility },
       token,
+      activeProfileId,
     },
   );
   return res.data;
@@ -335,6 +354,7 @@ export async function uploadPropertyPhotos(
   token: string,
   propertyId: number,
   files: File[],
+  activeProfileId?: string | null,
 ): Promise<PropertyMediaUploaded[]> {
   const form = new FormData();
   for (const file of files) {
@@ -346,6 +366,7 @@ export async function uploadPropertyPhotos(
       method: 'POST',
       body: form,
       token,
+      activeProfileId,
       formData: true,
     },
   );
@@ -390,28 +411,36 @@ export async function deletePropertyMedia(
   token: string,
   propertyId: number,
   mediaId: number,
+  activeProfileId?: string | null,
 ): Promise<void> {
   await apiRequest<void>(cheminApi`/api/properties/${propertyId}/media/${mediaId}`, {
     method: 'DELETE',
     token,
+    activeProfileId,
   });
 }
 
+/** Le déplacement d'une photo : sa nouvelle place, à partir de 1. La première est la couverture. */
+export interface DeplacementDePhoto {
+  readonly mediaId: number;
+  readonly position: number;
+}
+
 /**
- * TCK-071 — persist a new order for the `photos` collection. The backend
- * uses `PropertyMediaController::reorder` which expects a body of the
- * shape `{ order: number[] }` where the array position becomes the new
- * `order_column`. The first id is therefore the cover photo.
+ * TCK-071, TCK-3822 (P330.09) — le geste part, pas la grille : l'API l'applique à l'ordre enregistré, et la photo
+ * qu'un autre vient de mettre en couverture y reste.
  */
 export async function reorderPropertyMedia(
   token: string,
   propertyId: number,
-  mediaIds: number[],
+  { mediaId, position }: DeplacementDePhoto,
+  activeProfileId?: string | null,
 ): Promise<void> {
   await apiRequest<void>(cheminApi`/api/properties/${propertyId}/media/reorder`, {
     method: 'PUT',
-    body: { order: mediaIds },
+    body: { media_id: mediaId, position },
     token,
+    activeProfileId,
   });
 }
 
@@ -421,12 +450,37 @@ export async function setPropertyTags(
   tagIds: number[],
   /** TCK-633 — les noms proposés hors catalogue ; omis du corps quand il n'y en a pas. */
   tagNames: string[] = [],
-): Promise<void> {
-  await apiRequest<unknown>(cheminApi`/api/properties/${propertyId}/tags`, {
+  activeProfileId?: string | null,
+): Promise<{ status: string | null }> {
+  return ecrireLesEquipements(token, propertyId, tagNames.length > 0 ? { tag_ids: tagIds, tag_names: tagNames } : { tag_ids: tagIds }, activeProfileId);
+}
+
+/** P330.05 — ce que la personne a ajouté et retiré ; ce qu'un collègue a changé entre-temps reste. */
+export interface GestesSurLesEquipements {
+  readonly ajoutes: readonly number[];
+  readonly retires: readonly number[];
+  /** Les noms proposés hors catalogue (TCK-633). */
+  readonly noms: readonly string[];
+}
+
+export async function changePropertyTags(
+  token: string,
+  propertyId: number,
+  { ajoutes, retires, noms }: GestesSurLesEquipements,
+  activeProfileId?: string | null,
+): Promise<{ status: string | null }> {
+  return ecrireLesEquipements(token, propertyId, { add_tag_ids: ajoutes, remove_tag_ids: retires, ...(noms.length > 0 ? { tag_names: noms } : {}) }, activeProfileId);
+}
+
+async function ecrireLesEquipements(token: string, propertyId: number, corps: object, activeProfileId?: string | null): Promise<{ status: string | null }> {
+  // TCK-3361 — changer les équipements d'une annonce en ligne peut la renvoyer en file : l'API rend le statut du bien.
+  const reponse = await apiRequest<{ property?: { status?: string | null } } | undefined>(cheminApi`/api/properties/${propertyId}/tags`, {
     method: 'POST',
-    body: tagNames.length > 0 ? { tag_ids: tagIds, tag_names: tagNames } : { tag_ids: tagIds },
+    body: corps,
     token,
+    activeProfileId,
   });
+  return { status: reponse?.property?.status ?? null };
 }
 
 /** TCK-627 — l'usage du quota d'annonces de l'agence active ; `limit: null` = illimité. */

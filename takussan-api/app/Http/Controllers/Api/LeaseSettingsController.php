@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Base\Controller;
 use App\Models\Agency;
 use App\Services\Lease\ReglagesDeBailDeLAgence;
+use App\Support\Security\DroitsSousSuspension;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -30,7 +31,7 @@ class LeaseSettingsController extends Controller
         $this->authorize('viewLeaseSettings', $agence);
 
         return $this->json(['data' => [
-            'can_edit' => $request->user()->can('configure', $agence),
+            'can_edit' => app(DroitsSousSuspension::class)->rendu($agence, $request->user()->can('configure', $agence)),
             'settings' => $reglages->pour((int) $agencyId),
         ]]);
     }

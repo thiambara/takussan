@@ -6,6 +6,7 @@ use App\Models\Bases\AbstractModel;
 use App\Models\Enums\ConversationStatus;
 use App\Models\Enums\ConversationType;
 use App\Services\Messaging\SujetsDuFil;
+use App\Services\Property\EtatPublicDuBien;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -89,10 +90,14 @@ class Conversation extends AbstractModel
      */
     public function loadForDetail(): static
     {
-        return $this->loadMissing([
+        $this->loadMissing([
             'property',
             'participants' => fn ($q) => $q->wherePivotNull('left_at')->with('media'),
         ]);
+        // TCK-4064 (P364.02) — `property.has_public_page` : « Voir le bien » ne s'offre que si sa page publique s'ouvre.
+        app(EtatPublicDuBien::class)->marquer([$this->property]);
+
+        return $this;
     }
 
     public function property(): BelongsTo

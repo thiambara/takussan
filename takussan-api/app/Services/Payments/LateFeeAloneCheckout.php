@@ -5,14 +5,19 @@ namespace App\Services\Payments;
 use App\Contracts\Payments\PaymentDriverContract;
 use App\Events\Payments\LeasePaymentRefunded;
 use App\Exceptions\ApiError;
+use App\Jobs\Accounting\RematchAfterManualSettlementJob;
 use App\Models\Enums\PaymentProvider;
 use App\Models\Integration;
 use App\Models\LeasePayment;
 use App\Services\Billing\PlatformPayoutRefundSignal;
+use App\Services\Lease\AvisAuxPartiesDuBail;
+use App\Services\Lease\LeaseDuplicateRefundTaskService;
 use App\Services\Payments\Dto\CheckoutSession;
 use App\Services\Payments\Dto\PaymentStatus as PaymentDriverStatus;
 use App\Services\Payout\ObservedRefundPayout;
 use App\Services\Payout\PayoutClawbacks;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -299,8 +304,9 @@ trait LateFeeAloneCheckout
      *
      * @param  array<string,mixed>  $metadata  ceux de l'événement
      * @param  array<string,mixed>  $meta  ceux de la ligne
+     * @param  CarbonImmutable  $at  la date de l'événement ({@see PaymentDates::effective()})
      */
-    protected function applyLateFeeAloneStatus(LeasePayment $payment, string $providerStatus, array $metadata, string $transactionId, array $meta): void
+    protected function applyLateFeeAloneStatus(LeasePayment $payment, string $providerStatus, array $metadata, string $transactionId, array $meta, CarbonImmutable $at): void
     {
         $entry = $this->lateFeeAloneEntry($meta, $transactionId) ?? [];
         $amount = is_numeric($entry['amount'] ?? null) ? (float) $entry['amount'] : null;
@@ -308,6 +314,9 @@ trait LateFeeAloneCheckout
         $refundedBefore = (float) ($payment->late_fee_refund_amount ?? 0);
         $gateway = is_array($meta['gateway'] ?? null) ? $meta['gateway'] : [];
         $settledByIt = ($gateway['late_fee_settled_by'] ?? null) === $transactionId;
+        $refundedAt = $at;
+        $doublon = false;
+        $doublonRenduAvant = [DuplicatePayments::totalRendu($meta, false), DuplicatePayments::totalRendu($meta, true)];
 
         switch ($providerStatus) {
             case PaymentDriverStatus::SUCCESS:
@@ -318,16 +327,14 @@ trait LateFeeAloneCheckout
                 if ($payment->lateFeeOutstanding() <= 0) {
                     // Réglée entre-temps à l'agence (ou par un autre checkout), ou plus due
                     // (échéance annulée, remboursée) : encaissée deux fois, à rembourser.
-                    $meta['gateway_duplicate_payment'] = [
-                        ...(is_array($meta['gateway_duplicate_payment'] ?? null) ? $meta['gateway_duplicate_payment'] : []),
-                        ['transaction_id' => $transactionId, 'amount' => $amount, 'at' => now()->toIso8601String(), 'kind' => 'late_fee'],
-                    ];
-                    $this->notifyDuplicatePayment($payment, ['amount' => $amount], 'late_fee');
+                    $meta = $this->inscrireLeDoublon($payment, $meta, $transactionId, null, $at, $amount ?? (float) $payment->late_fee_amount, DuplicatePayments::KIND_LATE_FEE, entier: true);
+                    $this->notifyDuplicatePayment($payment, $meta, 'late_fee');
+                    $doublon = true;
                     break;
                 }
 
                 $this->assertReportedAmountCoversPayment($payment, $metadata, $amount);
-                $payment->late_fee_paid_at = now();
+                $payment->late_fee_paid_at = $at;
                 $provider = PaymentProvider::tryFrom((string) ($entry['provider'] ?? ''));
                 if ($provider !== null) {
                     // Le moyen de règlement de la PÉNALITÉ, comme « Marquer la pénalité réglée » :
@@ -335,7 +342,13 @@ trait LateFeeAloneCheckout
                     $meta['late_fee_payment_method'] = $provider->paymentMethod()->value;
                 }
                 $meta['gateway']['late_fee_settled_by'] = $transactionId;
+                // Le lien de la pénalité reste lisible depuis l'enregistrement, comme celui du loyer (`marked_paid_at`).
+                $meta['gateway']['late_fee_processed_at'] = now()->toIso8601String();
+                // P315.06 — le remboursement qui attendait ce `paid` garde sa propre date.
+                $refundedAt = $this->pendingRefundAt($gateway['late_fee_pending_refund'] ?? null, $transactionId) ?? $at;
                 $meta = $this->applyPendingLateFeeAloneRefund($payment, $meta, $transactionId, $amount);
+                // P355.08 — le locataire et le bailleur l'apprennent, comme un loyer reçu.
+                DB::afterCommit(fn () => rescue(fn () => app(AvisAuxPartiesDuBail::class)->penaliteReglee($payment)));
                 break;
 
             case PaymentDriverStatus::FAILED:
@@ -357,13 +370,13 @@ trait LateFeeAloneCheckout
                 if ($settledByIt) {
                     $this->refundLateFeeAlone($payment, $metadata, $amount);
                 } elseif ($duplicate !== null) {
-                    $meta['gateway_duplicate_payment'][$duplicate]['refunded_at'] ??= now()->toIso8601String();
+                    $meta = $this->markDuplicateRefunded($payment, $meta, $transactionId, $metadata, $at);
                 } else {
                     // Reçu avant son `paid` (Wave : « Events may arrive out of order ») : il attend
                     // ce `paid`, qui l'applique (le motif de TCK-889).
                     $meta['gateway']['late_fee_pending_refund'] = [
                         ...(is_array($gateway['late_fee_pending_refund'] ?? null) ? $gateway['late_fee_pending_refund'] : []),
-                        ['transaction_id' => $transactionId, 'amount' => $metadata['amount'] ?? null, 'currency' => $metadata['currency'] ?? null, 'at' => now()->toIso8601String()],
+                        ['transaction_id' => $transactionId, 'amount' => $metadata['amount'] ?? null, 'currency' => $metadata['currency'] ?? null, 'at' => $at->toIso8601String()],
                     ];
                     Log::warning('payment_webhook_refund_before_paid', [
                         'payable' => $payment::class,
@@ -377,6 +390,19 @@ trait LateFeeAloneCheckout
         $payment->metadata = $meta;
         $payment->save();
 
+        if ($doublon) {
+            $this->suivreLeDoublon($payment);
+        }
+        if ($providerStatus === PaymentDriverStatus::REFUNDED) {
+            app(ObservedRefundPayout::class)->recordDuplicate($payment, $this->constaterLeDoublonRendu($payment, $doublonRenduAvant), $at);
+            app(LeaseDuplicateRefundTaskService::class)->closeIfSettled($payment);
+        }
+
+        // TCK-3739 (P315.04) — un relevé déjà importé porte peut-être son crédit.
+        if (! $settledByIt && ($meta['gateway']['late_fee_settled_by'] ?? null) === $transactionId) {
+            RematchAfterManualSettlementJob::pourLaPenaliteSeule($payment);
+        }
+
         // TCK-2793 (ADR-0039, amendement du 2026-11-14, point 6) — un remboursement appliqué par cet
         // événement (`refunded`, ou celui qui attendait ce `paid`) a les effets comptables d'un
         // remboursement de loyer, à hauteur de la part neuve de la pénalité : le constaté chez
@@ -385,9 +411,9 @@ trait LateFeeAloneCheckout
         // sauvegarde, dans la transaction de l'événement.
         $refundedPart = (float) ($payment->late_fee_refund_amount ?? 0) - $refundedBefore;
         if ($refundedPart > 0) {
-            app(ObservedRefundPayout::class)->recordLateFeeAlone($payment, $refundedPart, now());
-            app(PayoutClawbacks::class)->recordLateFeeRefund($payment, $refundedPart, now());
-            app(PlatformPayoutRefundSignal::class)->recordLateFeeAlone($payment, now());
+            app(ObservedRefundPayout::class)->recordLateFeeAlone($payment, $refundedPart, $refundedAt);
+            app(PayoutClawbacks::class)->recordLateFeeRefund($payment, $refundedPart, $refundedAt);
+            app(PlatformPayoutRefundSignal::class)->recordLateFeeAlone($payment, $refundedAt);
             event(new LeasePaymentRefunded((int) $payment->getKey(), $refundedPart, lateFeeAlone: true));
         }
     }

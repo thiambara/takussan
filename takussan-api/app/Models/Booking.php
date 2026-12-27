@@ -13,7 +13,9 @@ use App\Models\Enums\OfferFinancing;
 use App\Models\Enums\PaymentStatus;
 use App\Services\Booking\BookingDossierService;
 use App\Services\Booking\BookingSearch;
+use App\Services\Booking\GestesDeLaReservation;
 use App\Support\Http\ParametreUnique;
+use App\Support\Query\InclusionLueParLeControleur;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -23,6 +25,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Activitylog\Support\LogOptions;
 use Spatie\QueryBuilder\AllowedFilter;
+use Spatie\QueryBuilder\AllowedInclude;
 
 class Booking extends AbstractModel
 {
@@ -39,7 +42,7 @@ class Booking extends AbstractModel
         'kind', 'offer_expires_at', 'list_price_at_booking',
         // TCK-2870 (ADR-0110 § 1) — les conditions de la candidature et de l'offre.
         'term_months', 'renewable', 'security_deposit_months', 'security_deposit_amount',
-        'advance_months_at_booking', 'agency_fee_months_at_booking',
+        'advance_months_at_booking', 'agency_fee_months_at_booking', 'monthly_charges_at_booking',
         'financing', 'signature_within_days', 'conditions',
         // TCK-2893 (ADR-0110 § 4) — le revenu déclaré du candidat, chiffré (`self::SENSITIVE`).
         'declared_monthly_income',
@@ -86,6 +89,8 @@ class Booking extends AbstractModel
         'security_deposit_amount' => 'decimal:2',
         'advance_months_at_booking' => 'integer',
         'agency_fee_months_at_booking' => 'decimal:2',
+        // TCK-3861
+        'monthly_charges_at_booking' => 'decimal:2',
         'financing' => OfferFinancing::class,
         'signature_within_days' => 'integer',
         // TCK-2893
@@ -112,7 +117,8 @@ class Booking extends AbstractModel
     /**
      * TCK-1914 (P170.01, décision du porteur) — les statuts où le client paie sa réservation, à la
      * création de la ligne comme à l'initiation en ligne (`PaymentGatewayService::isPayable`). Une
-     * réservation annulée appelle un remboursement, pas un paiement (`docs/features.md` § 1.3).
+     * réservation annulée appelle un remboursement, pas un paiement (`docs/features.md` § 1.3). Un SÉJOUR `pending`
+     * en est exclu depuis TCK-3468 ({@see self::sejourAAccepter()}).
      *
      * @var list<BookingStatus>
      */
@@ -163,6 +169,17 @@ class Booking extends AbstractModel
     // TCK-807 (P21.05) — `agency` n'est pas émis par `BookingResource`. `RequestLoadableEmittedTest` le garde.
     protected static array $requestLoadable = ['property', 'customer'];
 
+    /**
+     * P257.12 (TCK-3135, ADR-0139 § 5) — `include=abilities` : « Annuler » sur chaque ligne, jugé par le
+     * contrôleur pour toute la page ({@see GestesDeLaReservation::pourLaPage()}).
+     *
+     * @return array<int, AllowedInclude>
+     */
+    protected static function getAllowedQueryIncludes(): array
+    {
+        return [...parent::getAllowedQueryIncludes(), AllowedInclude::custom('abilities', new InclusionLueParLeControleur)];
+    }
+
     protected static array $requestCountable = ['payments'];
 
     protected static array $requestRangeFilters = ['total_amount'];
@@ -181,7 +198,7 @@ class Booking extends AbstractModel
         'kind', 'offer_expires_at', 'list_price_at_booking',
         // TCK-2870 (ADR-0110 § 1)
         'term_months', 'renewable', 'security_deposit_months', 'security_deposit_amount',
-        'advance_months_at_booking', 'agency_fee_months_at_booking',
+        'advance_months_at_booking', 'agency_fee_months_at_booking', 'monthly_charges_at_booking',
         'financing', 'signature_within_days', 'conditions',
         // TCK-2874 (ADR-0110 § 6)
         'source',
@@ -242,6 +259,33 @@ class Booking extends AbstractModel
         return $this->belongsTo(Property::class);
     }
 
+    /**
+     * TCK-4026 — la clé de `metadata` posée à l'annulation quand son motif, écrit par l'agence ou le bailleur, se partage
+     * avec le client : la feuille le lui a annoncé. Jamais posée sur une ligne passée.
+     */
+    public const MOTIF_PARTAGE = 'cancellation_reason_shared';
+
+    public function motifDAnnulationPartage(): bool
+    {
+        return ($this->metadata[self::MOTIF_PARTAGE] ?? false) === true;
+    }
+
+    /**
+     * Le motif d'annulation ou de refus, pour CE lecteur : le client relit le sien, et celui d'un autre seulement s'il est
+     * partagé ; tout autre lecteur de la réservation le lit.
+     */
+    public function motifDAnnulationPour(?User $lecteur): ?string
+    {
+        $motif = $this->cancellation_reason;
+        if ($motif === null || $this->cancellation_by === CancellationBy::Customer || $this->motifDAnnulationPartage()) {
+            return $motif;
+        }
+        // Corbeille comprise : une fiche supprimée ne fait pas de son client un autre lecteur.
+        $client = $this->customer?->user_id ?? $this->customer()->withTrashed()->value('user_id');
+
+        return $lecteur !== null && $client !== null && (int) $client === (int) $lecteur->id ? null : $motif;
+    }
+
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
@@ -261,6 +305,12 @@ class Booking extends AbstractModel
     public function dossierItems(): HasMany
     {
         return $this->hasMany(BookingDossierItem::class);
+    }
+
+    /** TCK-3853 — celles qui ont tenu ou tiennent la demande, `document_exists` disant si la pièce est reçue : une requête pour une page. */
+    public function piecesDemandees(): HasMany
+    {
+        return $this->dossierItems()->whereNotNull('first_requested_at')->withExists('document');
     }
 
     /** TCK-2893 (ADR-0110 § 3) — les garants de la candidature ou de l'offre, trois au plus. */
@@ -299,7 +349,8 @@ class Booking extends AbstractModel
     public function cancelPendingPayments(): void
     {
         $this->payments()
-            ->where('status', PaymentStatus::Pending->value)
+            // ADR-0160, point 6 — les échecs d'avant aussi : payée ensuite, la ligne est à rendre.
+            ->whereIn('status', [PaymentStatus::Pending->value, PaymentStatus::Failed->value])
             ->orderBy('id')
             ->lockForUpdate()
             ->get()
@@ -307,14 +358,26 @@ class Booking extends AbstractModel
     }
 
     /** TCK-1916 (P170.02) — le personnel peut-il encore y enregistrer un paiement ? */
+    /** TCK-3742 — fermée sans avoir eu lieu : ce qui y a été encaissé est à rendre. */
+    public function closeSansAvoirEuLieu(): bool
+    {
+        return in_array($this->status, [BookingStatus::Cancelled, BookingStatus::Rejected, BookingStatus::Expired], true);
+    }
+
     public function acceptsStaffPayment(): bool
     {
         return in_array($this->status, self::STAFF_PAYABLE_STATUSES, true);
     }
 
-    /** TCK-1914 (P170.01) — le client peut-il encore payer cette réservation ? */
+    /** TCK-1914 (P170.01), TCK-3468 (P280.04) — le client peut-il payer cette réservation maintenant ? */
     public function isPayableByCustomer(): bool
     {
-        return in_array($this->status, self::CUSTOMER_PAYABLE_STATUSES, true);
+        return in_array($this->status, self::CUSTOMER_PAYABLE_STATUSES, true) && ! $this->sejourAAccepter();
+    }
+
+    /** TCK-3468 (P280.04, décision du porteur) — un séjour que personne n'a encore accepté : son acompte se paie après. */
+    public function sejourAAccepter(): bool
+    {
+        return $this->kind === BookingKind::Stay && $this->status === BookingStatus::Pending;
     }
 }

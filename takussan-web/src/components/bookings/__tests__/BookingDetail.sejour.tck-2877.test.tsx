@@ -18,8 +18,9 @@ import { nuitsDuMois } from '../detail/nuits-du-bien';
 
 const ecran = vi.hoisted(() => ({ telephone: true }));
 const appels = vi.hoisted(() => ({ refus: vi.fn(), remboursement: vi.fn() }));
-const nuits = vi.hoisted(() => ({ sejours: [] as unknown[], bloquees: [] as unknown[] }));
+const nuits = vi.hoisted(() => ({ sejours: [] as unknown[], bloquees: [] as unknown[], enEchec: '', relire: vi.fn() }));
 // TCK-2963 — le bloc de la salle ouvre sa conversation (React Query) : hors du propos de ce test.
+vi.mock('next/navigation', async () => (await import('@/test/navigation-url')).moduleNavigation);
 vi.mock('@/components/messages/salle/BlocDeLaSalle', () => ({ BlocDeLaSalle: () => null }));
 vi.mock('@/hooks/useMatchesMedia', () => ({ useMatchesMedia: () => ecran.telephone }));
 vi.mock('@/hooks/usePersonnelActif', () => ({ usePersonnelActif: () => true, useAgenceDuPersonnelActif: () => 5 }));
@@ -27,9 +28,13 @@ vi.mock('@/hooks/useMinuteCourante', () => ({ useMinuteCourante: () => new Date(
 vi.mock('@/lib/jour-de-l-api', async (importOriginal) => ({ ...(await importOriginal<object>()), jourDeLApi: () => '2026-11-10' }));
 vi.mock('@/context/AuthContext', () => ({ useAuth: vi.fn() }));
 vi.mock('@/hooks/usePaymentProviders', () => ({ usePaymentProviders: () => ({ providers: [] }) }));
+const lectureDesNuits = (nom: string, data: unknown[]) =>
+  nuits.enEchec === nom
+    ? { data: undefined, isLoading: false, isError: true, error: new Error('panne'), refetch: () => nuits.relire(nom) }
+    : { data: { data }, isLoading: false, isError: false };
 vi.mock('@/lib/queries/nuits-du-bien', () => ({
-  useSejoursDuBien: () => ({ data: { data: nuits.sejours }, isLoading: false, isError: false }),
-  useNuitsBloqueesDuBien: () => ({ data: { data: nuits.bloquees }, isLoading: false, isError: false }),
+  useSejoursDuBien: () => lectureDesNuits('sejours', nuits.sejours),
+  useNuitsBloqueesDuBien: () => lectureDesNuits('bloquees', nuits.bloquees),
 }));
 vi.mock('@/lib/queries/bookings', () => ({
   useBooking: vi.fn(),
@@ -49,7 +54,6 @@ const SEJOUR = {
   reference_number: 'SEJ-2611-0118',
   total_amount: 165_000,
   deposit_amount: 49_500,
-  price_at_booking: 55_000,
   currency: 'XOF',
   start_date: '2026-11-12',
   end_date: '2026-11-15',
@@ -60,7 +64,7 @@ const SEJOUR = {
   customer: { id: 3, user_id: 40, first_name: 'Awa', last_name: 'Diop', phone: '+221774513680' },
   property: { id: 9, title: 'Appartement vue mer', slug: 'appartement', price: 55_000, currency: 'XOF', contract_type: 'rent', rent_period: 'daily', location: { quarter: 'Ngor' }, main_photo_url: null },
   booking_payments: [
-    { id: 61, amount: 49_500, currency: 'XOF', payment_type: 'deposit', payment_method: 'orange_money', status: 'paid', paid_at: '2026-11-06T18:42:00Z', payment_date: '2026-11-06T18:42:00Z', created_at: '2026-11-06T18:40:00Z', refundable: true },
+    { id: 61, amount: 49_500, currency: 'XOF', payment_type: 'deposit', payment_method: 'orange_money', status: 'paid', paid_at: '2026-11-06T18:42:00Z', created_at: '2026-11-06T18:40:00Z', refundable: true },
   ],
   notes: null,
 };
@@ -85,6 +89,8 @@ function rendre(booking: Record<string, unknown>, userId = 3) {
 beforeEach(() => {
   ecran.telephone = true;
   nuits.sejours = [];
+  nuits.enEchec = '';
+  nuits.relire.mockReset();
   nuits.bloquees = [];
   appels.refus.mockReset().mockResolvedValue({});
   appels.remboursement.mockReset().mockResolvedValue({});
@@ -164,6 +170,42 @@ describe('TCK-2877 — encaissé : la caution n’est pas un règlement du séjo
   });
 });
 
+// P302.03 (TCK-3556) — `ExpirePendingBookingsJobTest::test_the_api_dates_an_expiry_by_the_agency_threshold_…` :
+// le délai de l'agence passe avant l'échéance propre, encore à venir quand la demande expire.
+describe('P302.03 — le jour réel de l’expiration', () => {
+  const EXPIREE = { ...SEJOUR, status: 'expired', confirmed_at: null, booking_payments: [], expires_at: '2026-11-15T08:00:00Z' };
+
+  it('l’historique date « Expirée » d’`expired_at`, jamais de l’échéance à venir', () => {
+    rendre({ ...EXPIREE, expired_at: '2026-11-09T06:30:00Z' });
+    const ligne = screen.getByText(fr.bookings.detail.timeline.expired, { selector: 'li p' }).closest('li')!;
+    expect(texte(ligne)).toContain('9 nov.');
+    expect(texte(ligne)).toContain('06:30');
+    expect(texte(ligne)).not.toContain('15 nov.');
+  });
+
+  it('une demande ancienne sans `expired_at` n’a pas d’événement daté de son échéance', () => {
+    rendre({ ...EXPIREE, expired_at: null });
+    expect(screen.queryByText(fr.bookings.detail.timeline.expired, { selector: 'li p' })).toBeNull();
+  });
+});
+
+// P302.04 (TCK-3558) — `BookingPaymentResource` rend `paid_at`, le jour du règlement, et `created_at`, celui de la ligne.
+describe('P302.04 — la date d’un paiement', () => {
+  const ligne = () => texte(document.querySelector('[data-slot="ligne-de-paiement"]')!);
+
+  it('un acompte ouvert le 3 et payé le 9 se lit au 9, comme dans l’historique', () => {
+    rendre({ ...SEJOUR, booking_payments: [{ ...SEJOUR.booking_payments[0], created_at: '2026-11-03T08:40:00Z', paid_at: '2026-11-09T18:42:00Z' }] });
+    expect(ligne()).toContain('9 nov. 18:42');
+    expect(ligne()).not.toContain('3 nov.');
+    expect(texte(screen.getByText(fr.bookings.detail.timeline.depositPaid, { selector: 'li p' }).closest('li')!)).toContain('9 nov.');
+  });
+
+  it('une ligne non réglée garde la date de son ouverture', () => {
+    rendre({ ...SEJOUR, booking_payments: [{ ...SEJOUR.booking_payments[0], status: 'pending', created_at: '2026-11-03T08:40:00Z', paid_at: null }] });
+    expect(ligne()).toContain('3 nov. 08:40');
+  });
+});
+
 describe('TCK-2877 — la carte « Nuits du bien » au bureau', () => {
   it('nuitsDuMois — novembre de la maquette : 3 nuits à ce séjour, 6 aux autres, 2 en attente, 19 libres', () => {
     const r = nuitsDuMois(
@@ -207,6 +249,18 @@ describe('TCK-2877 — la carte « Nuits du bien » au bureau', () => {
     expect(etats.filter((e) => e === 'enAttente')).toHaveLength(2);
     expect(texte(carte)).toContain('20 nuits libres ce mois-ci.');
     expect(within(carte as HTMLElement).getByText('En attente')).toBeInTheDocument();
+  });
+
+  it.each(['sejours', 'bloquees'])('P269.06 (TCK-3275) — %s non lues : aucune nuit dite libre, l’échec et « Réessayer »', (source) => {
+    ecran.telephone = false;
+    nuits.enEchec = source;
+    rendre(SEJOUR);
+    const carte = within(document.querySelector<HTMLElement>('[data-slot="nuits-du-bien"]')!);
+    expect(carte.getByRole('alert')).toHaveTextContent('Les nuits du bien n');
+    expect(carte.queryByText(/nuits libres/)).toBeNull();
+    expect(carte.queryByRole('listitem')).toBeNull();
+    fireEvent.click(carte.getByRole('button', { name: 'Réessayer' }));
+    expect(nuits.relire.mock.calls).toEqual([[source]]);
   });
 
   it('jamais au téléphone', () => {

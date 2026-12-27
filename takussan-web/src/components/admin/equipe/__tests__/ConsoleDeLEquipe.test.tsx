@@ -53,6 +53,7 @@ function ligne(id: number, prenom: string, profils: Partial<AdminAgencyUserRow> 
 }
 const ADMIN = (statut = 'active') => [{ agency_id: AGENCE, status: statut }];
 const AGENT = (statut = 'active') => [{ agency_id: AGENCE, status: statut }];
+const BAILLEUR = (statut = 'active') => [{ agency_id: AGENCE, status: statut }];
 
 let lignes: AdminAgencyUserRow[] = [];
 let affectations: AgencyRoleAssignment[] = [];
@@ -68,7 +69,10 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/app/agency/team',
 }));
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ user: null, token: 'jeton-de-test', isLoading: false }) }));
-vi.mock('@/hooks/useCan', () => ({ useCan: (c: string) => ({ can: capacites.includes(c), isLoading: false }) }));
+vi.mock('@/hooks/useCan', () => {
+  const useCan = (c: string) => ({ can: capacites.includes(c), isLoading: false });
+  return { useCan, useCanRead: useCan };
+});
 vi.mock('@/hooks/useMatchesMedia', () => ({ useMatchesMedia: (q: string) => (q.includes('<') ? telephone : !telephone) }));
 vi.mock('@/lib/queries/admin-users', () => ({
   fetchAdminUsers: vi.fn(async (): Promise<AdminAgencyUsersResponse> => ({
@@ -129,7 +133,7 @@ vi.mock('../CouvrirUneAbsence', () => ({
 vi.mock('@/components/crm/HandoverWizard', () => ({
   HandoverWizard: (p: { member: AdminAgencyUserRow | null }) => (p.member ? <p data-testid="passation">{p.member.id}</p> : null),
 }));
-vi.mock('@/components/admin/users/UserRolesEditor', () => ({ UserRolesEditor: () => null }));
+vi.mock('@/components/admin/users/UserRolesEditor', () => ({ UserRolesEditor: () => <p data-testid="type-de-profil" /> }));
 vi.mock('@/components/admin/roles/MemberAgencyRoleSelect', () => ({
   MemberAgencyRoleSelect: ({ assignment }: { assignment: AgencyRoleAssignment }) => <p data-testid="role-d-agence">{assignment.profile_type}</p>,
 }));
@@ -310,6 +314,27 @@ describe('suspendre dans l’agence (TCK-587, TCK-1203, TCK-1412)', () => {
     await waitFor(() => expect(postTeamSuspension).toHaveBeenCalledWith(AGENCE, 3, 'suspend', 'jeton-de-test'));
   });
 
+  it.each([
+    ['agent et bailleur, actifs', { agent_profiles: AGENT(), owner_profiles: BAILLEUR() }, 'suspend', true],
+    ['administrateur et bailleur, actifs', { agency_admin_profiles: ADMIN(), owner_profiles: BAILLEUR() }, 'suspend', true],
+    ['agent et bailleur, suspendus', { agent_profiles: AGENT('suspended'), owner_profiles: BAILLEUR('blocked') }, 'reactivate', true],
+    ['agent seul', { agent_profiles: AGENT() }, 'suspend', false],
+    ['agent seul, suspendu', { agent_profiles: AGENT('suspended') }, 'reactivate', false],
+    ['agent, et bailleur parti', { agent_profiles: AGENT(), owner_profiles: BAILLEUR('inactive') }, 'suspend', false],
+    ['agent, et bailleur ailleurs', { agent_profiles: AGENT(), owner_profiles: [{ ...BAILLEUR()[0], agency_id: AGENCE + 1 }] }, 'suspend', false],
+  ] as const)('TCK-3954 — %s : la confirmation nomme les deux accès si le geste les prend', async (_cas, profils, action, deux) => {
+    lignes = [ligne(8, 'Awa', profils)];
+    const user = userEvent.setup();
+    monter();
+    const boutons = within(await screen.findByTestId('membre-8')).getAllByRole('button');
+    await user.click(boutons[boutons.length - 1]);
+    await user.click(await screen.findByRole('menuitem', { name: S[action] }));
+    const dialogue = await screen.findByRole('dialog');
+    const attendu = S[action === 'suspend' ? 'suspendBothAccesses' : 'reactivateBothAccesses'].replaceAll('{name}', 'Awa Test');
+    expect(attendu).toMatch(/accès à l’équipe.*accès de bailleur/);
+    expect(within(dialogue).queryAllByText(attendu)).toHaveLength(deux ? 1 : 0);
+  });
+
   it('un refus de second facteur ouvre la garde, puis la suspension est rejouée', async () => {
     vi.mocked(postTeamSuspension)
       .mockRejectedValueOnce(new ApiError(403, { code: 'two_factor_required', message: 'Second facteur requis.' }))
@@ -360,6 +385,60 @@ describe('suspendre dans l’agence (TCK-587, TCK-1203, TCK-1412)', () => {
     await user.click(boutons[boutons.length - 1]);
     await user.click(await screen.findByRole('menuitem', { name: E.fiche.retirer }));
     expect(await screen.findByTestId('passation')).toHaveTextContent('3');
+  });
+});
+
+describe('retirer l’administrateur principal (TCK-3669, P313.09)', () => {
+  // L'API le refuse toujours (422 `agency_member.cannot_remove_primary_admin`) : le geste n'est pas offert.
+  it('la liste n’offre pas « Retirer » pour lui, et l’offre pour un autre administrateur', async () => {
+    lignes = [...lignes, ligne(6, 'Second', { agency_admin_profiles: ADMIN() })];
+    const user = userEvent.setup();
+    monter();
+    expect(await menuDe(user, PRINCIPAL)).toEqual([E.table.ouvrir]);
+    expect(await menuDe(user, 6)).toContain(E.fiche.retirer);
+  });
+
+  it.each([
+    ['au bureau', false],
+    ['au téléphone', true],
+  ])('sa fiche ne l’offre pas non plus, %s ; celle d’un autre membre, oui', async (_ou, auTelephone) => {
+    telephone = auTelephone;
+    params = new URLSearchParams(`membre=${PRINCIPAL}`);
+    const { unmount } = monter();
+    await screen.findByTestId('fiche-du-membre');
+    expect(screen.queryByTestId('remove-user-button')).toBeNull();
+    unmount();
+    params = new URLSearchParams('membre=3');
+    monter();
+    expect(await screen.findByTestId('remove-user-button')).toBeInTheDocument();
+  });
+});
+
+describe('écarter un administrateur (TCK-3705, P311.02)', () => {
+  // L'API le réserve à un administrateur actif, à l'administrateur principal et à la console.
+  const SECOND = 6;
+  beforeEach(() => {
+    lignes = [...lignes, ligne(SECOND, 'Second', { agency_admin_profiles: ADMIN() })];
+    capacites = ['team.suspend', 'team.remove', 'team.assign_role'];
+  });
+
+  it.each([
+    ['un agent qui tient les capacités', { estAdmin: false }, false],
+    ['un administrateur', { estAdmin: true }, true],
+    ['l’administrateur principal', { estAdmin: false, currentUserId: PRINCIPAL }, true],
+  ])('%s', async (_qui, props, offert) => {
+    const user = userEvent.setup();
+    const { unmount } = monter(props);
+    expect((await menuDe(user, SECOND)).length > 1).toBe(offert);
+    expect(await menuDe(user, 3)).toEqual(expect.arrayContaining([S.suspend, E.fiche.retirer]));
+    unmount();
+
+    params = new URLSearchParams(`membre=${SECOND}`);
+    monter(props);
+    await screen.findByTestId('fiche-du-membre');
+    for (const geste of ['remove-user-button', 'team-suspension-button', 'type-de-profil']) {
+      expect(screen.queryAllByTestId(geste)).toHaveLength(offert ? 1 : 0);
+    }
   });
 });
 

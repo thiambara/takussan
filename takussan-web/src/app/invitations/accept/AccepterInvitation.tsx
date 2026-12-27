@@ -12,6 +12,7 @@ import { BoutonCollant } from '@/components/auth/BoutonCollant';
 import { DeclarerEntree } from '@/components/entree/CoqueDEntree';
 
 import { BOUTON_D_INVITATION } from './PiecesDeLInvitation';
+import { useRejoindreLEspace } from './useRejoindreLEspace';
 import { useDecalageDuClavier } from '@/components/entree/useDecalageDuClavier';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -82,11 +83,15 @@ export function AccepterInvitation({
   const router = useRouter();
   const locale = useCurrentLocale();
   const { openSession, refreshUser } = useAuth();
+  const rejoindreLEspace = useRejoindreLEspace();
   const queryClient = useQueryClient();
   const [prenom, setPrenom] = useState(prerempli?.prenom ?? '');
   const [nom, setNom] = useState(prerempli?.nom ?? '');
   const [motDePasse, setMotDePasse] = useState('');
   const [erreur, setErreur] = useState<string | null>(null);
+  /** TCK-3859 — l'API réclame une adresse : sans elle, ce compte n'aurait aucune voie d'entrée. */
+  const [adresseDemandee, setAdresseDemandee] = useState(false);
+  const [adresse, setAdresse] = useState('');
   const [aConnecter, setAConnecter] = useState(false);
   const [aChanger, setAChanger] = useState(false);
   const [visible, setVisible] = useState(false);
@@ -95,25 +100,28 @@ export function AccepterInvitation({
 
   // TCK-2598 (r2) — rien n'est enregistré avant l'envoi : un mot de passe tapé, des noms corrigés
   // (comparés au pré-rempli, pas au vide) sont une saisie, et la sortie de la coque demande.
-  const saisie = motDePasse !== '' || prenom !== (prerempli?.prenom ?? '') || nom !== (prerempli?.nom ?? '');
+  const saisie = motDePasse !== '' || adresse !== '' || prenom !== (prerempli?.prenom ?? '') || nom !== (prerempli?.nom ?? '');
   const declaration = <DeclarerEntree saisie={saisie || undefined} reprise={t('sortie.reprise')} />;
 
   const ici = `/invitations/accept?token=${encodeURIComponent(jeton)}`;
   // TCK-2604 — l'action interrompue suit : la connexion dit « Votre invitation ».
   const lienConnexion = hrefConnexionPour(ici, 'invitation');
 
-  function accepter(champs?: { first_name: string; last_name: string; password?: string }) {
+  function accepter(champs?: { first_name: string; last_name: string; password?: string; email?: string }) {
     setErreur(null);
     demarrer(async () => {
       const resultat = await accepterInvitationAction(jeton, champs);
       if (!resultat.ok) {
         setErreur(resultat.message);
+        if (resultat.code === 'invitation.email_required') setAdresseDemandee(true);
         setAConnecter(resultat.seConnecter);
         setAChanger(!resultat.seConnecter && resultat.changerDeCompte === true);
         return;
       }
       const destination = destinationDInvitation(resultat.invitation.role, resultat.invitation.invitable_id);
+      const rejoindre = () => rejoindreLEspace(resultat.invitation.role, resultat.invitation.invitable_id);
       if (connecte) {
+        await rejoindre();
         // TCK-2042 (P202.04) — l'invitation ajoute un profil au compte : comme les assistants qui en
         // créent un, on relit l'utilisateur (ses `roles`) et la liste des profils avant de partir.
         await refreshUser();
@@ -122,13 +130,14 @@ export function AccepterInvitation({
         return;
       }
       // Le compte vient de naître avec ce mot de passe : on ouvre la session. Une invitation par
-      // SMS ne porte pas d'e-mail — la connexion par téléphone prend le relais.
-      const email = resultat.invitation.email;
+      // SMS ne porte pas d'e-mail : l'adresse saisie s'il en a fallu une (TCK-3859), sinon la connexion par téléphone.
+      const email = resultat.invitation.email ?? champs?.email;
       if (email && champs?.password) {
         try {
           const session = await login({ email, password: champs.password }, locale);
           if (!isTwoFactorChallenge(session)) {
             await openSession(session.token, session.user, session.expires_at);
+            await rejoindre();
             router.push(destination);
             return;
           }
@@ -146,7 +155,14 @@ export function AccepterInvitation({
       setErreur(t('required'));
       return;
     }
-    accepter({ first_name: prenom.trim(), last_name: nom.trim(), password: motDePasse });
+    if (adresseDemandee && adresse.trim() === '') {
+      setErreur(t('adresseRequise'));
+      return;
+    }
+    accepter({
+      first_name: prenom.trim(), last_name: nom.trim(), password: motDePasse,
+      ...(adresseDemandee ? { email: adresse.trim() } : {}),
+    });
   }
 
   const alerte = erreur ? (
@@ -240,6 +256,15 @@ export function AccepterInvitation({
     <form {...fieldDensityScope()} onSubmit={envoyer} noValidate className="flex flex-col gap-5">
       {declaration}
       {champsDuNom}
+      {adresseDemandee ? (
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="invitation-courriel">{t('adresse')}</Label>
+          <Input id="invitation-courriel" profil="courriel" autoComplete="email" placeholder={t('placeholders.courriel')} maxLength={255}
+            value={adresse}
+            onChange={(e) => setAdresse(e.target.value)} disabled={enCours} aria-describedby="invitation-courriel-aide" />
+          <p id="invitation-courriel-aide" className="text-xs text-muted-foreground">{t('adresseAide')}</p>
+        </div>
+      ) : null}
       <div className="flex flex-col gap-2">
         <Label htmlFor="invitation-mot-de-passe">{t('password')}</Label>
         {/* TCK-2611 — l'œil : le mot de passe se relit avant d'être envoyé (« avec l'œil », ticket). */}

@@ -9,7 +9,7 @@
  * frontend".
  */
 
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocale } from 'next-intl';
 
 import { useAuth } from '@/context/AuthContext';
@@ -20,6 +20,7 @@ import type {
   Inventory,
   InventoryCondition,
   InventoryRoom,
+  InventoryRoomPhoto,
   InventorySignatureRole,
   InventoryStatus,
   InventoryTemplate,
@@ -115,7 +116,8 @@ export function useInventory(id: number | null) {
 export function useCreateInventory() {
   return useApiMutation<ApiResponse<Inventory>, InventoryCreateInput>(
     { path: '/api/inventories', method: 'POST' },
-    { invalidate: [inventoryKeys.all] },
+    // TCK-4097 (ADR-0072) — rejoué après une réponse perdue, le même envoi rend le même état des lieux.
+    { idempotence: true, invalidate: [inventoryKeys.all] },
   );
 }
 
@@ -123,7 +125,22 @@ export function useCreateInventory() {
 export function useSubmitInventory(id: number) {
   return useApiMutation<ApiResponse<Inventory>, void>(
     { path: cheminApi`/api/inventories/${id}/submit`, method: 'POST', body: () => ({}) },
-    { invalidate: [inventoryKeys.all, inventoryKeys.detail(id)] },
+    {
+      // Le parcours de signature lit le statut avant chaque geste : encore « brouillon », il soumettrait deux fois.
+      attendreLaRelecture: true,
+      invalidate: [inventoryKeys.all],
+    },
+  );
+}
+
+/**
+ * TCK-3553 (ADR-0098) — `POST /api/inventories/{id}/return-to-draft` : pending_signature → draft, tant que les deux
+ * parties n'ont pas signé. La signature posée est effacée.
+ */
+export function useReturnInventoryToDraft(id: number) {
+  return useApiMutation<ApiResponse<Inventory>, void>(
+    { path: cheminApi`/api/inventories/${id}/return-to-draft`, method: 'POST', body: () => ({}) },
+    { invalidate: [inventoryKeys.all] },
   );
 }
 
@@ -142,6 +159,8 @@ export interface InventorySignInput {
    * téléphone de l'agent. Absent, c'est la signature depuis le compte de la partie, inchangée.
    */
   readonly code?: string;
+  /** P367.01 — le `content_version` lu : 409 `common.changed_since_read` si le contenu a changé depuis. */
+  readonly expected_version?: string;
 }
 
 export function useSignInventory(id: number) {
@@ -149,9 +168,14 @@ export function useSignInventory(id: number) {
     {
       path: cheminApi`/api/inventories/${id}/sign`,
       method: 'POST',
-      body: (input) => ({ role: input.role, signature: input.signature, ...(input.code ? { code: input.code } : {}) }),
+      body: (input) => ({ role: input.role, signature: input.signature, ...(input.code ? { code: input.code } : {}), expected_version: input.expected_version }),
     },
-    { invalidate: [inventoryKeys.all, inventoryKeys.detail(id)] },
+    {
+      // L'écran passe d'une signature à la suivante sur la lecture : il reproposerait celle qui vient d'être faite.
+      attendreLaRelecture: true,
+      relireSurErreur: true,
+      invalidate: [inventoryKeys.all],
+    },
   );
 }
 
@@ -170,10 +194,10 @@ export interface CodeSurPlaceEnvoye {
  * du BAILLEUR, qui signe lui-même. Sans argument, le corps reste vide (le locataire, comme avant).
  */
 export function useEnvoyerCodeSurPlace(id: number) {
-  return useApiMutation<ApiResponse<CodeSurPlaceEnvoye>, { readonly party?: 'landlord' } | void>({
+  return useApiMutation<ApiResponse<CodeSurPlaceEnvoye>, { readonly party?: 'landlord'; readonly expected_version?: string }>({
     path: cheminApi`/api/inventories/${id}/sign/onsite-code`,
     method: 'POST',
-    body: (variables) => (variables && variables.party ? { party: variables.party } : {}),
+    body: ({ party, expected_version }) => ({ party, expected_version }),
   });
 }
 
@@ -181,37 +205,54 @@ export function useEnvoyerCodeSurPlace(id: number) {
 export function useDisputeInventory(id: number) {
   return useApiMutation<ApiResponse<Inventory>, InventoryDisputeInput>(
     { path: cheminApi`/api/inventories/${id}/dispute`, method: 'POST' },
-    { invalidate: [inventoryKeys.all, inventoryKeys.detail(id)] },
+    { invalidate: [inventoryKeys.all] },
   );
 }
 
 /**
  * `POST /api/inventories/{id}/room-photos` — multipart upload tagged
- * with the room name (stored in the media library custom properties).
+ * with its room (stored in the media library custom properties).
+ * TCK-3812 — par identifiant quand il est connu : un nom changé entre-temps ne ferait plus refuser la photo.
  */
 export interface UploadInventoryRoomPhotosInput {
   readonly files: readonly File[];
+  readonly roomId?: string;
   readonly roomName: string;
   /** TCK-2646 — la photo d'un élément de la pièce (un élément abîmé). */
+  readonly elementId?: string;
   readonly elementLabel?: string;
 }
 
+/** Une photo telle que l'envoi la rend : à plat, avec la pièce qui la porte. */
+export type PhotoDeLEnvoi = InventoryRoomPhoto & { readonly room_id?: string | null };
+
+/**
+ * TCK-3920 (P336.05) — les photos partent une par une : l'envoi ne relit rien, l'appelant relit la fiche UNE fois à la fin
+ * de son lot (`relire`), même si une photo a échoué. `relire` rend `false` quand la fiche n'a pas pu être relue.
+ */
 export function useUploadInventoryRoomPhotos(id: number) {
-  return useApiMutation<unknown, UploadInventoryRoomPhotosInput>(
+  const queryClient = useQueryClient();
+  const relire = async (): Promise<boolean> => {
+    await queryClient.invalidateQueries({ queryKey: inventoryKeys.detail(id) });
+    return queryClient.getQueryState(inventoryKeys.detail(id))?.isInvalidated !== true;
+  };
+  const envoi = useApiMutation<ApiResponse<readonly PhotoDeLEnvoi[]>, UploadInventoryRoomPhotosInput>(
     {
       path: cheminApi`/api/inventories/${id}/room-photos`,
       method: 'POST',
       formData: true,
-      body: ({ files, roomName, elementLabel }) => {
+      body: ({ files, roomId, roomName, elementId, elementLabel }) => {
         const fd = new FormData();
         for (const file of files) fd.append('photos[]', file);
-        fd.append('room_name', roomName);
-        if (elementLabel) fd.append('element_label', elementLabel);
+        if (roomId) fd.append('room_id', roomId);
+        else fd.append('room_name', roomName);
+        if (elementId) fd.append('element_id', elementId);
+        else if (elementLabel) fd.append('element_label', elementLabel);
         return fd;
       },
     },
-    { invalidate: [inventoryKeys.detail(id)] },
   );
+  return { ...envoi, relire };
 }
 
 /**
@@ -225,20 +266,29 @@ export function useDeleteInventoryRoomPhoto(id: number) {
       method: 'DELETE',
       body: () => undefined,
     },
-    { invalidate: [inventoryKeys.detail(id)] },
+    {
+      invalidate: [inventoryKeys.detail(id)],
+      retirer: ({ variables: mediaId }) => [
+        { cle: inventoryKeys.detail(id), dans: ['room_photos', 'photos'], estElle: (p: { readonly id: number }) => p.id === mediaId },
+      ],
+    },
   );
 }
 
+/** TCK-3864 (P330.01, ADR-0153 § 1) — les pièces touchées ou ajoutées, et celles retirées : l'API garde les autres. */
+export interface InventoryPiecesPatch {
+  readonly touched_rooms?: readonly InventoryRoom[];
+  readonly removed_room_ids?: readonly string[];
+}
+
 /**
- * TCK-2647 — `PATCH /api/inventories/{id}` : un brouillon seulement, et `rooms` remplace TOUTES les
- * pièces. Le parcours de terrain l'appelle à chaque « Pièce suivante » (et à « Enregistrer et quitter »)
- * avec toutes les pièces : un échec garde la saisie à l'écran, rien n'avance.
+ * TCK-2647 — `PATCH /api/inventories/{id}` : un brouillon seulement. Le parcours de terrain l'appelle à
+ * chaque « Pièce suivante » (et à « Enregistrer et quitter ») : un échec garde la saisie à l'écran, rien
+ * n'avance.
  *
- * Pas d'invalidation du détail : le parcours tient la saisie, une relecture à chaque pièce la
- * remplacerait par la réponse pendant que l'agent qualifie la suivante. La réponse est rendue.
+ * Pas d'invalidation du détail ici : c'est le parcours qui relit, sans attendre (`ParcoursDeTerrain`).
  */
-export interface InventoryPatchInput {
-  readonly rooms?: readonly InventoryRoom[];
+export interface InventoryPatchInput extends InventoryPiecesPatch {
   readonly general_condition?: InventoryCondition;
   readonly conducted_at?: string | null;
   readonly notes?: string | null;
@@ -301,6 +351,8 @@ export interface ContexteDuBail {
   readonly start_date: string | null;
   readonly end_date: string | null;
   readonly deposit_amount: number | string | null;
+  /** P328.07 — la devise du bail : celle de sa caution et des retenues. */
+  readonly currency?: string | null;
   readonly property_id: number;
   readonly property?: {
     readonly id: number;

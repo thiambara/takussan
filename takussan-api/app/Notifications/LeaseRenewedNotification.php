@@ -58,7 +58,8 @@ class LeaseRenewedNotification extends Notification implements ShouldQueue
             ->subject(__('notifications.lease_renewed.subject', ['reference' => $reference]))
             ->greeting(__('notifications.lease_renewed.greeting'))
             ->line(__('notifications.lease_renewed.intro', ['reference' => $reference]))
-            ->line(__('notifications.lease_renewed.period', [
+            // TCK-4072 (P372.01) — un bail sans date de fin a sa phrase, au lieu de « du … au . ».
+            ->line(__($this->child->end_date === null ? 'notifications.lease_renewed.period_open' : 'notifications.lease_renewed.period', [
                 // TCK-2325 (P128.03) — les dates par le formateur du rendu par code (`LL`).
                 'start' => app(NotificationRenderer::class)->formatDate($this->child->start_date, app()->getLocale()),
                 'end' => app(NotificationRenderer::class)->formatDate($this->child->end_date, app()->getLocale()),

@@ -20,6 +20,8 @@ use App\Models\User;
 use App\Services\Crm\CustomerCommercialAttributes;
 use App\Services\Dashboard\PeriodeDuTableauDeBord;
 use App\Services\Model\NotificationService;
+use App\Services\Payments\AmountsByCurrency;
+use App\Services\Payout\PayoutCalculator;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -135,25 +137,36 @@ final class TeamMemberSheet
         ];
     }
 
-    /** @return array{amount: float, leases: int, oldest_due_at: ?string} */
+    /**
+     * P268.07 — `amount` est dans la devise de l'agence (`currency`) ; chaque autre suit dans `other_currencies`.
+     *
+     * @return array{amount: float, currency: string, other_currencies?: list<array<string, string|float>>, leases: int, oldest_due_at: ?string}
+     */
     private function commissionsDue(Agency $agency, User $member): array
     {
-        $row = CommissionEntry::query()
+        $rows = CommissionEntry::query()
             ->where('agency_id', $agency->id)
             ->where('beneficiary_id', $member->id)
             ->where('status', CommissionEntryStatus::Due->value)
             ->toBase()
-            ->selectRaw('COALESCE(SUM(amount), 0) AS amount, COUNT(DISTINCT lease_id) AS leases, MIN(earned_at) AS oldest')
-            ->first();
+            // Un bail n'a qu'une devise : ses lignes ne se comptent pas deux fois.
+            ->selectRaw('currency, SUM(amount) AS amount, COUNT(DISTINCT lease_id) AS leases, MIN(earned_at) AS oldest')
+            ->groupBy('currency')
+            ->get();
+        $amounts = AmountsByCurrency::fromRows($rows, ['amount' => 'amount']);
+        $currency = PayoutCalculator::agencyCurrency($agency)->value;
+        $first = $rows->min('oldest');
 
         // Une date calendaire (ADR-0018) : le jour de Dakar de la plus ancienne ligne due.
-        $oldest = $row?->oldest === null ? null
-            : CarbonImmutable::parse($row->oldest, (string) config('app.timezone'))
+        $oldest = $first === null ? null
+            : CarbonImmutable::parse($first, (string) config('app.timezone'))
                 ->setTimezone(CommissionEntry::DATE_TIMEZONE)->toDateString();
 
         return [
-            'amount' => round((float) ($row->amount ?? 0), 2),
-            'leases' => (int) ($row->leases ?? 0),
+            'amount' => AmountsByCurrency::of($amounts, $currency),
+            'currency' => $currency,
+            ...AmountsByCurrency::others($amounts, $currency),
+            'leases' => (int) $rows->sum('leases'),
             'oldest_due_at' => $oldest,
         ];
     }

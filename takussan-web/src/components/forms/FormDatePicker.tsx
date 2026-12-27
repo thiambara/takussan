@@ -9,7 +9,9 @@ import {
 } from 'react-hook-form';
 
 import { DatePicker } from '@/components/ui/date-picker';
+import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { cn } from '@/lib/utils';
+import { ConflitDuChampRelu } from './ConflitDuChampRelu';
 import { FormError } from './FormError';
 
 export type FormDatePickerProps<TFieldValues extends FieldValues> = {
@@ -26,6 +28,8 @@ export type FormDatePickerProps<TFieldValues extends FieldValues> = {
   readonly containerClassName?: string;
   /** TCK-2643 — le motif date-fns du jour affiché, passé à `DatePicker` (« d MMM yyyy » : « 1 déc. 2026 »). */
   readonly formatAffiche?: string;
+  /** TCK-3871 — une phrase sous le champ, lue avec lui. */
+  readonly aide?: React.ReactNode;
 };
 
 /**
@@ -45,9 +49,12 @@ export function FormDatePicker<TFieldValues extends FieldValues>({
   className,
   containerClassName,
   formatAffiche,
+  aide,
 }: FormDatePickerProps<TFieldValues>) {
   const inputId = id ?? `field-${String(name)}`;
   const errorId = `${inputId}-error`;
+  const aideId = `${inputId}-aide`;
+  const fmt = useFormatteurs();
 
   return (
     <Controller
@@ -81,10 +88,16 @@ export function FormDatePicker<TFieldValues extends FieldValues>({
               min={min}
               max={max}
               aria-invalid={hasError || undefined}
-              aria-describedby={hasError ? errorId : undefined}
+              aria-describedby={[aide ? aideId : null, hasError ? errorId : null].filter(Boolean).join(' ') || undefined}
               className={className}
             />
+            {aide ? (
+              <p id={aideId} className="mt-1.5 text-xs text-muted-foreground">
+                {aide}
+              </p>
+            ) : null}
             <FormError id={errorId}>{fieldState.error?.message}</FormError>
+            <ConflitDuChampRelu name={name} champId={inputId} lisible={(lues) => (lues[name] ? fmt.date(String(lues[name]), { dateStyle: 'long' }) : '')} />
           </div>
         );
       }}

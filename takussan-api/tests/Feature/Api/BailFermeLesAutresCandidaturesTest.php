@@ -176,6 +176,7 @@ class BailFermeLesAutresCandidaturesTest extends ApiTestCase
 
         $this->assertSame(BookingStatus::Completed, $retenue->refresh()->status);
         $this->assertSame(0, $this->avisNonRetenue($retenue));
+        $this->assertSame(0, AppNotification::query()->where('code', 'booking.rejected_stakeholder')->count(), 'P351.05 : écartée par le bail, pas refusée par quelqu’un');
         foreach ([$acceptee, $autre] as $close) {
             $this->assertSame(BookingStatus::Rejected, $close->refresh()->status);
             $this->assertNotNull($close->cancelled_at);

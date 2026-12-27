@@ -8,6 +8,7 @@ use Illuminate\Console\Command;
 /**
  * TCK-2783 — prévient le destinataire d'une pièce datée qui expire dans 60 puis 7 jours (jour de
  * Dakar). Quotidien, idempotent : un jalon envoyé est mémorisé sur la pièce, avec la date visée.
+ * Sort en échec si un rappel a échoué (TCK-3348).
  */
 class RemindExpiringDocuments extends Command
 {
@@ -18,8 +19,8 @@ class RemindExpiringDocuments extends Command
     public function handle(DocumentExpiryReminder $reminder): int
     {
         $counts = $reminder->run();
-        $this->info("Rappels envoyés : {$counts['reminded']}.");
+        $this->info("Rappels envoyés : {$counts['reminded']} ; en échec : {$counts['failed']}.");
 
-        return self::SUCCESS;
+        return $counts['failed'] > 0 ? self::FAILURE : self::SUCCESS;
     }
 }

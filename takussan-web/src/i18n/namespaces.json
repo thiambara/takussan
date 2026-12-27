@@ -6,6 +6,7 @@
   ],
   "frontieres": {
     ".": [
+      "agencySuspension",
       "announcements",
       "common",
       "errors",
@@ -23,7 +24,8 @@
       "owners",
       "profile",
       "property",
-      "publishRedirect"
+      "publishRedirect",
+      "wizardDrafts"
     ],
     "onboarding": [
       "admin",
@@ -44,7 +46,6 @@
     ],
     "(dashboard)/app": [
       "agency",
-      "agencySuspension",
       "agentWelcome",
       "customer",
       "dashboard",
@@ -98,6 +99,7 @@
       "adminSettings",
       "agentCrm",
       "billing",
+      "commissions",
       "console",
       "documents",
       "kyc",
@@ -109,16 +111,21 @@
       "team"
     ],
     "(dashboard)/app/leases": [
+      "bienLoue",
       "console",
+      "demandesOuvertes",
       "documents",
       "lease",
       "payments",
-      "reviews"
+      "reviews",
+      "wizardDrafts"
     ],
     "(dashboard)/app/owners": [
       "admin",
+      "bienLoue",
       "boost",
       "console",
+      "demandesOuvertes",
       "documents",
       "owners",
       "payments",
@@ -149,9 +156,11 @@
       "privacy"
     ],
     "(dashboard)/app/credits": [
+      "bienLoue",
       "boost",
       "console",
-      "credits"
+      "credits",
+      "demandesOuvertes"
     ],
     "(dashboard)/app/profile": [
       "console",
@@ -194,6 +203,7 @@
       "contactLeads",
       "crm",
       "documents",
+      "lease",
       "payments",
       "reviews",
       "saisieDemande"
@@ -287,6 +297,7 @@
       "admin",
       "auth",
       "billing",
+      "commissions",
       "console",
       "credits",
       "files",
@@ -303,9 +314,11 @@
     "(dashboard)/app/properties": [
       "admin",
       "agentCrm",
+      "bienLoue",
       "boost",
       "console",
       "crm",
+      "demandesOuvertes",
       "documents",
       "lease",
       "maintenance",
@@ -319,7 +332,8 @@
       "propertyPortfolio",
       "search",
       "visitPlanning",
-      "visits"
+      "visits",
+      "wizardDrafts"
     ],
     "[locale]/(public)/agencies": [
       "agency",
@@ -331,6 +345,7 @@
       "publicProfileIndex"
     ],
     "[locale]/(public)/bookings": [
+      "auth",
       "bookings",
       "contact",
       "propertyContact"

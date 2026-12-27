@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { withIntl } from '@/test/intl';
+import { attendreAucunJourAVenir } from '@/test/jours-a-venir';
 
 /**
  * Des mocks à IDENTITÉ STABLE, comme les vrais hooks : un objet neuf à chaque appel casserait le
@@ -24,7 +25,7 @@ const AGENCE = vi.hoisted(() => ({
   },
 }));
 vi.mock('@/hooks/useAgencyInvoiceDefaults', () => ({
-  useAgencyInvoiceDefaults: () => AGENCE.valeur,
+  useAgencyInvoiceDefaults: () => ({ ...AGENCE.valeur, aLire: false, lecture: {} }),
 }));
 
 import { CreateInvoiceDialog } from '../CreateInvoiceDialog';
@@ -60,6 +61,11 @@ async function saisir(champ: HTMLElement, valeur: string) {
 }
 
 describe('CreateInvoiceDialog — les totaux suivent la saisie (TCK-571)', () => {
+  it('TCK-4095 (P395.04) — la date d’émission s’arrête à aujourd’hui', async () => {
+    render(withIntl(<CreateInvoiceDialog open onOpenChange={() => {}} />));
+    await attendreAucunJourAVenir(userEvent.setup(), screen.getByLabelText(/émission/));
+  });
+
   it('le sous-total et le total suivent la quantité et le prix unitaire, et le bouton s’active', async () => {
     render(withIntl(<CreateInvoiceDialog open onOpenChange={() => {}} />));
     expect(screen.getByRole('button', { name: 'Créer la facture' })).toBeDisabled();
@@ -240,5 +246,13 @@ describe('CreateInvoiceDialog — la devise de l’agence pré-remplit le sélec
     await envoyer();
 
     expect(envoye()).toHaveProperty('currency', 'XOF');
+  });
+});
+
+describe('CreateInvoiceDialog — l’échéance facultative (TCK-3871)', () => {
+  it('l’aide dit que sans échéance aucune relance ne part, et se lit avec le champ', () => {
+    render(withIntl(<CreateInvoiceDialog open onOpenChange={() => {}} />));
+    expect(screen.getByLabelText('Échéance')).toHaveAccessibleDescription('Sans échéance, aucune relance ne partira.');
+    expect(screen.getByLabelText(/^Date d.émission/)).not.toHaveAccessibleDescription();
   });
 });

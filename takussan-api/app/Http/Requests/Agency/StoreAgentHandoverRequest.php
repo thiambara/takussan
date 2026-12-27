@@ -7,6 +7,7 @@ use App\Models\Agency;
 use App\Models\User;
 use App\Rules\PersonnelDeLAgence;
 use App\Services\Agency\AgentPortfolio;
+use App\Services\Agency\TracesDuPartant;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
@@ -37,6 +38,10 @@ class StoreAgentHandoverRequest extends BaseFormRequest
             'successors.*' => ['nullable', 'integer', Rule::exists('users', 'id')],
             'leave_unassigned' => ['sometimes', 'boolean'],
             'remove_after' => ['sometimes', 'boolean'],
+            // P275.06 (TCK-3339) — ses invitations d'équipe ouvertes ; absent, elles restent bloquées.
+            'open_invitations' => ['nullable', Rule::in([TracesDuPartant::REPRENDRE, TracesDuPartant::REVOQUER])],
+            // P275.07 (TCK-3341) — ses liens de partage ouverts ; absent, ils le restent.
+            'revoke_share_links' => ['sometimes', 'boolean'],
         ] + collect($categories)->mapWithKeys(fn ($c) => ["successors.{$c}" => ['nullable', 'integer', Rule::exists('users', 'id')]])->all();
     }
 

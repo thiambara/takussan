@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { act, render, screen, fireEvent, within } from '@testing-library/react';
 
 import { withIntl } from '@/test/intl';
 
@@ -81,5 +81,54 @@ describe('FilterSidebar — l’en-tête du tiroir ne défile pas', () => {
     expect(defilement.contains(titre)).toBe(false);
     expect(defilement.contains(dansLeTiroir.getByRole('button', { name: 'Fermer les filtres' }))).toBe(false);
     expect(defilement.contains(dansLeTiroir.getByText('Type de transaction'))).toBe(true);
+  });
+});
+
+/**
+ * TCK-3258 (P270.04, ADR-0133 § 13) — un montant se tape au pavé numérique : le tiroir tient alors dans la fenêtre
+ * visible, et « Voir N biens » reste au-dessus du clavier. Le retour arrière (TCK-556) est gardé par
+ * `FilterSidebar.retour.test.tsx`.
+ */
+describe('FilterSidebar — le tiroir suit le clavier', () => {
+  const racine = document.documentElement;
+
+  it('ouvert, il s’abonne à la mesure sur toute page ; fermé, `<html>` est rendu propre', () => {
+    render(withIntl(<Banc />));
+    expect(racine.style.getPropertyValue('--vue-h')).toBe('');
+    fireEvent.click(screen.getByRole('button', { name: 'Ouvrir les filtres' }));
+    expect(racine.style.getPropertyValue('--vue-h')).not.toBe('');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(racine.style.getPropertyValue('--vue-h')).toBe('');
+  });
+
+  it('en saisie : posé sur le clavier, borné par la fenêtre visible, sans transition ; hors saisie, la forme d’avant', () => {
+    render(withIntl(<Banc />));
+    fireEvent.click(screen.getByRole('button', { name: 'Ouvrir les filtres' }));
+    const tiroir = screen.getByRole('dialog');
+    expect(tiroir).toHaveClass(
+      'saisie:mb-[var(--clavier,0px)]',
+      'saisie:max-h-[min(90dvh,calc(var(--vue-h,90dvh)-var(--spacing)*2))]',
+      'saisie:transition-none',
+    );
+    expect(tiroir).toHaveClass('max-h-[90dvh]', 'rounded-t-3xl');
+  });
+
+  it('le montant focalisé est ramené en vue dans le corps qui défile', () => {
+    const avantMedia = window.matchMedia;
+    const avantVers = HTMLElement.prototype.scrollIntoView;
+    const vers = vi.fn();
+    window.matchMedia = ((requete: string) => ({ ...avantMedia(requete), matches: requete.includes('coarse') })) as typeof window.matchMedia;
+    HTMLElement.prototype.scrollIntoView = vers;
+    try {
+      render(withIntl(<Banc />));
+      fireEvent.click(screen.getByRole('button', { name: 'Ouvrir les filtres' }));
+      const montant = screen.getByRole('dialog').querySelector<HTMLInputElement>('input[inputmode="numeric"], input[inputmode="decimal"]')!;
+      act(() => montant.focus());
+      expect(racine.dataset.saisie).toBe('ouvert');
+      expect(vers).toHaveBeenCalledWith({ block: 'nearest' });
+    } finally {
+      window.matchMedia = avantMedia;
+      HTMLElement.prototype.scrollIntoView = avantVers;
+    }
   });
 });

@@ -11,10 +11,13 @@ use App\Models\Enums\LeasePaymentType;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\PaymentMethod;
 use App\Models\Enums\PaymentStatus;
+use App\Models\Enums\UserStatus;
 use App\Models\Inventory;
 use App\Models\Lease;
 use App\Models\LeasePayment;
+use App\Models\NotificationPreference;
 use App\Models\Profiles\AgencyAdminProfile;
+use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\TenantOnboardingChecklist;
 use App\Models\User;
@@ -23,7 +26,12 @@ use App\Notifications\TenantInventoryReminderNotification;
 use App\Services\Model\LeaseService;
 use App\Services\Tenant\TenantOnboardingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Support\Facades\Context;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
+use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
 use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
 
@@ -277,6 +285,151 @@ class TenantOnboardingChecklistTest extends TestCase
         Notification::assertNothingSent();
     }
 
+    /**
+     * TCK-3545 (P299.07) — un bail signé cinq semaines avant l'entrée : les sept jours partent de
+     * l'entrée, et le seul rappel n'est plus dépensé avant elle.
+     */
+    public function test_le_rappel_attend_sept_jours_apres_l_entree(): void
+    {
+        $this->travelTo('2026-12-01 10:00:00');
+        $liste = $this->makeChecklist();
+        $liste->lease->update(['start_date' => '2027-01-05']);
+        Notification::fake();
+
+        foreach (['2026-12-08 11:00:00', '2027-01-04 11:00:00', '2027-01-06 11:00:00', '2027-01-11 23:00:00'] as $jour) {
+            $this->travelTo($jour);
+            $this->artisan(RemindTenantOnboarding::class)->assertSuccessful();
+        }
+        Notification::assertNothingSent();
+
+        foreach (['2027-01-12 11:00:00', '2027-01-12 12:00:00', '2027-01-30 11:00:00'] as $jour) {
+            $this->travelTo($jour);
+            $this->artisan(RemindTenantOnboarding::class)->assertSuccessful();
+        }
+        Notification::assertSentToTimes($liste->user, TenantInventoryReminderNotification::class, 1);
+    }
+
+    /** TCK-3545 — signé après son début : sept jours après la création de la liste, comme avant. */
+    public function test_un_bail_signe_apres_son_debut_est_rappele_sept_jours_apres_la_liste(): void
+    {
+        $this->travelTo('2026-12-10 10:00:00');
+        $liste = $this->makeChecklist();
+        $liste->lease->update(['start_date' => '2026-12-01']);
+        Notification::fake();
+
+        $this->travelTo('2026-12-17 09:00:00');
+        $this->artisan(RemindTenantOnboarding::class)->assertSuccessful();
+        Notification::assertNothingSent();
+
+        $this->travelTo('2026-12-17 11:00:00');
+        $this->artisan(RemindTenantOnboarding::class)->assertSuccessful();
+        Notification::assertSentToTimes($liste->user, TenantInventoryReminderNotification::class, 1);
+    }
+
+    /**
+     * TCK-3348 (P282.06) — l'agent en échec ne coûte que son avis : le locataire n'est pas resservi au
+     * passage suivant, la liste suivante est rappelée, et la commande sort en échec.
+     */
+    public function test_cron_ne_repete_pas_le_rappel_recu_quand_l_agent_echoue(): void
+    {
+        Notification::fake();
+        [$liste, $agent] = $this->listeEnRetardAvecAgent();
+        [$suivante] = $this->listeEnRetardAvecAgent();
+        $panne = true;
+        $this->lesPreferencesLeventPour($panne, $agent);
+        $signalees = [];
+        Event::listen(MessageLogged::class, function () use (&$signalees): void {
+            $signalees[] = Context::get('tenant_onboarding_checklist_id');
+        });
+
+        $this->artisan(RemindTenantOnboarding::class)->assertFailed();
+        $this->artisan(RemindTenantOnboarding::class)->assertSuccessful();
+
+        Notification::assertSentToTimes($liste->user, TenantInventoryReminderNotification::class, 1);
+        Notification::assertSentToTimes($suivante->user, TenantInventoryReminderNotification::class, 1);
+        Notification::assertNotSentTo($agent, AgentTenantInventoryReminderNotification::class);
+        $this->assertCount(1, $liste->fresh()->reminders_sent);
+        $this->assertContains($liste->id, $signalees);
+    }
+
+    /** TCK-3348 (P282.06) — le locataire en échec n'empêche pas l'agent d'être prévenu, une seule fois. */
+    public function test_cron_previent_l_agent_quand_le_locataire_echoue(): void
+    {
+        Notification::fake();
+        [$liste, $agent] = $this->listeEnRetardAvecAgent();
+        $panne = true;
+        $this->lesPreferencesLeventPour($panne, $liste->user);
+
+        $this->artisan(RemindTenantOnboarding::class)->assertFailed();
+        $this->artisan(RemindTenantOnboarding::class)->assertSuccessful();
+
+        Notification::assertSentToTimes($agent, AgentTenantInventoryReminderNotification::class, 1);
+    }
+
+    /** TCK-3348 (P282.06) — aucun envoi abouti : pas de marque, et le passage suivant réessaie. */
+    public function test_cron_reessaie_quand_aucun_envoi_n_aboutit(): void
+    {
+        Notification::fake();
+        [$liste, $agent] = $this->listeEnRetardAvecAgent();
+        // Un compte bloqué ne lève pas, mais ne reçoit rien : il ne vaut pas un envoi abouti.
+        [$bloquee, $agentDeLaBloquee] = $this->listeEnRetardAvecAgent();
+        $bloquee->user->forceFill(['status' => UserStatus::Blocked])->save();
+        $panne = true;
+        $this->lesPreferencesLeventPour($panne, $liste->user, $agent, $agentDeLaBloquee);
+
+        $this->artisan(RemindTenantOnboarding::class)->assertFailed();
+        $this->assertEmpty($liste->fresh()->reminders_sent);
+        $this->assertEmpty($bloquee->fresh()->reminders_sent);
+
+        $panne = false;
+        $this->artisan(RemindTenantOnboarding::class)->assertSuccessful();
+
+        Notification::assertSentToTimes($liste->user, TenantInventoryReminderNotification::class, 1);
+        foreach ([$agent, $agentDeLaBloquee] as $prevenu) {
+            Notification::assertSentToTimes($prevenu, AgentTenantInventoryReminderNotification::class, 1);
+        }
+    }
+
+    /** TCK-3348 (P282.06) — une liste dont la marque elle-même échoue n'arrête pas la suivante. */
+    public function test_cron_une_liste_en_echec_n_arrete_pas_la_suivante(): void
+    {
+        Notification::fake();
+        [$liste] = $this->listeEnRetardAvecAgent();
+        [$suivante] = $this->listeEnRetardAvecAgent();
+        TenantOnboardingChecklist::updating(function (TenantOnboardingChecklist $ecrite) use ($liste): void {
+            if ($ecrite->id === $liste->id) {
+                throw new RuntimeException('écriture en panne');
+            }
+        });
+
+        $this->artisan(RemindTenantOnboarding::class)->assertFailed();
+
+        $this->assertCount(1, $suivante->fresh()->reminders_sent);
+    }
+
+    /** @return array{0: TenantOnboardingChecklist, 1: User} une liste de 8 jours et l'admin principal de l'agence */
+    private function listeEnRetardAvecAgent(): array
+    {
+        $liste = $this->makeChecklist();
+        $liste->forceFill(['created_at' => now()->subDays(8)])->save();
+        $agent = User::factory()->create();
+        $liste->lease->agency->update(['primary_admin_id' => $agent->id]);
+
+        return [$liste, $agent];
+    }
+
+    /** Le choix du canal lit les préférences avant la mise en file : c'est là que l'envoi lève. */
+    private function lesPreferencesLeventPour(bool &$panne, User ...$comptes): void
+    {
+        // La lecture ne rend que `enabled` : seuls les comptes en panne gardent leurs préférences.
+        NotificationPreference::query()->whereNotIn('user_id', array_map(fn (User $u): int => $u->id, $comptes))->delete();
+        NotificationPreference::retrieved(function () use (&$panne): void {
+            if ($panne) {
+                throw new RuntimeException('préférences en panne');
+            }
+        });
+    }
+
     public function test_get_endpoint_returns_checklist_for_tenant(): void
     {
         $checklist = $this->makeChecklist();
@@ -412,36 +565,55 @@ class TenantOnboardingChecklistTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_pending_endpoint_admits_agency_admin_with_multi_profile(): void
+    /**
+     * TCK-3434 (P290.06, ADR-0031 § 1) — un membre de deux agences lit la file de l'espace qu'il a
+     * ouvert, et d'aucun autre : la fiche d'un bail de A lui est refusée sous l'espace B.
+     */
+    #[DataProvider('personnel')]
+    public function test_pending_endpoint_suit_l_espace_ouvert(string $type): void
     {
-        // Agency_admin user attached to $agency via AgencyAdminProfile and
-        // *also* an OwnerProfile at a different agency — this forces the
-        // legacy `agency_id` accessor to fall through to `null` (more than
-        // one profile and no active profile resolved). The membership check
-        // must rely on the explicit profile lookup, not on that accessor.
         $agency = Agency::factory()->create();
-        $otherAgency = Agency::factory()->create();
+        $autre = Agency::factory()->create();
         $user = User::factory()->create();
-        AgencyAdminProfile::factory()->create([
-            'user_id' => $user->id,
-            'agency_id' => $agency->id,
-        ]);
-        OwnerProfile::factory()->create([
-            'user_id' => $user->id,
-            'agency_id' => $otherAgency->id,
-        ]);
-
-        $this->assertNull($user->fresh()->agency_id, 'multi-profile users should resolve to null via the legacy accessor');
-
+        $ici = $this->profilDe($type, $user, $agency);
+        $ailleurs = OwnerProfile::factory()->create(['user_id' => $user->id, 'agency_id' => $autre->id]);
         $overdue = $this->makeChecklist($agency);
         $overdue->forceFill(['created_at' => now()->subDays(10)])->save();
+        $url = "/api/agencies/{$agency->id}/tenant-onboarding-pending";
 
-        $response = $this->actingAs($user)
-            ->getJson("/api/agencies/{$agency->id}/tenant-onboarding-pending")
-            ->assertOk();
+        $this->actingAs($user)->getJson($url, ['X-Profile-Id' => "owner:{$ailleurs->id}"])->assertForbidden();
 
-        $ids = collect($response->json('data'))->pluck('id')->all();
-        $this->assertContains($overdue->id, $ids);
+        $ids = $this->actingAs($user)->getJson($url, ['X-Profile-Id' => "{$type}:{$ici->id}"])->assertOk()->json('data.*.id');
+        $this->assertSame([$overdue->id], $ids);
+    }
+
+    /** TCK-3434 (P290.06, ADR-0031 § 3) — un profil suspendu ne confère rien. */
+    #[DataProvider('personnel')]
+    public function test_pending_endpoint_forbids_suspended_staff(string $type): void
+    {
+        $agency = Agency::factory()->create();
+        $user = User::factory()->create();
+        $profil = $this->profilDe($type, $user, $agency);
+        $url = "/api/agencies/{$agency->id}/tenant-onboarding-pending";
+
+        $this->actingAs($user)->getJson($url)->assertOk();
+
+        $profil->update(['status' => 'suspended']);
+
+        $this->actingAs($user->fresh())->getJson($url)->assertForbidden();
+    }
+
+    /** @return array<string, array{string}> */
+    public static function personnel(): array
+    {
+        return ['admin' => ['agency_admin'], 'agent' => ['agent']];
+    }
+
+    private function profilDe(string $type, User $user, Agency $agency): AgencyAdminProfile|AgentProfile
+    {
+        $classe = $type === 'agent' ? AgentProfile::class : AgencyAdminProfile::class;
+
+        return $classe::factory()->create(['user_id' => $user->id, 'agency_id' => $agency->id]);
     }
 
     /**
@@ -469,6 +641,7 @@ class TenantOnboardingChecklistTest extends TestCase
         $lease = Lease::factory()->active()->create([
             'tenant_id' => $tenant->id,
             'agency_id' => $agency->id,
+            'start_date' => now()->subMonth(),
         ]);
 
         return TenantOnboardingChecklist::create([

@@ -168,7 +168,7 @@ class LeaseDuplicateRefundTest extends ApiTestCase
         ], ['transaction_id' => 'txn_paye']);
 
         $this->actingAsApi($this->tenantUser)
-            ->getJson("/api/lease-payments/{$due->id}/verify")
+            ->postJson("/api/lease-payments/{$due->id}/verify")
             ->assertOk()
             ->assertJsonPath('data.provider_status', null)
             ->assertJsonPath('data.refund_pending', true)
@@ -185,7 +185,7 @@ class LeaseDuplicateRefundTest extends ApiTestCase
         $this->fournisseurEnCours('wave');
 
         $this->actingAsApi($this->tenantUser)
-            ->getJson("/api/lease-payments/{$due->id}/verify")
+            ->postJson("/api/lease-payments/{$due->id}/verify")
             ->assertOk()
             ->assertJsonPath('data.provider_status', DriverStatus::PENDING)
             ->assertJsonPath('data.refund_pending', true);
@@ -201,7 +201,7 @@ class LeaseDuplicateRefundTest extends ApiTestCase
         $this->fournisseurEnCours('lemon_squeezy');
 
         $this->actingAsApi($this->tenantUser)
-            ->getJson("/api/lease-payments/{$due->id}/verify")
+            ->postJson("/api/lease-payments/{$due->id}/verify")
             ->assertOk()
             ->assertJsonPath('data.refund_pending', true);
     }
@@ -214,7 +214,7 @@ class LeaseDuplicateRefundTest extends ApiTestCase
         ]);
 
         $this->actingAsApi($this->tenantUser)
-            ->getJson("/api/lease-payments/{$due->id}/verify")
+            ->postJson("/api/lease-payments/{$due->id}/verify")
             ->assertOk()
             ->assertJsonPath('data.status', 'paid')
             ->assertJsonPath('data.refund_pending', false)
@@ -255,7 +255,7 @@ class LeaseDuplicateRefundTest extends ApiTestCase
         $this->assertSame(2, $journal->properties['marked']);
 
         $this->actingAsApi($this->tenantUser)
-            ->getJson("/api/lease-payments/{$due->id}/verify")
+            ->postJson("/api/lease-payments/{$due->id}/verify")
             ->assertOk()
             ->assertJsonPath('data.refund_pending', false)
             ->assertJsonPath('data.late_fee_refund_pending', false);
@@ -272,7 +272,7 @@ class LeaseDuplicateRefundTest extends ApiTestCase
         $due->fresh()->forceFill(['metadata' => $meta])->saveQuietly();
 
         $this->actingAsApi($this->tenantUser)
-            ->getJson("/api/lease-payments/{$due->id}/verify")
+            ->postJson("/api/lease-payments/{$due->id}/verify")
             ->assertOk()
             ->assertJsonPath('data.refund_pending', true);
     }

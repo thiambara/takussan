@@ -27,6 +27,15 @@ describe('<ContactsSurPlace> — TCK-633', () => {
     expect(screen.getByText('Trois contacts au plus.')).toBeInTheDocument();
   });
 
+  // TCK-3310 (P278.09) — les deux gestes révèlent ces numéros : l'aide les nomme tous les deux.
+  it.each([
+    ['fr', 'Jusqu’à trois numéros (gardien, voisin…). Ils ne sont révélés qu’au geste « Appeler » ou « WhatsApp ».'],
+    ['en', 'Up to three numbers (caretaker, neighbour…). They are only revealed with “Call” or “WhatsApp”.'],
+  ] as const)('l’aide dit quels gestes révèlent les numéros (%s)', (locale, aide) => {
+    render(withIntl(<Hote surChangement={() => {}} />, locale));
+    expect(screen.getByText(aide)).toBeInTheDocument();
+  });
+
   it('un contact se titre, se numérote, se déclare WhatsApp, se retire', () => {
     const surChangement = vi.fn();
     render(withIntl(<Hote surChangement={surChangement} />));

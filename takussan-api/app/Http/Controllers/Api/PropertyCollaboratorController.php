@@ -15,6 +15,8 @@ use App\Models\User;
 use App\Services\Messaging\PropertyConversationResolver;
 use App\Services\Property\PrimaryAgentDesignator;
 use App\Services\Property\PrimaryPropertyContact;
+use App\Services\Property\PropertyContactNumbers;
+use App\Support\Security\DroitsSousSuspension;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -87,13 +89,16 @@ class PropertyCollaboratorController extends Controller
             $data['commission_share'] = null;
         }
 
-        $collaborator = DB::transaction(function () use ($property, $collaborator, $data, $partDemandee) {
+        $collaborator = DB::transaction(function () use ($request, $property, $collaborator, $data, $partDemandee) {
             $collaborator = $this->relireSousLeVerrouDuBien($property, $collaborator);
 
-            if ($partDemandee && $data['commission_share'] !== null) {
+            // Une ligne qui devient `agent` apporte la part qu'elle portait déjà : elle se juge comme une part demandée.
+            $part = $partDemandee ? $data['commission_share']
+                : ($request->roleApres() === CollaboratorRole::Agent && $collaborator->role !== CollaboratorRole::Agent ? $collaborator->commission_share : null);
+            if ($part !== null) {
                 $this->assertCommissionWithinCapLocked(
                     $property,
-                    (float) ($data['commission_share'] ?? 0),
+                    (float) $part,
                     excludingCollaboratorId: $collaborator->id,
                 );
             }
@@ -152,11 +157,14 @@ class PropertyCollaboratorController extends Controller
      * l'endpoint, `update` du bien. Un agent qui lit la liste sans tenir `update` ne voit pas un
      * geste que le serveur lui refuserait.
      *
-     * @return array{data: mixed, primary_contact: array{user_id: int|null, collaborator_id: int|null, designated_collaborator_id: int|null, source: string|null}, can_designate: bool}
+     * `has_phone` dit si l'annonce sert un numéro (TCK-3308, P278.07) : la règle de la fiche publique,
+     * contacts sur place compris. Le booléen seul, jamais le numéro.
+     *
+     * @return array{data: mixed, primary_contact: array{user_id: int|null, collaborator_id: int|null, designated_collaborator_id: int|null, source: string|null, has_phone: bool}, can_designate: bool}
      */
     private function collaboratorsPayload(Property $property, ?User $viewer): array
     {
-        $property->load(PrimaryPropertyContact::eagerLoads());
+        $property->load([...PrimaryPropertyContact::eagerLoads(), 'contacts']);
 
         $principal = PrimaryPropertyContact::collaborateurPrincipal($property);
         $contact = PrimaryPropertyContact::for($property);
@@ -182,8 +190,9 @@ class PropertyCollaboratorController extends Controller
                     $contact !== null => 'owner',
                     default => null,
                 },
+                'has_phone' => PropertyContactNumbers::hasPhone($property, $contact),
             ],
-            'can_designate' => $viewer?->can('update', $property) === true,
+            'can_designate' => app(DroitsSousSuspension::class)->rendu($property, $viewer?->can('update', $property) === true),
         ];
     }
 
@@ -222,7 +231,8 @@ class PropertyCollaboratorController extends Controller
         // pas le verrou. Le verrou était du code jamais exécuté par la suite.
         Property::query()->whereKey($property->getKey())->lockForUpdate()->firstOrFail();
 
-        $query = $property->collaborators();
+        // TCK-4090 (P86.03) — le grand livre ne sert que le rôle `agent` : la part restée sur une autre ligne ne prend pas de place.
+        $query = $property->collaborators()->where('role', CollaboratorRole::Agent->value);
         if ($excludingCollaboratorId !== null) {
             $query->where('id', '!=', $excludingCollaboratorId);
         }

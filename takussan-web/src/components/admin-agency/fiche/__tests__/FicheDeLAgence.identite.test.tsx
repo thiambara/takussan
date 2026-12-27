@@ -17,11 +17,12 @@ const reduction = vi.hoisted(() => ({
 }));
 vi.mock('@/lib/reduire-photo', () => reduction);
 
+import en from '@/messages/en.json';
 import fr from '@/messages/fr.json';
 import type { Agency } from '@/types/agency';
 
 import { ACTIONS, ROUTEUR, reinitialiserLesDoublures } from './doublures';
-import { AGENCE, barreDuBureau, champ, enregistrer, rendreLaFiche } from './outils';
+import { AGENCE, INDIVIDUELLE, barreDuBureau, champ, enregistrer, rendreLaFiche } from './outils';
 
 /**
  * TCK-2670 — la section « Identité » de la fiche : le logo (TCK-1031, TCK-2144), l'identifiant
@@ -168,5 +169,36 @@ describe('le profil Google Business (TCK-3033)', () => {
   it('absent pour une agence `individual` : elle n’a pas de fiche publique d’agence', () => {
     rendreLaFiche({ ...AGENCE, kind: 'individual' });
     expect(document.getElementById('field-google_business_url')).toBeNull();
+  });
+});
+
+describe('où paraissent les coordonnées (TCK-3306, P278.08)', () => {
+  const { contact, fiche } = fr.admin.agencyConfig;
+  const STANDARD = [
+    'Affichées sur votre fiche publique. Vos locataires voient aussi le téléphone pour régler leur loyer. Vos annonces donnent le numéro de leur contact, pas celui de l’agence.',
+    'Le nom que voient vos clients, et les coordonnées de votre fiche publique.',
+  ];
+  const INDIVIDUEL = [
+    'Vos locataires voient ce téléphone pour régler leur loyer. Vos annonces donnent le numéro de leur contact, pas celui-ci.',
+    'Le nom que voient vos clients, et le téléphone donné à vos locataires.',
+  ];
+
+  it.each([
+    ['standard', AGENCE, STANDARD, INDIVIDUEL],
+    ['individual', INDIVIDUELLE, INDIVIDUEL, STANDARD],
+  ] as const)('une agence `%s` lit ses propres textes', (_nature, agence, lus, absents) => {
+    rendreLaFiche(agence);
+    for (const texte of lus) expect(screen.getByText(texte)).toBeInTheDocument();
+    for (const texte of absents) expect(screen.queryByText(texte)).toBeNull();
+  });
+
+  it('aucun des quatre textes, en français ni en anglais, ne les promet dans les e-mails', () => {
+    for (const { contact: c, fiche: f } of [{ contact, fiche }, en.admin.agencyConfig]) {
+      const textes = [c.description, c.descriptionIndividuelle, f.identite.texte, f.identite.texteIndividuelle];
+      for (const texte of textes) {
+        expect(texte).toEqual(expect.any(String));
+        expect(texte).not.toMatch(/e-?mail/i);
+      }
+    }
   });
 });

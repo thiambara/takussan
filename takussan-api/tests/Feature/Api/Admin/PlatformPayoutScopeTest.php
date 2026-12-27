@@ -84,6 +84,25 @@ class PlatformPayoutScopeTest extends TestCase
             ->assertJsonPath('data.breakdown.lease.fees', 10500);
     }
 
+    /** P352.07 (ADR-0159, point 12) — la pénalité payée deux fois est à rendre : ni brut, ni commission. 2 % de 150 000, pas de 157 500. */
+    public function test_la_penalite_en_double_ne_porte_pas_de_commission(): void
+    {
+        $this->actingAsRole('super_admin');
+        $agency = Agency::factory()->create();
+        $this->subscribe($agency, feePct: 2);
+        $rent = $this->leasePayment($agency, 150_000);
+        $rent->forceFill(['late_fee_amount' => 7_500, 'late_fee_paid_at' => self::PAID_AT])->save();
+        $this->soldeParLaPlateforme($rent, lateFee: 7_500);
+        $metadata = $rent->fresh()->metadata;
+        $metadata['gateway_duplicate_payment'] = [['transaction_id' => $metadata['gateway']['settled_by'], 'amount' => 7_500, 'kind' => 'late_fee', 'by_platform' => true, 'at' => self::PAID_AT]];
+        $rent->forceFill(['metadata' => $metadata])->save();
+
+        $this->close($agency)->assertCreated();
+
+        $payout = PlatformPayout::query()->where('agency_id', $agency->id)->firstOrFail();
+        $this->assertSame(['150000.00', '3000.00'], [(string) $payout->gross_amount, (string) $payout->platform_fee_amount]);
+    }
+
     public function test_ac3_mixed_currencies_are_refused_for_one_agency(): void
     {
         $this->actingAsRole('super_admin');

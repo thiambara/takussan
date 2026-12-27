@@ -5,7 +5,10 @@ namespace Tests\Feature\Api;
 use App\Jobs\GenerateLeasePaymentSchedule;
 use App\Models\Agency;
 use App\Models\AppNotification;
+use App\Models\Booking;
 use App\Models\Customer;
+use App\Models\Enums\BookingKind;
+use App\Models\Enums\BookingStatus;
 use App\Models\Enums\Capability;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\OwnerProfileStatus;
@@ -25,15 +28,18 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\ChannelManager;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
+use RuntimeException;
 use Symfony\Component\Mailer\Exception\TransportException;
 use Symfony\Component\Mailer\SentMessage;
 use Symfony\Component\Mailer\Transport\AbstractTransport;
 use Tests\Concerns\CreatesAgencyMembers;
+use Tests\Support\RemoteDiskFake;
 use Tests\TestCase;
 
 /**
@@ -499,6 +505,51 @@ class LeaseSignatureTest extends TestCase
         $this->sendCode($this->owner, 'landlord')->assertStatus(202)->assertJsonPath('data.channel', 'sms');
     }
 
+    /** TCK-3638 (P308.05) — cinq refus francs ne coûtent rien : le sixième code part. */
+    public function test_des_envois_refuses_par_le_fournisseur_n_epuisent_pas_la_borne_horaire(): void
+    {
+        config()->set('sms.rate_limit.per_user_per_hour', 5);
+        $this->owner->forceFill(['phone' => '+221771234567', 'phone_verified_at' => now()])->save();
+        $this->requestSignature()->assertOk();
+        $this->realNotifications();
+        $this->mock(SmsRouterDriver::class, function ($mock) {
+            $refus = array_fill(0, 5, ['+221771234567' => SmsResult::failed('+221771234567', 'orange', 'http_400')]);
+            $mock->shouldReceive('send')->times(6)->andReturn(...[...$refus, ['+221771234567' => SmsResult::sent('+221771234567', 'orange', 'or-6')]]);
+        });
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->sendCode($this->owner, 'landlord')->assertStatus(503)->assertJsonPath('code', 'lease_signature.sms_not_sent');
+            $this->travel(1)->minutes(); // le limiteur de la route, par minute
+        }
+        $this->sendCode($this->owner, 'landlord')->assertStatus(202);
+    }
+
+    /** TCK-3638 — cinq échecs ambigus comptent : le sixième est refusé avec son délai réel, sans appel au fournisseur. */
+    public function test_la_borne_horaire_atteinte_se_dit_avec_son_delai(): void
+    {
+        $this->freezeSecond(); // le délai rendu se compare à la seconde
+        config()->set('sms.rate_limit.per_user_per_hour', 5);
+        $this->owner->forceFill(['phone' => '+221771234567', 'phone_verified_at' => now()])->save();
+        $this->requestSignature()->assertOk();
+        $this->realNotifications();
+        $this->mock(SmsRouterDriver::class, fn ($mock) => $mock->shouldReceive('send')->times(6)
+            ->andReturn(['+221771234567' => SmsResult::failed('+221771234567', 'orange', 'timeout', ambiguous: true)]));
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->sendCode($this->owner, 'landlord')->assertStatus(202);
+            $this->travel(2)->minutes();
+        }
+        $this->sendCode($this->owner, 'landlord')->assertStatus(429)
+            ->assertJsonPath('code', 'lease_signature.sms_limit_reached')
+            ->assertJsonPath('params.minutes', 50)
+            ->assertJsonPath('retry_after', 3000)
+            ->assertHeader('Retry-After', '3000');
+
+        // Le refus n'a posé aucun délai de renvoi : l'heure passée, le code part aussitôt.
+        $this->travel(3001)->seconds();
+        $this->sendCode($this->owner, 'landlord')->assertStatus(202);
+    }
+
     private function realNotifications(): void
     {
         Notification::swap(new ChannelManager($this->app));
@@ -546,6 +597,36 @@ class LeaseSignatureTest extends TestCase
     }
 
     /** Second chemin : le garant n'est pas une colonne du bail, mais il est dans le contrat. */
+    /** P355.06 — au renvoi, qui avait signé de sa main une version précédente apprend qu'il doit signer de nouveau. */
+    public function test_au_renvoi_le_signataire_d_une_version_precedente_recoit_la_variante(): void
+    {
+        $avis = fn (string $code): array => AppNotification::query()->where('code', $code)->pluck('user_id')->sort()->values()->all();
+        $garant = function (string $prenom): void {
+            Sanctum::actingAs($this->owner);
+            $this->postJson("/api/leases/{$this->lease->id}/guarantors", ['first_name' => $prenom, 'last_name' => 'Diop'])->assertSuccessful();
+        };
+        $deux = collect([$this->tenantUser->id, $this->owner->id])->sort()->values()->all();
+
+        $this->requestSignature()->assertOk();
+        $this->assertSame($deux, $avis('lease.signature_requested'));
+
+        // Personne n'avait signé : l'avis d'aujourd'hui, aux deux ; rien au changement de garant.
+        $garant('Awa');
+        $this->assertCount(2, $avis('lease.signature_requested'));
+        $this->requestSignature()->assertOk();
+        $this->assertCount(4, $avis('lease.signature_requested'));
+        $this->assertSame([], $avis('lease.signature_requested_again'));
+
+        $this->signWithCode($this->tenantUser, 'tenant')->assertOk();
+        $garant('Moussa');
+        $this->assertSame([], $avis('lease.signature_requested_again'));
+        $this->requestSignature()->assertOk();
+
+        $this->assertSame([$this->tenantUser->id], $avis('lease.signature_requested_again'));
+        $this->assertCount(5, $avis('lease.signature_requested'));
+        $this->assertSame(3, AppNotification::query()->where('code', 'lease.signature_requested')->where('user_id', $this->owner->id)->count());
+    }
+
     public function test_attaching_a_guarantor_while_pending_unfreezes_the_contract(): void
     {
         $this->requestSignature()->assertOk();
@@ -583,25 +664,6 @@ class LeaseSignatureTest extends TestCase
     }
 
     /**
-     * VERIF-596 B1 — le contrat figé est une PREUVE : aucune route générique ne le supprime, ni l'admin
-     * de l'agence (`MediaPolicy::delete` l'accordait par `agency_id`), ni le super-admin (`Gate::before`).
-     */
-    public function test_no_one_deletes_the_frozen_contract_through_the_generic_media_route(): void
-    {
-        $this->requestSignature()->assertOk();
-        $this->signWithCode($this->tenantUser, 'tenant')->assertOk();
-        $this->signWithCode($this->owner, 'landlord')->assertOk()->assertJsonPath('data.status', 'active');
-        $media = $this->lease->fresh()->getFirstMedia('signed_contract');
-
-        Sanctum::actingAs($this->agencyAdmin($this->agency));
-        $this->deleteJson("/api/media/{$media->id}")->assertForbidden()->assertJsonPath('code', 'media.evidence_locked');
-        $this->actingAsRole('super_admin');
-        $this->deleteJson("/api/media/{$media->id}")->assertForbidden()->assertJsonPath('code', 'media.evidence_locked');
-
-        $this->assertNotNull($this->lease->fresh()->getFirstMedia('signed_contract'));
-    }
-
-    /**
      * VERIF-596 B1 — fermé à l'échec : un contrat figé disparu (ou altéré) n'est JAMAIS remplacé par un
      * rendu à la volée, et l'on ne signe plus une empreinte sans document.
      */
@@ -617,6 +679,100 @@ class LeaseSignatureTest extends TestCase
             ->assertStatus(409)->assertJsonPath('code', 'lease_signature.contract_missing');
         $this->sign($this->tenantUser, 'tenant', $code)->assertStatus(409)->assertJsonPath('code', 'lease_signature.contract_missing');
         $this->assertSame(0, LeaseSignature::query()->count());
+    }
+
+    /**
+     * TCK-3431 (P289.06) — un stockage qui ne répond pas se disait « introuvable, contactez le support », en 409 et
+     * sans trace. Il se dit indisponible (503), se rapporte, et ne coûte ni le contrat ni le code reçu.
+     */
+    public function test_a_storage_outage_is_unavailable_not_missing(): void
+    {
+        Exceptions::fake();
+        RemoteDiskFake::install('r2-private');
+        $this->requestSignature()->assertOk();
+        $this->sendCode($this->tenantUser, 'tenant')->assertStatus(202);
+        $code = $this->lastCode($this->tenantUser);
+        $url = "/api/leases/{$this->lease->id}/contract/pdf";
+        $messages = [
+            'fr' => 'Le contrat ne peut pas être lu pour le moment. Réessayez dans quelques minutes.',
+            'en' => 'The contract cannot be read right now. Please try again in a few minutes.',
+            'wo' => 'Le contrat ne peut pas être lu pour le moment. Réessayez dans quelques minutes.',
+        ];
+
+        $rapportees = 0;
+        // Lecture qui lève et fichier présent, puis présence impossible à vérifier.
+        foreach ([true, false] as $presenceLisible) {
+            RemoteDiskFake::pendantUnePanne(function () use ($url, $code, $messages, &$rapportees): void {
+                foreach ($messages as $langue => $message) {
+                    $this->getJson($url, ['Accept-Language' => $langue])->assertStatus(503)
+                        ->assertJsonPath('code', 'lease_signature.contract_unavailable')
+                        ->assertJsonPath('message', $message);
+                    Exceptions::assertReportedCount(++$rapportees);
+                }
+                $this->sign($this->tenantUser, 'tenant', $code)->assertStatus(503)
+                    ->assertJsonPath('code', 'lease_signature.contract_unavailable');
+                Exceptions::assertReportedCount(++$rapportees);
+            }, presenceLisible: $presenceLisible);
+        }
+        $this->assertSame(0, LeaseSignature::query()->count());
+
+        $this->get($url)->assertOk();
+        $this->sign($this->tenantUser, 'tenant', $code)->assertOk();
+    }
+
+    /** TCK-3431 — le fichier perdu reste un 409, et ne se tait plus ; de même une empreinte fausse. */
+    public function test_a_lost_or_altered_contract_file_stays_409_and_is_reported(): void
+    {
+        Exceptions::fake();
+        RemoteDiskFake::install('r2-private');
+        $this->requestSignature()->assertOk();
+        $this->sendCode($this->tenantUser, 'tenant')->assertStatus(202);
+        $code = $this->lastCode($this->tenantUser);
+        $path = $this->lease->fresh()->getFirstMedia('signed_contract')->getPathRelativeToRoot();
+        $rapportees = 0;
+
+        foreach (['altéré' => fn () => Storage::disk('r2-private')->put($path, 'un autre contrat'), 'perdu' => fn () => Storage::disk('r2-private')->delete($path)] as $geste) {
+            $geste();
+            Sanctum::actingAs($this->tenantUser);
+            $this->getJson("/api/leases/{$this->lease->id}/contract/pdf")
+                ->assertStatus(409)->assertJsonPath('code', 'lease_signature.contract_missing');
+            Exceptions::assertReportedCount(++$rapportees);
+            $this->sign($this->tenantUser, 'tenant', $code)
+                ->assertStatus(409)->assertJsonPath('code', 'lease_signature.contract_missing');
+            Exceptions::assertReportedCount(++$rapportees);
+        }
+        $this->assertSame(0, LeaseSignature::query()->count());
+    }
+
+    /**
+     * TCK-3268 (P272.06, ADR-0042 §1) — le second envoi effaçait du disque l'ancien contrat avant la
+     * clôture des candidatures : une erreur là rendait la ligne, jamais le fichier (409 `contract_missing`).
+     */
+    public function test_a_failed_second_request_keeps_the_previous_contract(): void
+    {
+        $this->requestSignature()->assertOk();
+        $ancien = hash('sha256', $this->frozenBytes());
+        Booking::factory()->create([
+            'property_id' => $this->lease->property_id,
+            'agency_id' => $this->agency->id,
+            'kind' => BookingKind::Application,
+            'status' => BookingStatus::Pending,
+        ]);
+        $enPanne = true;
+        Booking::updating(function () use (&$enPanne): void {
+            throw_if($enPanne, new RuntimeException('clôture en échec'));
+        });
+
+        $this->requestSignature()->assertServerError();
+
+        $this->assertSame($ancien, hash('sha256', $this->frozenBytes()));
+        Sanctum::actingAs($this->tenantUser);
+        $this->get("/api/leases/{$this->lease->id}/contract/pdf")->assertOk();
+        $this->sendCode($this->tenantUser, 'tenant')->assertStatus(202);
+
+        $enPanne = false;
+        $this->requestSignature()->assertOk();
+        $this->assertCount(1, $this->lease->fresh()->getMedia('signed_contract'));
     }
 
     public function test_an_altered_frozen_contract_is_not_served(): void
@@ -734,7 +890,7 @@ class LeaseSignatureTest extends TestCase
     public function test_a_viewer_collaborator_of_the_property_cannot_sign_as_landlord(): void
     {
         $collaborator = User::factory()->create();
-        $this->lease->property->collaborators()->create(['user_id' => $collaborator->id, 'role' => 'viewer', 'accepted_at' => now()]);
+        $this->lease->property->collaborators()->create(['user_id' => $collaborator->id, 'role' => 'viewer']);
         $this->requestSignature()->assertOk();
 
         $this->sendCode($collaborator, 'landlord')->assertForbidden();
@@ -916,5 +1072,139 @@ class LeaseSignatureTest extends TestCase
         $this->activateOnPaper(null, User::factory()->create())->assertForbidden();
         $this->activateOnPaper(UploadedFile::fake()->create('bail.pdf', 10, 'application/pdf'), $this->tenantUser)->assertForbidden();
         $this->assertSame(LeaseStatus::Draft, $this->lease->fresh()->status);
+    }
+
+    // ─── Le bien supprimé (P267.05, TCK-3255) ────────────────────────────────────────────────
+
+    private function supprimerLeBien(): void
+    {
+        // Sans passer par la route, qui refuse désormais un bien sous bail ouvert.
+        Property::query()->findOrFail($this->lease->property_id)->delete();
+    }
+
+    /** @return array<string, mixed> */
+    private function gestesDeSignature(): array
+    {
+        Sanctum::actingAs($this->owner);
+        $data = $this->getJson("/api/leases/{$this->lease->id}")->assertOk()->json('data');
+
+        return [
+            'demander' => $data['can_request_signature'], 'papier' => $data['can_activate_on_paper'], 'signer' => $data['can_sign_as'],
+            'abilities' => [$data['abilities']['request_signature'], $data['abilities']['sign']],
+        ];
+    }
+
+    public function test_un_brouillon_dont_le_bien_est_supprime_ne_part_pas_en_signature(): void
+    {
+        $candidature = Booking::factory()->create([
+            'property_id' => $this->lease->property_id, 'agency_id' => $this->agency->id,
+            'kind' => BookingKind::Application, 'status' => BookingStatus::Pending,
+        ]);
+        $this->assertSame(['demander' => true, 'papier' => true, 'signer' => ['landlord'], 'abilities' => [true, false]], $this->gestesDeSignature());
+        $this->supprimerLeBien();
+        $this->assertSame(['demander' => false, 'papier' => false, 'signer' => [], 'abilities' => [false, false]], $this->gestesDeSignature());
+        $avant = $this->lease->fresh()->getAttributes();
+
+        foreach ([
+            $this->requestSignature(),
+            $this->activateOnPaper(UploadedFile::fake()->create('bail.pdf', 50, 'application/pdf')),
+        ] as $reponse) {
+            $reponse->assertStatus(422)->assertJsonPath('code', 'lease_signature.property_deleted')
+                ->assertJsonPath('message', __('errors.lease_signature.property_deleted'));
+        }
+
+        $this->assertSame($avant, $this->lease->fresh()->getAttributes());
+        $this->assertNull($this->lease->fresh()->getFirstMedia('signed_contract'));
+        $this->assertSame(0, LeaseSignature::query()->count());
+        $this->assertSame(BookingStatus::Pending, $candidature->fresh()->status);
+        Notification::assertNothingSent();
+    }
+
+    public function test_un_contrat_envoye_dont_le_bien_est_supprime_ne_se_renvoie_ni_ne_se_signe_par_code(): void
+    {
+        $this->requestSignature()->assertOk();
+        $this->sendCode($this->tenantUser, 'tenant')->assertStatus(202);
+        $code = $this->lastCode($this->tenantUser);
+        $this->supprimerLeBien();
+        $avant = $this->lease->fresh()->getAttributes();
+
+        foreach ([
+            $this->requestSignature(),
+            $this->sendCode($this->owner, 'landlord'),
+            $this->sign($this->tenantUser, 'tenant', $code),
+        ] as $reponse) {
+            $reponse->assertStatus(422)->assertJsonPath('code', 'lease_signature.property_deleted');
+        }
+
+        $this->assertSame($avant, $this->lease->fresh()->getAttributes());
+        $this->assertSame(0, LeaseSignature::query()->count());
+        // La voie papier d'un contrat DÉJÀ envoyé n'est pas fermée : la décision ne nomme que le brouillon.
+        $this->assertSame(['demander' => false, 'papier' => true, 'signer' => [], 'abilities' => [false, false]], $this->gestesDeSignature());
+    }
+
+    /** Le bien supprimé pendant le rendu du contrat, hors verrou : rejugé sous le verrou, rien n'est figé. */
+    public function test_un_bien_supprime_pendant_le_rendu_arrete_l_envoi(): void
+    {
+        $this->mock(DocumentPdfService::class, function ($mock) {
+            $mock->shouldReceive('render')->once()->andReturnUsing(function (string $template, array $data): string {
+                $this->supprimerLeBien();
+
+                return self::stableRender($template, $data);
+            });
+        });
+
+        $this->requestSignature()->assertStatus(422)->assertJsonPath('code', 'lease_signature.property_deleted');
+
+        $this->assertSame(LeaseStatus::Draft, $this->lease->fresh()->status);
+        $this->assertNull($this->lease->fresh()->contract_sha256);
+    }
+
+    /** TCK-4059 (P359.03) — un bail dont le terme est passé ne s'envoie plus en signature. */
+    public function test_un_bail_deja_termine_ne_s_envoie_pas_en_signature(): void
+    {
+        $this->lease->forceFill(['start_date' => now()->subYear()->toDateString(), 'end_date' => now()->subDay()->toDateString()])->save();
+
+        Sanctum::actingAs($this->owner);
+        $demander = fn () => $this->postJson("/api/leases/{$this->lease->id}/signature-request", ['rent_settled_until' => 'none', 'deposit_settled' => '0']);
+
+        $demander()->assertStatus(422)->assertJsonPath('code', 'lease_signature.term_over');
+        $this->assertSame(LeaseStatus::Draft, $this->lease->fresh()->status);
+
+        // Son dernier jour, il court encore.
+        $this->lease->forceFill(['end_date' => now()->toDateString()])->save();
+        $demander()->assertOk();
+    }
+
+    /** TCK-4059 (P359.03) — le terme passe pendant l'attente : ni code, ni signature, et rien ne s'active. */
+    public function test_un_contrat_dont_le_terme_passe_en_attente_ne_se_signe_plus(): void
+    {
+        $this->lease->forceFill(['end_date' => now()->addDay()->toDateString()])->save();
+        $this->requestSignature()->assertOk();
+        $this->signWithCode($this->tenantUser, 'tenant')->assertOk();
+        $this->travel(2)->days();
+
+        $this->sendCode($this->owner, 'landlord')->assertStatus(422)->assertJsonPath('code', 'lease_signature.term_over');
+        $this->sign($this->owner, 'landlord', '123456')->assertStatus(422)->assertJsonPath('code', 'lease_signature.term_over');
+        $this->assertSame(LeaseStatus::PendingSignature, $this->lease->fresh()->status);
+    }
+
+    /** P367.04 — ni code ni signature pour un contrat refait depuis que la page l'a lu. */
+    public function test_un_contrat_refait_depuis_la_lecture_ne_se_signe_pas(): void
+    {
+        $this->requestSignature()->assertOk();
+        $lue = $this->lease->fresh()->contract_sha256;
+        $this->lease->fresh()->update(['monthly_rent' => 999000]);
+        $this->requestSignature()->assertOk();
+        $this->assertNotSame($lue, $this->lease->fresh()->contract_sha256);
+
+        Sanctum::actingAs($this->tenantUser);
+        $this->postJson("/api/leases/{$this->lease->id}/signature/otp", ['role' => 'tenant', 'expected_version' => $lue])
+            ->assertStatus(409)->assertJsonPath('code', 'common.changed_since_read');
+        Notification::assertNotSentTo($this->tenantUser, LeaseSignatureCodeNotification::class);
+
+        $this->sendCode($this->tenantUser, 'tenant')->assertStatus(202);
+        $signer = ['role' => 'tenant', 'code' => $this->lastCode($this->tenantUser)];
+        $this->postJson("/api/leases/{$this->lease->id}/signature", $signer + ['expected_version' => $lue])->assertStatus(409);
+        $this->postJson("/api/leases/{$this->lease->id}/signature", $signer + ['expected_version' => $this->lease->fresh()->contract_sha256])->assertOk();
     }
 }

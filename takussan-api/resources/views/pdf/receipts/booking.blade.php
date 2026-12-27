@@ -6,7 +6,7 @@
      *
      * Variables attendues, fournies par App\Services\Payments\PaymentReceiptPdf :
      *   $reference, $amount, $currency, $paid_at, $method, $type,
-     *   $property, $customer, $agency, $context_label
+     *   $property, $customer, $agency, $context_label, $refunded_amount, $fully_refunded
      *
      * Ce gabarit remplace `payments/receipt.blade.php`, qui portait sa propre page HTML
      * complète — en-tête, pied de page et feuille de style compris — hors du système de
@@ -31,7 +31,7 @@
 @section('content')
     <h1>Quittance de paiement</h1>
     <p class="muted">Référence : {{ $reference ?? '—' }}</p>
-    <p><span class="pill">Acquittée</span></p>
+    <p><span class="pill">{{ ($fully_refunded ?? false) ? 'Remboursée' : 'Acquittée' }}</span></p>
 
     <h2>Paiement</h2>
     <table class="kv">
@@ -39,6 +39,12 @@
             <th>Montant</th>
             <td class="amount"><strong>@currency($amount, $currencyCode)</strong></td>
         </tr>
+        @if (($refunded_amount ?? 0) > 0)
+            <tr>
+                <th>Remboursé</th>
+                <td class="amount">@currency($refunded_amount, $currencyCode)</td>
+            </tr>
+        @endif
         <tr>
             <th>Contexte</th>
             <td>{{ $context_label }}</td>
@@ -49,7 +55,7 @@
         </tr>
         <tr>
             <th>Méthode</th>
-            <td>{{ $method ?? '—' }}</td>
+            <td>{{ $method ? __('money_out.notice.methods.'.$method) : '—' }}</td>
         </tr>
         <tr>
             <th>Date du paiement</th>
@@ -68,7 +74,7 @@
             @endif
             @if ($customerName)
                 <tr>
-                    <th>Bénéficiaire</th>
+                    <th>Payé par</th>
                     <td>{{ $customerName }}</td>
                 </tr>
             @endif

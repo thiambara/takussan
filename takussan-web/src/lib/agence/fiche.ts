@@ -95,7 +95,6 @@ const SECTION_DE_LA_CLE: Readonly<Record<string, SectionDeLaFiche>> = {
   offline_payment_bank_details: 'paiement',
   default_tax_rate: 'facturation',
   commission_rate: 'facturation',
-  currency: 'facturation',
   legal_name: 'facturation',
   ninea: 'facturation',
   rccm: 'facturation',
@@ -151,6 +150,23 @@ export const ficheDeLAgenceSchema = agencyFormSchema.extend({
 });
 
 export type ValeursDeLaFiche = z.infer<typeof ficheDeLAgenceSchema>;
+
+/**
+ * P343.05 (TCK-3969) — le schéma de la fiche d'une agence DONNÉE : son téléphone et sa description ne se jugent que
+ * modifiés. L'API et l'ouverture d'agence par la console prennent un téléphone libre et une description sans borne ;
+ * une telle valeur, jugée ici sans avoir été touchée, bloquait l'enregistrement de toutes les sections.
+ */
+export function schemaDeLaFiche(enregistree: Agency): z.ZodType<ValeursDeLaFiche> {
+  const lues = valeursDeLAgence(enregistree);
+  const { phone, description } = agencyFormSchema.shape;
+  // La valeur enregistrée passe telle quelle ; toute autre garde la règle et le message du champ.
+  const enregistre = (cle: 'phone' | 'description') => z.literal((lues[cle] ?? '').trim());
+
+  return ficheDeLAgenceSchema.extend({
+    phone: z.string().trim().pipe(phone.or(enregistre('phone'))),
+    description: z.string().trim().optional().pipe(description.or(enregistre('description'))),
+  });
+}
 
 /** Le corps du `PATCH` : les clés de la configuration et celles de la vitrine, toutes facultatives. */
 export type CorpsDeLaFiche = Partial<AgencyFormPayload> & {
@@ -291,26 +307,6 @@ export function champsModifies(corps: CorpsDeLaFiche): Set<string> {
   return new Set(clesModifiees(corps).map((c) => (c.startsWith('settings.') ? c.slice('settings.'.length) : c)));
 }
 
-/**
- * Une nouvelle agence enregistrée arrive sans que l'admin l'ait envoyée (le logo déposé, puis
- * `router.refresh()`) : la saisie suit la nouvelle référence, SAUF les champs que l'admin a modifiés,
- * qui gardent sa saisie. Recaler la seule référence laisserait les champs non touchés sur l'ancienne
- * valeur — que l'envoi suivant jugerait modifiée et renverrait.
- */
-export function rebaserLaSaisie(
-  valeurs: ValeursDeLaFiche,
-  ancienne: Agency,
-  nouvelle: Agency,
-  options: { readonly vitrine: boolean },
-): ValeursDeLaFiche {
-  const modifies = champsModifies(corpsDeLaFiche(valeurs, ancienne, options).corps);
-  const suivantes = valeursDeLAgence(nouvelle) as Record<string, unknown>;
-  for (const champ of modifies) {
-    if (champ in valeurs) suivantes[champ] = (valeurs as Record<string, unknown>)[champ];
-  }
-  return suivantes as ValeursDeLaFiche;
-}
-
 /** Les sections que touche le corps, dans l'ordre du sommaire. */
 export function sectionsModifiees(corps: CorpsDeLaFiche): SectionDeLaFiche[] {
   return sectionsEnErreur(Object.fromEntries(clesModifiees(corps).map((c) => [c, true])));
@@ -334,9 +330,8 @@ export function valeursDeLAgence(agence: Agency): ValeursDeLaFiche {
     phone_whatsapp: agence.phone_whatsapp ?? '',
     website: agence.website ?? '',
     google_business_url: agence.google_business_url ?? '',
-    // TCK-962 — la commission et la devise se lisent sur leurs colonnes.
+    // TCK-962 — la commission se lit sur sa colonne.
     commission_rate: nombre(agence.commission_rate),
-    currency: (agence.currency ?? '').toUpperCase(),
     moderation_required: agence.moderation_required ?? false,
     // TCK-2486 — la même lecture que la référence « inchangé » de l'envoi (`initialSettings`).
     ...reglagesDeLaFiche(agence.settings),

@@ -7,8 +7,10 @@ import { useTranslations } from 'next-intl';
 
 import { ConfirmSuspendDialog } from '@/components/admin/ConfirmSuspendDialog';
 import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-contexte';
+import { RefusDansLaSurface } from '@/components/feedback/RefusDansLaSurface';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/context/AuthContext';
+import { usePerimer } from '@/hooks/useEcriture';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { ApiError } from '@/lib/api';
 import { avecGardeDoubleFacteur } from '@/lib/double-facteur';
@@ -26,6 +28,9 @@ import { RetirerLeBailleur } from './RetirerLeBailleur';
  *    passe `blocked` DANS l'agence ; le compte ne bouge pas. « Réactiver » le rétablit.
  *  · Mêmes gardes que l'Équipe : confirmation qui dit l'effet avant d'agir (`ConfirmSuspendDialog`),
  *    double authentification de l'agence (TCK-1203, `avecGardeDoubleFacteur`).
+ *
+ * TCK-3954 (P342.08) — la suspension prend tous les profils de la personne dans l'agence : du personnel aussi
+ * bailleur, la confirmation nomme les deux accès.
  *
  * TCK-2753 (ADR-0108) — « Retirer de l'agence » met fin au mandat (`RetirerLeBailleur`) : séparé de
  * la suspension, plus bas, en ton destructif, rendu à l'administrateur de l'agence seul (`peutRetirer`).
@@ -54,6 +59,7 @@ export function AccesEtDepart({ owner, agencyId, peutSuspendre, peutRetirer, dev
   const toast = useToast();
   const messageErreur = useMessageErreurApi();
   const router = useRouter();
+  const perimer = usePerimer();
   const { token } = useAuth();
   const garde = useGardeDoubleFacteur();
   const [cible, setCible] = useState<TeamSuspensionAction | null>(null);
@@ -75,11 +81,9 @@ export function AccesEtDepart({ owner, agencyId, peutSuspendre, peutRetirer, dev
     onSuccess: (_r, action) => {
       setCible(null);
       toast.add({ title: action === 'suspend' ? t('suspendu') : t('reactive'), type: 'success' });
+      void perimer('bailleur', [owner.id]);
       // Le statut affiché est celui de la fiche, relue par la page serveur.
       router.refresh();
-    },
-    onError: (error) => {
-      toast.add({ title: t('echec'), description: messageErreur(error), type: 'error' });
     },
   });
 
@@ -136,9 +140,16 @@ export function AccesEtDepart({ owner, agencyId, peutSuspendre, peutRetirer, dev
       ) : null}
       <ConfirmSuspendDialog
         target={cible ? { member: membre, action: cible } : null}
-        onCancel={() => setCible(null)}
+        // P287.03 — fermé pendant l'envoi, le dialogue emporterait le refus : « Annuler » y est déjà inerte.
+        onCancel={() => {
+          if (suspension.isPending) return;
+          suspension.reset();
+          setCible(null);
+        }}
         onConfirm={(_m, action) => suspension.mutate(action)}
         isPending={suspension.isPending}
+        deuxAcces={owner.suspension_includes_staff_access === true}
+        refus={<RefusDansLaSurface titre={t('echec')} raisons={suspension.error ? [messageErreur(suspension.error)] : []} />}
       />
     </section>
   );

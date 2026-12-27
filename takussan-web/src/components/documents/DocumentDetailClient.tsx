@@ -22,6 +22,7 @@ import { echeanceDe } from '@/lib/documents/coffre';
 import { formatDuFichier, seVersionne, tailleDuFichier } from '@/lib/documents/fiche';
 import { CLE_DE_LA_PROMESSE, estDeMesPieces, rappelAVenir } from '@/lib/documents/rappel-d-expiration';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import { useDocumentWithVersions } from '@/lib/queries/documents';
 import { cn } from '@/lib/utils';
 import { jourADakar } from '@/lib/visites/par-le-temps';
@@ -65,8 +66,11 @@ export function DocumentDetailClient({ documentId }: DocumentDetailClientProps) 
   const tPage = useTranslations('dashboard.pages.documentDetail');
   const messageErreur = useMessageErreurApi();
   const documentQuery = useDocumentWithVersions(documentId);
-  const { data, isLoading, isError } = documentQuery;
+  const { data, isLoading } = documentQuery;
   const document = data?.data;
+  // TCK-3150 — la fiche se relit d'elle-même avant que son lien signé expire : une relecture en panne la
+  // laisse à l'écran, avec le formulaire ouvert dessus. Un refus ou une absence la remplace.
+  const enErreur = erreurRemplaceLEcran(documentQuery);
 
   if (isLoading) {
     return (
@@ -80,7 +84,7 @@ export function DocumentDetailClient({ documentId }: DocumentDetailClientProps) 
     );
   }
 
-  if (isError || !document) {
+  if (enErreur || !document) {
     // TCK-2807 — trois cas, comme `QueryBoundary` (TCK-2751) : un 403 dit le refus (jamais
     // « introuvable »), un 404 dit « introuvable », et ni l'un ni l'autre ne propose « Réessayer », qui
     // n'y changerait rien. Seule une panne (5xx, réseau) garde sa reprise, avec le message de l'API.
@@ -89,7 +93,7 @@ export function DocumentDetailClient({ documentId }: DocumentDetailClientProps) 
     return (
       <div className="mx-auto max-w-2xl">
         <h1 className="sr-only">{tPage('metaTitle')}</h1>
-        {isError ? (
+        {enErreur ? (
           <ErreurDeLecture
             erreur={documentQuery.error}
             message={messageErreur(documentQuery.error, tCommon('status.error'))}
@@ -133,7 +137,6 @@ function FicheDuDocument({ document }: { readonly document: DocumentWithVersions
   // sans « Partager » (ni en-tête, ni barre collante, ni feuille du bas).
   const sesLiensSeuls = !peutPartager && document.abilities?.manage_own_share_links === true;
   const peutSupprimer = document.abilities?.delete === true;
-  const peutRestaurer = document.abilities?.update === true;
   const moi = (id: number | null) => user !== null && id !== null && id === user.id;
 
   /* ── Marques : vérification, échéance ── */
@@ -145,9 +148,7 @@ function FicheDuDocument({ document }: { readonly document: DocumentWithVersions
     <span className="flex flex-wrap items-center gap-1.5">
       {document.is_verified ? (
         <StatusBadge tone="success" icon={<BadgeCheck aria-hidden="true" />} label={tDetail('verified')} className="text-legende" />
-      ) : (
-        <StatusBadge tone="neutral" label={tDetail('not_verified')} className="text-legende" />
-      )}
+      ) : null}
       {echeance?.etat === 'bientot' || echeance?.etat === 'aujourdhui' ? (
         <StatusBadge
           tone="attention"
@@ -339,7 +340,7 @@ function FicheDuDocument({ document }: { readonly document: DocumentWithVersions
         <VersionsDuDocument
           documentId={document.id}
           peutAjouter={peutAjouterUneVersion}
-          peutRestaurer={peutRestaurer}
+          peutRestaurer={peutAjouterUneVersion}
           echeanceActuelle={document.expiry_date}
           ajoutOuvert={ajoutDeVersion}
           onAjoutOuvert={setAjoutDeVersion}

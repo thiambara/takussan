@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\Admin\AlertTriggerService;
 use App\Services\Admin\ConsoleHome\Queues\ConsoleQueue;
 use App\Services\Admin\ConsoleHome\Queues\ConversationReportsQueue;
+use App\Services\Admin\ConsoleHome\Queues\DuplicateRefundsQueue;
 use App\Services\Admin\ConsoleHome\Queues\FailedJobsQueue;
 use App\Services\Admin\ConsoleHome\Queues\KycQueue;
 use App\Services\Admin\ConsoleHome\Queues\ModerationQueue;
@@ -52,6 +53,7 @@ class ConsoleHomeService
         PrivacyRequestsQueue::class,
         KycQueue::class,
         PaymentsFailedQueue::class,
+        DuplicateRefundsQueue::class,
         WebhooksUnmatchedQueue::class,
         PayoutsToApproveQueue::class,
         UpgradeRequestsQueue::class,
@@ -169,6 +171,7 @@ class ConsoleHomeService
             'oldest_at' => $m->oldestAt,
             'due_at' => $m->dueAt,
             'amount' => $m->amount,
+            ...($m->otherCurrencies === [] ? [] : ['other_currencies' => $m->otherCurrencies]),
             'urgency' => $m->urgency,
             'detail' => $m->detail === [] ? null : $m->detail,
             'unavailable' => false,

@@ -40,6 +40,7 @@ class SyncMaintenanceConversation
         // TCK-1756 (P154.01) — `assignee` RELUE, jamais `loadMissing` : l'instance de l'événement a
         // pu charger la relation avant que `assigned_to` change, et le fil gardait alors l'ancien
         // prestataire (et remettait celui qui refuse).
+        $event->maintenanceRequest->bienSuivi();
         $mr = $event->maintenanceRequest->loadMissing(['property', 'requester'])->load('assignee');
         // TCK-2372 (P250.03) — le fil se lit par la relation seule, relue (jamais la copie chargée).
         $conversation = $mr->conversation()->first();
@@ -62,6 +63,7 @@ class SyncMaintenanceConversation
         // TCK-2967 — l'annulation a SON code (elle passe par `transition`, qui ne la dit pas) : il clôt tout ce
         // que la demande attendait encore (`eteint` au catalogue). `data.status` reste `cancelled`.
         $code = $event->to === MaintenanceStatus::Cancelled ? CodesDuFil::INTERVENTION_ANNULEE : CodesDuFil::intervention($event->cause);
+        $tombe = $event->passageAVenirTombe();
         $this->evenements->ecrire($conversation, $mr, $code, [
             'status' => $event->to->value,
             'from' => $event->from?->value,
@@ -69,6 +71,7 @@ class SyncMaintenanceConversation
                 ? $mr->assignee
                 : User::query()->find($event->context['previous_assignee_id'] ?? $mr->assigned_to)),
             'actor_name' => $event->actor?->nameWithoutContact(),
+            ...($tombe !== null ? [MaintenanceStatusChanged::PREVIOUS_SCHEDULED_AT => $tombe] : []),
         ], $this->gesteAttendu($conversation, $mr, $event->cause));
     }
 
@@ -81,7 +84,7 @@ class SyncMaintenanceConversation
      */
     private function gesteAttendu(Conversation $conversation, MaintenanceRequest $mr, string $cause): array
     {
-        if (! in_array($cause, [MaintenanceStatusChanged::CAUSE_QUOTE_SUBMITTED, MaintenanceStatusChanged::CAUSE_QUOTE_AWAITING_OWNER], true)) {
+        if (! in_array($cause, [MaintenanceStatusChanged::CAUSE_QUOTE_SUBMITTED, MaintenanceStatusChanged::CAUSE_QUOTE_AWAITING_OWNER, MaintenanceStatusChanged::CAUSE_QUOTE_REOPENED], true)) {
             return [];
         }
 

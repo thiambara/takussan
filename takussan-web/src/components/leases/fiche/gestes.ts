@@ -29,9 +29,18 @@ export type GestePrincipal =
   | { readonly type: 'quittance'; readonly paiement: LeasePayment }
   | { readonly type: 'contrat' };
 
-/** Le lecteur est le locataire de CE bail (décision 12). */
-export function estLeLocataireDuBail(lease: Pick<LeaseWithRelations, 'abilities'>): boolean {
-  return lease.abilities?.give_notice === true;
+/**
+ * Le lecteur est le locataire de CE bail (décision 12), ou l'acheteur de cette vente : il ne donne pas de préavis
+ * (TCK-3780, ADR-0151), et se reconnaît au rôle que l'API lui sert pour signer.
+ */
+export function estLeLocataireDuBail(lease: Pick<LeaseWithRelations, 'abilities' | 'type' | 'can_sign_as'>): boolean {
+  if (!lease.abilities) return false;
+  return lease.abilities.give_notice === true || estLAcheteur(lease);
+}
+
+/** TCK-3780 (P326.06) — l'acheteur : il n'annule pas la vente, il écrit à l'agence. */
+export function estLAcheteur(lease: Pick<LeaseWithRelations, 'type' | 'can_sign_as'>): boolean {
+  return lease.type === 'sale' && lease.can_sign_as?.includes('tenant') === true;
 }
 
 /** Une échéance qui compte : ni annulée, ni restitution de caution. */
@@ -138,18 +147,25 @@ export function gestePrincipal(lease: LeaseWithRelations, { paiements, paiementE
 
   // Une échéance que l'API laisse encaisser (sa ligne le dit), ou une ligne à poser sur un bail qui court.
   const aEncaisser = paiements ? echeanceAEncaisser(paiements) : null;
+  // TCK-4062 (P362.05) — une vente n'a pas d'échéancier : sans acompte attendu, « Encaisser » n'aurait rien à régler (cf. `partDuPrix`).
+  if (!aEncaisser && lease.type === 'sale') return null;
   if (aEncaisser || a.add_payment === true) return { type: 'encaisser', paiement: aEncaisser?.id ?? null };
   return null;
 }
 
 export type GesteSecondaire =
+  | 'termes'
+  | 'commission'
   | 'reviser'
   | 'renouveler'
   | 'document'
   | 'restituer'
+  | 'partDuPrix'
   | 'generer'
+  | 'loyersManquants'
   | 'preavis'
   | 'resilier'
+  | 'annulerLaVente'
   | 'abandonner';
 
 /** Ce qui empêche l'abandon d'un brouillon : une échéance saisie, ou un état des lieux. */
@@ -184,22 +200,28 @@ export function abandonEmpeche(lease: LeaseWithRelations, paiements: readonly Le
 
 /**
  * Les gestes de « ⋯ » (téléphone) et de la carte « Actions » (bureau), dans l'ordre du ticket :
- * Réviser, Renouveler, Ajouter un document, Restituer la caution, Générer l'échéancier, puis le préavis
+ * Modifier les termes (un brouillon, TCK-3578), Réviser, Renouveler, Ajouter un document, Restituer la caution, Générer l'échéancier, Émettre des loyers manquants, puis le préavis
  * ou la résiliation, dernier et séparé — sur un brouillon, l'abandon (TCK-2764) tient cette place.
  *
  * TCK-3011 — chacun sur sa clé, que l'API juge avec l'état du bail : la fonction ne choisit que l'ordre,
- * et « préavis » ou « résiliation » selon que le lecteur est le locataire.
+ * et « préavis », « résiliation » ou « annuler la vente » selon le lecteur et le contrat (TCK-3780).
  */
 export function gestesSecondaires(lease: LeaseWithRelations): GesteSecondaire[] {
   const a = lease.abilities;
   if (!a) return [];
   const gestes: GesteSecondaire[] = [];
+  if (a.edit_terms) gestes.push('termes');
+  // P351.07 — le bail que le bailleur a activé sans commission.
+  if (a.complete_commission) gestes.push('commission');
   if (a.review_rent) gestes.push('reviser');
   if (a.renew) gestes.push('renouveler');
   if (a.add_document) gestes.push('document');
+  if (a.record_sale_payment) gestes.push('partDuPrix');
   if (a.refund_deposit) gestes.push('restituer');
   if (a.generate_schedule) gestes.push('generer');
-  if (a.request_early_termination) gestes.push(estLeLocataireDuBail(lease) ? 'preavis' : 'resilier');
+  // TCK-3758 — les mois signalés sans loyer.
+  if (a.issue_missing_rents) gestes.push('loyersManquants');
+  if (a.request_early_termination) gestes.push(lease.type === 'sale' ? 'annulerLaVente' : estLeLocataireDuBail(lease) ? 'preavis' : 'resilier');
   if (a.abandon) gestes.push('abandonner');
   return gestes;
 }

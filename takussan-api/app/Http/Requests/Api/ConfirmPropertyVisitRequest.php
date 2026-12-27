@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Api;
 
 use App\Http\Requests\BaseFormRequest;
+use App\Http\Requests\Concerns\RefuseUnGesteDeVisite;
 use App\Rules\InstantIso;
 use App\Support\InstantRecu;
 use Carbon\CarbonImmutable;
@@ -18,10 +19,12 @@ use Carbon\CarbonImmutable;
  */
 class ConfirmPropertyVisitRequest extends BaseFormRequest
 {
-    /** Délégation : la règle de `update` que le contrôleur jugeait déjà avant tout. */
+    use RefuseUnGesteDeVisite;
+
+    /** Délégation : `PropertyVisitPolicy::confirm` (TCK-3325), la règle du module. */
     public function authorize(): bool
     {
-        return $this->user()?->can('update', $this->route('visit')) === true;
+        return $this->user()?->can('confirm', $this->route('visit')) === true;
     }
 
     /** @return array<string, mixed> */
@@ -29,6 +32,8 @@ class ConfirmPropertyVisitRequest extends BaseFormRequest
     {
         return [
             'scheduled_at' => ['nullable', 'date', new InstantIso, 'after:now'],
+            // P367.05 — l'heure LUE, comparée et jamais écrite : ni `after:now` ni horizon.
+            'expected_scheduled_at' => ['sometimes', 'nullable', 'date', new InstantIso],
         ];
     }
 
@@ -39,5 +44,11 @@ class ConfirmPropertyVisitRequest extends BaseFormRequest
     public function scheduledAt(): ?CarbonImmutable
     {
         return InstantRecu::ouNul($this->validated('scheduled_at'));
+    }
+
+    /** P367.05 — l'heure que la personne a lue ; nulle si elle ne le dit pas. */
+    public function heureLue(): ?CarbonImmutable
+    {
+        return InstantRecu::ouNul($this->validated('expected_scheduled_at'));
     }
 }

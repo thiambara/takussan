@@ -20,6 +20,7 @@ import { criteresDuBien } from '@/lib/visites/criteres-du-bien';
 import { useAuth } from '@/context/AuthContext';
 import { useCan } from '@/hooks/useCan';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
+import { useAgenceDuPersonnelActif } from '@/hooks/usePersonnelActif';
 import { requeteAvec, useVueDansLUrl } from '@/hooks/useVueDansLUrl';
 import { borneDuRetard, prenomDuDemandeur } from '@/lib/demandes/boite';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
@@ -40,6 +41,7 @@ import { cn } from '@/lib/utils';
 
 import { BandeauDesDelais } from './boite/BandeauDesDelais';
 import { DemandeOuverte } from './boite/DemandeOuverte';
+import { DemandePerdue, useDemandeDeLUrl } from './boite/DemandePerdue';
 import { FiltresDuBureau, VuesDuBureau, type VueDeLaBoite } from './boite/FiltresDuBureau';
 import { LigneDeDemande } from './boite/LigneDeDemande';
 import { useMessageWhatsApp } from './boite/message-whatsapp';
@@ -128,22 +130,31 @@ export function ContactLeadsInbox() {
   const page_ = query.data?.data ?? [];
   const prepose = [enTete, remiseIci].filter((l, i, tous): l is ContactLead => l !== null && tous.findIndex((m) => m?.id === l.id) === i);
   const lignes = prepose.length ? [...prepose, ...page_.filter((l) => !prepose.some((p) => p.id === l.id))] : page_;
-  const ouverteDansLaListe = idOuverte !== null ? (lignes.find((l) => l.id === idOuverte) ?? null) : null;
-  const ouverteLue = useContactLead(idOuverte !== null && ouverteDansLaListe === null ? idOuverte : null);
-  // Au bureau, sans `?ouverte=`, la première ligne est ouverte : le panneau de droite n'est jamais vide.
-  const ouverte = ouverteDansLaListe ?? ouverteLue.data?.data ?? (large ? (lignes[0] ?? null) : null);
+  // P262.05 (TCK-3164) — la demande de l'URL : `perdue` quand l'API ne la laisse plus lire.
+  const deLUrl = useDemandeDeLUrl(idOuverte, lignes);
+  // Au bureau, sans `?ouverte=`, la première ligne est ouverte : le panneau de droite n'est jamais vide. Elle ne
+  // prend pas la place d'une demande perdue, ni d'une demande qui se lit encore.
+  const ouverteDOffice = large && !deLUrl.perdue && !deLUrl.enLecture ? (lignes[0] ?? null) : null;
+  const ouverte = deLUrl.demande ?? ouverteDOffice;
+  // Ce qui restait ouvert pour elle porte aussi son nom et son numéro : la planification, la barre du retour.
+  if (deLUrl.perdue && aPlanifier?.lead.id === idOuverte) setAPlanifierEtSuivante(null);
+  if (deLUrl.perdue && retour.retour?.lead.id === idOuverte) retour.fermer();
 
   // TCK-2885 — le message prérempli : l'agent, l'agence, le bien et son quartier ; pour la demande
   // OUVERTE seule, les deux premiers créneaux libres (une ligne de la liste n'en lit aucun).
   const composer = useMessageWhatsApp();
+  // P341.02 (TCK-3947) — planifier pour un tiers, et lire les créneaux du bien, sont réservés au personnel actif
+  // de l'agence de la DEMANDE (TCK-590) : le bailleur qui la reçoit répond et traite, il ne propose pas de visite.
+  const agenceDuPersonnel = useAgenceDuPersonnelActif();
+  const peutProposerUneVisite = (lead: ContactLead | null) => lead !== null && agenceDuPersonnel !== null && lead.agency_id === agenceDuPersonnel;
   const avecTelephone = Boolean(ouverte?.phone) && !ouverte?.handled_at;
-  const creneaux = useCreneauxLibresDuBien(ouverte?.property_id ?? null, { enabled: avecTelephone });
+  const creneaux = useCreneauxLibresDuBien(ouverte?.property_id ?? null, { enabled: avecTelephone && peutProposerUneVisite(ouverte) });
   const gestes = (lead: ContactLead) => ({
     lead,
     nom: nomDe(lead),
     messageWhatsApp: composer(lead, nomDe(lead), lead.id === ouverte?.id ? (creneaux.data ?? []) : []),
     onContact: retour.signaler,
-    onVisite: setAPlanifier,
+    onVisite: peutProposerUneVisite(lead) ? setAPlanifier : undefined,
   });
 
   // TCK-2881 — « Demande suivante → » : la demande non traitée qui suit dans l'ordre de la vue, sinon
@@ -189,11 +200,12 @@ export function ContactLeadsInbox() {
     const cible = rang < 0 ? lignes[0] : lignes[rang + pas];
     if (cible) ouvrir(cible);
   };
-  useRaccourcisDeLaBoite(large && aPlanifier === null && lignes.length > 0, {
+  const raccourcis = large && !deLUrl.perdue && lignes.length > 0;
+  useRaccourcisDeLaBoite(raccourcis && aPlanifier === null, {
     j: () => parcourir(1),
     k: () => parcourir(-1),
     v: () => {
-      if (ouverte) setAPlanifier(ouverte);
+      if (ouverte && peutProposerUneVisite(ouverte)) setAPlanifier(ouverte);
     },
     t: () => {
       if (ouverte && !ouverte.handled_at && !ouverte.customer_id && !traitementEnCours) void traiterDepuisLeBureau(ouverte);
@@ -239,6 +251,17 @@ export function ContactLeadsInbox() {
       onDemandeSuivante={suivanteAPlanifier ? () => ouvrir(suivanteAPlanifier) : undefined}
     />
   ) : null;
+
+  const demandePerdue =
+    deLUrl.perdue && idOuverte !== null ? <DemandePerdue id={idOuverte} onRetour={() => remplacer({ ouverte: null })} /> : null;
+  if (!large && demandePerdue) {
+    return (
+      <PagePleineLargeur data-slot="boite-des-demandes">
+        <DeclarerEnTete forme="plein-ecran" titre={t('detail.title')} repli={`/app/leads${requeteAvec(params, { ouverte: null })}`} />
+        {demandePerdue}
+      </PagePleineLargeur>
+    );
+  }
 
   // ── Téléphone : la demande ouverte remplace la liste. ─────────────────────────────────────────
   if (!large && ouverte) {
@@ -372,7 +395,7 @@ export function ContactLeadsInbox() {
 
   const liste = (
     <>
-      <ul aria-label={t('inbox.listLabel')} aria-keyshortcuts={large ? 'J K' : undefined} className="border-t border-border lg:border-t-0">
+      <ul aria-label={t('inbox.listLabel')} aria-keyshortcuts={raccourcis ? 'J K' : undefined} className="border-t border-border lg:border-t-0">
         {lignes.map((lead) => (
           <LigneDeDemande
             key={lead.id}
@@ -392,7 +415,7 @@ export function ContactLeadsInbox() {
       {VUES_A_TRAITER.includes(filtre) && total !== null ? (
         <p className="px-4 py-5 text-center text-ui text-muted-foreground lg:hidden">{t('inbox.listFooter', { count: total })}</p>
       ) : null}
-      {large && lignes.length ? <PiedDesRaccourcis /> : null}
+      {raccourcis ? <PiedDesRaccourcis visite={peutProposerUneVisite(ouverte)} /> : null}
     </>
   );
 
@@ -475,7 +498,9 @@ export function ContactLeadsInbox() {
           >
             {etat === 'chargement' ? chargement : liste}
           </div>
-          {etat === 'liste' && ouverte ? (
+          {demandePerdue && etat !== 'chargement' ? (
+            demandePerdue
+          ) : etat === 'liste' && ouverte ? (
             <DemandeOuverte
               key={ouverte.id}
               {...gestes(ouverte)}
@@ -494,7 +519,7 @@ export function ContactLeadsInbox() {
                   /> : undefined
               }
             />
-          ) : etat === 'chargement' ? (
+          ) : etat === 'chargement' || deLUrl.enLecture ? (
             <div className="flex-1 space-y-4 p-6" aria-hidden="true">
               <span className="block h-6 w-64 animate-pulse rounded bg-muted" />
               <span className="block h-24 w-full max-w-xl animate-pulse rounded-xl bg-muted" />

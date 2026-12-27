@@ -19,6 +19,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useToast } from '@/components/ui/toast';
 import { nomDuBailleur, useBailleursActifs } from '@/components/property-form/ChoixDuBailleur';
 import { useAuth } from '@/context/AuthContext';
+import { usePerimer } from '@/hooks/useEcriture';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { ApiError } from '@/lib/api';
 import {
@@ -78,6 +79,7 @@ function DialogueDuTransfert({
   const router = useRouter();
   const toast = useToast();
   const messageErreur = useMessageErreurApi();
+  const perimer = usePerimer();
   const { token } = useAuth();
   const bailleurs = useBailleursActifs(agencyId);
   const options = (bailleurs.data?.data ?? []).filter((b) => b.user_id !== null);
@@ -100,6 +102,7 @@ function DialogueDuTransfert({
     onSuccess: () => {
       toast.add({ title: t('success', { name: apercu.data?.data.new_owner.name ?? '' }), type: 'success' });
       onFermer();
+      void perimer('bien', [propertyId]);
       router.refresh();
     },
   });

@@ -42,7 +42,8 @@ export function Anneau({ fait, total }: { readonly fait: number; readonly total:
 
 export function BandeauMiseEnService({ agencyId, kind, large = false }: BandeauMiseEnServiceProps) {
   const t = useTranslations('accueil.miseEnService');
-  const { data } = useApiQuery<SetupStatusResponse>(cleMiseEnService(agencyId), cheminMiseEnService(agencyId), { retry: false });
+  // TCK-3893 — relu à chaque montage : une étape se fait ailleurs, parfois par un autre (dossier vérifié, invitation acceptée).
+  const { data } = useApiQuery<SetupStatusResponse>(cleMiseEnService(agencyId), cheminMiseEnService(agencyId), { retry: false, staleTime: 0 });
   const etat = etatDeMiseEnService(data, kind);
   const suivante = etat?.suivante;
   if (!etat || !suivante) return null;

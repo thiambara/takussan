@@ -254,6 +254,20 @@ describe('StatementDetail — rapprocher ligne à ligne', () => {
     );
   });
 
+  it('un doublon se dit « payé en trop, à rembourser », et sa part repart à la confirmation (P352.03)', async () => {
+    q.match.mockResolvedValue({});
+    q.useBankStatementLines.mockReturnValue(
+      ok({
+        data: [ligne({ id: 105, matched_payment_type: 'lease_payment_duplicate', matched_part: 'duplicate:0', matched_payment_status: 'to_refund' })],
+        meta: { current_page: 1, last_page: 1, per_page: 50, total: 1 },
+      }),
+    );
+    render(withIntl(<StatementDetail agencyId={3} statementId={1} />));
+    expect(screen.getByTestId('statut-payable-105')).toHaveTextContent('Payé en trop, à rembourser');
+    fireEvent.click(within(screen.getByTestId('ligne-105')).getByRole('button', { name: fr.admin.reconciliation.detail.validate }));
+    await waitFor(() => expect(q.match).toHaveBeenCalledWith({ lineId: 105, payment_type: 'lease_payment_duplicate', payment_id: 12, part: 'duplicate:0' }));
+  });
+
   it('ignore, délie, finalise', async () => {
     q.ignore.mockResolvedValue({});
     q.unmatch.mockResolvedValue({});
@@ -334,6 +348,20 @@ describe('StatementDetail — rapprocher ligne à ligne', () => {
     render(withIntl(<StatementDetail agencyId={3} statementId={1} />));
     expect(screen.queryByRole('button', { name: fr.admin.reconciliation.detail.finalize })).toBeNull();
     expect(screen.queryByRole('button', { name: fr.admin.reconciliation.detail.validate })).toBeNull();
+  });
+});
+
+describe('P394.04 (TCK-4094) — un relevé finalisé dit quand et par qui', () => {
+  it('la date et le nom, puis la date seule quand le nom manque', () => {
+    const fini = { status: 'reconciled', finalized_at: '2026-10-02T09:00:00Z' } as const;
+    q.useBankStatement.mockReturnValue(ok({ data: releve({ ...fini, finalized_by: { id: 4, first_name: 'Awa', last_name: 'Diop' } }) }));
+    const { unmount } = render(withIntl(<StatementDetail agencyId={3} statementId={1} />));
+    expect(screen.getByText(/^Finalisé le .*2026 par Awa Diop$/)).toBeInTheDocument();
+    unmount();
+
+    q.useBankStatement.mockReturnValue(ok({ data: releve(fini) }));
+    render(withIntl(<StatementDetail agencyId={3} statementId={1} />));
+    expect(screen.getByText(/^Finalisé le .*2026$/)).toBeInTheDocument();
   });
 });
 

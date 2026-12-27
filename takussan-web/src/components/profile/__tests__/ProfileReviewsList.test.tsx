@@ -8,7 +8,8 @@ import { ToastProvider } from '@/components/ui/toast';
 import type { UserRole } from '@/types/user';
 
 // TCK-1515 — la boîte des avis reçus lit `?reply=` et `?subject=` ; ici, aucune URL.
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }));
+const relire = vi.hoisted(() => vi.fn());
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: relire }), useSearchParams: () => new URLSearchParams() }));
 vi.mock('@/context/AuthContext', () => ({
   useAuth: () => ({ token: 'test-token', user: { id: 1 } }),
 }));
@@ -47,10 +48,13 @@ function mockFetch({
   authored = [],
   opportunities = [],
   received = page([]),
+  reponseRefusee = false,
 }: {
   authored?: unknown[];
   opportunities?: unknown[];
   received?: unknown;
+  /** Le POST d'une réponse rend un 500. */
+  reponseRefusee?: boolean;
 }) {
   const appels: Appel[] = [];
   const spy = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -66,6 +70,9 @@ function mockFetch({
             ? page(authored)
             : emptyPage;
 
+    if (reponseRefusee && init?.method === 'POST') {
+      return { ok: false, status: 500, json: async () => ({ message: 'non' }), text: async () => '{"message":"non"}' };
+    }
     return {
       ok: true,
       status: init?.method === 'POST' ? 201 : 200,
@@ -108,6 +115,17 @@ const avisPoste = {
 };
 
 describe('<ProfileReviewsList>', () => {
+  it('TCK-4064 — un avis publié mène à la page du bien, et à aucune quand elle ne s’ouvre plus', async () => {
+    const ferme = { ...avisPoste, id: 43, target: { ...avisPoste.target, title: 'Studio archivé', slug: 'studio-archive', has_public_page: false } };
+    mockFetch({ authored: [avisPoste, ferme] });
+    renderList();
+    await userEvent.setup().click(await screen.findByRole('tab', { name: /Publiés/ }));
+
+    expect(await screen.findByText('Studio archivé')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Studio archivé' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Appartement F2 à Ouakam' }).getAttribute('href')).toContain('/properties/appartement-f2-ouakam#avis');
+  });
+
   it('lists reviews posted by the current user', async () => {
     const appels = mockFetch({ authored: [avisPoste] });
 
@@ -320,6 +338,7 @@ describe('<ProfileReviewsList> — boîte des avis reçus', () => {
 
   it('la réponse se rédige dans la page, sans boîte de dialogue du navigateur', async () => {
     const prompt = vi.spyOn(window, 'prompt');
+    relire.mockClear();
     const appels = mockFetch({ received: page([recu()]) });
     const user = userEvent.setup();
     renderList(['agency_admin', 'customer']);
@@ -340,5 +359,43 @@ describe('<ProfileReviewsList> — boîte des avis reçus', () => {
     expect(post.url).toContain('/api/reviews/90/reply');
     expect(post.body).toEqual({ reply_content: 'Merci pour votre retour' });
     expect(prompt).not.toHaveBeenCalled();
+    // P322.04 — l'accueil gardé par Next compterait encore cet avis « sans réponse ».
+    await waitFor(() => expect(relire).toHaveBeenCalledTimes(1));
+  });
+
+  describe('P306.05 — où va le focus quand la réponse se ferme', () => {
+    async function ouvrirLaReponse(options: { reponseRefusee?: boolean } = {}) {
+      mockFetch({ received: page([recu()]), ...options });
+      const user = userEvent.setup();
+      renderList(['agency_admin', 'customer']);
+      const carte = await screen.findByTestId('received-review-90');
+      const repondre = () => within(carte).getByRole('button', { name: 'Répondre' });
+      await user.click(repondre());
+      return { user, carte, repondre };
+    }
+
+    it.each([
+      ['publiée', 'Publier la réponse'],
+      ['annulée', 'Annuler'],
+    ])('%s : « Répondre »', async (_cas, bouton) => {
+      const { user, carte, repondre } = await ouvrirLaReponse();
+      await user.type(within(carte).getByLabelText('Votre réponse publique'), 'Merci');
+      within(carte).getByRole('button', { name: bouton }).focus();
+      await user.keyboard('{Enter}');
+      await waitFor(() => expect(repondre()).toHaveFocus());
+    });
+
+    it('refusée : la saisie reste ouverte, le focus dedans', async () => {
+      relire.mockClear();
+      const { user, carte } = await ouvrirLaReponse({ reponseRefusee: true });
+      await user.type(within(carte).getByLabelText('Votre réponse publique'), 'Merci');
+      const publier = within(carte).getByRole('button', { name: 'Publier la réponse' });
+      publier.focus();
+      await user.keyboard('{Enter}');
+      await within(carte).findByRole('alert');
+      expect(publier).toHaveFocus();
+      expect(within(carte).getByLabelText('Votre réponse publique')).toHaveValue('Merci');
+      expect(relire).not.toHaveBeenCalled();
+    });
   });
 });

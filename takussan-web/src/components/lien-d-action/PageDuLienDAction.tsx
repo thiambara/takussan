@@ -13,10 +13,12 @@ import { EnTeteDeLien } from '@/components/lien-public/EnTeteDeLien';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { usePhraseOuDelai } from '@/hooks/usePhraseOuDelai';
 import { ApiError, codeMetierDe } from '@/lib/api';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import {
   GESTES_DU_LIEN,
+  agenceSuspendueDe,
   demanderLeCode,
   faireLeGeste,
   lienMortDe,
@@ -26,7 +28,9 @@ import {
   type LienDAction,
   type ObjetDuLien,
   type ParametresDuGeste,
+  type VoieDeConnexion,
 } from '@/lib/queries/lien-d-action';
+import { VERSION_CHANGEE } from '@/hooks/useVersionLue';
 import { cn } from '@/lib/utils';
 
 /**
@@ -44,10 +48,13 @@ import { cn } from '@/lib/utils';
 type Etat =
   | { readonly kind: 'chargement' }
   | { readonly kind: 'geste'; readonly lien: LienDAction }
-  | { readonly kind: 'fait'; readonly geste: GesteDuLien; readonly objet: ObjetDuLien }
+  | { readonly kind: 'fait'; readonly geste: GesteDuLien; readonly objet: ObjetDuLien; readonly voie: VoieDeConnexion | null }
+  | { readonly kind: 'plusAttendu'; readonly objet: ObjetDuLien }
+  | { readonly kind: 'heurePassee'; readonly geste: GesteDuLien; readonly objet: ObjetDuLien }
   | { readonly kind: 'mort'; readonly cause: CauseDuLienMort }
+  | { readonly kind: 'suspendue' }
   | { readonly kind: 'tropDeTentatives' }
-  | { readonly kind: 'erreur' };
+  | { readonly kind: 'erreur'; readonly refus?: unknown };
 
 /** La clé i18n de chaque geste du registre (`lienPublic.action.gestes.*`). */
 const CLE_DU_GESTE: Readonly<Record<GesteDuLien, 'visite' | 'intervention' | 'etatDesLieux'>> = {
@@ -69,6 +76,11 @@ const ICONE_DU_LIEN_MORT: Readonly<Record<CauseDuLienMort, ReactNode>> = {
   notFound: <SearchX />,
 };
 
+/** TCK-4044 — l'agence a changé le passage depuis la lecture : l'accord porterait sur une autre date. */
+const PASSAGE_CHANGE = 'maintenance.schedule_changed_since_read';
+/** P367 — ce que la page montrait a changé : elle se relit, et le refus se dit. */
+const CHANGEMENTS_DEPUIS_LA_LECTURE: readonly string[] = [PASSAGE_CHANGE, 'visit.schedule_changed_since_read', VERSION_CHANGEE];
+
 /**
  * Les refus du lien que la page nomme elle-même (le front possède le texte affiché) : le code de
  * `{code, message}` (TCK-2982) → `lienPublic.action.codes.*`. Tout autre refus garde le repli de
@@ -82,6 +94,9 @@ const CODES_NOMMES: Readonly<Record<string, string>> = {
   'action_link.nothing_to_sign': 'rienASigner',
   'action_link.no_phone': 'sansNumero',
   'action_link.sms_not_sent': 'smsNonParti',
+  [PASSAGE_CHANGE]: 'passageChange',
+  'visit.schedule_changed_since_read': 'visiteChangee',
+  [VERSION_CHANGEE]: 'contenuChange',
 };
 
 function cleDuRefus(err: unknown): string | null {
@@ -92,25 +107,36 @@ function estUnGeste(g: unknown): g is GesteDuLien {
   return typeof g === 'string' && (GESTES_DU_LIEN as readonly string[]).includes(g);
 }
 
+/** L'écran que dit une lecture réussie du lien. */
+function etatLu(lien: LienDAction): Etat {
+  if (!estUnGeste(lien.gesture)) return { kind: 'erreur' };
+  if (lien.state === 'not_expected') return { kind: 'plusAttendu', objet: lien.object ?? {} };
+  if (lien.state === 'time_passed') return { kind: 'heurePassee', geste: lien.gesture, objet: lien.object ?? {} };
+  return lien.state === 'done' ? { kind: 'fait', geste: lien.gesture, objet: lien.object ?? {}, voie: null } : { kind: 'geste', lien };
+}
+
+/** L'écran que dit une lecture refusée. */
+function etatDuRefus(err: unknown): Etat {
+  const cause = lienMortDe(err);
+  if (cause) return { kind: 'mort', cause };
+  if (agenceSuspendueDe(err)) return { kind: 'suspendue' };
+  return err instanceof ApiError && err.status === 429 ? { kind: 'tropDeTentatives' } : { kind: 'erreur', refus: err };
+}
+
 export function PageDuLienDAction({ jeton }: { readonly jeton: string }) {
   const t = useTranslations('lienPublic.action');
   const tCoque = useTranslations('lienPublic.coque');
+  const phraseOuDelai = usePhraseOuDelai();
   const [etat, setEtat] = useState<Etat>({ kind: 'chargement' });
   const [tentative, setTentative] = useState(0);
 
   useEffect(() => {
     let annule = false;
-    lireLienDAction(jeton)
-      .then((lien) => {
-        if (annule) return;
-        if (!estUnGeste(lien.gesture)) return setEtat({ kind: 'erreur' });
-        setEtat(lien.state === 'done' ? { kind: 'fait', geste: lien.gesture, objet: lien.object ?? {} } : { kind: 'geste', lien });
-      })
-      .catch((err: unknown) => {
-        if (annule) return;
-        const cause = lienMortDe(err);
-        if (cause) return setEtat({ kind: 'mort', cause });
-        setEtat(err instanceof ApiError && err.status === 429 ? { kind: 'tropDeTentatives' } : { kind: 'erreur' });
+    void lireLienDAction(jeton)
+      .then(etatLu)
+      .catch(etatDuRefus)
+      .then((lu) => {
+        if (!annule) setEtat(lu);
       });
     return () => {
       annule = true;
@@ -151,6 +177,47 @@ export function PageDuLienDAction({ jeton }: { readonly jeton: string }) {
     );
   }
 
+  if (etat.kind === 'plusAttendu') {
+    // TCK-3289 — le compte garde son droit : l'objet se lit encore, mais il n'y a plus rien à faire ici.
+    return (
+      <>
+        <EnTeteDeLien mention={mention} />
+        <div className="px-5 pb-10" data-testid="geste-plus-attendu">
+          <CarteDeLien icone={<CircleSlash />} titre={t('plusAttendu')} className="px-0" />
+          <Recapitulatif objet={etat.objet} />
+        </div>
+      </>
+    );
+  }
+
+  if (etat.kind === 'heurePassee') {
+    // TCK-3763, TCK-4059 — ce lien ne sait pas fixer une autre heure : l'agence le fait, et le lien se rouvre alors.
+    const passee = etat.geste === 'maintenance_request.accept' ? 'passagePasse' : 'heurePassee';
+    return (
+      <>
+        <EnTeteDeLien mention={mention} />
+        <div className="px-5 pb-10" data-testid="visite-heure-passee">
+          <CarteDeLien icone={<Clock3 />} titre={t(`${passee}.titre`)} className="px-0">
+            {t(`${passee}.texte`)}
+          </CarteDeLien>
+          <Recapitulatif objet={etat.objet} />
+        </div>
+      </>
+    );
+  }
+
+  if (etat.kind === 'suspendue') {
+    // TCK-3607 — le lien vit : il ressert si la suspension est levée avant son échéance.
+    return (
+      <>
+        <EnTeteDeLien mention={mention} />
+        <CarteDeLien data-testid="lien-agence-suspendue" icone={<CircleSlash />} titre={t('agenceSuspendue.titre')} className="pb-10">
+          {t('agenceSuspendue.texte')}
+        </CarteDeLien>
+      </>
+    );
+  }
+
   if (etat.kind === 'tropDeTentatives') {
     return (
       <>
@@ -177,7 +244,7 @@ export function PageDuLienDAction({ jeton }: { readonly jeton: string }) {
       <>
         <EnTeteDeLien mention={mention} />
         <div className="px-5 py-10" data-testid="lien-erreur">
-          <ErrorState message={t('erreur')} onRetry={reessayer} retryLabel={tCoque('reessayer')} />
+          <ErrorState message={phraseOuDelai(etat.refus, t('erreur'))} onRetry={reessayer} retryLabel={tCoque('reessayer')} />
         </div>
       </>
     );
@@ -187,7 +254,7 @@ export function PageDuLienDAction({ jeton }: { readonly jeton: string }) {
     return (
       <>
         <EnTeteDeLien mention={mention} />
-        <GesteFait geste={etat.geste} objet={etat.objet} />
+        <GesteFait geste={etat.geste} objet={etat.objet} voie={etat.voie} />
       </>
     );
   }
@@ -198,8 +265,11 @@ export function PageDuLienDAction({ jeton }: { readonly jeton: string }) {
       <Geste
         jeton={jeton}
         lien={etat.lien}
-        onFait={(objet) => setEtat({ kind: 'fait', geste: etat.lien.gesture, objet })}
+        onFait={(objet, voie) => setEtat({ kind: 'fait', geste: etat.lien.gesture, objet, voie })}
         onMort={(cause) => setEtat({ kind: 'mort', cause })}
+        onSuspendue={() => setEtat({ kind: 'suspendue' })}
+        onRelire={async () => setEtat(await lireLienDAction(jeton).then(etatLu, etatDuRefus))}
+        onHeurePassee={() => setEtat({ kind: 'heurePassee', geste: etat.lien.gesture, objet: etat.lien.object ?? {} })}
       />
     </>
   );
@@ -208,9 +278,9 @@ export function PageDuLienDAction({ jeton }: { readonly jeton: string }) {
 /** Une ligne du récapitulatif, seulement quand la réponse porte sa valeur. */
 function LigneRecap({ libelle, children }: { readonly libelle: string; readonly children: ReactNode }) {
   return (
-    <div className="flex gap-3 py-2.5 text-sm">
+    <div className="flex flex-wrap gap-x-3 py-2.5 text-sm">
       <dt className="w-24 flex-none bg-card text-muted-foreground">{libelle}</dt>
-      <dd className="min-w-0 flex-1 font-medium text-foreground [overflow-wrap:anywhere]">{children}</dd>
+      <dd className="min-w-32 flex-1 font-medium text-foreground [overflow-wrap:anywhere]">{children}</dd>
     </div>
   );
 }
@@ -266,11 +336,18 @@ function Geste({
   lien,
   onFait,
   onMort,
+  onSuspendue,
+  onRelire,
+  onHeurePassee,
 }: {
   readonly jeton: string;
   readonly lien: LienDAction;
-  readonly onFait: (objet: ObjetDuLien) => void;
+  readonly onFait: (objet: ObjetDuLien, voie: VoieDeConnexion | null) => void;
   readonly onMort: (cause: CauseDuLienMort) => void;
+  readonly onSuspendue: () => void;
+  /** Relit le lien : l'écran montre alors ce que l'objet dit maintenant. */
+  readonly onRelire: () => Promise<void>;
+  readonly onHeurePassee: () => void;
 }) {
   const t = useTranslations('lienPublic.action');
   const messageErreur = useMessageErreurApi();
@@ -281,17 +358,23 @@ function Geste({
   // Le verrou du double clic : `disabled` ne s'applique qu'au rendu suivant.
   const enCours = useRef(false);
 
-  async function agir(parametres: ParametresDuGeste) {
+  /** `surRefus` rend `true` quand l'appelant dit lui-même ce refus. */
+  async function agir(parametres: ParametresDuGeste, surRefus?: (err: unknown) => boolean) {
     if (enCours.current) return;
     enCours.current = true;
     setEnvoi(true);
     setErreur(null);
     try {
       const rendu = await faireLeGeste(jeton, parametres);
-      onFait(rendu.object ?? {});
+      onFait(rendu.object ?? {}, rendu.sign_in ?? null);
     } catch (err) {
       const cause = lienMortDe(err);
       if (cause) return onMort(cause);
+      if (agenceSuspendueDe(err)) return onSuspendue();
+      // La page restée ouverte pendant que l'heure passait.
+      if (['visit.time_passed', 'maintenance.slot_passed'].includes(codeMetierDe(err) ?? '')) return onHeurePassee();
+      if (surRefus?.(err)) return;
+      if (CHANGEMENTS_DEPUIS_LA_LECTURE.includes(codeMetierDe(err) ?? '')) await onRelire();
       // Un refus (politique, machine d'état, validation) ne consomme pas le lien : le geste reste possible.
       const cle = cleDuRefus(err);
       setErreur(cle ? t(`codes.${cle}`) : messageErreur(err, t('refus')));
@@ -316,7 +399,21 @@ function Geste({
             {t('gestes.intervention.adresseApres')}
           </p>
         ) : null}
-        {lien.gesture === 'inventory.sign' ? <Signature jeton={jeton} envoi={envoi} onSigner={(signature, code) => void agir({ signature, code })} /> : null}
+        {lien.gesture === 'inventory.sign' && objet.id ? (
+          <NextLink href={`/app/inventories/${objet.id}`} target="_blank" className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'mt-4 w-full')}>
+            {t('gestes.etatDesLieux.relire')}
+          </NextLink>
+        ) : null}
+        {lien.gesture === 'inventory.sign' ? (
+          <Signature
+            jeton={jeton}
+            envoi={envoi}
+            version={objet.content_version ?? undefined}
+            onRelire={onRelire}
+            onSigner={(signature, code, surRefus) => void agir({ signature, code, expected_version: objet.content_version ?? undefined }, surRefus)}
+            onNouveauCode={() => setErreur(null)}
+          />
+        ) : null}
         {erreur ? (
           <p role="alert" className="mt-4 rounded-lg border border-destructive px-3 py-2.5 text-sm text-destructive" data-testid="refus-du-geste">
             {erreur}
@@ -331,7 +428,8 @@ function Geste({
             className="h-12 w-full text-base"
             disabled={envoi}
             aria-busy={envoi || undefined}
-            onClick={() => void agir(lien.gesture === 'maintenance_request.accept' && objet.scheduled_at ? { scheduled_at: objet.scheduled_at } : {})}
+            // TCK-4044 — la date LUE part avec l'acceptation, nulle ou passée comprise : l'API refuse si elle a changé, et ne l'écrit jamais.
+            onClick={() => void agir({ expected_scheduled_at: objet.scheduled_at ?? (lien.gesture === 'maintenance_request.accept' ? null : undefined) })}
           >
             {envoi ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
             {t(`gestes.${cle}.bouton`)}
@@ -342,8 +440,54 @@ function Geste({
   );
 }
 
-/** La signature par lien : un code à 6 chiffres reçu au numéro du lien, puis le tracé (ADR-0098). */
-function Signature({ jeton, envoi, onSigner }: { readonly jeton: string; readonly envoi: boolean; readonly onSigner: (signature: string, code: string) => void }) {
+/**
+ * Les secondes avant une échéance, relues à l'horloge à chaque battement : la personne quitte la page pour lire son SMS,
+ * et un décompte de battements s'arrêterait avec l'onglet.
+ */
+function useAttente(): readonly [number, (secondes: number) => void] {
+  const [fin, setFin] = useState(0);
+  const [maintenant, setMaintenant] = useState(0);
+  useEffect(() => {
+    if (fin <= maintenant) return;
+    const minuterie = window.setTimeout(() => setMaintenant(Date.now()), 1000);
+    return () => window.clearTimeout(minuterie);
+  }, [fin, maintenant]);
+  function attendre(secondes: number) {
+    const debut = Date.now();
+    setMaintenant(debut);
+    setFin(debut + secondes * 1000);
+  }
+  return [Math.max(0, Math.ceil((fin - maintenant) / 1000)), attendre];
+}
+
+/** « 0:42 ». */
+function minutesEtSecondes(secondes: number): string {
+  return `${Math.floor(secondes / 60)}:${String(secondes % 60).padStart(2, '0')}`;
+}
+
+/**
+ * La signature par lien : un code à 6 chiffres reçu au numéro du lien, puis le tracé (ADR-0098).
+ *
+ * TCK-3785 — le code se renvoie une fois passé le délai que l'API rend ; un verrou (423), à la signature comme à la
+ * demande, ramène à « Recevoir mon code », inactif jusqu'à sa levée.
+ */
+function Signature({
+  jeton,
+  version,
+  onRelire,
+  envoi,
+  onSigner,
+  onNouveauCode,
+}: {
+  readonly jeton: string;
+  /** P367.01 — l'empreinte de l'état des lieux que le code et la signature engagent. */
+  readonly version: string | undefined;
+  readonly onRelire: () => Promise<void>;
+  readonly envoi: boolean;
+  readonly onSigner: (signature: string, code: string, surRefus: (err: unknown) => boolean) => void;
+  /** Un autre code est parti : le refus du précédent ne vaut plus. */
+  readonly onNouveauCode: () => void;
+}) {
   const t = useTranslations('lienPublic.action.signature');
   const tCodes = useTranslations('lienPublic.action.codes');
   const messageErreur = useMessageErreurApi();
@@ -351,16 +495,36 @@ function Signature({ jeton, envoi, onSigner }: { readonly jeton: string; readonl
   const [codeEnvoye, setCodeEnvoye] = useState(false);
   const [demande, setDemande] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [attente, attendre] = useAttente();
+  const [verrouille, setVerrouille] = useState(false);
   const codeComplet = /^\d{6}$/.test(code);
+  const alerte = verrouille && attente > 0 ? t('verrouille', { minutes: Math.ceil(attente / 60) }) : erreur;
+
+  /** Le verrou a détruit le code : rien à saisir tant qu'un autre n'est pas parti. */
+  function tenirLeVerrou(err: unknown): boolean {
+    if (!(err instanceof ApiError) || err.codeMetier !== 'action_link.code_locked') return false;
+    setCode('');
+    setCodeEnvoye(false);
+    setVerrouille(err.retryAfter !== undefined);
+    setErreur(err.retryAfter === undefined ? tCodes('codeVerrouille') : null);
+    attendre(err.retryAfter ?? 0);
+    return true;
+  }
 
   async function demander() {
     if (demande) return;
     setDemande(true);
     setErreur(null);
     try {
-      await demanderLeCode(jeton);
+      attendre(await demanderLeCode(jeton, version));
+      setVerrouille(false);
+      setCode('');
       setCodeEnvoye(true);
+      onNouveauCode();
     } catch (err) {
+      if (tenirLeVerrou(err)) return;
+      if (err instanceof ApiError && err.retryAfter !== undefined) attendre(err.retryAfter);
+      if (codeMetierDe(err) === VERSION_CHANGEE) await onRelire();
       const cle = cleDuRefus(err);
       setErreur(cle ? tCodes(cle) : messageErreur(err, t('codeNonEnvoye')));
     } finally {
@@ -389,19 +553,23 @@ function Signature({ jeton, envoi, onSigner }: { readonly jeton: string; readonl
               data-testid="code-de-signature"
             />
             <p className="mt-2 bg-background text-[0.8125rem] text-muted-foreground">{t('codeEnvoye')}</p>
+            <Button variant="outline" size="lg" className="mt-3 w-full tabular-nums" disabled={demande || attente > 0} onClick={() => void demander()}>
+              {demande ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
+              {attente > 0 ? t('renvoyerDans', { temps: minutesEtSecondes(attente) }) : t('renvoyer')}
+            </Button>
           </>
         ) : (
           <>
             <p className="mt-1 bg-background text-[0.8125rem] text-muted-foreground">{t('codeAide')}</p>
-            <Button variant="outline" size="lg" className="mt-3 w-full" disabled={demande} onClick={() => void demander()}>
+            <Button variant="outline" size="lg" className="mt-3 w-full" disabled={demande || attente > 0} onClick={() => void demander()}>
               {demande ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
               {t('recevoirLeCode')}
             </Button>
           </>
         )}
-        {erreur ? (
+        {alerte ? (
           <p role="alert" className="mt-2 text-sm text-destructive">
-            {erreur}
+            {alerte}
           </p>
         ) : null}
       </div>
@@ -412,29 +580,43 @@ function Signature({ jeton, envoi, onSigner }: { readonly jeton: string; readonl
         clearLabel={t('effacer')}
         disabled={!codeComplet || envoi}
         pending={envoi}
-        onConfirm={(signature) => onSigner(signature, code)}
+        onConfirm={(signature) => onSigner(signature, code, tenirLeVerrou)}
       />
     </div>
   );
 }
 
-/** Le geste fait : une coche, ce que la réponse rend, et l'invitation douce à créer son mot de passe. */
-function GesteFait({ geste, objet }: { readonly geste: GesteDuLien; readonly objet: ObjetDuLien }) {
+/**
+ * La suite selon la voie que ce compte peut prendre (TCK-3177). Les parcours existants (hors `[locale]`) ; le jeton ne
+ * part jamais dans un `redirect=`.
+ */
+const SUITE: Readonly<Record<VoieDeConnexion, { readonly href: string; readonly texte: 'compteTexte' | 'numeroTexte'; readonly bouton: 'compteBouton' | 'numeroBouton' }>> = {
+  password: { href: '/auth/forgot-password', texte: 'compteTexte', bouton: 'compteBouton' },
+  phone: { href: '/auth/login', texte: 'numeroTexte', bouton: 'numeroBouton' },
+};
+
+/** Le geste fait : une coche, ce que la réponse rend, et l'invitation douce à se connecter, s'il le peut. */
+function GesteFait({ geste, objet, voie }: { readonly geste: GesteDuLien; readonly objet: ObjetDuLien; readonly voie: VoieDeConnexion | null }) {
   const t = useTranslations('lienPublic.action');
+  // Une voie que ce front ne connaît pas, ou absente : rien.
+  const suite = voie === null ? undefined : SUITE[voie];
+  // TCK-3533 — l'agence n'est prévenue qu'à la dernière signature (ADR-0098) ; un état absent ne promet rien.
+  const phrase = geste === 'inventory.sign' && objet.status !== 'signed' ? 'premiereSignature' : 'fait';
   return (
     <div className="px-5 pb-6" data-testid="geste-fait">
       <CarteDeLien ton="succes" icone={<CircleCheck />} titre={t('fait.titre')} className="px-0 pt-8">
-        {t(`gestes.${CLE_DU_GESTE[geste]}.fait`)}
+        {phrase === 'fait' ? t(`gestes.${CLE_DU_GESTE[geste]}.fait`) : t('gestes.etatDesLieux.premiereSignature')}
       </CarteDeLien>
       <Recapitulatif objet={objet} apres />
-      <div className="mt-5 rounded-xl bg-secondary p-4" data-testid="invitation-compte">
-        <p className="text-[0.9375rem] font-semibold">{t('fait.compteTitre')}</p>
-        <p className="mt-1 bg-secondary text-[0.8125rem] leading-snug text-muted-foreground">{t('fait.compteTexte')}</p>
-        {/* Le parcours existant (hors `[locale]`) ; le jeton ne part jamais dans un `redirect=`. */}
-        <NextLink href="/auth/forgot-password" className={cn(buttonVariants({ variant: 'default' }), 'mt-3')}>
-          {t('fait.compteBouton')}
-        </NextLink>
-      </div>
+      {suite ? (
+        <div className="mt-5 rounded-xl bg-secondary p-4" data-testid="invitation-compte">
+          <p className="text-[0.9375rem] font-semibold">{t('fait.compteTitre')}</p>
+          <p className="mt-1 bg-secondary text-[0.8125rem] leading-snug text-muted-foreground">{t(`fait.${suite.texte}`)}</p>
+          <NextLink href={suite.href} className={cn(buttonVariants({ variant: 'default' }), 'mt-3')}>
+            {t(`fait.${suite.bouton}`)}
+          </NextLink>
+        </div>
+      ) : null}
       <p className="mt-5 bg-background text-[0.8125rem] leading-relaxed text-muted-foreground">{t('fait.pied')}</p>
     </div>
   );

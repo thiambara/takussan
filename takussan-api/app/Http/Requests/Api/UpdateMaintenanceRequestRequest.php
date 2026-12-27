@@ -68,20 +68,11 @@ class UpdateMaintenanceRequestRequest extends BaseFormRequest
         // La PRÉSENCE du champ suffit à exiger le droit, même si la valeur postée est celle
         // déjà en base : comparer les valeurs ferait dépendre le droit de l'état courant, et
         // un prestataire pourrait sonder ce qu'il n'a pas le droit d'écrire.
-        $principal = null;
-        if ($this->hasAny(self::PRINCIPAL_FIELDS)) {
-            $principal = $user->can('actAsPrincipal', $maintenanceRequest) === true;
-            if (! $principal) {
-                return false;
-            }
+        if ($this->hasAny(self::PRINCIPAL_FIELDS) && $user->can('actAsPrincipal', $maintenanceRequest) !== true) {
+            return false;
         }
 
-        if (! $this->hasAny(self::SCHEDULING_FIELDS)) {
-            return true;
-        }
-
-        return ($principal ?? $user->can('actAsPrincipal', $maintenanceRequest) === true)
-            || ($maintenanceRequest->accepted_at !== null && $user->can('actAsProvider', $maintenanceRequest) === true);
+        return ! $this->hasAny(self::SCHEDULING_FIELDS) || $user->can('setSchedule', $maintenanceRequest) === true;
     }
 
     /**
@@ -109,9 +100,11 @@ class UpdateMaintenanceRequestRequest extends BaseFormRequest
      */
     public function rules(): array
     {
+        $maintenanceRequest = $this->route('maintenanceRequest');
+
         return [
-            // TCK-592 — un compte assignable AU BIEN, plus « un compte qui existe ».
-            'assigned_to' => ['sometimes', 'nullable', 'integer', new AssignableProvider($this->route('maintenanceRequest')?->property)],
+            // TCK-592 — un compte assignable AU BIEN, plus « un compte qui existe » ; ou l'assigné déjà porté (TCK-3961).
+            'assigned_to' => ['sometimes', 'nullable', 'integer', new AssignableProvider($maintenanceRequest?->bienSuivi(), $maintenanceRequest?->assigned_to)],
             'access_instructions' => ['sometimes', 'nullable', 'string', 'max:2000'],
             'priority' => ['sometimes', Rule::enum(MaintenancePriority::class)],
             'status' => ['prohibited'],

@@ -2,17 +2,21 @@
 
 namespace Tests\Feature\Api\Admin;
 
+use App\Models\AiEvaluationRun;
 use App\Models\AiModel;
 use App\Models\AiUsageSetting;
+use App\Models\Enums\AiEvaluationStatus;
 use App\Models\Enums\AiRefusalReason;
 use App\Services\Ai\AiGateway;
 use App\Services\Ai\AiRequest;
+use App\Services\Ai\AiUsageRegistry;
 use App\Services\Ai\Exceptions\AiRefused;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Support\Ai\AgentDEssai;
 use Tests\Support\Ai\SocleIaDEssai;
 use Tests\Support\Ai\UsageDEssai;
+use Tests\Support\Ai\UsageVisionDEssai;
 use Tests\TestCase;
 
 /** TCK-2385 — coupe-circuit, modèle forcé et plafond d'un usage, depuis la console. */
@@ -67,6 +71,59 @@ class AdminAiUsagesTest extends TestCase
         $this->assertSame([['provider' => 'anthropic', 'model' => 'modele-b', 'max_tokens' => 1000]], $usage['chain']);
         $this->assertSame('250', $usage['daily_budget_usd']);
         $this->assertSame('250', AiUsageSetting::query()->sole()->daily_budget_usd);
+    }
+
+    /** P274.07 — un usage à captures joue aussi `vision` : la console doit le savoir pour dire qu'une capture échoue. */
+    public function test_each_usage_names_every_role_it_can_play_with_its_chain(): void
+    {
+        $this->actingAsRole('super_admin');
+        $this->app->instance(AiUsageRegistry::class, new AiUsageRegistry([UsageDEssai::class, UsageVisionDEssai::class]));
+        config(['ai.roles.vision' => [['provider' => 'openai', 'model' => 'modele-v', 'max_tokens' => 500]]]);
+        $lire = fn (): array => collect($this->getJson('/api/admin/ai/usages')->assertOk()->json('data'))
+            ->mapWithKeys(fn (array $u): array => [$u['key'] => array_map(fn (array $r): array => [$r['role'], $r['chain'][0]['model']], $u['played_roles'])])->all();
+
+        $this->assertSame([UsageDEssai::KEY => [['extraction', 'modele-a']], UsageVisionDEssai::KEY => [['extraction', 'modele-a'], ['vision', 'modele-v']]], $lire());
+
+        // Un modèle forcé l'emporte sur les deux rôles, comme à la passerelle.
+        AiUsageSetting::query()->create(['usage_key' => UsageVisionDEssai::KEY, 'enabled' => true, 'forced_provider' => 'anthropic', 'forced_model' => 'modele-b']);
+        $this->assertSame([['extraction', 'modele-b'], ['vision', 'modele-b']], $lire()[UsageVisionDEssai::KEY]);
+    }
+
+    /** P274.06 — un modèle forcé sans tarif se signale sur son usage ; la passerelle continue de l'appeler. */
+    public function test_a_forced_model_without_a_price_is_flagged_and_still_called(): void
+    {
+        $operateur = $this->actingAsRole('super_admin');
+        AgentDEssai::fake(fn () => ['titre' => 'Villa', 'prix' => 100]);
+        $lire = fn (): array => collect($this->getJson('/api/admin/ai/usages')->assertOk()->json('data'))->firstWhere('key', UsageDEssai::KEY)['unpriced'];
+        $this->assertSame([], $lire());
+
+        AiUsageSetting::query()->create(['usage_key' => UsageDEssai::KEY, 'enabled' => true, 'forced_provider' => 'anthropic', 'forced_model' => 'modele-perdu']);
+
+        $this->assertSame([['provider' => 'anthropic', 'model' => 'modele-perdu']], $lire());
+        $this->assertSame('modele-perdu', app(AiGateway::class)->run(new AiRequest(UsageDEssai::KEY, 'x', actor: $operateur))->call->model);
+    }
+
+    /** P274.04 — forcer un modèle évalué sous la référence exige le motif que demande déjà son affectation au rôle. */
+    public function test_forcing_a_model_under_the_baseline_demands_a_journaled_reason(): void
+    {
+        $this->actingAsRole('super_admin');
+        $url = '/api/admin/ai/usages/'.UsageDEssai::KEY;
+        $forcage = ['forced_provider' => 'anthropic', 'forced_model' => 'modele-b'];
+        AiEvaluationRun::query()->create([
+            'role' => 'extraction', 'candidate' => ['provider' => 'anthropic', 'model' => 'modele-b', 'max_tokens' => null],
+            'status' => AiEvaluationStatus::Done, 'below_baseline' => true,
+        ]);
+
+        $this->patchJson($url, $forcage)->assertStatus(422)->assertJsonPath('code', 'ai.evaluation_below_baseline');
+        $this->assertSame(0, AiUsageSetting::query()->count());
+
+        $this->patchJson($url, [...$forcage, 'override_reason' => 'Panne prolongée'])->assertOk();
+        $this->assertSame('modele-b', AiUsageSetting::query()->sole()->forced_model);
+        $this->assertSame('Panne prolongée', Activity::query()->where('event', 'super_admin_ai_usage_updated')->sole()->properties['override_reason']);
+
+        // Le forçage en place ne se rejuge pas, et un modèle jamais évalué se force pour l'essayer (ADR-0076 § 4).
+        $this->patchJson($url, [...$forcage, 'daily_budget_usd' => '1'])->assertOk();
+        $this->patchJson($url, ['forced_provider' => 'anthropic', 'forced_model' => 'modele-a'])->assertOk();
     }
 
     /** TCK-2448 — le modèle forcé suit le catalogue : un modèle ajouté en base se force, un modèle retiré non. */

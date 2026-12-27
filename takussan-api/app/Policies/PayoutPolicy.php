@@ -25,6 +25,15 @@ class PayoutPolicy extends BasePolicy
     }
 
     /**
+     * Préparer ou créer un reversement : la capacité, et être du personnel de l'agence du profil actif (ADR-0031 § 2,
+     * TCK-3709) — un bailleur dont le rôle porte `payouts.create` lisait les loyers encaissés des autres bailleurs.
+     */
+    public function create(User $user): bool
+    {
+        return ($user->agitEnConsole() || $user->staffAgencyId() !== null) && parent::create($user);
+    }
+
+    /**
      * Lire un versement : la règle de {@see ReversementsLisibles}, que la liste applique aussi
      * (TCK-3006, ADR-0138).
      */
@@ -35,8 +44,8 @@ class PayoutPolicy extends BasePolicy
 
     /**
      * Administrer un versement (`mark-processed`, `mark-failed`, `cancel`) : jamais le
-     * bénéficiaire ; sinon l'émetteur s'il est personnel de l'agence, ou le personnel tenant
-     * `payouts.create`.
+     * bénéficiaire ; sinon le personnel de l'agence tenant `payouts.create`. L'émetteur ne fait
+     * pas exception (P257.11, TCK-3209) : privé de la capacité, il lit son reversement sans y agir.
      *
      * ⚠ TCK-587 (ADR-0031 §2) — **le refus du bénéficiaire est en TÊTE, et il vaut même s'il est
      * aussi personnel.** Ce docblock affirmait déjà « le bénéficiaire n'est PAS ici », mais la
@@ -62,13 +71,14 @@ class PayoutPolicy extends BasePolicy
             return false;
         }
 
-        return $model->issued_by_id === $user->id
-            || $user->can(Capability::PayoutsCreate->value, $model);
+        return $user->can(Capability::PayoutsCreate->value, $model);
     }
 
     /**
      * TCK-594 (ADR-0039 §4) — approuver un reversement en attente : `payouts.approve` à l'agence du
      * REVERSEMENT (pas à celle du profil actif), personnel de cette agence, et jamais le bénéficiaire.
+     * P257.11 (TCK-3209) — et `payouts.create`, comme tout geste du reversement : sans elle, le membre
+     * n'ouvre pas la fiche qu'il approuverait ({@see ReversementsLisibles}).
      *
      * La règle « l'approbateur n'est pas le préparateur » n'est pas ici : elle vit dans
      * `SegregationOfDuties`, que le service appelle — le super-admin, que `Gate::before` laisse passer,
@@ -85,6 +95,7 @@ class PayoutPolicy extends BasePolicy
         }
 
         return $this->isStaffOf($user, $model->agency_id)
+            && $user->can(Capability::PayoutsCreate->value, $model)
             && $user->can(Capability::PayoutsApprove->value, $model);
     }
 }

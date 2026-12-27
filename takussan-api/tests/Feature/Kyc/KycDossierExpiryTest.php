@@ -15,9 +15,13 @@ use App\Models\User;
 use App\Services\Kyc\KycExpiryService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Support\Facades\Context;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
+use RuntimeException;
 use Tests\ApiTestCase;
 
 /**
@@ -200,16 +204,120 @@ class KycDossierExpiryTest extends ApiTestCase
         AgencyAdminProfile::factory()->create(['user_id' => $blocked->id, 'agency_id' => $agency->id]);
         $dossier = $this->verifiedDossier($agency, '2026-11-15 00:00:00');
 
-        $this->assertSame(['reminded' => 0, 'expired' => 0], app(KycExpiryService::class)->run());
+        $this->assertSame(['reminded' => 0, 'expired' => 0, 'failed' => 0], app(KycExpiryService::class)->run());
         $this->assertArrayNotHasKey('expiry_reminders', $dossier->fresh()->metadata ?? []);
 
         $admin = User::factory()->create();
         AgencyAdminProfile::factory()->create(['user_id' => $admin->id, 'agency_id' => $agency->id]);
         $this->travelTo(now()->setDate(2026, 10, 17));
 
-        $this->assertSame(['reminded' => 1, 'expired' => 0], app(KycExpiryService::class)->run());
+        $this->assertSame(['reminded' => 1, 'expired' => 0, 'failed' => 0], app(KycExpiryService::class)->run());
         $this->assertSame(1, $this->remindersFor($admin));
         $this->assertSame([30], $dossier->fresh()->metadata['expiry_reminders']);
+    }
+
+    /**
+     * TCK-3348 (P282.06) — un administrateur en échec ne coûte que son avis : l'autre n'est pas resservi
+     * au passage suivant, et la vérification échue d'une autre agence tombe quand même.
+     */
+    public function test_un_administrateur_en_echec_ne_repete_pas_l_avis_de_l_autre(): void
+    {
+        $this->travelTo(now()->setDate(2026, 10, 16)->setTime(6, 0));
+        [$dossier, $servi, $enPanne] = $this->dossierADeuxAdmins('2026-11-15 00:00:00');
+        [$echu] = $this->dossierADeuxAdmins('2026-10-15 00:00:00');
+        $this->lesAvisLeventPour($enPanne);
+        $signales = [];
+        Event::listen(MessageLogged::class, function () use (&$signales): void {
+            $signales[] = Context::get('kyc_dossier_id');
+        });
+
+        $this->artisan('kyc:expire-dossiers')->assertFailed();
+        $this->artisan('kyc:expire-dossiers')->assertSuccessful();
+
+        $this->assertSame(1, $this->remindersFor($servi));
+        $this->assertSame([30], $dossier->fresh()->metadata['expiry_reminders']);
+        $this->assertContains($dossier->id, $signales);
+        $this->assertSame(KycDossierStatus::Pending, $echu->fresh()->status);
+        $this->assertFalse(Agency::query()->findOrFail($echu->subject_id)->is_verified);
+    }
+
+    /** TCK-3348 (P282.06) — tous les administrateurs en échec : le jalon reste libre, et le dossier suivant est servi. */
+    public function test_tous_les_administrateurs_en_echec_laissent_le_jalon_libre(): void
+    {
+        $this->travelTo(now()->setDate(2026, 10, 16)->setTime(6, 0));
+        [$dossier, $premier, $second] = $this->dossierADeuxAdmins('2026-11-15 00:00:00');
+        [, $autre] = $this->dossierADeuxAdmins('2026-11-15 00:00:00');
+        $this->lesAvisLeventPour($premier, $second);
+
+        $this->assertSame(['reminded' => 1, 'expired' => 0, 'failed' => 2], app(KycExpiryService::class)->run());
+
+        $this->assertArrayNotHasKey('expiry_reminders', $dossier->fresh()->metadata);
+        $this->assertSame(1, $this->remindersFor($autre));
+    }
+
+    /** TCK-3348 (P282.06) — un dossier dont le jalon ne s'écrit pas n'arrête pas la relance du suivant. */
+    public function test_un_jalon_qui_ne_s_ecrit_pas_n_arrete_pas_le_dossier_suivant(): void
+    {
+        $this->travelTo(now()->setDate(2026, 10, 16)->setTime(6, 0));
+        [$enPanne] = $this->dossierADeuxAdmins('2026-11-15 00:00:00');
+        [$suivant, $admin] = $this->dossierADeuxAdmins('2026-11-15 00:00:00');
+        KycDossier::updating(function (KycDossier $ecrit) use ($enPanne): void {
+            if ($ecrit->id === $enPanne->id) {
+                throw new RuntimeException('écriture en panne');
+            }
+        });
+
+        $this->assertSame(['reminded' => 1, 'expired' => 0, 'failed' => 1], app(KycExpiryService::class)->run());
+
+        $this->assertSame(1, $this->remindersFor($admin));
+        $this->assertSame([30], $suivant->fresh()->metadata['expiry_reminders']);
+    }
+
+    /** TCK-3348 (P282.06) — les échéances passent avant les rappels, et chacune est isolée des autres. */
+    public function test_les_echeances_passent_avant_les_rappels_et_s_isolent(): void
+    {
+        $this->travelTo(now()->setDate(2026, 10, 16)->setTime(6, 0));
+        $this->dossierADeuxAdmins('2026-11-15 00:00:00');
+        [$enPanne] = $this->dossierADeuxAdmins('2026-10-15 00:00:00');
+        [$echu] = $this->dossierADeuxAdmins('2026-10-15 00:00:00');
+        [$renouvele] = $this->dossierADeuxAdmins('2026-10-15 00:00:00');
+        $renouvele->update(['status' => KycDossierStatus::Submitted]);
+        KycDossier::updating(function (KycDossier $ecrit) use ($enPanne): void {
+            if ($ecrit->id === $enPanne->id) {
+                throw new RuntimeException('écriture en panne');
+            }
+        });
+        $verifieesAuPremierRappel = null;
+        AppNotification::creating(function () use (&$verifieesAuPremierRappel, $echu, $renouvele): void {
+            $verifieesAuPremierRappel ??= Agency::query()->whereKey([$echu->subject_id, $renouvele->subject_id])->where('is_verified', true)->count();
+        });
+
+        $this->assertSame(['reminded' => 1, 'expired' => 2, 'failed' => 1], app(KycExpiryService::class)->run());
+
+        $this->assertSame(0, $verifieesAuPremierRappel);
+        $this->assertSame(KycDossierStatus::Verified, $enPanne->fresh()->status);
+    }
+
+    /** @return array{0: KycDossier, 1: User, 2: User} */
+    private function dossierADeuxAdmins(string $expiresAt): array
+    {
+        $agency = Agency::factory()->create(['status' => AgencyStatus::Active, 'is_verified' => true]);
+        $admins = User::factory()->count(2)->create();
+        foreach ($admins as $admin) {
+            AgencyAdminProfile::factory()->create(['user_id' => $admin->id, 'agency_id' => $agency->id]);
+        }
+
+        return [$this->verifiedDossier($agency, $expiresAt), $admins[0], $admins[1]];
+    }
+
+    private function lesAvisLeventPour(User ...$comptes): void
+    {
+        $ids = array_map(fn (User $u): int => $u->id, $comptes);
+        AppNotification::creating(function (AppNotification $avis) use ($ids): void {
+            if (in_array((int) $avis->user_id, $ids, true)) {
+                throw new RuntimeException('avis en panne');
+            }
+        });
     }
 
     /** Un passage manqué à J-30 rattrape au jalon atteint, sans envoyer deux relances d'un coup. */

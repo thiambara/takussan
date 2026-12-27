@@ -1,10 +1,10 @@
 <?php
 
 use App\Http\Controllers\Api\Auth\AccountDeletionController;
-use App\Http\Controllers\Api\Auth\AppleOAuthController;
 use App\Http\Controllers\Api\Auth\AuthController;
 use App\Http\Controllers\Api\Auth\EmailVerificationController;
 use App\Http\Controllers\Api\Auth\FacebookOAuthController;
+use App\Http\Controllers\Api\Auth\LinkedAccountController;
 use App\Http\Controllers\Api\Auth\OAuthController;
 use App\Http\Controllers\Api\Auth\OAuthProviderController;
 use App\Http\Controllers\Api\Auth\OAuthTwoFactorController;
@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\Auth\SecondaryPhoneController;
 use App\Http\Controllers\Api\Auth\SessionController;
 use App\Http\Controllers\Api\Auth\SuperAdminTwoFactorController;
 use App\Http\Controllers\Api\Auth\TwoFactorController;
+use App\Services\Auth\OAuthProvisioningService;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -46,7 +47,9 @@ Route::prefix('auth')->group(function () {
 
     // TCK-624 — hors session : le lien s'ouvre là où la boîte est relevée, souvent un autre
     // appareil. La signature et le hash de l'adresse font la preuve (`VerifyEmailLinkRequest`).
-    Route::get('/verify-email/{id}/{hash}', [EmailVerificationController::class, 'verify'])
+    // TCK-3184 (P264.04) — en `POST`, sur un geste : ouvrir le lien (robot de messagerie, aperçu) ne vérifie rien. La
+    // signature ne porte pas la méthode : les liens déjà envoyés servent encore.
+    Route::post('/verify-email/{id}/{hash}', [EmailVerificationController::class, 'verify'])
         ->middleware(['signed:relative', 'throttle:6,1,verify-email'])
         ->name('verification.verify');
 });
@@ -123,15 +126,38 @@ Route::prefix('auth')->middleware('auth:sanctum')->group(function () {
     Route::get('/sessions', [SessionController::class, 'index']);
     Route::delete('/sessions/{tokenId}', [SessionController::class, 'destroy'])->where('tokenId', '[0-9]{1,18}');
 
+    // P296.06 (TCK-3602, ADR-0033) — « Comptes connectés » : lier et détacher Google et Facebook, sous preuve. Les essais de
+    // preuve partagent une borne (`linked-accounts`) : le mot de passe et le code ne se devinent pas d'une route à l'autre.
+    Route::prefix('me/linked-accounts')->name('auth.linked-accounts.')->group(function () {
+        Route::get('/', [LinkedAccountController::class, 'index'])->name('index');
+        Route::post('/code', [LinkedAccountController::class, 'sendCode'])
+            ->middleware('throttle:account-deletion-step-up')
+            ->name('code');
+        Route::whereIn('provider', OAuthProvisioningService::SUPPORTED_PROVIDERS)->group(function () {
+            Route::post('/{provider}/redirect', [LinkedAccountController::class, 'redirect'])
+                ->middleware('throttle:5,10,linked-accounts')
+                ->name('redirect');
+            Route::post('/{provider}', [LinkedAccountController::class, 'store'])
+                ->middleware('throttle:auth-oauth')
+                ->name('store');
+            Route::delete('/{provider}', [LinkedAccountController::class, 'destroy'])
+                ->middleware('throttle:5,10,linked-accounts')
+                ->name('destroy');
+        });
+    });
+
     // TCK-080 — RGPD self-service account deletion (request → grace → execute).
     // Creating a request revokes ALL Sanctum tokens, so the throttle on POST
     // is generous; DELETE/GET stay on the default API throttle.
     Route::get('/me/deletion-request', [AccountDeletionController::class, 'show']);
+    Route::get('/me/deletion-request/closing-agencies', [AccountDeletionController::class, 'closingAgencies']);
+    Route::get('/me/deletion-request/sums-due', [AccountDeletionController::class, 'sumsDue']);
     // TCK-272 — émission du code e-mail de step-up pour les comptes sans mot
     // de passe utilisable. Déclarée AVANT `/me/deletion-request` par respect
     // de la convention du fichier (littéral d'abord) même si aucune des deux
     // n'est paramétrée. Limiteur NOMMÉ : il n'y a pas de `throttle:api`
     // global, et un envoi d'e-mail non borné est un canal d'abus.
+    Route::get('/me/deletion-request/step-up', [AccountDeletionController::class, 'stepUpChannel']);
     Route::post('/me/deletion-request/step-up', [AccountDeletionController::class, 'sendStepUpCode'])
         ->middleware('throttle:account-deletion-step-up');
     Route::post('/me/deletion-request', [AccountDeletionController::class, 'store'])
@@ -154,18 +180,15 @@ Route::prefix('auth/oauth')->middleware('throttle:auth-oauth')->group(function (
         ->middleware('throttle:10,1,oauth-2fa')
         ->name('auth.oauth.2fa');
 
-    // Dedicated Facebook/Apple controllers (TCK-081) — declared before the
-    // generic `{provider}` route so Laravel matches them first.
+    // Dedicated Facebook controller (TCK-081) — declared before the generic
+    // `{provider}` route so Laravel matches it first. Apple was withdrawn
+    // (TCK-3365): `whereIn` below keeps its addresses at 404.
     Route::get('/facebook/redirect', [FacebookOAuthController::class, 'redirect']);
     Route::get('/facebook/callback', [FacebookOAuthController::class, 'callback']);
-    Route::get('/apple/redirect', [AppleOAuthController::class, 'redirect']);
-    // Apple returns the callback via `response_mode=form_post` → POST.
-    // We still accept GET for parity with the other providers and local tests.
-    Route::match(['get', 'post'], '/apple/callback', [AppleOAuthController::class, 'callback']);
 
     // Legacy / generic OAuth (TCK-060 — currently only Google). Kept as
     // the parametric fallback to preserve the original URL contract
-    // while Facebook/Apple are routed to their dedicated controllers.
+    // while Facebook is routed to its dedicated controller.
     Route::get('/{provider}/redirect', [OAuthController::class, 'redirect'])
         ->whereIn('provider', ['google']);
     Route::get('/{provider}/callback', [OAuthController::class, 'callback'])

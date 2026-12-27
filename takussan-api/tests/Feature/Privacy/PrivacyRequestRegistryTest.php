@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\ApiTestCase;
+use Tests\Support\DisqueEnPanne;
 
 /**
  * TCK-601 (AC18, ADR-0044 §4) — le registre des demandes de droits : alimenté par l'application
@@ -303,5 +304,26 @@ class PrivacyRequestRegistryTest extends ApiTestCase
             'type' => 'access', 'channel' => 'email', 'received_at' => $recueLe,
             'requester_name' => 'Awa Témoin', 'requester_contact' => 'awa@example.test',
         ]);
+    }
+
+    /** TCK-3264 (P272.08) — la demande était close et sa preuve citée dans l'export, sans fichier. */
+    public function test_une_preuve_non_enregistree_laisse_la_demande_ouverte(): void
+    {
+        $this->apiActingAsRole('super_admin');
+        $entry = PrivacyRequest::query()->create(['type' => 'access', 'channel' => 'email', 'requester_name' => 'X', 'received_at' => now()]);
+
+        DisqueEnPanne::prive();
+        $this->post("/api/admin/privacy-requests/{$entry->id}", [
+            '_method' => 'PATCH',
+            'status' => 'answered',
+            'response_summary' => 'Données transmises.',
+            'proof' => UploadedFile::fake()->create('reponse.pdf', 10, 'application/pdf'),
+        ], ['Accept' => 'application/json'])->assertServerError();
+
+        $entry = $entry->fresh();
+        $this->assertSame('received', $entry->status->value);
+        $this->assertNull($entry->answered_at);
+        $this->assertDatabaseCount('media', 0);
+        $this->assertStringNotContainsString('reponse.pdf', $this->get('/api/admin/privacy-requests/export')->assertOk()->streamedContent());
     }
 }

@@ -6,6 +6,7 @@ use App\Http\Resources\Bases\BaseResource;
 use App\Models\Customer;
 use App\Services\Media\PublicPhotoUrl;
 use App\Services\Messaging\ConversationThreadContext;
+use App\Services\Property\EtatPublicDuBien;
 use Illuminate\Http\Request;
 
 /**
@@ -34,6 +35,8 @@ class ConversationContextResource extends BaseResource
             'property' => $property === null ? null : [
                 'id' => $property->id,
                 'slug' => $property->slug,
+                // TCK-4064 (P364.02) — faux : le lien mènerait à une page introuvable.
+                'has_public_page' => app(EtatPublicDuBien::class)->aUnePage($property),
                 'title' => $property->title,
                 'reference_number' => $property->reference_number,
                 'price' => $property->price !== null ? (float) $property->price : null,

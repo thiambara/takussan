@@ -3,7 +3,7 @@
 import { useApiMutation } from '@/hooks/useApiQuery';
 import { codeMetierDe } from '@/lib/api';
 import { cheminApi } from '@/lib/chemin-api';
-import { conversationContextQueryKey } from '@/lib/queries/conversations-cles';
+import { conversationContextQueryKey, messagesInfiniteQueryKey, nouveauxMessagesQueryKey } from '@/lib/queries/conversations-cles';
 import type { ConversationContext, PontDuParticipant } from '@/types/message';
 
 /**
@@ -13,7 +13,7 @@ import type { ConversationContext, PontDuParticipant } from '@/types/message';
  * ce fichier est le SEUL endroit où un nom de canal s'écrit, pour lui donner un libellé connu ; toute autre valeur
  * rend le libellé générique (« par une autre messagerie »). Un canal neuf ne casse pas l'écran.
  *
- * Rien n'est déduit : `relays`, `pont`, `action_link` ne se rendent que si la réponse les porte (l'API les
+ * Rien n'est déduit : `relays`, `pont`, `action_links` ne se rendent que si la réponse les porte (l'API les
  * réserve au personnel de l'agence du fil, TCK-2981, TCK-2982).
  */
 export const CANAUX_CONNUS = ['app', 'whatsapp', 'sms'] as const;
@@ -26,7 +26,7 @@ export function cleDuCanal(canal: string | null | undefined): CanalConnu | 'autr
 
 /** Les états de relais que ce front sait dire ; un autre rend `autre`. */
 /** TCK-2981 — `relays[].status`, des codes de l'API. */
-export const ETATS_DE_RELAIS = ['en_attente_accord', 'envoye', 'remis', 'lu', 'echec', 'non_envoye'] as const;
+export const ETATS_DE_RELAIS = ['en_attente_accord', 'programme', 'envoye', 'remis', 'lu', 'echec', 'non_envoye', 'non_relaye'] as const;
 export function cleDeLEtat(etat: string | null | undefined): (typeof ETATS_DE_RELAIS)[number] | 'autre' {
   return (ETATS_DE_RELAIS as readonly string[]).includes(etat ?? '') ? (etat as (typeof ETATS_DE_RELAIS)[number]) : 'autre';
 }
@@ -80,12 +80,17 @@ export function destinatairesFenetreOuverte(
 /** Les refus à code de `POST …/pont/invitations` (TCK-2981) ; un autre rend `inconnu`. */
 export const REFUS_D_INVITATION = [
   'pont.not_participant',
+  // TCK-3223 — un compte bloqué : l'écran dit qu'il n'est pas joignable, jamais pourquoi.
+  'pont.unreachable',
   'pont.no_phone',
   'pont.invalid_phone',
   'pont.opted_out',
   'pont.already_joined',
   'pont.customer_not_in_room',
   'pont.numero_deja_a_un_compte',
+  // TCK-3105 — rien n'est confirmé. Le refus du canal (`pont.invitation_refused`) se dit par `inconnu`, son texte.
+  'pont.invitation_uncertain',
+  'pont.invitation_unavailable',
 ] as const;
 
 export function cleDuRefus(err: unknown): string {
@@ -93,9 +98,15 @@ export function cleDuRefus(err: unknown): string {
   return code !== undefined && (REFUS_D_INVITATION as readonly string[]).includes(code) ? code.slice('pont.'.length) : 'inconnu';
 }
 
+/** TCK-3105 — aucun gabarit approuvé : réessayer n'y change rien, l'écran ne propose plus « Joindre ». */
+export function invitationsIndisponibles(err: unknown): boolean {
+  return codeMetierDe(err) === 'pont.invitation_unavailable';
+}
+
 /**
  * « Joindre par WhatsApp » : un seul appel (le bouton se désactive pendant l'envoi), puis la relecture du
- * contexte, dont `pont.joint` dit « jointe » (déjà d'accord sur ce numéro) ou non (« invitation envoyée »).
+ * contexte, attendue avant de rendre le bouton : `joint` (déjà d'accord sur ce numéro) ou `invitation_en_attente` y
+ * disent ce qui s'est passé, jamais le seul succès de l'appel (TCK-3105).
  */
 export type CibleDInvitation = { readonly user_id: number } | { readonly customer_id: number };
 
@@ -107,5 +118,21 @@ export function useInvitationAuPont(conversationId: number) {
   return useApiMutation<unknown, CibleDInvitation>(
     { path: cheminApi`/api/conversations/${conversationId}/pont/invitations`, method: 'POST' },
     { invalidate: [conversationContextQueryKey(conversationId)] },
+  );
+}
+
+/** TCK-3175 — les refus à code de `POST …/pont/liens` ; un autre (`pont.link_not_sent`) rend `inconnu`. */
+const REFUS_DE_RENVOI = ['pont.not_participant', 'pont.unreachable', 'pont.opted_out', 'pont.link_not_resendable', 'pont.link_uncertain'] as const;
+
+export function cleDuRefusDeRenvoi(err: unknown): string {
+  const code = codeMetierDe(err);
+  return code !== undefined && (REFUS_DE_RENVOI as readonly string[]).includes(code) ? code.slice('pont.'.length) : 'inconnu';
+}
+
+/** TCK-3175 — « Renvoyer le lien » : le fil est relu dans tous les cas, c'est lui qui dit le statut réel. */
+export function useRenvoiDuLien(conversationId: number) {
+  return useApiMutation<unknown, { readonly message_id: number; readonly user_id: number }>(
+    { path: cheminApi`/api/conversations/${conversationId}/pont/liens`, method: 'POST' },
+    { invalidate: [messagesInfiniteQueryKey(conversationId), nouveauxMessagesQueryKey(conversationId)], relireSurErreur: true },
   );
 }

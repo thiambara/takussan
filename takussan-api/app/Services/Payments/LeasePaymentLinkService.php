@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
  * TCK-602 (ADR-0051 §1) — le lien porteur d'une échéance : `/pay/{jeton}`.
  *
  * - `urlFor()` est idempotent : il rend le lien ACTIF et non expiré, ou en émet un (en révoquant
- *   l'expiré) — une relance renvoie le même lien.
+ *   l'expiré) — une relance renvoie le même lien, sauf à moins de `RELANCE_JOURS` jours de sa fin (TCK-3767).
  * - `regenerate()` révoque l'actif et en émet un neuf, dans la même transaction : l'ancien rend
  *   410 aussitôt.
  * - `resolve()` est la seule porte d'entrée publique : 404 pour un jeton inconnu, 410 pour un lien
@@ -33,6 +33,9 @@ class LeasePaymentLinkService
 {
     /** 32 octets d'un CSPRNG, en base64url sans remplissage : 43 caractères, 256 bits. */
     public const TOKEN_BYTES = 32;
+
+    /** TCK-3767 (P325.07) — tant que rien n'est réglé, un lien à moins de tant de jours de sa fin est remplacé à l'envoi. */
+    public const RELANCE_JOURS = 7;
 
     /** La forme d'un jeton émis ici ; la route la contraint. */
     public const TOKEN_PATTERN = '[A-Za-z0-9_-]{43}';
@@ -91,7 +94,8 @@ class LeasePaymentLinkService
         $link = LeasePaymentLink::query()->where('token_hash', $hash)->first();
         abort_code_if($link === null || ! hash_equals((string) $link->token_hash, $hash), 404, 'pay_link.not_found');
 
-        $payment = $link->leasePayment()->with(['lease.agency', 'lease.property.address'])->first();
+        // P271.05 (TCK-3257) — le bien corbeille comprise : supprimé, le locataire lit encore quel logement il paie.
+        $payment = $link->leasePayment()->with(['lease.agency', 'lease.property' => fn ($q) => $q->withTrashed()->with('address')])->first();
         $agency = (string) ($payment?->lease?->agency?->name ?? '');
 
         abort_code_if($this->isGone($link, $payment, $readSettled), 410, 'pay_link.gone', ['agency' => $agency]);
@@ -126,38 +130,47 @@ class LeasePaymentLinkService
     }
 
     /**
-     * L'échéance effective du lien : ramenée à 30 jours après le paiement une fois l'échéance
-     * payée. TCK-1342 (P132.01) — « après le paiement », c'est le plus tardif de `paid_at` (date
-     * effective, que l'agence peut saisir dans le passé) et de `marked_paid_at` (l'enregistrement).
+     * L'échéance effective du lien : 30 jours après le paiement une fois l'échéance payée, plus tôt OU plus tard que
+     * sa fin d'origine (TCK-3767, P325.07 : payé la veille de cette fin, le SMS de quittance portait un lien d'un jour).
+     * Un lien mort avant le paiement ne revit pas.
+     *
+     * TCK-1342 (P132.01) — « après le paiement », c'est le plus tardif de `paid_at` (date effective, que l'agence peut saisir dans le passé) et de `marked_paid_at` (l'enregistrement, ou le
+     * traitement d'un paiement en ligne, P315.01).
      *
      * TCK-2504 (revue) — une échéance REMBOURSÉE, lisible depuis TCK-2504, tombe de même 30 jours
      * après le remboursement (la réception de l'événement `refunded` du fournisseur), ou après le
      * paiement si le remboursement n'a pas de date : sans cela, elle restait lisible jusqu'à
-     * l'expiration d'origine du lien, plus longtemps qu'une échéance payée.
+     * l'expiration d'origine du lien, plus longtemps qu'une échéance payée. Un remboursement n'ouvre
+     * jamais plus que ce que le paiement avait ouvert (TCK-3767).
      */
     public function effectiveExpiry(LeasePaymentLink $link, ?LeasePayment $payment): CarbonImmutable
     {
         $expires = CarbonImmutable::parse($link->expires_at);
-        $settledAt = match (true) {
+        $paidAt = $this->settledAt($link, $payment);
+        $refunded = $payment !== null && $this->isRefundedInstalment($payment);
+        $settledAt = $refunded ? $this->refundedAt($payment) ?? $paidAt : $paidAt;
+        if ($settledAt === null) {
+            return $expires;
+        }
+
+        $receiptDays = (int) config('payments.pay_link.receipt_days', 30);
+        $last = $paidAt !== null && $paidAt->lte($expires) ? $expires->max($paidAt->addDays($receiptDays)) : $expires;
+
+        return $last->min($settledAt->addDays($receiptDays));
+    }
+
+    /** Le règlement de ce que CE lien fait payer ; `null` tant qu'il reste dû. */
+    private function settledAt(LeasePaymentLink $link, ?LeasePayment $payment): ?CarbonImmutable
+    {
+        return match (true) {
             $payment === null => null,
             // TCK-2778 — un lien de pénalité naît sur un loyer DÉJÀ payé : sa lecture se compte depuis
             // le règlement de la pénalité, jamais depuis celui du loyer (il serait caduc à sa
             // naissance, le loyer payé depuis plus de 30 jours).
-            $payment->status === PaymentStatus::Paid && $link->isForLateFee() => $payment->late_fee_paid_at !== null
-                ? CarbonImmutable::parse($payment->late_fee_paid_at)
-                : null,
-            $payment->status === PaymentStatus::Paid => $this->paidAt($payment),
-            $this->isRefundedInstalment($payment) => $this->refundedAt($payment) ?? $this->paidAt($payment),
+            $payment->status === PaymentStatus::Paid && $link->isForLateFee() => $this->lateFeePaidAt($payment),
+            $payment->status === PaymentStatus::Paid, $this->isRefundedInstalment($payment) => $this->paidAt($payment),
             default => null,
         };
-        if ($settledAt !== null) {
-            $receiptEnd = $settledAt->addDays((int) config('payments.pay_link.receipt_days', 30));
-            if ($receiptEnd->lt($expires)) {
-                return $receiptEnd;
-            }
-        }
-
-        return $expires;
     }
 
     /** Le plus tardif de `paid_at` et de `marked_paid_at` ; `null` sans `paid_at`. */
@@ -172,6 +185,18 @@ class LeasePaymentLinkService
         }
 
         return $paidAt;
+    }
+
+    /** De même pour la pénalité : le plus tardif de `late_fee_paid_at` et de son traitement en ligne (P315.01). */
+    private function lateFeePaidAt(LeasePayment $payment): ?CarbonImmutable
+    {
+        if ($payment->late_fee_paid_at === null) {
+            return null;
+        }
+        $paidAt = CarbonImmutable::parse($payment->late_fee_paid_at);
+        $processed = $payment->metadata['gateway']['late_fee_processed_at'] ?? null;
+
+        return is_string($processed) ? $paidAt->max(CarbonImmutable::parse($processed)) : $paidAt;
     }
 
     /** La réception du dernier événement `refunded` du fournisseur (`metadata.gateway_events`). */
@@ -260,7 +285,9 @@ class LeasePaymentLinkService
             // payé depuis) est révoqué, jamais réaffecté : le SMS déjà envoyé ne fait pas payer
             // autre chose que ce qu'il annonçait.
             $sameSubject = ($active?->subject ?? PaymentLinkSubject::Rent) === $subject;
-            if ($active !== null && ! $fresh && $sameSubject && $this->effectiveExpiry($active, $locked)->isFuture()) {
+            // TCK-3767 — une relance ne porte pas un lien qui meurt dans la semaine ; une quittance garde le sien.
+            $keepUntil = $active === null || $this->settledAt($active, $locked) !== null ? now() : now()->addDays(self::RELANCE_JOURS);
+            if ($active !== null && ! $fresh && $sameSubject && $this->effectiveExpiry($active, $locked)->gt($keepUntil)) {
                 return (string) $active->token;
             }
             if ($active !== null) {

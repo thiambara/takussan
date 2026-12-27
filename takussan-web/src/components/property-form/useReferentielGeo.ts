@@ -22,6 +22,8 @@ export interface ReferentielGeo {
   /** Les quartiers de la ville choisie — dont les propositions de l'utilisateur courant. */
   readonly quartiers: readonly GeoNeighborhood[];
   readonly chargement: { readonly villes: boolean; readonly quartiers: boolean };
+  /** La liste des quartiers de cette ville a été lue : un quartier absent n'y est pas. Faux en panne. */
+  readonly quartiersCharges: boolean;
 }
 
 /**
@@ -53,6 +55,7 @@ export function useReferentielGeo(regionId: number | null, villeId: number | nul
     villes: villes.data?.data ?? AUCUNE_VILLE,
     quartiers: villeId === null ? AUCUN_QUARTIER : (quartiers.data?.data ?? AUCUN_QUARTIER),
     chargement: { villes: villes.isLoading, quartiers: villeId !== null && quartiers.isLoading },
+    quartiersCharges: villeId !== null && quartiers.data !== undefined,
   };
 }
 

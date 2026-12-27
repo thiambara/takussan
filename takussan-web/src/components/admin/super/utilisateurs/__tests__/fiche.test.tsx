@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ContexteGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-contexte';
 import { ToastProvider, Toaster } from '@/components/ui/toast';
@@ -219,6 +219,47 @@ describe('AC3 — 7a : « Dépannage » à la main, les gestes graves derrière 
     );
     expect(screen.getByTestId('qui-de-la-personne')).toHaveTextContent('Opérateur · Support');
     expect(gestesDuMenu(await ouvrirLeMenu(u))).toEqual(['Exporter ses données…']);
+  });
+});
+
+/**
+ * P254.03 (TCK-3134) — ADR-0142 § 2 : aucun geste de dépannage affiché ne mène à un refus. L'API les refuse par
+ * `support.target_super_admin` (`UserSupportService::guardTarget`) et `platform.target_is_operator`
+ * (`EnsurePlatformAbility`).
+ */
+describe('Les gestes de dépannage, niveau du lecteur × niveau de la cible', () => {
+  const FERMER_TOUT = 'Fermer toutes les sessions';
+  const FERMER_UNE = 'Fermer la session iPhone';
+  const DEBLOQUER = 'Débloquer';
+  const cas = [
+    { lecteur: SUPPORT, cible: null, offerts: true },
+    { lecteur: SUPPORT, cible: 'viewer', offerts: false },
+    { lecteur: SUPPORT, cible: 'support', offerts: false },
+    { lecteur: SUPPORT, cible: 'super_admin', offerts: false },
+    { lecteur: SUPER_ADMIN, cible: null, offerts: true },
+    { lecteur: SUPER_ADMIN, cible: 'viewer', offerts: true },
+    { lecteur: SUPER_ADMIN, cible: 'support', offerts: true },
+    { lecteur: SUPER_ADMIN, cible: 'super_admin', offerts: false },
+  ];
+  afterEach(() => vi.unstubAllGlobals());
+
+  describe.each([{ ecran: 'bureau' }, { ecran: 'téléphone' }])('$ecran', ({ ecran }) => {
+    it.each(cas)('$lecteur.level sur une cible $cible : gestes offerts = $offerts', async ({ lecteur, cible, offerts }) => {
+      if (ecran === 'téléphone') {
+        vi.stubGlobal('matchMedia', (query: string) => ({
+          matches: query.includes('48rem'),
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }));
+      }
+      monter(lecteur, fiche({ operator: cible === null ? null : { level: cible, granted_at: null } }));
+      expect(await screen.findByText('iPhone')).toBeInTheDocument();
+      const rendus = [FERMER_TOUT, FERMER_UNE, DEBLOQUER].filter((name) => screen.queryByRole('button', { name }) !== null);
+      expect(rendus).toEqual(offerts ? [FERMER_TOUT, FERMER_UNE, DEBLOQUER] : []);
+      // La phrase « chacun demande un motif » n'a de sens qu'à côté d'un geste.
+      if (!offerts) expect(screen.queryByText(/Gestes réversibles/)).toBeNull();
+    });
   });
 });
 
@@ -454,7 +495,7 @@ describe('AC8 — non-régression de la fiche', () => {
 describe('Fidélité (clôture du 2026-12-04) — téléphone : la fiche de la maquette `console-f09-utilisateur`', () => {
   it('déclare l’en-tête de détail « ← Awa Ndiaye », pose la carte compacte et « Dépannage » en boutons pleine largeur', async () => {
     vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: query.includes('48rem') || query.includes('max-width: 767px'),
+      matches: query.includes('48rem'),
       media: query,
       addEventListener: () => {},
       removeEventListener: () => {},
@@ -482,5 +523,44 @@ describe('Fidélité (clôture du 2026-12-04) — téléphone : la fiche de la m
     const depannage = screen.getByTestId('depannage');
     expect(within(depannage).getByRole('button', { name: 'Débloquer' })).toBeInTheDocument();
     vi.unstubAllGlobals();
+  });
+});
+
+/** TCK-3924 (P336.06, ADR-0155) — le succès et la fermeture d'abord, la relecture ensuite. */
+describe('TCK-3924 — une session fermée quitte la liste sans attendre la relecture', () => {
+  const fermerLiPhone = async (u: ReturnType<typeof userEvent.setup>) => {
+    monter(SUPPORT);
+    await u.click(await screen.findByRole('button', { name: 'Fermer la session iPhone' }));
+    const dialogue = await screen.findByRole('dialog');
+    await u.type(within(dialogue).getByTestId('motif-de-depannage'), 'ticket 12');
+    return dialogue;
+  };
+
+  it('relecture retenue : dialogue fermé, session absente, focus à la voisine', async () => {
+    const u = userEvent.setup();
+    const dialogue = await fermerLiPhone(u);
+    let rendreLaListe = () => {};
+    const porte = new Promise<void>((fin) => (rendreLaListe = fin));
+    api.sur('GET', '/api/admin/users/2/sessions', async () => {
+      await porte;
+      return { data: [SESSIONS[0]], meta: { total: 1, current_page: 1, last_page: 1, per_page: 20 } };
+    });
+    api.sur('DELETE', '/api/admin/users/2/sessions/12', {});
+    await u.click(within(dialogue).getByTestId('confirmer-le-depannage'));
+
+    await waitFor(() => expect(screen.queryByTestId('motif-de-depannage')).toBeNull());
+    expect(screen.queryByText('iPhone')).toBeNull();
+    await waitFor(() => expect(within(screen.getByTestId('sessions')).getByRole('button', { name: /Fermer la session/ })).toHaveFocus());
+    rendreLaListe();
+    await api.auRepos();
+  });
+
+  it('fermeture refusée : dialogue ouvert, erreur dite, session présente', async () => {
+    const u = userEvent.setup();
+    const dialogue = await fermerLiPhone(u);
+    api.refuser('DELETE', '/api/admin/users/2/sessions/12', 500, { message: 'Server Error' });
+    await u.click(within(dialogue).getByTestId('confirmer-le-depannage'));
+    await waitFor(() => expect(within(dialogue).getByText(/./, { selector: 'p.text-destructive' })).toBeInTheDocument());
+    expect(screen.getByText('iPhone')).toBeInTheDocument();
   });
 });

@@ -1,6 +1,13 @@
 # ADR-0033 — Le numéro de téléphone vérifié est un identifiant de connexion, à côté de l'e-mail
 
 - **Statut** : Accepté
+- **Amendé aussi le 2026-12-23** : l'indemnité de départ anticipé exige aussi le second facteur (§ 8) (cf. l'amendement daté de ce jour)
+- **Amendé aussi le 2026-12-25** : une adresse n'est vérifiée que si le fournisseur l'atteste, et les comptes Google et Facebook se détachent (cf. l'amendement daté de ce jour)
+- **Amendé aussi le 2026-12-25** : un code n'est consommé qu'une fois son geste réussi (§ 5) (cf. l'amendement daté de ce jour)
+- **Amendé aussi le 2026-12-25** : à qui et où le second facteur s'impose (cf. le dernier amendement)
+- **Amendé le 2026-12-26** : un numéro que les codes ne servent pas s'invite avec une adresse e-mail (cf. le dernier amendement)
+- **Amendé le 2026-12-26** : ce qui se dit avant l'envoi d'un code d'effacement (cf. le dernier amendement)
+- **Amendé le 2026-12-27** : l'accueil d'un invité ne demande pas un code qui ne peut pas partir (cf. le dernier amendement)
 - **Date** : 2026-10-07
 - **Tickets** : [TCK-589](../backlog/tickets/done/TCK-589-entree-telephone-2fa-sessions-onboarding.md)
 - **Amendé** : §6 par [TCK-622](../backlog/tickets/done/TCK-622-borne-sms-compte-les-envois.md) (2026-10-10) — la
@@ -376,3 +383,85 @@ de `/api/admin` que TCK-609 a mesurés.
   `PhoneLoginEnumerationTest`, `PhoneLoginRateLimitTest`, `PhoneNumberUniquenessTest`,
   `PasswordLoginLockTest`, `AccountWithoutEmailTest`, `PhoneChangeProofTest`,
   `PhoneChangeNoticeTest` ; et `PhoneLoginRadarAccountTest` (amendement du §3, TCK-2389).
+
+## Amendement du 2026-12-23 — la résiliation anticipée exige aussi le second facteur (§ 8)
+
+*Décisions du porteur du 2026-12-23 (« 1: ok »), piste P276.04.*
+
+Le § 8 range `terminate` sous second facteur parce que résilier engage une indemnité. C'est la résiliation anticipée qui
+la facture : le personnel de l'agence l'**engage** et la **confirme** donc sous la même règle. L'annuler, et le préavis du
+locataire ou du bailleur, restent sans second facteur.
+
+## Amendement du 2026-12-25 — l'adresse et les comptes sociaux
+
+*Décisions du porteur du 2026-12-25 (« Ok, je valide tout »), pistes P296.01, P296.05, P296.06 et P296.07.*
+
+Le § 3 dit qu'un numéro non vérifié ne prouve rien. La même règle vaut pour l'adresse et pour les comptes Google et Facebook.
+
+1. **Une adresse n'est vérifiée que si le fournisseur l'atteste.** Sinon, le courriel de vérification part, comme pour Facebook.
+2. **Une adresse jamais vérifiée ne ferme pas la porte à son titulaire.** Quand le fournisseur l'atteste, elle est retirée au
+   compte qui la portait sans l'avoir vérifiée, à condition que ce compte ait un numéro vérifié. La personne est avertie et le
+   geste journalisé. Sans numéro vérifié, l'entrée est refusée (409). On ne rattache jamais au compte d'un autre.
+3. **La réinitialisation du mot de passe détache Google et Facebook** quand l'adresse n'était pas vérifiée avant elle.
+4. **Un écran « Comptes connectés »** permet ensuite de voir, lier et détacher, sous preuve. La dernière voie d'entrée ne se
+   détache pas. Hors de cet écran, aucun compte social ne se rattache par l'adresse.
+
+## Amendement du 2026-12-25 — un code n'est consommé qu'une fois son geste réussi
+
+*Décisions du porteur du 2026-12-25 (« je valide tout »), pistes P308.01, P308.03, P308.04, P308.06 et P308.07.*
+
+1. **Vérifier et consommer sont deux temps.** Un code juste n'est consommé qu'une fois le geste réussi : second facteur accepté,
+   réclamation d'annonces validée, assistant d'accueil terminé. L'usage unique tient toujours : de deux requêtes simultanées avec le
+   même code, une seule réussit.
+2. **Un second facteur faux compte un essai sur le code SMS.** Cinq essais faux l'invalident ; les bornes du § 6 ne changent pas.
+3. **Un code de secours se retire en dernier.** À la suppression du compte, les obligations se jugent après le second facteur et
+   avant ce retrait : elles ne se montrent pas à qui n'a prouvé que le mot de passe.
+4. **Un numéro vérifié remplacé prévient son ancien titulaire dès l'écriture**, une fois, même si le SMS au nouveau numéro échoue. Le
+   délai, le quota et l'adresse se jugent avant de consommer la preuve.
+5. **Le plafond global du § 6 compte les tentatives**, pas les SMS partis. C'est voulu : il protège des abus.
+6. **Le plafond de SMS d'une agence** ne compte une relance d'invitation qu'une fois celle-ci acceptée.
+
+## Amendement du 2026-12-25 — à qui et où le second facteur s'impose
+
+*Décisions du porteur du 2026-12-25 (« Je valide les pistes »), pistes P317.02, P317.03 et P317.04.*
+
+Précise le § 8.
+
+1. **Le bailleur du bail, hors personnel de l'agence de ce bail, résilie et restitue le dépôt sans second facteur**, même s'il est
+   administrateur d'une autre agence.
+2. **Seuls les profils actifs imposent le second facteur.** L'obligation revient à la réactivation.
+3. **Un second facteur à refaire ne ferme pas ce qu'un anonyme lit** : les lectures (GET) de `api/public/*` et l'état de la
+   maintenance passent. Toute écriture reste refusée.
+
+## Amendement du 2026-12-26 — aucun compte ne naît sans voie d'entrée
+
+*Décision du porteur du 2026-12-26 (« ok pour tout »), piste P329.02.*
+
+Un invité dont l'indicatif n'est pas servi pouvait créer un compte par mot de passe, sans adresse, et ne plus jamais y entrer.
+
+1. Inviter un tel numéro exige une adresse e-mail, sur toutes les surfaces d'invitation.
+2. L'API refuse, à l'acceptation, qu'un compte naisse avec ce numéro et sans adresse. L'invitation reste ouverte, et la page demande une
+   adresse, qui se vérifie comme toute adresse saisie.
+3. Les comptes déjà nés ainsi sont comptés, pas modifiés.
+
+## Amendement du 2026-12-26 — une obligation se dit avant l'envoi du code d'effacement
+
+*Décisions du porteur du 2026-12-26 (« ok pour tout »), pistes P339.01 et P339.07.*
+
+Exception au § 3 de l'amendement du 2026-12-25, pour le seul compte qui se prouve par code.
+
+1. Quand une obligation retient l'effacement, la demande de code est refusée avant tout envoi. La réponse ne donne que les natures en
+   cause : bail, paiement, réservation, reversement. Ni référence, ni nom, ni montant.
+2. La liste complète reste derrière la preuve, et le contrôle s'y rejoue.
+3. Le code d'effacement dit son canal réel et sa destination masquée.
+
+## Amendement du 2026-12-27 — un accueil n'exige pas un code qui ne peut pas partir
+
+*Piste P366.01, TCK-4066.*
+
+L'invité à l'étranger, invité par e-mail comme le veut l'amendement du 2026-12-26, butait sur la première étape de son accueil : elle exigeait un
+code que l'API refuse d'envoyer à son indicatif. Son profil restait en brouillon.
+
+1. Dans l'accueil du bailleur, de l'agent et du prestataire invités, un compte qui a une adresse électronique et un numéro hors des
+   indicatifs servis termine sans code. Son numéro est gardé, **non vérifié** : il n'ouvre pas de session et n'est pas servi au public.
+2. Publier une annonce, ouvrir son agence et devenir hôte exigent toujours un numéro vérifié. Le refus nomme les indicatifs servis.

@@ -15,13 +15,13 @@ use App\Models\PlaceText;
 use App\Models\Profiles\AgentProfile;
 use App\Models\Property;
 use App\Models\PropertyContact;
+use App\Models\PropertyVisit;
 use App\Models\Review;
 use App\Models\SavedSearch;
 use App\Models\Tag;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Route as RouteFacade;
 use Illuminate\Testing\TestResponse;
@@ -60,8 +60,6 @@ class NumeroPublieVerifieTest extends TestCase
 
     private const AVIS = 'Avis du balayage';
 
-    private const CONTENU_DOCUMENT = 'contenu-du-plan-balaye';
-
     /** @return array<string, array{string}> */
     public static function comptes(): array
     {
@@ -74,7 +72,8 @@ class NumeroPublieVerifieTest extends TestCase
 
     private function compte(string $cas, bool $verifie): User
     {
-        $user = User::factory()->create([
+        $fabrique = $cas === 'particulier' ? User::factory()->hoteIndividuel() : User::factory();
+        $user = $fabrique->create([
             'username' => 'awa-diop',
             'phone' => self::NUMERO,
             'phone_verified_at' => $verifie ? now() : null,
@@ -86,7 +85,7 @@ class NumeroPublieVerifieTest extends TestCase
             AgentProfile::factory()->create(['user_id' => $user->id, 'agency_id' => $agence->id]);
             Property::factory()->published()->create(['user_id' => $user->id, 'agency_id' => $agence->id]);
         } elseif ($cas === 'particulier') {
-            Property::factory()->published()->create(['user_id' => $user->id, 'agency_id' => null]);
+            Property::factory()->published()->deLHote($user)->create();
         } else {
             // TCK-2506 — sans annonce ni profil d'agent, seule l'inscription à l'annuaire donne
             // une fiche à ce compte.
@@ -108,14 +107,48 @@ class NumeroPublieVerifieTest extends TestCase
         $this->assertNumeroAbsent($reponse->getContent(), self::NUMERO, '/api/public/agents/awa-diop');
     }
 
-    #[DataProvider('comptes')]
-    public function test_la_fiche_d_un_compte_sert_son_numero_verifie(string $cas): void
+    public function test_la_fiche_d_un_agent_sert_son_numero_verifie(): void
+    {
+        $this->compte('agent', verifie: true);
+
+        $this->getJson('/api/public/agents/awa-diop')->assertOk()
+            ->assertJsonPath('data.public_role', 'agent')
+            ->assertJsonPath('data.phone', self::NUMERO)
+            ->assertJsonPath('data.phone_whatsapp', true)
+            ->assertJsonPath('data.phone_verified', true);
+    }
+
+    /**
+     * TCK-3324 (P278.02) — décision du porteur : la fiche publique d'une personne ne rend son numéro que pour un agent.
+     * Celle d'un propriétaire dit « aucun numéro personnel » : ni `phone`, ni `phone_whatsapp`, ni le numéro ailleurs.
+     */
+    #[DataProvider('proprietaires')]
+    public function test_la_fiche_d_un_proprietaire_ne_porte_pas_son_numero_verifie(string $cas): void
     {
         $this->compte($cas, verifie: true);
 
-        $this->getJson('/api/public/agents/awa-diop')->assertOk()
-            ->assertJsonPath('data.phone', self::NUMERO)
-            ->assertJsonPath('data.phone_verified', true);
+        $reponse = $this->getJson('/api/public/agents/awa-diop')->assertOk()
+            ->assertJsonPath('data.public_role', 'owner');
+
+        $this->assertArrayNotHasKey('phone', $reponse->json('data'));
+        $this->assertArrayNotHasKey('phone_whatsapp', $reponse->json('data'));
+        $this->assertNumeroAbsent($reponse->getContent(), self::NUMERO, '/api/public/agents/awa-diop');
+    }
+
+    /** @return array<string, array{string}> */
+    public static function proprietaires(): array
+    {
+        return ['particulier' => ['particulier'], 'compte sans annonce' => ['sans_annonce']];
+    }
+
+    /** TCK-3324 — le numéro d'un particulier reste révélé au geste, sur son annonce (`…/contact`, limité). */
+    public function test_l_annonce_d_un_particulier_revele_toujours_son_numero_verifie(): void
+    {
+        $this->compte('particulier', verifie: true);
+        $slug = Property::query()->sole()->slug;
+
+        $this->getJson("/api/public/properties/{$slug}/contact")->assertOk()
+            ->assertJsonPath('data.0.phone', self::NUMERO);
     }
 
     public function test_le_point_unique_de_la_regle(): void
@@ -123,6 +156,7 @@ class NumeroPublieVerifieTest extends TestCase
         $user = User::factory()->make(['phone' => self::NUMERO, 'phone_verified_at' => null]);
         $user->secondary_phone = self::SECOND;
         $user->secondary_phone_verified_at = null;
+        $user->secondary_phone_on_listings = true;
         $this->assertNull($user->numeroPrincipalPublic());
         $this->assertNull($user->numeroSecondairePublic());
 
@@ -130,6 +164,10 @@ class NumeroPublieVerifieTest extends TestCase
         $user->secondary_phone_verified_at = now();
         $this->assertSame(self::NUMERO, $user->numeroPrincipalPublic());
         $this->assertSame(self::SECOND, $user->numeroSecondairePublic());
+
+        // TCK-3326 — vérifié mais non choisi pour les annonces : il n'est pas servi.
+        $user->secondary_phone_on_listings = false;
+        $this->assertNull($user->numeroSecondairePublic());
 
         $user->phone = '';
         $this->assertNull($user->numeroPrincipalPublic());
@@ -219,12 +257,12 @@ class NumeroPublieVerifieTest extends TestCase
             'phone_verified_at' => null,
             'phone_whatsapp' => true,
         ]);
-        $user->forceFill(['secondary_phone' => self::SECOND, 'secondary_phone_verified_at' => null, 'secondary_phone_whatsapp' => true])->save();
+        $user->forceFill(['secondary_phone' => self::SECOND, 'secondary_phone_verified_at' => null, 'secondary_phone_whatsapp' => true, 'secondary_phone_on_listings' => true])->save();
         AgentProfile::factory()->create(['user_id' => $user->id, 'agency_id' => $agence->id]);
 
         $commun = ['user_id' => $user->id, 'type' => 'apartment', 'contract_type' => 'rent', 'price' => 350000];
         $bienAgence = Property::factory()->published()->create([...$commun, 'agency_id' => $agence->id, 'slug' => 'bien-agence']);
-        $bienParticulier = Property::factory()->published()->create([...$commun, 'agency_id' => null, 'slug' => 'bien-particulier']);
+        $bienParticulier = Property::factory()->published()->create([...$commun, 'slug' => 'bien-particulier']);
         foreach ([$bienAgence, $bienParticulier] as $bien) {
             Address::factory()->create([
                 'addressable_id' => $bien->id,
@@ -250,15 +288,6 @@ class NumeroPublieVerifieTest extends TestCase
             ]);
         }
 
-        $document = Document::factory()->create([
-            'documentable_id' => $bienAgence->id,
-            'documentable_type' => Property::class,
-            'uploaded_by' => $user->id,
-            'metadata' => ['public' => true],
-        ]);
-        $document->addMedia(UploadedFile::fake()->createWithContent('plan.pdf', self::CONTENU_DOCUMENT))
-            ->toMediaCollection('file');
-
         $region = GeoRegion::factory()->create(['name' => 'Région Balayée', 'slug' => 'region-balayee']);
         $ville = GeoCity::factory()->create(['geo_region_id' => $region->id, 'name' => 'Ville Balayée', 'slug' => 'ville-balayee']);
         $quartier = GeoNeighborhood::factory()->create(['geo_city_id' => $ville->id, 'name' => 'Quartier Balayé', 'slug' => 'quartier-balaye']);
@@ -269,13 +298,16 @@ class NumeroPublieVerifieTest extends TestCase
         $this->indexProperties();
 
         $visiteur = User::factory()->create();
+        // TCK-3959 — une visite du visiteur par bien, menée par le compte balayé : `my-visits` a de quoi répondre.
+        foreach ([$bienAgence, $bienParticulier] as $bien) {
+            PropertyVisit::factory()->create(['property_id' => $bien->id, 'visitor_id' => $visiteur->id, 'agent_id' => $user->id, 'status' => 'scheduled', 'scheduled_at' => now()->addDays(2), 'preferred_window' => 'evening']);
+        }
 
         return [
             'agence' => $agence,
             'user' => $user,
             'bienAgence' => $bienAgence,
             'bienParticulier' => $bienParticulier,
-            'document' => $document,
             'ville' => $ville,
             'quartier' => $quartier,
             'region' => $region,
@@ -335,14 +367,11 @@ class NumeroPublieVerifieTest extends TestCase
             'api/public/properties/price-distribution' => ['appels' => ['api/public/properties/price-distribution?contract_type=rent&rent_period='.$a->rent_period->value], 'preuve' => '"buckets":[{'],
             'api/public/properties/search' => ['appels' => ['api/public/properties/search'], 'preuve' => 'bien-agence'],
             'api/public/properties/sitemap' => ['appels' => ['api/public/properties/sitemap'], 'preuve' => 'bien-agence'],
-            'api/public/properties/{property}/documents/{document}/file' => [
-                'appels' => ["api/public/properties/{$a->id}/documents/{$jeu['document']->id}/file"],
-                'preuve' => self::CONTENU_DOCUMENT,
-            ],
             'api/public/properties/{slug}' => ['appels' => $parBien(''), 'preuve' => 'bien-particulier'],
             'api/public/properties/{slug}/availability' => ['appels' => $parBien('/availability'), 'preuve' => 'occupied'],
             'api/public/properties/{slug}/contact' => ['appels' => $parBien('/contact'), 'preuve' => self::SUR_PLACE],
             'api/public/properties/{slug}/conversation' => ['appels' => $parBien('/conversation'), 'preuve' => 'bien-particulier', 'jeton' => $jeu['jeton']],
+            'api/public/properties/{slug}/my-visits' => ['appels' => $parBien('/my-visits'), 'preuve' => '"preferred_window":"evening"', 'jeton' => $jeu['jeton']],
             'api/public/properties/{slug}/review-eligibility' => ['appels' => $parBien('/review-eligibility'), 'preuve' => 'eligible'],
             'api/public/properties/{slug}/reviews' => ['appels' => $parBien('/reviews'), 'preuve' => self::AVIS],
             'api/public/properties/{slug}/similar' => ['appels' => $parBien('/similar'), 'preuve' => 'bien-particulier'],

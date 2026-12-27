@@ -9,7 +9,7 @@ use Illuminate\Http\JsonResponse;
 
 /**
  * TCK-3056 (ADR-0142) — la file unique des propositions des Référentiels (équipements et quartiers), sous
- * `super-admin`. `meta.counts` ne suit pas `filter[kind]` : c'est le compte de la file entière, celui de
+ * `super-admin`. `meta.counts` ne suit ni `filter[kind]` ni `filter[status]` : c'est le compte de la file entière, celui de
  * la pastille.
  */
 class ReferentialProposalController extends Controller
@@ -18,7 +18,7 @@ class ReferentialProposalController extends Controller
 
     public function index(ListReferentialProposalsRequest $request): JsonResponse
     {
-        $paginator = $this->propositions->page($request->genres(), $request->taillePage(), $request->numeroPage());
+        $paginator = $this->propositions->page($request->genres(), $request->taillePage(), $request->numeroPage(), $request->statut());
 
         return $this->paginated(
             $paginator,

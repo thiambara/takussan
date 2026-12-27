@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\ActivityLogExportController;
 use App\Jobs\Audit\ExportActivityLogJob;
 use App\Jobs\Audit\PurgeExpiredActivityLogExports;
 use App\Jobs\Reporting\GenerateReportExport;
+use App\Models\Agency;
 use App\Models\ReportExport;
 use App\Notifications\ActivityLogExportReadyNotification;
 use App\Services\Audit\ActivityLogExporter;
@@ -36,9 +37,10 @@ class DisqueDesExportsTest extends ApiTestCase
 
     public function test_l_export_d_audit_asynchrone_s_ecrit_et_se_sert_sur_le_disque_local(): void
     {
-        $admin = $this->actingAsRole('super_admin');
+        $agency = Agency::factory()->create();
+        $admin = $this->actingAsRole('agency_admin', ['agency' => $agency]);
         $this->app->instance('request', Request::create('/'));
-        (new ExportActivityLogJob($admin, ['format' => 'csv']))->handle(app(ActivityLogExporter::class));
+        (new ExportActivityLogJob($admin, ['format' => 'csv'], $agency->id))->handle(app(ActivityLogExporter::class));
 
         $this->assertCount(1, Storage::disk('local')->allFiles(ActivityLogExportController::STORAGE_ROOT));
         $this->assertSame([], Storage::disk('public')->allFiles());

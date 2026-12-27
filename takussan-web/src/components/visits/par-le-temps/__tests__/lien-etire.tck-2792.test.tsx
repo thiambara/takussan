@@ -12,7 +12,7 @@ import { attendreLienEtire } from '@/test/lien-etire';
 import { withIntl } from '@/test/intl';
 import type { PropertyVisit } from '@/types/visit';
 
-import { CarteDemande, CarteDuJour } from '../cartes';
+import { CarteDemande, CarteDuJour, ConfirmerALHeure } from '../cartes';
 
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ user: { id: 7, roles: ['agent'], agency_id: 3 }, token: 'jeton' }) }));
 vi.mock('@/lib/api', async (original) => ({
@@ -60,5 +60,25 @@ describe('TCK-2792 — les cartes de visites : le titre, lien étiré sur la tê
     expect(gestes.length).toBeGreaterThanOrEqual(1);
     const zone = attendreLienEtire(lien, { carte, temoins: [screen.getByText(/Mariama Fall/)], gestes });
     expect(zone.textContent).toMatch(/\d{2}:\d{2}/);
+  });
+});
+
+describe('TCK-3763 — l’heure passée ne se confirme plus depuis la liste', () => {
+  const lui = (dans: number) => ({ ...VISITE, status: 'scheduled', scheduled_at: new Date(Date.now() + dans).toISOString() }) as PropertyVisit;
+  const gestes = { onConfirmer: () => {}, onVerdict: () => {}, onAbsent: () => {}, enCours: null };
+
+  it('la carte garde « Autre heure » seule ; à venir, elle garde « Confirmer »', () => {
+    const { unmount } = monter(<CarteDemande v={lui(-60_000)} gestes={gestes} />);
+    expect(screen.getByRole('link', { name: 'Autre heure' })).toHaveAttribute('href', '/app/visits/41?heure=autre');
+    expect(screen.queryByRole('button')).toBeNull();
+    unmount();
+    monter(<CarteDemande v={lui(3_600_000)} gestes={gestes} />);
+    expect(screen.getByRole('button', { name: /^Confirmer/ })).toBeInTheDocument();
+  });
+
+  it('la ligne du tableau mène au choix d’une autre heure', () => {
+    monter(<ConfirmerALHeure v={lui(-60_000)} proposees={[{ start: null, label: '10:30' }]} etat="attente" enCours={false} onConfirmer={() => {}} taille="table" />);
+    expect(screen.getByRole('link', { name: 'Autre heure' })).toHaveAttribute('href', '/app/visits/41?heure=autre');
+    expect(screen.queryByRole('button')).toBeNull();
   });
 });

@@ -92,6 +92,17 @@ describe('<EcranFerme>', () => {
     expect(screen.getByRole('link', { name: F.annulee.action })).toHaveAttribute('href', 'tel:+221338200000');
   });
 
+  it('TCK-3225 — suspendue : le dire sans la raison, et « Appeler l’agence » ; sans agence, l’accueil', () => {
+    const { unmount } = monter('suspendue', { etat: 'suspendue', agence: DAKAR, inviteeLe: null });
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(F.suspendue.titre);
+    expect(screen.getByText('Demandez à Dakar Immo de vous en envoyer une nouvelle.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: F.suspendue.action })).toHaveAttribute('href', 'tel:+221338200000');
+    unmount();
+    monter('suspendue', { etat: 'suspendue', agence: null, inviteeLe: null });
+    expect(screen.getByText(F.suspendue.texteSans)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: F.accueil })).toHaveAttribute('href', '/');
+  });
+
   it('annulée, agence sans numéro public : l’accueil', () => {
     monter('annulee', { etat: 'annulee', agence: { ...DAKAR, telephone: null }, inviteeLe: null });
     expect(screen.queryByRole('link', { name: F.annulee.action })).not.toBeInTheDocument();

@@ -75,11 +75,17 @@ function enAttente(query: Query<{ data: DoublonSonde[] }, ApiError, { data: Doub
   return Date.now() < query.state.errorUpdatedAt + attente;
 }
 
+/**
+ * Hors de la famille `['customers']`, que la création périme (ADR-0150) : le formulaire encore à l'écran resonderait, et
+ * montrerait comme doublon la fiche qu'il vient de créer.
+ */
+const cleDeLaSonde = (phone: string, email: string) => ['customer-duplicates', phone, email] as const;
+
 export function useSondeDeDoublon(phone: string, email: string, actif = true) {
   // Une CHAÎNE temporisée, jamais l'objet : un objet neuf à chaque rendu relancerait la minuterie.
   const cle = useDebouncedValue(JSON.stringify(saisieASonder(phone, email)), DELAI_DE_LA_SONDE);
   const sonde = JSON.parse(cle) as ReturnType<typeof saisieASonder>;
-  const requete = useApiQuery<{ data: DoublonSonde[] }>(['customers', 'duplicates', sonde?.phone ?? '', sonde?.email ?? ''], '/api/customers/duplicates', {
+  const requete = useApiQuery<{ data: DoublonSonde[] }>(cleDeLaSonde(sonde?.phone ?? '', sonde?.email ?? ''), '/api/customers/duplicates', {
     params: { extra: { ...(sonde?.phone ? { phone: sonde.phone } : {}), ...(sonde?.email ? { email: sonde.email } : {}) } },
     enabled: actif && sonde !== null,
     staleTime: 30_000,

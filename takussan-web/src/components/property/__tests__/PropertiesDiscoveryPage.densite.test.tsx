@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
+import { simulerLaFenetre } from '@/test/fenetre-simulee';
 import { withIntl } from '@/test/intl';
 import { clefDeRecherche, parametresDeRecherche } from '@/lib/recherche-publique';
 import { CLE_DENSITE, oublierDensite } from '@/components/property/liste/densite';
@@ -40,7 +41,7 @@ vi.mock('@/components/favorites/SaveSearchButton', () => ({ SaveSearchButton: ()
 // La carte elle-même (et sa disposition « ligne ») est éprouvée par `PropertyCard.ligne.test.tsx`.
 vi.mock('@/components/property/PropertyCard', () => ({
   PropertyCard: ({ property, robe, disposition }: { property: { id: number }; robe?: string; disposition?: string }) => (
-    <article data-testid={`carte-${property.id}`} data-robe={robe} data-disposition={disposition} />
+    <article data-testid={`carte-${property.id}`} data-robe={robe} data-disposition={disposition}><a href={`/fr/properties/${property.id}`}>bien {property.id}</a></article>
   ),
 }));
 
@@ -180,6 +181,30 @@ describe('TCK-2499 — « Voir N biens de plus » et le retour à la même place
     expect(screen.getByRole('link', { name: 'Voir 10 biens de plus' })).toBeInTheDocument();
   });
 
+  it('TCK-4079 — le focus va au premier bien ajouté, bouton resté ou parti', async () => {
+    monter(page(1, ids(1, 25)));
+    const voirPlus = async (nom: string, attendu: number) => {
+      const bouton = screen.getByRole('link', { name: nom });
+      bouton.focus();
+      fireEvent.click(bouton);
+      await waitFor(() => expect(screen.getByRole('link', { name: `bien ${attendu}` })).toHaveFocus());
+    };
+    mockApiFetch.mockResolvedValueOnce(page(2, ids(26, 50)));
+    await voirPlus('Voir 25 biens de plus', 26);
+    mockApiFetch.mockResolvedValueOnce(page(3, ids(51, 60)));
+    await voirPlus('Voir 10 biens de plus', 51);
+    expect(screen.queryByRole('link', { name: /de plus/ })).toBeNull();
+  });
+
+  it('TCK-4079 — la personne partie ailleurs pendant la lecture garde son focus', async () => {
+    monter(page(1, ids(1, 25)));
+    mockApiFetch.mockResolvedValueOnce(page(2, ids(26, 50)));
+    fireEvent.click(screen.getByRole('link', { name: 'Voir 25 biens de plus' }));
+    screen.getByRole('link', { name: 'bien 3' }).focus();
+    await waitFor(() => expect(screen.getByTestId('carte-50')).toBeInTheDocument());
+    expect(screen.getByRole('link', { name: 'bien 3' })).toHaveFocus();
+  });
+
   it('au retour sur la MÊME entrée d’historique, les biens chargés reviennent sans requête', async () => {
     monter(page(1, ids(1, 25)));
     mockApiFetch.mockResolvedValueOnce(page(2, ids(26, 50)));
@@ -292,16 +317,7 @@ describe('TCK-2499 — « Voir N biens de plus » et le retour à la même place
 describe('TCK-2499 — Filtres et Carte flottent en permanence au-dessus de la barre d’onglets', () => {
   const matchMediaOriginal = window.matchMedia;
   const sousLg = () => {
-    window.matchMedia = ((query: string) => ({
-      matches: query.includes('max-width: 1023px'),
-      media: query,
-      onchange: null,
-      addListener: () => {},
-      removeListener: () => {},
-      addEventListener: () => {},
-      removeEventListener: () => {},
-      dispatchEvent: () => false,
-    })) as unknown as typeof window.matchMedia;
+    simulerLaFenetre(390);
   };
 
   it('sous lg, la pastille est là dès l’arrivée, sans attendre que la rangée d’outils défile', () => {

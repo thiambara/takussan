@@ -8,7 +8,9 @@ import { detailMontantDu } from '@/components/payments/montant-du';
 import { PayerUneEcheance } from '@/components/payments/locataire/PayerUneEcheance';
 import { aujourdHuiADakar, commenceParUneVoyelle } from '@/components/payments/locataire/resume';
 import { buttonVariants } from '@/components/ui/button';
+import { useMesPaiements } from '@/lib/navigation/mes-paiements';
 import { carteDuLoyer } from '@/lib/accueil/carte-du-loyer';
+import { direLesMontants, type MontantEnDevise } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { useDusDuLocataire } from '@/lib/queries/dus-du-locataire';
 import { useResumeDuLoyer } from '@/lib/queries/payments';
@@ -66,6 +68,8 @@ function useTitreDeLEcheance() {
   return (nature: string, debut: string | null) => {
     const mois = debut ? f.date(debut, { month: 'long', dateStyle: undefined }) : null;
     const voyelle = mois && commenceParUneVoyelle(mois) ? 'oui' : 'non';
+    if (nature === 'regularization') return t('regularisation');
+    if (nature === 'penalty') return t('penalitePosee');
     if (nature === 'charges') return mois ? t('chargesDe', { mois, voyelle }) : t('charges');
     return mois ? t('loyerDe', { mois, voyelle }) : t('loyer');
   };
@@ -110,7 +114,7 @@ function BoutonPayer({
   readonly periodStart: string | null;
   readonly montantAffiche: number;
   readonly devise: string | null;
-  readonly aLAgence: number;
+  readonly aLAgence: readonly MontantEnDevise[];
   readonly dus: readonly PaymentHistoryRow[];
   readonly className?: string;
 }) {
@@ -151,6 +155,7 @@ function CarteDu({
   readonly moyens: readonly string[];
   readonly className?: string;
 }) {
+  const mesPaiements = useMesPaiements();
   const t = useTranslations('accueil.locataire.carte');
   const tTete = useTranslations('payments.locataire.tete');
   const f = useFormatteurs();
@@ -175,7 +180,7 @@ function CarteDu({
       <div className="md:flex md:items-end md:gap-6">
         <div className="min-w-0 flex-1">
           <p className="mt-1 font-display text-affiche-28 font-semibold tabular-nums tracking-titre md:text-affiche-32" data-testid="montant-du-loyer">
-            {f.montantCourt(carte.total, carte.devise)}
+            {direLesMontants(carte.total, f.montantCourt)}
           </p>
           {enRetard ? (
             <p className="text-sm font-medium text-destructive">{t('enRetard', { n: carte.joursDeRetard ?? 0 })}</p>
@@ -183,7 +188,7 @@ function CarteDu({
             <p className="text-sm text-muted-foreground">{t('avant', { date: f.date(cible.due_date, { day: 'numeric', month: 'long', dateStyle: undefined }) })}</p>
           ) : null}
           {carte.lignes > 1 ? (
-            <Link href="/app/payments" className="mt-1 inline-block rounded text-ui font-medium text-primary-deep underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring">
+            <Link href={mesPaiements.href} className="mt-1 inline-block rounded text-ui font-medium text-primary-deep underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring">
               {t('detail', { n: carte.lignes })}
             </Link>
           ) : null}
@@ -203,7 +208,7 @@ function CarteDu({
               <MoyensEnLigne moyens={moyens} />
             </>
           ) : (
-            <Link href="/app/payments?moyen=agence" className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'h-12 w-full font-semibold md:h-10 md:w-auto')}>
+            <Link href={`${mesPaiements.href}?moyen=agence`} className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'h-12 w-full font-semibold md:h-10 md:w-auto')}>
               {tTete('commentPayerALAgence')}
             </Link>
           )}
@@ -225,7 +230,7 @@ function CarteAJour({
   readonly prochain: ProchainLoyer | null;
   readonly dans: number | null;
   readonly devise: string | null;
-  readonly aLAgence: number;
+  readonly aLAgence: readonly MontantEnDevise[];
   readonly dus: readonly PaymentHistoryRow[];
   readonly moyens: readonly string[];
   readonly className?: string;

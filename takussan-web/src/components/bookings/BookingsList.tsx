@@ -41,9 +41,11 @@ import type { Booking } from '@/types/booking';
 
 import { expireBientot } from '@/lib/reservations/candidature';
 
+import { PARAM_SAISIR } from '@/lib/reservations/lien-saisir-une-demande';
 import { EntreeSaisieDemande } from './EntreeSaisieDemande';
 import { Completude } from './detail/dossier';
 import {
+  AcomptePaye,
   InitialesDuClient,
   SegmenteDesNatures,
   StatutDeLaDemande,
@@ -90,6 +92,8 @@ export function BookingsList({ titre }: { readonly titre: string }) {
   const q = params.get('q')?.trim() || null;
   const bien = entier(params.get('bien'));
   const client = entier(params.get('client'));
+  // TCK-3951 — venu de la fiche publique ou du tunnel : la saisie s'ouvre sur ce bien, une fois.
+  const aSaisir = entier(params.get(PARAM_SAISIR));
   const filtres = { onlyMine, search: q, propertyId: bien, customerId: client };
 
   const comptesLus = useBookingCounts(filtres);
@@ -123,7 +127,15 @@ export function BookingsList({ titre }: { readonly titre: string }) {
               ) : null}
               {/* Elle déclare aussi son « + » à l'en-tête de la coque du téléphone, qui porte le titre :
                   l'en-tête de page masqué sous `md` la monte quand même. */}
-              <EntreeSaisieDemande variante="reservations" />
+              <EntreeSaisieDemande
+                key={aSaisir ?? 'libre'}
+                variante="reservations"
+                bien={aSaisir === null ? undefined : { id: aSaisir }}
+                ouverteDAbord={aSaisir !== null}
+                onFermee={() => {
+                  if (aSaisir !== null) remplacer({ [PARAM_SAISIR]: null });
+                }}
+              />
             </>
           }
           dessous={
@@ -351,6 +363,7 @@ function LigneDeLaDemande({ b }: { readonly b: Booking }) {
         <p className="truncate text-sm text-muted-foreground">{bienEtQuartier(b)}</p>
         <div className="mt-1 flex items-center gap-2">
           <p className="min-w-0 flex-1 truncate text-sm font-medium tabular-nums">{mots.montant(b)}</p>
+          <AcomptePaye b={b} />
           <StatutDeLaDemande statut={b.status} />
         </div>
       </div>
@@ -427,6 +440,7 @@ function TableDesDemandes({ reservations, nature }: { readonly reservations: rea
                 ) : null}
                 <td className="px-3">
                   <StatutDeLaDemande statut={b.status} />
+                  <AcomptePaye b={b} className="mt-1 block" />
                 </td>
                 <td className="px-3">
                   {expireBientot(b, maintenant) ? (

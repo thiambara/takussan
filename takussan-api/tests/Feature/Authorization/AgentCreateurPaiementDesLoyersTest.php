@@ -57,7 +57,7 @@ class AgentCreateurPaiementDesLoyersTest extends TestCase
 
         Sanctum::actingAs($agent);
         $this->getJson("/api/lease-payments/{$loyer->id}/providers")->assertForbidden();
-        $this->getJson("/api/lease-payments/{$loyer->id}/verify")->assertForbidden();
+        $this->postJson("/api/lease-payments/{$loyer->id}/verify")->assertForbidden();
     }
 
     public function test_l_agent_createur_suspendu_n_a_plus_la_main_sur_le_loyer(): void

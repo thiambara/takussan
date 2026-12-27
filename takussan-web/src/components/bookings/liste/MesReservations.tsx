@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { CalendarCheck, Star } from 'lucide-react';
 
@@ -18,7 +19,7 @@ import { useMinuteCourante } from '@/hooks/useMinuteCourante';
 import { useVueDansLUrl } from '@/hooks/useVueDansLUrl';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { useBookingCounts, useBookings, useCancelBooking } from '@/lib/queries/bookings';
-import { acomptesDus, appelDuClient, clientPeutAnnuler, formeDeLEcheance, type AppelDuClient } from '@/lib/reservations/appel-du-client';
+import { acomptesDus, appelDuClient, contreOffreSansBien, formeDeLEcheance, type AppelDuClient } from '@/lib/reservations/appel-du-client';
 import { compteDuGroupe, groupeDeLUrl, GROUPES_DU_CLIENT, type GroupeDuClient, montantDansLaNature, STATUTS_DU_GROUPE } from '@/lib/reservations/liste-des-reservations';
 import { cn } from '@/lib/utils';
 import type { Booking } from '@/types/booking';
@@ -53,7 +54,7 @@ export function MesReservations() {
   const aucune = total === 0;
   // TCK-2879 — « 3 en cours, dont un acompte à payer avant jeudi » : la première page des réservations en
   // cours (la même lecture que la liste du groupe « En cours » : une seule requête quand il est ouvert).
-  const enCours = useBookings({ status: STATUTS_DU_GROUPE.en_cours.join(','), per_page: 30, page: 1 });
+  const enCours = useBookings({ status: STATUTS_DU_GROUPE.en_cours.join(','), per_page: 30, page: 1, avecGestes: true });
   const sousTitre = useSousTitre(comptes ? compteDuGroupe(comptes, 'en_cours') : null, enCours.data?.data ?? []);
 
   return (
@@ -117,7 +118,7 @@ function ListeDuGroupe({ groupe }: { readonly groupe: GroupeDuClient }) {
   const t = useTranslations('bookings.client');
   const tCommon = useTranslations('common');
   const [page, setPage] = useState(1);
-  const lecture = useBookings({ status: STATUTS_DU_GROUPE[groupe].join(','), per_page: 30, page });
+  const lecture = useBookings({ status: STATUTS_DU_GROUPE[groupe].join(','), per_page: 30, page, avecGestes: true });
   const reservations = lecture.data?.data ?? [];
   // TCK-2879 — « Annuler » passe par la confirmation de la fiche (`FeuilleDeDecision`), montée pour la seule carte visée.
   const [aAnnuler, setAAnnuler] = useState<Booking | null>(null);
@@ -200,7 +201,7 @@ function CarteDeReservation({ b, onAnnuler }: { readonly b: Booking; readonly on
   // Le séjour dit son total nu (« 110 000 F ») : ses nuits sont déjà sur la ligne du dessus.
   const montant = m.forme === 'nuits' || m.forme === 'montant' ? f.montantCourt(m.montant, b.currency) : mots.montant(b);
   const appel = appelDuClient(b);
-  const annulable = clientPeutAnnuler(b, maintenant);
+  const annulable = b.abilities?.cancel === true;
   return (
     <li data-slot="carte-de-reservation" className="rounded-xl border border-border bg-card p-3.5">
       <div className="flex gap-3">
@@ -217,7 +218,7 @@ function CarteDeReservation({ b, onAnnuler }: { readonly b: Booking; readonly on
       </div>
       {appel.geste === 'contre_offre' ? (
         // La contre-offre porte ses deux gestes ; « Annuler » reste dans la fiche (trois gestes ne tiennent pas à 390).
-        <ReponseALaContreOffre bookingId={b.id} co={appel.contreOffre} devise={b.currency} className="mt-3" />
+        <ReponseALaContreOffre bookingId={b.id} co={appel.contreOffre} devise={b.currency} bienSupprime={contreOffreSansBien(b)} className="mt-3" />
       ) : (
         <>
           <EncartDAppel appel={appel} devise={b.currency} />
@@ -244,6 +245,7 @@ function CarteDeReservation({ b, onAnnuler }: { readonly b: Booking; readonly on
 /** L'encart d'appel : sur fond d'alerte quand un paiement presse (l'acompte), en sourdine sinon (maquette). */
 function EncartDAppel({ appel, devise }: { readonly appel: AppelDuClient; readonly devise: string | null | undefined }) {
   const t = useTranslations('bookings.client.appel');
+  const tClient = useTranslations('bookings.client');
   const f = useFormatteurs();
   const jour = useJourDeLEcheance();
   const montant = (v: number) => f.montantCourt(v, devise ?? 'XOF');
@@ -255,6 +257,8 @@ function EncartDAppel({ appel, devise }: { readonly appel: AppelDuClient; readon
     texte = t('solde', { montant: montant(appel.montant), acompte: appel.acomptePaye ? 'oui' : 'non' });
   } else if (appel.geste === 'dossier') {
     texte = t('dossier', { recues: appel.recues, total: appel.total, piece: t(`pieces.${appel.manquante}`) });
+  } else if (appel.geste === null && appel.bienSupprime) {
+    texte = tClient('bienSupprime');
   } else if (appel.geste === null && appel.dossierComplet) {
     texte = t('dossierComplet', { recues: appel.dossierComplet.recues, total: appel.dossierComplet.total });
   }
@@ -298,6 +302,7 @@ function GesteDeLaCarte({ b, appel }: { readonly b: Booking; readonly appel: App
 function AnnulationDeLaCarte({ b, onClose }: { readonly b: Booking; readonly onClose: () => void }) {
   const t = useTranslations('bookings.client');
   const toast = useToast();
+  const router = useRouter();
   const annuler = useCancelBooking(b.id);
   return (
     <FeuilleDeDecision
@@ -312,6 +317,8 @@ function AnnulationDeLaCarte({ b, onClose }: { readonly b: Booking; readonly onC
         await annuler.mutateAsync({ reason });
         toast.add({ title: t('toasts.annulee'), type: 'success' });
         onClose();
+        // P322.04 — l'accueil, gardé par Next, la montrerait encore au retour.
+        router.refresh();
       }}
     />
   );

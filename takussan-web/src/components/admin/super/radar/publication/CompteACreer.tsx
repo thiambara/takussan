@@ -49,6 +49,12 @@ export function CompteACreer({ nom, compte }: CompteACreerProps) {
         </dl>
       </div>
       <p className="text-detail text-muted-foreground">{compte.exists ? t('noteExisting') : t('noteNew')}</p>
+      {compte.moderated ? (
+        <p className="text-sm font-medium text-foreground" data-testid="radar-publication-compte-moderation">{t('moderated')}</p>
+      ) : null}
+      {compte.listings_remaining !== null ? (
+        <p className="text-sm text-foreground" data-testid="radar-publication-compte-places">{t('placesLeft', { count: compte.listings_remaining })}</p>
+      ) : null}
     </section>
   );
 }

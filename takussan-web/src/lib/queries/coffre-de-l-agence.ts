@@ -25,8 +25,8 @@ export const coffreDeLAgenceQueryKeys = {
 /** La fenêtre « expire bientôt » de l'API (`Document::EXPIRING_SOON_DAYS`, `meta.expiring_soon`). */
 export const JOURS_D_EXPIRATION_PROCHE = 60;
 
-/** Les puces : `tous`, `expire` (`filter[expiring_within_days]`), `nonVerifies` (`filter[is_verified]=false`), `generes`. */
-export type FiltreDeLAgence = 'tous' | 'expire' | 'nonVerifies' | 'generes';
+/** Les puces : `tous`, `expire` (`filter[expiring_within_days]`), `generes`. */
+export type FiltreDeLAgence = 'tous' | 'expire' | 'generes';
 
 export interface ParametresDeLaListe {
   readonly filtre: FiltreDeLAgence;
@@ -59,7 +59,6 @@ export function useListeDeLAgence({ filtre, q, page, cible = null, enabled = tru
   const filter: Record<string, string | number | boolean> = { agency: 'current' };
   if (filtre === 'generes') filter.generated = 1;
   if (filtre === 'expire') filter.expiring_within_days = JOURS_D_EXPIRATION_PROCHE;
-  if (filtre === 'nonVerifies') filter.is_verified = false;
   if (q !== '') filter.search = q;
   if (cible && filtre !== 'generes') {
     filter.documentable_type = cible.type;

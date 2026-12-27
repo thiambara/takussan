@@ -37,6 +37,24 @@ export const EXPORTS_DU_BAILLEUR: readonly ExportEntity[] = ['payments', 'leases
 
 export const CAPACITES_D_EXPORT = ['payments.export', 'reports.export', 'crm.export'] as const;
 
+/**
+ * P291.09 (TCK-3447) — la capacité qui ouvre à la LECTURE toutes les lignes de l'agence (`ReversementsLisibles`,
+ * `ClientsLisibles`). Le fichier suit la liste : sans elle, il ne porte que les lignes de l'auteur.
+ */
+export const LECTURE_DE_L_AGENCE = { payouts: 'payouts.create', customers: 'crm.view_all' } as const;
+
+/**
+ * L'export de ce type ne rendrait-il que les lignes de son auteur ? À ne demander que d'un type PERMIS
+ * (`exportsPermis`) : pour le personnel, il ne l'est qu'une fois les capacités lues.
+ */
+export function sesLignesSeulement(
+  entity: ExportEntity,
+  staff: boolean,
+  tenues: Readonly<Record<string, boolean>>,
+): entity is keyof typeof LECTURE_DE_L_AGENCE {
+  return staff && (entity === 'payouts' || entity === 'customers') && tenues[LECTURE_DE_L_AGENCE[entity]] !== true;
+}
+
 /** Les types que ce compte peut exporter AUJOURD'HUI : par capacité pour le personnel, les trois du bailleur sinon. */
 export function exportsPermis(staff: boolean, tenues: Readonly<Record<string, boolean>>): ExportEntity[] {
   return staff ? TOUS_LES_EXPORTS.filter((e) => tenues[CAPACITE_DE_L_EXPORT[e]] === true) : [...EXPORTS_DU_BAILLEUR];

@@ -4,6 +4,7 @@ import { jetonEspaceApplicatif } from '@/lib/impersonation';
 import { reponseSegmentInvalide, segmentAmont } from '@/lib/segments-amont';
 import { urlApiServeur } from '@/lib/api';
 import { enTetesDuRelais, fetchVersApi } from '@/lib/relais-api';
+import { refusDEcritureDAutreSite } from '@/lib/requete-d-un-autre-site';
 
 
 /**
@@ -16,6 +17,8 @@ import { enTetesDuRelais, fetchVersApi } from '@/lib/relais-api';
 type Params = Promise<{ id: string }>;
 
 export async function PATCH(req: NextRequest, ctx: { params: Params }): Promise<NextResponse> {
+  const refus = refusDEcritureDAutreSite(req);
+  if (refus) return refus;
   const cookieStore = await cookies();
   const token = jetonEspaceApplicatif(cookieStore);
   if (!token) {

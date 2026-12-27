@@ -4,7 +4,7 @@ import { getTranslations } from 'next-intl/server';
 
 import { IndexDesGuides } from '@/components/guides/IndexDesGuides';
 import { alternatesPubliques } from '@/lib/alternates';
-import { guidesDeLaLangue } from '@/lib/guides/contenu';
+import { guidesDeLaLangue, tousRelus } from '@/lib/guides/contenu';
 import { LANGUES_DES_GUIDES, estLangueDeGuide } from '@/lib/guides/langues';
 
 type Props = { readonly params: Promise<{ locale: string }> };
@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const t = await getTranslations({ locale, namespace: 'guides.meta' });
   return {
     title: t('indexTitle'),
-    description: t('indexDescription'),
+    description: t(tousRelus(await guidesDeLaLangue(locale)) ? 'indexDescriptionReviewed' : 'indexDescription'),
     alternates: alternatesPubliques('/guides', locale, LANGUES_DES_GUIDES),
   };
 }

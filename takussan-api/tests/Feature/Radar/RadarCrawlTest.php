@@ -155,6 +155,21 @@ class RadarCrawlTest extends TestCase
         Bus::assertDispatchedTimes(ExtractRadarListing::class, 3);
     }
 
+    /** TCK-3123 — les fiches d'avant le repli de `www.`, sous l'une ou l'autre forme, restent connues d'une liste. */
+    public function test_les_fiches_enregistrees_avec_ou_sans_www_sont_connues_de_la_liste(): void
+    {
+        foreach ([substr(self::MERMOZ, strlen('https://')), str_replace('https://www.', '', self::VILLA)] as $adresse) {
+            RadarListing::factory()->extracted()->create([
+                'source_site' => RadarSourceSite::ExpatDakar, 'source_url' => 'https://'.$adresse, 'content_fingerprint' => hash('sha256', 'url|'.$adresse),
+            ]);
+        }
+
+        $run = $this->crawl();
+
+        $this->assertSame([2, 2], [$run->listings_created, $run->listings_known]);
+        $this->assertSame(4, RadarListing::query()->count());
+    }
+
     public function test_une_url_connue_en_echec_d_extraction_n_est_pas_relancee_par_un_passage(): void
     {
         $failed = $this->app->make(RadarListingIntake::class)->fromUrls([self::VILLA], $this->operator)[0]['listing'];

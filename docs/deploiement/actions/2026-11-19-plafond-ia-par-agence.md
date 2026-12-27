@@ -21,7 +21,8 @@ Deux voies, au choix du porteur :
    `deploy/takussan/env.api.production.example` : `AI_DAILY_BUDGET_PER_AGENCY_USD=<montant>` (par exemple `1.00`),
    chaîne décimale, point comme séparateur. Vide, nulle ou illisible : aucun plafond. Puis redéployer.
 2. **Les Paramètres plateforme** (`/super-admin/settings`, catégorie « IA »), sous second facteur et journalisé : la
-   valeur posée là l'emporte sur la clé d'environnement, sans redéploiement. Vider le champ rend la main à la clé.
+   valeur posée là l'emporte sur la clé d'environnement, sans redéploiement. Une fois P292.02
+   livrée, vider le champ veut dire **aucun plafond par agence** ; la clé ne vaut que si rien n'a jamais été enregistré.
 
 Laisser la clé vide est un choix valable : l'action se marque alors `fait` avec la mention « sans plafond ».
 

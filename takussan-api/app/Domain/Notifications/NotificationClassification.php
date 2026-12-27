@@ -71,21 +71,56 @@ final class NotificationClassification
         'lease_payment.overdue_digest' => [self::R, true],
         'lease_payment.recorded' => [self::P, false],
         'lease_payment.received_landlord' => [self::P, false],
+        'lease_payment.deposit_received_landlord' => [self::P, false],
+        'lease_payment.received_by_landlord' => [self::P, false],
+        'lease_payment.sale_received_landlord' => [self::P, false],
         'lease_payment.settled_online' => [self::P, false],
         'lease_payment.refunded' => [self::P, false],
         'lease_payment.refunded_landlord' => [self::P, false],
         'lease_payment.late_fee_refunded' => [self::P, false],
         'lease_payment.late_fee_refunded_landlord' => [self::P, false],
+        // Au locataire : un échéancier émis après coup ; rien n'est en retard, la relance le dira.
+        'lease_payment.schedule_issued' => [self::P, false],
+        'lease_payment.written_off' => [self::P, false],
+        'lease_payment.written_off_landlord' => [self::P, false],
+        'lease_payment.annulled' => [self::P, false],
+        'lease_payment.annulled_landlord' => [self::P, false],
+        // P355.07 — une somme à payer, comme l'échéancier émis : le rappel d'échéance en fera un geste.
+        'lease_payment.charges_added' => [self::P, false],
+        'lease_payment.regularization_added' => [self::P, false],
+        'lease_payment.penalty_added' => [self::P, false],
+        'lease_payment.late_fee_recorded' => [self::P, false],
+        'lease_payment.late_fee_received_landlord' => [self::P, false],
         // « Remboursez le payeur ou affectez la somme » : un geste de l'agence.
         'payment.duplicate' => [self::P, true],
         'payment.duplicate_late_fee' => [self::P, true],
+        'payment.duplicate_booking_overpaid' => [self::P, true],
+        'payment.duplicate_platform' => [self::P, true],
+        'payment.duplicate_via_platform' => [self::P, false],
+        'payment.duplicate_agency_unstaffed' => [self::P, true],
+        'payment.duplicate_refunded' => [self::P, false],
+        'invoice.refunded' => [self::P, false],
+        'booking_payment.refunded_landlord' => [self::P, false],
+        'booking_payment.received_by_landlord' => [self::P, false],
+        'booking_payment.returned_by_landlord' => [self::P, false],
+        'booking_payment.annulled_landlord' => [self::P, false],
+        'booking_payment.refunded' => [self::P, false],
+        'payment.duplicate_invoice_cancelled' => [self::P, true],
+        'payment.duplicate_booking_closed' => [self::P, true],
+        'invoice.paid_online_staff' => [self::P, false],
+        'invoice.paid_online' => [self::P, false],
+        'booking_payment.received_staff' => [self::P, false],
+        'booking_payment.received' => [self::P, false],
         'platform_payout.refunded_since_paid' => [self::P, false],
+        'platform_payout.awaiting_approval' => [self::P, true],
 
         // ─── Réservations ─────────────────────────────────────────────────────────────────
         'booking.created' => [self::D, true],
         'booking.requested_undated' => [self::D, true],
         'booking.confirmed' => [self::D, false],
         'booking.rejected' => [self::D, false],
+        'booking.confirmed_stakeholder' => [self::D, false],
+        'booking.rejected_stakeholder' => [self::D, false],
         'booking.cancelled' => [self::D, false],
         'booking.recorded_on_behalf' => [self::D, false],
         'booking.application_not_selected' => [self::D, false],
@@ -112,6 +147,8 @@ final class NotificationClassification
         'visit.confirmed_by_owner' => [self::V, false],
         // TCK-2871 — une information au visiteur absent ; en reprendre une est facultatif.
         'visit.no_show' => [self::V, false],
+        'visit.agency_suspended' => [self::V, false],
+        'visit.agency_closed' => [self::V, false],
 
         // ─── Messages et demandes de contact ──────────────────────────────────────────────
         // Un message se traite dans la messagerie, qui a ses propres non-lus.
@@ -120,7 +157,11 @@ final class NotificationClassification
         // TCK-2966 — une mention se traite dans le fil, comme le message ; ce qu'elle attend relève de la
         // boîte de pilotage (TCK-2967), pas de « À traiter » de la cloche.
         'message.mention' => [self::D, false],
+        // TCK-3755 — ce qu'il attendait est reporté ou annulé : rien à faire.
+        'commitment.rescheduled' => [self::D, false],
+        'commitment.cancelled' => [self::D, false],
         'lead.received' => [self::D, true],
+        'lead.converted_twice' => [self::D, true],
         'lead.acknowledged' => [self::D, false],
 
         // ─── KYC d'agence ─────────────────────────────────────────────────────────────────
@@ -128,6 +169,7 @@ final class NotificationClassification
         'kyc.verified' => [self::S, false],
         // Le dossier est à reprendre.
         'kyc.rejected' => [self::S, true],
+        'kyc.reopened' => [self::S, true],
         'kyc.expiring_soon' => [self::S, true],
 
         // ─── Documents ────────────────────────────────────────────────────────────────────
@@ -139,6 +181,7 @@ final class NotificationClassification
 
         // ─── Gouvernance de l'agence et délégations ───────────────────────────────────────
         'governance.role_capabilities_changed' => [self::S, false],
+        'governance.role_assigned' => [self::S, false],
         'governance.admin_added' => [self::S, false],
         'governance.data_exported' => [self::S, false],
         'governance.integration_changed' => [self::S, false],
@@ -162,8 +205,15 @@ final class NotificationClassification
         'maintenance_quote.submitted' => [self::D, true],
         'maintenance_quote.approved' => [self::D, false],
         'maintenance_quote.rejected' => [self::D, false],
+        // TCK-3751 — refusé : à l'agence de demander un autre devis.
+        'maintenance_quote.approved_by_owner' => [self::D, false],
+        'maintenance_quote.rejected_by_owner' => [self::D, true],
+        'maintenance_quote.reopened' => [self::D, false],
         // Au prestataire : accepter ou refuser.
         'maintenance.assigned' => [self::D, true],
+        'maintenance.assigned_by_owner' => [self::D, false],
+        'maintenance.unassigned_by_owner' => [self::D, false],
+        'maintenance.assigned_scheduled' => [self::D, true],
         'maintenance.unassigned' => [self::D, false],
         'maintenance.accepted' => [self::D, false],
         // À l'agence : un autre prestataire à trouver.
@@ -187,6 +237,8 @@ final class NotificationClassification
         // Au bailleur : le devis attend son accord.
         'maintenance_quote.awaiting_owner' => [self::D, true],
         'maintenance.schedule_changed' => [self::D, false],
+        // TCK-3749 — rien à faire : « Une nouvelle date vous sera communiquée. »
+        'maintenance.schedule_dropped' => [self::D, false],
         // TCK-2786 — au bailleur : la relance de l'agence, le devis attend toujours son accord.
         'maintenance.owner_reminder' => [self::D, true],
         // TCK-2917 — l'annulation avec son motif ; à l'agence et au prestataire : le locataire demande
@@ -198,11 +250,16 @@ final class NotificationClassification
         // ─── Biens ────────────────────────────────────────────────────────────────────────
         'prospect_match.digest' => [self::B, false],
         'property.approved' => [self::B, false],
+        // Son titulaire peut être un bailleur qui ne publie pas : rien n'attend forcément SON geste.
+        'property.approved_offline' => [self::B, false],
+        'property.approved_offline_owner' => [self::B, false],
         // « Vous pouvez corriger l'annonce et la resoumettre. »
         'property.rejected' => [self::B, true],
         // Bien à valider.
         'property.submitted_for_review' => [self::B, true],
         'property.assigned_to_owner' => [self::B, false],
+        // « Ouvrez sa fiche pour choisir son bailleur. »
+        'property.owner_not_transferred' => [self::B, true],
         'property.calendar_conflict' => [self::B, true],
         'property.calendar_feed_failing' => [self::B, true],
         // « Attribuez-lui un nouveau contact. »
@@ -213,12 +270,38 @@ final class NotificationClassification
         // ─── Bail ─────────────────────────────────────────────────────────────────────────
         // La maquette range « Bail signé » en `systeme`.
         'lease.signature_requested' => [self::S, true],
+        'lease.signature_requested_again' => [self::S, true],
         'lease.signed_by_party' => [self::S, false],
         'lease.signature_completed' => [self::S, false],
+        // TCK-3606 — des séjours confirmés sur les dates du bail : un conflit à trancher, comme celui d'un calendrier.
+        'lease.overlaps_confirmed_stays' => [self::B, true],
         // TCK-2642 — au bailleur : son loyer a changé, il est informé (le geste est fait).
         'lease.rent_reviewed_landlord' => [self::P, false],
+        // TCK-3753 — de même : une nouvelle durée et un loyer, déjà décidés.
+        'lease.renewed_landlord' => [self::P, false],
+        'lease.rent_reviewed_agency' => [self::P, false],
+        'lease.renewed_agency' => [self::P, false],
+        // P351.07 — l'agent et la commission restent à saisir.
+        'lease.created_by_landlord' => [self::S, true],
+        // P355.01 à P355.03, P355.05, P355.08 — des faits accomplis, sans geste attendu.
+        'lease.activated_landlord' => [self::P, false],
+        'lease.draft_abandoned' => [self::S, false],
+        'lease.exit_penalty_received_landlord' => [self::P, false],
+        'lease.exit_penalty_waived' => [self::P, false],
+        'lease.deposit_refunded_landlord' => [self::P, false],
+        'lease.deposit_refund_reversed' => [self::P, false],
+        // TCK-3627 — « Saisissez ceux qui sont dus. »
+        'lease.schedule_gap' => [self::P, true],
+        // Au locataire : il a un logement à quitter à la date dite.
+        'lease.ended_by_platform' => [self::P, true],
         // TCK-2913 — l'état des lieux signé, son PDF prêt : une information, comme le bail signé.
         'inventory.signed_pdf_available' => [self::S, false],
+        // TCK-3553 — sa signature est effacée : le geste attendu reviendra avec la soumission.
+        'inventory.signature_withdrawn' => [self::S, false],
+        // TCK-3745 — « Signez-le. »
+        'inventory.signature_requested' => [self::S, true],
+        // TCK-3741 — contesté : une information, la suite se convient entre les parties et l'agence.
+        'inventory.disputed' => [self::S, false],
 
         // ─── Reversements, commissions, relevés du bailleur ───────────────────────────────
         'payout.awaiting_approval' => [self::P, true],
@@ -226,12 +309,18 @@ final class NotificationClassification
         'payout.due' => [self::P, true],
         'payout.processed' => [self::P, false],
         'commission.paid' => [self::P, false],
+        'commission.reopened' => [self::P, false], // TCK-3710
         'payout.failed' => [self::P, true],
+        // Le prochain reversement la retient de lui-même : une information, des deux côtés.
+        'payout.clawback_recorded' => [self::P, false],
+        'payout.clawback_recorded_landlord' => [self::P, false],
         'payout_method.added' => [self::S, false],
         'payout_method.updated' => [self::S, false],
         'payout_method.removed' => [self::S, false],
         'payout_threshold.relax_requested' => [self::P, true],
         'service_provider_bill.kept_on_reopen' => [self::P, false],
+        // TCK-3706 — « Corrigez-la et renvoyez-la. »
+        'service_provider_bill.rejected' => [self::P, true],
         'owner_statement.available' => [self::P, false],
         // TCK-2985 — le résumé du lundi : jamais dans la cloche, rien à traiter.
         'owner.weekly_digest' => [self::P, false],
@@ -254,11 +343,21 @@ final class NotificationClassification
         'account.phone_changed' => [self::S, false],
         // TCK-2926 — activer la double authentification : un geste attendu du membre.
         'account.two_factor_reminder' => [self::S, true],
+        // TCK-3602
+        'account.social_unlinked' => [self::S, false],
+        // TCK-3594
+        'account.email_released' => [self::S, false],
         'impersonation.ended' => [self::S, false],
         'agency.suspended' => [self::S, false],
         'agency.reinstated' => [self::S, false],
+        // TCK-3617 — une information au tiers : rien ne lui est demandé.
+        'agency.suspended_for_client' => [self::S, false],
         // Le portefeuille du partant est à réattribuer.
         'agency.member_deletion_requested' => [self::S, true],
+        'provider_collaboration.ended_by_provider' => [self::S, false],
+        'provider_collaboration.ended_by_agency' => [self::S, false],
+        'provider_collaboration.resumed' => [self::S, false],
+        'account.deletion_contested' => [self::S, false],
         'account.blocked' => [self::S, false],
         'account.reactivated' => [self::S, false],
         'platform_operator.revoked' => [self::S, false],
@@ -286,21 +385,28 @@ final class NotificationClassification
         // Un bail porte aussi ses échéances et leurs pénalités (`payment`) : le type tranche.
         'lease' => null,
         'payments' => self::P,
+        'invoice' => self::P,
         'payouts' => self::P,
         'payout_approvals' => self::P,
         'service_provider_bills' => self::P,
+        'provider_bills' => self::P,
         'commissions' => self::P,
         'finances' => self::P,
         'agency_billing' => self::P,
+        'platform_payouts' => self::P,
+        'platform_payments' => self::P,
+        'platform_agency' => self::S,
         'booking' => self::D,
         'visit' => self::V,
         'maintenance' => self::D,
         'property' => self::B,
         'conversation' => self::D,
         'lead' => self::D,
+        'customer' => self::D,
         'agency_kyc' => self::S,
         'kyc_review' => self::S,
         'agency_upgrade_request' => self::S,
+        'platform_user' => self::S,
         'team' => self::S,
         'owners' => self::S,
         'service_providers' => self::S,

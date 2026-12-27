@@ -32,7 +32,7 @@ class GeoNeighborhoodAdminShowTest extends TestCase
 
     private function annonce(string $titre, int $jours, ?Agency $agence = null): Property
     {
-        $bien = Property::factory()->create(['title' => $titre, 'agency_id' => $agence?->id, 'created_at' => now()->subDays($jours)]);
+        $bien = Property::factory()->create(['title' => $titre, ...($agence !== null ? ['agency_id' => $agence->id] : []), 'created_at' => now()->subDays($jours)]);
         Address::factory()->create([
             'addressable_type' => Property::class, 'addressable_id' => $bien->id,
             'geo_city_id' => $this->dakar->id, 'geo_neighborhood_id' => $this->mermoz->id,

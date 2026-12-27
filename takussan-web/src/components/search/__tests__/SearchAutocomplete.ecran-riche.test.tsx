@@ -310,7 +310,10 @@ describe('Zéro bien : retirer un critère (TCK-2496), sinon l’alerte et les b
     ecran();
     await userEvent.type(screen.getByRole('combobox'), 'villa yoff 5ch');
     expect(await screen.findByText(frMessages.search.ecran.noneTitle)).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: /M’alerter/ })).toBeInTheDocument();
+    // TCK-3527 (P297.07) — l'alerte naît quotidienne : aucun avis « dès qu'une annonce » arrive.
+    const alerte = screen.getByRole('option', { name: /M’alerter/ });
+    expect(alerte).toHaveTextContent('Recevez chaque jour les nouvelles annonces qui correspondent.');
+    expect(alerte).not.toHaveTextContent(/dès qu.une annonce/);
     expect(screen.getByText('Voir des biens proches')).toBeInTheDocument();
     expect(screen.queryByText('Retirer un critère')).not.toBeInTheDocument();
     // Aucun groupe sans option.

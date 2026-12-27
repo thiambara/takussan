@@ -4,14 +4,17 @@ namespace App\Services\Invoice;
 
 use App\Models\Enums\InvoiceStatus;
 use App\Models\Invoice;
+use App\Models\User;
 use App\Notifications\InvoiceOverdueReminderNotification;
 use App\Services\Admin\PlatformSettingService;
+use App\Support\Jobs\EchecsIsoles;
 use App\Support\ScopedSetting;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Throwable;
 
 /**
  * TCK-092 — Picks the overdue invoices that match a configured offset
@@ -19,15 +22,10 @@ use Illuminate\Support\Facades\Notification;
  * a single reminder per (invoice, offset) pair. TCK-739 — an offset missed on
  * its day is still sent up to `CATCH_UP_DAYS` later, once.
  *
- * Idempotence has two complementary guards:
- *
- *   - `reminders_sent_count`: the count is incremented only when the offset
- *     bucket actually changes, so a same-day re-run finds the count already
- *     past the matched bucket and skips silently.
- *   - `last_reminder_sent_at::date`: a fallback that catches the rare case
- *     where the count column is in sync but the calendar day matches the
- *     last-sent date (defensive against double-fires across rolling job
- *     workers).
+ * Idempotence rests on `last_reminder_sent_at` alone (TCK-3467, P283.05): one
+ * reminder per offset, at most one a day. `reminders_sent_count` is a tally,
+ * never a criterion: it was counted on whatever list was configured at the
+ * time, so comparing it to today's list silenced already-reminded invoices.
  */
 class OverdueReminderService
 {
@@ -85,21 +83,30 @@ class OverdueReminderService
      * via {@see processOne()}. Returns the count of reminders actually
      * dispatched (i.e. excluding skipped ones). The agency filter is
      * applied at the SQL layer to avoid leaking across tenants.
+     *
+     * P282.07 (TCK-3494) — each invoice is isolated. With the caller's `$echecs`, the caller ends in
+     * failure; without it, the first failure is rethrown here, once every invoice has been played.
      */
-    public function sendForAgency(?int $agencyId, ?CarbonInterface $now = null): int
+    public function sendForAgency(?int $agencyId, ?CarbonInterface $now = null, ?EchecsIsoles $echecs = null): int
     {
+        $aRelancer = $echecs === null;
+        $echecs ??= new EchecsIsoles;
         $now = $now ? Carbon::instance($now) : now();
         $offsets = $this->offsets($agencyId);
         $sent = 0;
 
         $this->candidateQuery($agencyId, $offsets, $now)
-            ->chunkById(200, function ($chunk) use ($offsets, $now, &$sent): void {
+            ->chunkById(200, function ($chunk) use ($offsets, $now, $echecs, &$sent): void {
                 foreach ($chunk as $invoice) {
-                    if ($this->processOne($invoice, $offsets, $now)) {
-                        $sent++;
-                    }
+                    $echecs->isoler(['invoice_id' => (int) $invoice->id], function () use ($invoice, $offsets, $now, &$sent): void {
+                        $sent += (int) $this->processOne($invoice, $offsets, $now);
+                    });
                 }
             });
+
+        if ($aRelancer) {
+            $echecs->relancerLePremier();
+        }
 
         return $sent;
     }
@@ -115,6 +122,9 @@ class OverdueReminderService
      * The lock is released as soon as the row is stamped; the queued
      * notification is sent outside the transaction so the queue dispatch
      * never holds the row.
+     *
+     * P282.07 (TCK-3494) — a send that throws gives the claim back (date, count, status) and rethrows:
+     * the next run sends it. The trace says the reminder was sent, so it is written after the send.
      *
      * @param  list<int>  $offsets
      */
@@ -144,11 +154,10 @@ class OverdueReminderService
             return false;
         }
 
-        $cap = count($offsets);
-        $expectedBucket = array_search($offset, $offsets, true) + 1;
         $milestoneDay = $due->copy()->addDays($offset);
 
-        $recipient = DB::transaction(function () use ($invoice, $now, $today, $daysOverdue, $cap, $expectedBucket, $milestoneDay) {
+        $avant = null;
+        $recipient = DB::transaction(function () use ($invoice, $now, $today, $daysOverdue, $milestoneDay, &$avant) {
             // Re-read the row under a lock so we observe the freshest
             // state — another worker may have just stamped it.
             $fresh = Invoice::query()->lockForUpdate()->find($invoice->id);
@@ -157,11 +166,6 @@ class OverdueReminderService
             }
 
             if (! in_array($fresh->status, self::REMINDABLE_STATUSES, true)) {
-                return null;
-            }
-
-            $alreadySent = (int) ($fresh->reminders_sent_count ?? 0);
-            if ($alreadySent >= $cap) {
                 return null;
             }
 
@@ -174,17 +178,10 @@ class OverdueReminderService
             }
 
             // TCK-739 — un envoi par jalon : une relance partie depuis le jour prévu de ce jalon
-            // l'a servi. Le compteur seul ne suffit pas quand un jalon antérieur a été perdu.
+            // l'a servi. TCK-3467 — la date seule juge, jamais le nombre de relances déjà parties.
             if ($fresh->last_reminder_sent_at !== null
                 && Carbon::parse($fresh->last_reminder_sent_at)->startOfDay()->gte($milestoneDay)
             ) {
-                return null;
-            }
-
-            if ($alreadySent >= $expectedBucket) {
-                // Already crossed this offset bucket — typical when the job
-                // missed a day and now sees a later offset (we still send the
-                // current one but never resend a prior one).
                 return null;
             }
 
@@ -192,12 +189,14 @@ class OverdueReminderService
             // it instead of triggering an extra select inside the lock.
             $recipient = $invoice->customer?->user;
 
+            $avant = $fresh->only(['last_reminder_sent_at', 'reminders_sent_count', 'status']);
+
             // Always record the attempt: even if the recipient opted out
             // (or has no User account), the audit log has to reflect that
             // we tried — that's the spec's "tentée" semantics.
             $fresh->forceFill([
                 'last_reminder_sent_at' => $now,
-                'reminders_sent_count' => $alreadySent + 1,
+                'reminders_sent_count' => (int) ($fresh->reminders_sent_count ?? 0) + 1,
                 // Promote `Sent` → `Overdue` lazily here, mirroring what the
                 // legacy job did, but only after the first reminder fires so
                 // we don't pre-emptively flip status before any user-visible
@@ -205,15 +204,9 @@ class OverdueReminderService
                 'status' => InvoiceStatus::Overdue,
             ])->save();
 
-            activity('Invoice')
-                ->performedOn($fresh)
-                ->withProperties([
-                    'offset_days' => $daysOverdue,
-                    'recipient_email' => $recipient?->email,
-                    'channel' => $recipient ? 'email_inapp' : 'audit_only',
-                ])
-                ->event('invoice_reminder_sent')
-                ->log('invoice_reminder_sent');
+            if ($recipient === null) {
+                $this->tracer($fresh, $daysOverdue, null);
+            }
 
             // Refresh the chunk-fed instance so callers see the new
             // counters / status without re-querying.
@@ -226,9 +219,50 @@ class OverdueReminderService
             return false;
         }
 
-        Notification::send($recipient, new InvoiceOverdueReminderNotification($invoice, $daysOverdue));
+        try {
+            Notification::send($recipient, new InvoiceOverdueReminderNotification($invoice, $daysOverdue));
+        } catch (Throwable $e) {
+            $this->rendre($invoice, $avant);
+
+            throw $e;
+        }
+        $this->tracer($invoice, $daysOverdue, $recipient);
 
         return true;
+    }
+
+    private function tracer(Invoice $invoice, int $daysOverdue, ?User $recipient): void
+    {
+        activity('Invoice')
+            ->performedOn($invoice)
+            ->withProperties([
+                'offset_days' => $daysOverdue,
+                'recipient_email' => $recipient?->email,
+                'channel' => $recipient ? 'email_inapp' : 'audit_only',
+            ])
+            ->event('invoice_reminder_sent')
+            ->log('invoice_reminder_sent');
+    }
+
+    /**
+     * Rend la réclamation sur la ligne relue sous verrou, si elle est encore la nôtre : une facture payée ou annulée
+     * pendant l'envoi garde son statut.
+     *
+     * @param  array<string, mixed>  $avant
+     */
+    private function rendre(Invoice $invoice, array $avant): void
+    {
+        DB::transaction(function () use ($invoice, $avant): void {
+            $fresh = Invoice::query()->lockForUpdate()->find($invoice->id);
+            if ($fresh === null || (int) $fresh->reminders_sent_count !== (int) $invoice->reminders_sent_count) {
+                return;
+            }
+            if ($fresh->status !== InvoiceStatus::Overdue) {
+                unset($avant['status']);
+            }
+            $fresh->forceFill($avant)->save();
+            $invoice->setRawAttributes($fresh->getAttributes(), true);
+        });
     }
 
     /**

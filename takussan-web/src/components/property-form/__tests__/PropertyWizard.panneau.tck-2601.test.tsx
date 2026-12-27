@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import userEvent from '@testing-library/user-event';
 
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 
 /**
  * TCK-2601 (AC5) — le bureau : dès 1280 px (dès 1024 dans le cadre d'entrée de `/publish`, TCK-2934 — l'assistant
@@ -149,7 +150,7 @@ function monter(etape = 5) {
     noteDuPied: (id) => `note de l’étape ${id}`,
   };
   const user = userEvent.setup();
-  render(withIntl(<Session><AssistantDePublication brouillon={brouillon.etat as never} anonyme={anonyme} fraisDAgence={false} /></Session>));
+  render(avecRequetes(withIntl(<Session><AssistantDePublication brouillon={brouillon.etat as never} anonyme={anonyme} fraisDAgence={false} /></Session>)));
   return user;
 }
 
@@ -161,7 +162,7 @@ beforeEach(() => {
   brouillon.etat.flush.mockResolvedValue({ ok: true, ecrit: true });
   brouillon.etat.clear.mockResolvedValue(undefined);
   page.entreeParTelephone = true;
-  page.preparerLEspace.mockResolvedValue('pret');
+  page.preparerLEspace.mockResolvedValue({ pret: 'agent:7' });
   tel.demander.mockResolvedValue({ attente: 60, codeApercu: '123456' });
   tel.verifier.mockResolvedValue({ token: 't', user: NEUF, is_new_account: true });
   profil.ecrire.mockImplementation(async (p: Record<string, unknown>) => ({ ok: true, user: { ...NEUF, ...p } }));
@@ -264,7 +265,7 @@ describe('PropertyWizard au bureau — le panneau de compte (TCK-2601, AC5)', ()
     // TCK-2602 — l'espace particulier créé ou rendu actif : l'écran « en ligne », plus la fiche.
     await waitFor(() => expect(routeur.push).toHaveBeenCalledWith('/app/properties/42/en-ligne'));
     expect(profil.ecrire).toHaveBeenCalledWith({ first_name: 'Awa', last_name: 'Diop', phone_whatsapp: false });
-    expect(pub.publier).toHaveBeenCalledWith(42, { acceptTerms: true });
+    expect(pub.publier).toHaveBeenCalledWith(42, { acceptTerms: true }, 'agent:7');
   });
 
   it('la page est prévenue : verrouillée feuille ouverte (ses sorties attendent), déverrouillée refermée', async () => {
@@ -292,13 +293,13 @@ describe('PropertyWizard au bureau — le panneau de compte (TCK-2601, AC5)', ()
     expect(page.surVerrou).toHaveBeenLastCalledWith(false);
 
     // La session est ouverte : « Publier » rejuge l'espace SANS feuille — le verrou tient pendant.
-    let repondre: (r: 'pret') => void = () => {};
+    let repondre: (r: { pret: string }) => void = () => {};
     page.preparerLEspace.mockImplementationOnce(() => new Promise((ok) => (repondre = ok)));
     await user.click(screen.getByRole('button', { name: 'Publier l’annonce' }));
     await waitFor(() => expect(page.preparerLEspace).toHaveBeenCalledTimes(2));
     expect(screen.queryByRole('region', { name: 'Dernière étape : votre numéro' })).not.toBeInTheDocument();
     expect(page.surVerrou).toHaveBeenLastCalledWith(true);
-    await act(async () => repondre('pret'));
+    await act(async () => repondre({ pret: 'agent:7' }));
     // TCK-2602 — l'espace particulier créé ou rendu actif : l'écran « en ligne », plus la fiche.
     await waitFor(() => expect(routeur.push).toHaveBeenCalledWith('/app/properties/42/en-ligne'));
   });

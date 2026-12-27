@@ -4,7 +4,7 @@ import NextLink from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { Check, Smartphone } from 'lucide-react';
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { autoOnboardAction } from '@/app/actions/auto-onboard';
@@ -13,7 +13,7 @@ import { DeclarerEntree } from '@/components/entree/CoqueDEntree';
 import { ListeDesEspaces } from '@/components/publication/ListeDesEspaces';
 import { PreuvesDuDepart } from '@/components/publication/PreuvesDuDepart';
 import type { ContactSurPlace } from '@/components/contact/ContactsSurPlace';
-import { AssistantDePublication, type ModeAnonyme } from '@/components/property-form/PropertyWizard';
+import { AssistantDePublication, type EspacePrepare, type ModeAnonyme } from '@/components/property-form/PropertyWizard';
 import { useAuth } from '@/context/AuthContext';
 import { fetchProfilesViaProxy, profilesKeys, useSwitchActiveProfile } from '@/hooks/useProfiles';
 import { espacesDePublication, PUBLISH_TARGETS, type EspaceDePublication } from '@/hooks/usePublishIntent';
@@ -101,13 +101,18 @@ export function PublierSansCompte({
   // pas, descendait la question de 40 px. Un seul bouton à la fois (jamais deux « Effacer »).
   const large = useMatchesMedia('(width >= 80rem)');
   const router = useRouter();
-  const brouillon = useBrouillonLocal<Partial<PropertyFormValues>>(brouillonLocal);
+  const { user, refreshUser } = useAuth();
+  const brouillon = useBrouillonLocal<Partial<PropertyFormValues>>(brouillonLocal, user?.id ?? null);
+  // TCK-3990 — lu au versement : la session a pu s'ouvrir après le rendu dont la feuille de compte tient la fermeture.
+  const compte = useRef(user?.id);
+  useEffect(() => {
+    compte.current = user?.id;
+  }, [user?.id]);
   const villeDuBrouillon = brouillon.draft?.data?.city?.trim() || null;
   const equipements = useEquipementsApprouves();
   const entreeParTelephone = useConnexionParTelephone();
   const queryClient = useQueryClient();
   const basculer = useSwitchActiveProfile();
-  const { refreshUser } = useAuth();
   const [pas, setPas] = useState(1);
   const [total, setTotal] = useState(6);
   const [efface, setEfface] = useState(false);
@@ -120,7 +125,8 @@ export function PublierSansCompte({
   const [choisi, setChoisi] = useState<string | null>(null);
   const [echecChoix, setEchecChoix] = useState(false);
 
-  const tags: Tag[] = (equipements.data?.data ?? []).map((e) => ({
+  // TCK-3960 (P344.07) — `null` tant que le catalogue n'est pas lu : une liste vide ferait perdre les équipements choisis.
+  const tags: Tag[] | null = equipements.data?.data?.map((e) => ({
     id: e.id,
     name: e.name,
     slug: e.slug,
@@ -128,8 +134,8 @@ export function PublierSansCompte({
     icon: null,
     color: null,
     description: null,
-    status: 'approved',
-  }));
+    status: 'approved' as const,
+  })) ?? null;
 
   const memoire = brouillon.stockage.persistance === 'memoire';
   const reprise = useSyncExternalStore(abonnerALHistorique, repriseDeLAdresse, aucuneReprise);
@@ -150,7 +156,7 @@ export function PublierSansCompte({
   async function preparerLEspace(
     valeurs: Partial<PropertyFormValues>,
     etape: number,
-  ): Promise<'pret' | 'ailleurs' | { readonly erreur: string }> {
+  ): Promise<EspacePrepare> {
     const profils = await queryClient.fetchQuery({ queryKey: profilesKeys.all, queryFn: fetchProfilesViaProxy, staleTime: 0 });
     const espaces = espacesDePublication(profils.data);
     if (espaces.length === 0) {
@@ -158,7 +164,7 @@ export function PublierSansCompte({
       if (r.ok) {
         await refreshUser();
         await queryClient.invalidateQueries({ queryKey: profilesKeys.all });
-        return 'pret';
+        return { pret: r.activeProfileId };
       }
       if (r.reason === 'disabled') {
         router.push(PUBLISH_TARGETS.hostWizard);
@@ -177,7 +183,7 @@ export function PublierSansCompte({
           return { erreur: t('espace.bascule') };
         }
       }
-      return 'pret';
+      return { pret: seul.profile.id };
     }
     // Ni l'onglet ni la mémoire de la page ne passent la navigation : le serveur, si.
     // TCK-2601 (r1) — UNE fois : le versement réussi marque le brouillon local (sans l'effacer, les
@@ -186,7 +192,7 @@ export function PublierSansCompte({
     if (!brouillon.verse) {
       const verse = await verserAuBrouillonServeur(etape, valeursDeLAnnonce(valeurs));
       if (!verse.ok) return { erreur: t(`espace.${verse.raison}`) };
-      await brouillon.marquerVerse(CLE_BROUILLON_DE_PUBLICATION);
+      await brouillon.marquerVerse(CLE_BROUILLON_DE_PUBLICATION, compte.current);
     }
     if (espaces.length > 1) {
       setChoix(espaces);
@@ -218,6 +224,7 @@ export function PublierSansCompte({
   }
 
   const anonyme: ModeAnonyme = {
+    lectureDesTags: equipements,
     entreeParTelephone,
     preparerLEspace,
     photosInitiales: brouillon.photos,
@@ -282,23 +289,15 @@ export function PublierSansCompte({
         t(`pied.${etape}`)
       ) : null,
     finition: (
-      <>
-        {/*
-          Sous les contacts sur place : ADR-0093 n'admet au brouillon « ni numéro, ni prénom, ni nom » —
-          ceux d'un gardien ou d'un voisin moins que tout autre. Ils restent le temps de la page, et
-          l'écran le dit (décision du 2026-11-13).
-        */}
-        <p className="text-xs text-muted-foreground">{t('finition.contacts')}</p>
-        <p className="flex items-start gap-2.5 rounded-xl border border-accent/25 bg-accent/10 px-3.5 py-3 text-sm leading-snug text-foreground">
-          <Check className="mt-0.5 size-4 flex-none text-accent" strokeWidth={2.5} aria-hidden="true" />
-          <span>
-            <span className="font-semibold">{t('finition.fort')}</span> {t('finition.texte')}{' '}
-            <NextLink href={LIEN_CONNEXION} className={LIEN}>
-              {t('finition.lien')}
-            </NextLink>
-          </span>
-        </p>
-      </>
+      <p className="flex items-start gap-2.5 rounded-xl border border-accent/25 bg-accent/10 px-3.5 py-3 text-sm leading-snug text-foreground">
+        <Check className="mt-0.5 size-4 flex-none text-accent" strokeWidth={2.5} aria-hidden="true" />
+        <span>
+          <span className="font-semibold">{t('finition.fort')}</span> {t('finition.texte')}{' '}
+          <NextLink href={LIEN_CONNEXION} className={LIEN}>
+            {t('finition.lien')}
+          </NextLink>
+        </span>
+      </p>
     ),
     pourPublierEnPlus: { libelle: t('numero.libelle'), note: t('numero.note') },
     // TCK-2934 — maquette e4 : « sur ce téléphone » sous `lg`, « dans ce navigateur » dès `lg` (la bascule de l'état du

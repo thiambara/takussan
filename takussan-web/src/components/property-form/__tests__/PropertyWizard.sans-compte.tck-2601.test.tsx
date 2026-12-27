@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 
 /**
  * TCK-2601 — la feuille de compte SANS compte (`/publish`) : numéro, code, prénom et nom, puis
@@ -145,7 +146,7 @@ function monter() {
     preparerLEspace: page.preparerLEspace,
   };
   const user = userEvent.setup();
-  render(withIntl(<Session><AssistantDePublication brouillon={brouillon.etat as never} anonyme={anonyme} fraisDAgence={false} /></Session>));
+  render(avecRequetes(withIntl(<Session><AssistantDePublication brouillon={brouillon.etat as never} anonyme={anonyme} fraisDAgence={false} /></Session>)));
   return user;
 }
 
@@ -168,7 +169,7 @@ beforeEach(() => {
   brouillon.etat.flush.mockResolvedValue({ ok: true, ecrit: true });
   brouillon.etat.clear.mockResolvedValue(undefined);
   page.entreeParTelephone = true;
-  page.preparerLEspace.mockResolvedValue('pret');
+  page.preparerLEspace.mockResolvedValue({ pret: 'agent:7' });
   tel.demander.mockResolvedValue({ attente: 60, codeApercu: '123456' });
   tel.verifier.mockResolvedValue({ token: 't', user: NEUF, is_new_account: true });
   profil.ecrire.mockImplementation(async (p: Record<string, unknown>) => ({ ok: true, user: { ...NEUF, ...p } }));
@@ -198,7 +199,7 @@ describe('PropertyWizard sans compte — la feuille de compte (TCK-2601)', () =>
     await waitFor(() => expect(routeur.push).toHaveBeenCalledWith('/app/properties/42/en-ligne'));
     expect(tel.verifier).toHaveBeenCalledWith(expect.objectContaining({ phone: '+221770000999', code: '123456' }), 'fr');
     expect(profil.ecrire).toHaveBeenCalledWith({ first_name: 'Awa', last_name: 'Diop', phone_whatsapp: false });
-    expect(pub.publier).toHaveBeenCalledWith(42, { acceptTerms: true });
+    expect(pub.publier).toHaveBeenCalledWith(42, { acceptTerms: true }, 'agent:7');
     expect(page.surPublier).not.toHaveBeenCalled();
     const etapes = [tel.verifier, profil.ecrire, page.preparerLEspace, vi.mocked(createPropertyAction), pub.publier, brouillon.etat.clear];
     for (let i = 1; i < etapes.length; i++) expect(ordre(etapes[i - 1]!)).toBeLessThan(ordre(etapes[i]!));

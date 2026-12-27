@@ -8,6 +8,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { ToastProvider } from '@/components/ui/toast';
 import type { PlatformAbilities } from '@/lib/platform-abilities';
 import { doublerLApi } from '@/test/api-simulee';
 import { navigationDeTest } from '@/test/navigation-url';
@@ -42,7 +43,7 @@ function monter(detail: RadarListingDetail) {
       ? { data: [{ id: 42 }, { id: 99 }], meta: { total: 2, per_page: 2, current_page: 1, last_page: 1 } }
       : PAGE_VIDE
   ));
-  return rendre(<RadarListingFiche id={42} />, { compte: { utilisateur: { id: 179, roles: [] } }, gestes: SUPPORT });
+  return rendre(<ToastProvider><RadarListingFiche id={42} /></ToastProvider>, { compte: { utilisateur: { id: 179, roles: [] } }, gestes: SUPPORT });
 }
 
 const ECHOUEE = fiche({ stage: 'extraction_failed', stage_reason: 'radar.extraction.empty_source', extracted: null });

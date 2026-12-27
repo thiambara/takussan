@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { ChevronDown, ChevronRight } from 'lucide-react';
@@ -13,14 +13,19 @@ import { StatusBadge } from '@/components/console/StatusBadge';
 import { EmptyState } from '@/components/feedback';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { LigneDeListe, MontantDeLigne } from '@/components/ui/ligne-de-liste';
-import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
+import { useTitreDeLOnglet } from '@/hooks/useTitreDeLOnglet';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { GESTE_SUPER_ADMIN } from '@/lib/navigation/inventaire-console';
 import { clesDesCredits, fetchPortefeuilleDeCredits, type LotDeLaConsole, type MouvementDeLaConsole } from '@/lib/queries/super-admin-credits';
+import { REQUETE_SOUS_MD } from '@/lib/seuils-d-ecran';
 import { cn } from '@/lib/utils';
 
 import { AjusterLeSolde } from './AjusterLeSolde';
 import { classeDesCredits, CLASSES_DE_TABLE, creditsSignes, useDetailDuMouvement } from './pieces';
+
+/** 36 rem au moins : en dessous, la table défile dans son conteneur plutôt que d'écraser « Motif » et « Détail » (P338.03). */
+const CLASSES_DU_PORTEFEUILLE = `${CLASSES_DE_TABLE} [&_table]:min-w-[36rem]`;
 
 /**
  * TCK-3049 (audit 10, chantier G) — **le portefeuille d'une agence**, à deux colonnes : à gauche les lots ACTIFS, puis
@@ -40,7 +45,7 @@ export function Portefeuille({ agencyId }: { readonly agencyId: number }) {
   const tPage = useTranslations('superAdmin.pages.credits');
   const tConsole = useTranslations('console.pageHeader');
   const fmt = useFormatteurs();
-  const telephone = useMatchesMaxWidth(767);
+  const telephone = useMatchesMedia(REQUETE_SOUS_MD);
   const [page, setPage] = useState(1);
 
   const lecture = useQuery({
@@ -50,10 +55,7 @@ export function Portefeuille({ agencyId }: { readonly agencyId: number }) {
   });
   const donnees = lecture.data;
   const agence = donnees?.data.agency;
-  const titreDuDocument = agence ? tPage('metaTitlePortefeuille', { agence: agence.name }) : tPage('metaTitlePortefeuilleSansNom');
-  useEffect(() => {
-    document.title = titreDuDocument;
-  }, [titreDuDocument]);
+  useTitreDeLOnglet(agence ? tPage('metaTitlePortefeuille', { agence: agence.name }) : null);
 
   const lots = donnees?.data.lots ?? [];
   const actifs = lots.filter((l) => l.state === 'active');
@@ -98,9 +100,8 @@ export function Portefeuille({ agencyId }: { readonly agencyId: number }) {
   return (
     <PageDeConsole
       {...entete}
-      lecture={{ chargement: lecture.isPending, erreur: lecture.error, onRetry: () => void lecture.refetch(), lignesDeSquelette: 6 }}
+      lecture={{ chargement: lecture.isPending, erreur: lecture.error, donnee: lecture.data, onRetry: () => void lecture.refetch(), lignesDeSquelette: 6 }}
     >
-      <title>{titreDuDocument}</title>
       {/* Clôture du 2026-12-04 — au téléphone, « ← Dakar Immo » dans la barre de la coque, onglets GARDÉS (maquette
           `f10-credits` : `EnTeteConsole retour` sans `sansOnglets`). */}
       {/* Coque gelée (2026-12-04) — et les deux sorties que le bureau porte dans sa tête (« Mise en avant », la fiche de
@@ -128,7 +129,9 @@ export function Portefeuille({ agencyId }: { readonly agencyId: number }) {
         />
       ) : null}
       {donnees && agence ? (
-        <div className={cn(!telephone && 'flex items-start gap-6')} data-testid="portefeuille">
+        // P338.03 — le panneau se pose à côté des tables dès `xl` seulement, comme aux reversements (ADR-0106 § 4) : à côté,
+        // de 768 à 1024 px, « Motif » et « Détail » tombaient à 0 px.
+        <div className={cn(!telephone && 'xl:flex xl:items-start xl:gap-6')} data-testid="portefeuille">
           <div className="min-w-0 flex-1 space-y-6 max-md:space-y-4">
             {/* Clôture 2026-12-04 — au téléphone, la maquette ouvre sur une carte « Solde » (le lot qui expire le premier
                 dessous) à la place de l'en-tête et de la liste des lots. */}
@@ -243,7 +246,7 @@ function TableDesLots({ lots, caption, testid }: { readonly lots: readonly LotDe
       rowKey={(l) => l.id}
       rowProps={(l) => ({ 'data-testid': `lot-${l.id}`, className: 'h-[2.5rem] [&>td]:align-middle' })}
       density="compact"
-      className={CLASSES_DE_TABLE}
+      className={CLASSES_DU_PORTEFEUILLE}
       data-testid={testid}
     />
   );
@@ -345,7 +348,7 @@ function Journal({ mouvements }: { readonly mouvements: readonly MouvementDeLaCo
       rowKey={(m) => m.id}
       rowProps={(m) => ({ 'data-testid': `mouvement-${m.id}`, className: 'h-[2.5rem] [&>td]:align-middle' })}
       density="compact"
-      className={CLASSES_DE_TABLE}
+      className={CLASSES_DU_PORTEFEUILLE}
       data-testid="journal"
     />
   );

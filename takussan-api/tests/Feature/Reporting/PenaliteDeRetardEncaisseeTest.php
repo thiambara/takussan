@@ -68,7 +68,7 @@ class PenaliteDeRetardEncaisseeTest extends TestCase
         $this->assertEquals(['gmv' => 257_500.0, 'fees' => 12_500.0], $this->september());
 
         $byMonth = app(PortfolioMetrics::class)->leaseIncomeByMonth(PortfolioScope::agency((int) $this->agency->id), Carbon::parse('2026-09-01'), Carbon::parse('2026-09-30'));
-        $this->assertEquals(257_500, $byMonth['2026-09']);
+        $this->assertEquals(257_500, $byMonth['XOF']['2026-09']);
     }
 
     public function test_the_late_fee_is_dated_by_its_settlement_not_by_its_rent(): void

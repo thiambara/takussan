@@ -21,10 +21,11 @@ final class AuthRefusal
 {
     /**
      * @param  array<string, mixed>  $extra
+     * @param  array<string, string>  $params  les valeurs que le message nomme
      */
-    public static function response(int $status, string $code, string $messageKey, array $extra = []): JsonResponse
+    public static function response(int $status, string $code, string $messageKey, array $extra = [], array $params = []): JsonResponse
     {
-        return new JsonResponse(['message' => __($messageKey), 'code' => $code] + $extra, $status);
+        return new JsonResponse(['message' => __($messageKey, $params), 'code' => $code] + $extra, $status);
     }
 
     /**

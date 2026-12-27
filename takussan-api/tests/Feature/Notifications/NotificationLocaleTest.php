@@ -111,7 +111,7 @@ class NotificationLocaleTest extends TestCase
 
     public function test_delegation_acteur_fr_beneficiaire_wo(): void
     {
-        $delegation = RoleDelegation::factory()->create([
+        $delegation = RoleDelegation::factory()->parUnAdmin()->create([
             'user_id' => User::factory()->create(['preferred_language' => 'wo'])->id,
             'delegator_id' => User::factory()->create(['preferred_language' => 'fr'])->id,
         ]);

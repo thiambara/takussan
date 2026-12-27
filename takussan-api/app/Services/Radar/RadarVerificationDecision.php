@@ -46,7 +46,7 @@ final class RadarVerificationDecision
             return null;
         }
 
-        // « Sans réponse » n'a pas d'équivalent dans le vocabulaire du modèle : la suggestion est REJETÉE (aucune valeur finale),
+        // « Sans réponse » et « lue, sans suite » (TCK-3191) n'ont pas d'équivalent dans le vocabulaire du modèle : la suggestion est REJETÉE (aucune valeur finale),
         // l'humain dit que la réponse déposée n'en est pas une.
         if ($outcome === RadarOutreachOutcome::NoAnswer) {
             return $this->recorder->reject($suggestion, $by);
@@ -62,7 +62,12 @@ final class RadarVerificationDecision
      */
     public function decideIfOutcomeKnown(RadarConsent $reply): ?AiSuggestion
     {
+        // TCK-3191 — tranchée d'elle-même (« lue, sans suite » : un STOP l'aurait purgée) avant la fin de sa vérification.
+        $settler = $reply->settled_at === null ? null : $reply->settler()->first();
         $outreach = $reply->outreach()->first();
+        if ($settler !== null && $outreach?->outcome_at?->lt($reply->created_at) === true) {
+            return $this->decide($reply, RadarOutreachOutcome::NoAnswer, $settler);
+        }
         if ($outreach === null || $outreach->outcome === null || $outreach->outcome_at === null || $outreach->outcome_at->lt($reply->created_at)) {
             return null;
         }

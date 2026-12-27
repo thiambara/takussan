@@ -59,11 +59,12 @@ class SendRentReceiptAfterOnlinePayment
         }
 
         if ($lease->landlord) {
-            $this->notifications->send($lease->landlord, NotificationCode::LeasePaymentReceivedLandlord, [
+            $code = NotificationCode::encaissementDuBailleur($payment->payment_type, $lease->type);
+            $this->notifications->send($lease->landlord, $code, [
                 'amount' => $amount,
                 'property' => $property,
                 'tenant' => trim(($tenant?->first_name ?? '').' '.($tenant?->last_name ?? '')),
-            ], $target);
+            ] + ($code === NotificationCode::LeasePaymentReceivedLandlord ? NotificationCode::natureDe($payment->payment_type) : []), $target);
         }
     }
 }

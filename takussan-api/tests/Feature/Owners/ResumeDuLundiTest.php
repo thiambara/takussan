@@ -2,9 +2,12 @@
 
 namespace Tests\Feature\Owners;
 
+use App\Domain\Notifications\NotificationCode;
 use App\Models\Agency;
+use App\Models\Enums\LeasePaymentType;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\PaymentStatus;
+use App\Models\Enums\UserStatus;
 use App\Models\Integration;
 use App\Models\Lease;
 use App\Models\LeasePayment;
@@ -16,10 +19,12 @@ use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
 use App\Models\User;
 use App\Notifications\OwnerWeeklyDigestNotification;
+use App\Services\Notifications\NotificationRenderer;
 use App\Services\Notifications\PreferenceResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\ApiTestCase;
 use Tests\Support\Pont\FauxCanal;
 
@@ -74,13 +79,13 @@ class ResumeDuLundiTest extends ApiTestCase
         );
     }
 
-    private function encaisse(Property $bien, int $montant, string $quand): void
+    private function encaisse(Property $bien, int $montant, string $quand, string $devise = 'XOF'): void
     {
         $bail = Lease::factory()->create([
             'property_id' => $bien->id, 'agency_id' => $bien->agency_id, 'landlord_id' => $this->bailleur->id, 'status' => LeaseStatus::Active,
         ]);
         LeasePayment::factory()->create([
-            'lease_id' => $bail->id, 'amount' => $montant, 'status' => PaymentStatus::Paid, 'paid_at' => Carbon::parse($quand, 'Africa/Dakar'),
+            'lease_id' => $bail->id, 'amount' => $montant, 'currency' => $devise, 'status' => PaymentStatus::Paid, 'paid_at' => Carbon::parse($quand, 'Africa/Dakar'),
         ]);
     }
 
@@ -113,6 +118,28 @@ class ResumeDuLundiTest extends ApiTestCase
         $this->assertSame('100000.00', $parAgence['Agence Almadies']['paid_total']['amount']);
         $this->assertSame(2, $parAgence['Agence Baobab']['paid_count']);
         $this->assertSame('300000.00', $parAgence['Agence Baobab']['paid_total']['amount']);
+    }
+
+    /** TCK-3240 (P268.08) — deux devises se suivent dans la même variable, sans s'additionner. */
+    public function test_un_montant_par_devise_dans_la_meme_variable(): void
+    {
+        $this->activer($this->bailleur);
+        $this->encaisse($this->bienA, 100000, '2026-11-18 10:00:00');
+        $this->encaisse($this->bienA, 1000, '2026-11-19 10:00:00', 'EUR');
+        $this->encaisse($this->bienB, 250, '2026-11-19 10:00:00', 'EUR');
+
+        $this->artisan('owners:weekly-digest')->assertSuccessful();
+
+        $parAgence = collect($this->resumes())->keyBy('agency');
+        $this->assertSame(2, $parAgence['Agence Almadies']['paid_count']);
+        $dire = fn (string $agence, string $langue): string => str_replace(["\u{202F}", "\u{00A0}"], ' ', app(NotificationRenderer::class)
+            ->format(NotificationCode::OwnerWeeklyDigest, $parAgence[$agence], $langue, 'Africa/Dakar')['paid_total']);
+        $this->assertSame('100 000 F CFA et 1 000,00 €', $dire('Agence Almadies', 'fr'));
+        $this->assertStringContainsString(' and ', $dire('Agence Almadies', 'en'));
+        // Des euros seuls : le montant est en euros, sans « 0 F ».
+        $this->assertSame('250,00 €', $dire('Agence Baobab', 'fr'));
+        // Rien en retard : « 0 » dans la devise de l'agence.
+        $this->assertSame(['amount' => '0.00', 'currency' => 'XOF'], $parAgence['Agence Baobab']['late_total']);
     }
 
     /** Le bien d'un AUTRE bailleur dans la même agence ne compte pas. */
@@ -307,6 +334,35 @@ class ResumeDuLundiTest extends ApiTestCase
         $this->assertSame('6000.00', $a['paid_total']['amount']);
     }
 
+    /**
+     * TCK-3623 (P299.05) — un loyer dû le vendredi 20, reçu le samedi 21, saisi le lundi 23 après le résumé : dit en retard
+     * ce lundi-là, reçu dans le résumé du 30, et plus jamais ensuite.
+     */
+    public function test_un_loyer_saisi_apres_le_lundi_est_dit_recu_une_fois_et_une_seule(): void
+    {
+        $this->activer($this->bailleur);
+        $this->bienB->delete();
+        $bail = Lease::factory()->create([
+            'property_id' => $this->bienA->id, 'agency_id' => $this->agenceA->id, 'landlord_id' => $this->bailleur->id, 'status' => LeaseStatus::Active,
+        ]);
+        $loyer = LeasePayment::factory()->create([
+            'lease_id' => $bail->id, 'amount' => 300_000, 'status' => PaymentStatus::Pending, 'due_date' => '2026-11-20', 'paid_at' => null,
+        ]);
+        $this->artisan('owners:weekly-digest')->assertSuccessful();
+
+        Carbon::setTestNow(Carbon::parse('2026-11-23 14:00:00', 'Africa/Dakar'));
+        $this->actingAs(User::factory()->withAgentProfile($this->agenceA)->create(), 'sanctum')
+            ->postJson("/api/lease-payments/{$loyer->id}/mark-paid", ['payment_method' => 'cash', 'paid_at' => '2026-11-21'])
+            ->assertOk();
+        foreach (['2026-11-30', '2026-12-07'] as $lundi) {
+            Carbon::setTestNow(Carbon::parse("{$lundi} 09:00:00", 'Africa/Dakar'));
+            $this->artisan('owners:weekly-digest')->assertSuccessful();
+        }
+
+        $this->assertSame([[0, 1], [1, 0], [0, 0]], array_map(fn (array $p): array => [$p['paid_count'], $p['late_count']], $this->resumes()));
+        $this->assertSame('300000.00', $this->resumes()[1]['paid_total']['amount']);
+    }
+
     /** Une semaine sans rien : le résumé part quand même (« rien à signaler »). */
     public function test_semaine_sans_rien_part_quand_meme(): void
     {
@@ -315,5 +371,55 @@ class ResumeDuLundiTest extends ApiTestCase
         $this->artisan('owners:weekly-digest')->assertSuccessful();
 
         $this->assertCount(2, $this->resumes());
+    }
+
+    /** @return array<string, array{string}> */
+    public static function canauxDuResume(): array
+    {
+        return ['par WhatsApp' => [PreferenceResolver::CHANNEL_WHATSAPP], 'par e-mail' => [PreferenceResolver::CHANNEL_EMAIL]];
+    }
+
+    /**
+     * TCK-3169 (P263.03) — un bailleur bloqué ne reçoit rien et sa semaine n'est pas réservée : débloqué le même
+     * lundi, il est le témoin actif, et le résumé part.
+     */
+    #[DataProvider('canauxDuResume')]
+    public function test_un_bailleur_bloque_ne_recoit_rien_et_sa_semaine_reste_libre(string $case): void
+    {
+        $this->activer($this->bailleur, $case);
+        $this->brancherLeFauxPilote(gabarits: true);
+        $this->bailleur->forceFill(['status' => UserStatus::Blocked])->save();
+
+        $this->artisan('owners:weekly-digest')->assertSuccessful();
+
+        $this->assertSame([], FauxCanal::$envois);
+        Notification::assertNothingSent();
+        $this->assertSame(0, OwnerWeeklyDigest::query()->count(), 'aucune trace d’envoi');
+
+        $this->bailleur->forceFill(['status' => UserStatus::Active])->save();
+        $this->artisan('owners:weekly-digest')->assertSuccessful();
+
+        $case === PreferenceResolver::CHANNEL_WHATSAPP
+            ? $this->assertCount(2, FauxCanal::$envois)
+            : $this->assertCount(2, $this->resumes());
+        $this->assertSame(2, OwnerWeeklyDigest::query()->whereNotNull('sent_at')->count());
+    }
+
+    /** P324.07 (TCK-3762) — une caution est détenue : ni « encaissée », ni « en retard » au résumé des loyers. */
+    public function test_la_caution_ne_compte_ni_encaissee_ni_en_retard(): void
+    {
+        $this->activer($this->bailleur);
+        $this->encaisse($this->bienA, 100000, '2026-11-18 10:00:00');
+        $bail = Lease::query()->where('property_id', $this->bienA->id)->sole();
+        $caution = ['lease_id' => $bail->id, 'payment_type' => LeasePaymentType::Deposit, 'amount' => 400000, 'currency' => 'XOF'];
+        LeasePayment::factory()->create($caution + ['status' => PaymentStatus::Paid, 'paid_at' => Carbon::parse('2026-11-18 11:00:00', 'Africa/Dakar')]);
+        LeasePayment::factory()->create($caution + ['status' => PaymentStatus::Pending, 'due_date' => '2026-11-17']);
+
+        $this->artisan('owners:weekly-digest')->assertSuccessful();
+
+        $resume = collect($this->resumes())->keyBy('agency')['Agence Almadies'];
+        $this->assertSame([1, '100000.00', 0, '0.00'], [
+            $resume['paid_count'], $resume['paid_total']['amount'], $resume['late_count'], $resume['late_total']['amount'],
+        ]);
     }
 }

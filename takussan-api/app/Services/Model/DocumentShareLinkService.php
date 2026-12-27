@@ -2,9 +2,14 @@
 
 namespace App\Services\Model;
 
+use App\Exceptions\ApiError;
 use App\Models\Document;
 use App\Models\DocumentShareLink;
+use App\Models\Enums\UserStatus;
 use App\Models\User;
+use App\Services\Documents\AuteurDuDocument;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 
@@ -40,11 +45,22 @@ class DocumentShareLinkService
         abort_if(! hash_equals((string) $link->token_hash, $hash), 404);
 
         abort_code_if($link->revoked_at !== null, 410, 'share_link.revoked');
+        // TCK-3146 (P260.02) — le document supprimé (en douceur) ne supprime pas ses liens : ils ne valent plus.
+        // TCK-3202 (P260.04) — de même quand le porteur du document (bien, bail, fiche…) est supprimé.
+        abort_code_if($link->document?->documentable === null, 410, 'share_link.revoked');
         abort_code_if($link->expires_at !== null && $link->expires_at->isPast(), 410, 'share_link.expired');
         abort_code_if(
             $link->max_downloads !== null && $link->downloads_count >= $link->max_downloads,
             410,
             'share_link.download_limit'
+        );
+        // TCK-3227 (P263.05) — le lien d'un particulier bloqué ne vaut rien le temps du blocage. Celui d'un membre
+        // du personnel appartient à l'agence, qui le révoque. Lu à chaque ouverture, jamais écrit sur le lien.
+        abort_code_if(
+            $link->creator?->status === UserStatus::Blocked
+                && ! AuteurDuDocument::estDuPersonnel($link->document, (int) $link->created_by_id),
+            410,
+            'share_link.revoked',
         );
 
         if ($link->password_hash !== null) {
@@ -54,22 +70,55 @@ class DocumentShareLinkService
             // VERIF-602 m1 — l'essai est compté AVANT d'être évalué, par l'incrément atomique du
             // cache, et c'est la valeur qu'il rend qui décide : des requêtes simultanées ne passent
             // plus toutes un contrôle lu avant le premier compte. Le bon mot de passe rend son essai.
+            // TCK-3182 (P264.03) — une ouverture sans mot de passe n'est pas un essai : elle lit le verrou, sans compter.
             $key = 'share-password:'.$link->getKey();
-            $attempt = RateLimiter::hit($key, self::PASSWORD_DECAY_SECONDS);
-            abort_code_if($attempt > self::PASSWORD_MAX_ATTEMPTS, 429, 'share_link.too_many_attempts');
-            if ($password === null || ! Hash::check($password, $link->password_hash)) {
-                abort_code(401, 'share_link.password_invalid');
+            $verrouille = $password === null
+                ? RateLimiter::tooManyAttempts($key, self::PASSWORD_MAX_ATTEMPTS)
+                : RateLimiter::hit($key, self::PASSWORD_DECAY_SECONDS) > self::PASSWORD_MAX_ATTEMPTS;
+            if ($verrouille) {
+                $attente = max(1, RateLimiter::availableIn($key));
+                throw (new ApiError(429, 'share_link.too_many_attempts', [], ['Retry-After' => (string) $attente]))
+                    ->with(['retry_after' => $attente]);
             }
+            abort_code_if(
+                $password === null || ! Hash::check($password, $link->password_hash),
+                401,
+                'share_link.password_invalid',
+            );
             RateLimiter::decrement($key, self::PASSWORD_DECAY_SECONDS);
         }
 
         return $link;
     }
 
+    /**
+     * TCK-3154 (P260.09) — prend une place, à appeler AVANT de servir le fichier. Le plafond lu par
+     * {@see validate()} peut être atteint entre-temps par un autre téléchargement : c'est cette mise à jour
+     * conditionnelle, en une seule instruction, qui décide.
+     */
     public function recordDownload(DocumentShareLink $link): void
     {
-        $link->increment('downloads_count');
-        $link->update(['last_accessed_at' => now()]);
+        $prises = DocumentShareLink::query()
+            ->whereKey($link->getKey())
+            ->where(fn (Builder $q) => $q->whereNull('max_downloads')->orWhereColumn('downloads_count', '<', 'max_downloads'))
+            ->increment('downloads_count', 1, ['last_accessed_at' => now()]);
+
+        abort_code_if($prises === 0, 410, 'share_link.download_limit');
+    }
+
+    /**
+     * TCK-3202 (P260.04) — révoque les liens encore ouverts des documents de ce porteur, documents supprimés
+     * compris : restaurés, ils ne doivent pas rouvrir un lien.
+     */
+    public function revokeOfCarrier(Model $porteur): void
+    {
+        DocumentShareLink::query()
+            ->whereNull('revoked_at')
+            ->whereIn('document_id', Document::withTrashed()
+                ->where('documentable_type', $porteur->getMorphClass())
+                ->where('documentable_id', $porteur->getKey())
+                ->select('id'))
+            ->update(['revoked_at' => now()]);
     }
 
     public function revoke(DocumentShareLink $link): void

@@ -30,7 +30,7 @@ use Spatie\QueryBuilder\QueryBuilder;
  * TCK-177 + TCK-276 — public agent profile.
  *
  * `GET /api/public/agents/{slug}` returns the agent's contact card
- * (incl. bio, derived city, specialty, years_of_experience), the public
+ * (incl. bio, derived city, specialty), the public
  * portfolio, derived stats, and approved reviews. Uses `User.username`
  * as the slug; only users in `active` status surface here.
  */
@@ -278,12 +278,6 @@ class PublicAgentController extends Controller
             ? $agent->agentProfiles->firstWhere('agency_id', $agent->agency->id)
             : $agent->agentProfiles->first();
 
-        $yearsOfExperience = null;
-        if ($profile?->hire_date) {
-            $diff = $profile->hire_date->diffInYears(now());
-            $yearsOfExperience = (int) max(0, floor($diff));
-        }
-
         $reviewsQuery = Review::query()
             ->where('reviewable_type', User::class)
             ->where('reviewable_id', $agent->id)
@@ -330,17 +324,22 @@ class PublicAgentController extends Controller
                 // contact d'une annonce mène ici : sans cette règle, le numéro que `…/contact`
                 // retient sortait à un clic, en `tel:` et en JSON-LD. `phone_verified` est le même
                 // booléen que `primary_contact.phone_verified` de la fiche du bien.
-                'phone' => $agent->numeroPrincipalPublic(),
+                //
+                // TCK-3324 (P278.02) — et pour un AGENT seulement (décision du porteur) : la fiche d'un
+                // propriétaire dit « aucun numéro personnel », la clé est donc absente. Le numéro d'un
+                // particulier ne sort que par son annonce, au geste et sous limiteur (`…/contact`).
+                ...($role === 'agent' ? ['phone' => $agent->numeroPrincipalPublic()] : []),
                 'phone_verified' => $agent->phone_verified_at !== null,
                 // TCK-2576 — WhatsApp au premier rang de la fiche : servi AVEC le numéro publié, et
-                // seulement alors (aucune clé pour un numéro non vérifié). Une seule règle, celle de la
+                // seulement alors (aucune clé pour un numéro non vérifié, ni pour un propriétaire). Une seule règle, celle de la
                 // fiche d'un bien (`PropertyContactNumbers::hasWhatsApp()`).
-                ...($agent->numeroPrincipalPublic() !== null ? ['phone_whatsapp' => $agent->principalPublicSurWhatsApp()] : []),
+                ...($role === 'agent' && $agent->numeroPrincipalPublic() !== null ? ['phone_whatsapp' => $agent->principalPublicSurWhatsApp()] : []),
                 // TCK-2863 — `avatarUrl()`, la miniature : `$agent->avatar_url` n'existe pas sur `User`
                 // et rendait toujours null — la fiche n'affichait jamais la photo.
                 'avatar_url' => $agent->avatarUrl(),
                 'bio' => $agent->bio,
-                'city' => $agent->addresses->first()?->city,
+                // P384.03 (TCK-4084) — aucun écran n'écrit l'adresse d'une personne : la ville est celle où elle publie le plus.
+                'city' => $agent->addresses->first()?->city ?? PublicProfileFacts::villePrincipale('user_id', (int) $agent->id),
                 'preferred_language' => $agent->preferred_language,
                 'specialty' => $profile?->specialty,
                 // TCK-1321 (P117.03) — les zones saisies à l'assistant de l'agent, en lecture seule à
@@ -350,7 +349,6 @@ class PublicAgentController extends Controller
                     (array) ($profile?->metadata['intervention_zones'] ?? []),
                     fn ($zone) => is_string($zone) && $zone !== '',
                 )),
-                'years_of_experience' => $yearsOfExperience,
                 // TCK-2518 — langues, quartiers et délai de réponse du profil d'agent de la fiche.
                 ...AgentDirectoryFacts::pour($profile, AgentDirectoryFacts::quartiers($profile !== null ? [$profile] : [])),
                 'agency' => $agent->agency ? [
@@ -366,7 +364,6 @@ class PublicAgentController extends Controller
                     'rent_count' => $rentCount,
                     'sale_count' => $saleCount,
                     'cities' => $citiesCount,
-                    'years' => $yearsOfExperience,
                 ],
                 'portfolio_count' => $portfolio->count(),
                 'portfolio_total' => $portfolioTotal,

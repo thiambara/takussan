@@ -17,8 +17,8 @@ use Tests\TestCase;
 /**
  * TCK-2029 (P190.06, décision du porteur) — `PropertyModerationPolicy::resubmit` rendait vrai dès
  * que l'appelant était `properties.user_id`, avant tout jugement d'agence : l'agent qui a saisi le
- * bien, suspendu ou retiré, le resoumettait à la modération. `user_id` ne vaut plus titre que sur un
- * bien sans agence, ou pour un bailleur non bloqué de l'agence (`bailleurEcrit`).
+ * bien, suspendu ou retiré, le resoumettait à la modération. `user_id` ne vaut plus titre que pour
+ * un bailleur non bloqué de l'agence (`bailleurEcrit`).
  */
 class AgentCreateurResoumissionTest extends TestCase
 {
@@ -96,20 +96,5 @@ class AgentCreateurResoumissionTest extends TestCase
         Sanctum::actingAs($this->agent);
         $this->postJson("/api/properties/{$property->id}/resubmit")->assertOk();
         $this->assertSame(PropertyStatus::PendingReview, $property->fresh()->status);
-    }
-
-    /** Témoin : sur un bien sans agence, `user_id` reste le titre. */
-    public function test_le_proprietaire_d_un_bien_sans_agence_resoumet(): void
-    {
-        $particulier = User::factory()->create();
-        $property = Property::factory()->create([
-            'user_id' => $particulier->id,
-            'agency_id' => null,
-            'status' => PropertyStatus::Rejected,
-            'rejected_at' => now()->subDay(),
-        ]);
-
-        Sanctum::actingAs($particulier);
-        $this->postJson("/api/properties/{$property->id}/resubmit")->assertOk();
     }
 }

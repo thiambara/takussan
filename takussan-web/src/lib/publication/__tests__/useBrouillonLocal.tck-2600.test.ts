@@ -88,3 +88,38 @@ describe('useBrouillonLocal — le moment de l’écriture', () => {
     expect(result.current.ecrirePhotos).toBe(avant.ecrirePhotos);
   });
 });
+
+/** TCK-3990 (P344.05) — un navigateur partagé : l'annonce versée par un compte n'est pas celle du suivant. */
+describe('useBrouillonLocal — une annonce déjà versée dans ce navigateur', () => {
+  const versee = async (compte?: number) => {
+    const moteur = moteurEnMemoire();
+    const b = ouvrirBrouillonLocal({ moteur });
+    await b.ecrireValeurs(5, { title: 'Studio' });
+    await b.ecrirePhotos([{ id: 'salon', fichier: new File(['x'], 'salon.jpg', { type: 'image/jpeg' }) }]);
+    await b.marquerVerse('property-create-wizard:publication', compte);
+    return moteur;
+  };
+  const ouvrir = async (moteur: MoteurDeStockage, compte: number | null) => {
+    const rendu = renderHook(() => useBrouillonLocal<{ title?: string }>(() => ouvrirBrouillonLocal({ moteur }), compte));
+    await waitFor(() => expect(rendu.result.current.isLoading).toBe(false));
+    return rendu.result;
+  };
+
+  it.each([['un visiteur', null], ['un autre compte', 2]])('%s commence la sienne, vide ; l’effacer laisse la première à son compte', async (_qui, compte) => {
+    const moteur = await versee(1);
+    const result = await ouvrir(moteur, compte);
+    expect(result.current).toMatchObject({ draft: null, photos: [], verse: null });
+    act(() => result.current.save(1, { title: 'Villa' }));
+    await act(async () => void (await result.current.flush()));
+    await act(async () => void (await result.current.clear()));
+
+    const retrouvee = await ouvrirBrouillonLocal({ moteur }).annonceVersee(1);
+    expect(retrouvee?.photos.map((p) => p.id)).toEqual(['salon']);
+  });
+
+  it('le compte qui l’a versée la retrouve telle quelle', async () => {
+    const result = await ouvrir(await versee(1), 1);
+    expect(result.current.verse?.compte).toBe(1);
+    expect(result.current.photos).toHaveLength(1);
+  });
+});

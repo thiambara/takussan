@@ -4,6 +4,7 @@ namespace Tests\Feature\Audit;
 
 use App\Jobs\Audit\ExportActivityLogJob;
 use App\Jobs\Reporting\GenerateReportExport;
+use App\Models\Agency;
 use App\Models\ReportExport;
 use App\Notifications\ActivityLogExportReadyNotification;
 use App\Notifications\ReportExportReadyNotification;
@@ -92,12 +93,13 @@ class EcritureRefuseeDesExportsTest extends ApiTestCase
 
     public function test_l_export_d_audit_echoue_sans_envoyer_de_lien(): void
     {
-        $admin = $this->actingAsRole('super_admin');
+        $agency = Agency::factory()->create();
+        $admin = $this->actingAsRole('agency_admin', ['agency' => $agency]);
         $this->refuserLesEcrituresSous("exports/audit/{$admin->id}");
 
         $this->expectException(RuntimeException::class);
         try {
-            (new ExportActivityLogJob($admin, ['format' => 'csv']))->handle(app(ActivityLogExporter::class));
+            (new ExportActivityLogJob($admin, ['format' => 'csv'], $agency->id))->handle(app(ActivityLogExporter::class));
         } finally {
             Notification::assertNotSentTo($admin, ActivityLogExportReadyNotification::class);
         }

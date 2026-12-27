@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -54,6 +54,7 @@ function rendre() {
       {avecGestes(<AdminAgencySubscriptionPanel agencyId={3} />)}
     </QueryClientProvider>,
   ));
+  return queryClient;
 }
 
 /**
@@ -107,6 +108,35 @@ describe('AdminAgencySubscriptionPanel — modifier les dérogations', () => {
       platform_fee_pct: null,
       limits: { max_active_listings: null, max_agents: 20, max_branches: null },
     }));
+  });
+
+  describe('TCK-3575 (P303.08) — l’abonnement relu pendant la saisie', () => {
+    async function saisirPuisRelire(relu: AgencySubscription) {
+      const user = userEvent.setup();
+      const queryClient = rendre();
+      await user.click(await screen.findByRole('button', { name: 'Modifier les dérogations…' }));
+      const commission = () => within(screen.getByRole('region', { name: 'Modifier les dérogations' })).getByLabelText('Commission dérogée (%)');
+      await screen.findByRole('region', { name: 'Modifier les dérogations' });
+      await user.clear(commission());
+      await user.type(commission(), '2,5');
+      vi.mocked(fetchAdminAgencySubscription).mockResolvedValue({ data: relu });
+      await act(() => queryClient.refetchQueries());
+      // La relecture est rendue : le résumé, derrière le dialogue, porte le nouveau statut.
+      await waitFor(() => expect(screen.getByTestId('resume-de-l-abonnement')).toHaveTextContent('Paiement en retard'));
+      return commission();
+    }
+    const RELU: AgencySubscription = { ...abonnement, status: 'past_due', updated_at: '2026-12-24T03:00:00+00:00' };
+
+    it('état et date changés, dérogations identiques : la saisie reste', async () => {
+      expect(await saisirPuisRelire(RELU)).toHaveValue('2,5');
+    });
+
+    it.each<[string, Partial<AgencySubscription>, string]>([
+      ['commission', { platform_fee_pct_override: 3 }, '3'],
+      ['quota', { limits_override: { max_agents: 25 } }, '1'],
+    ])('dérogation changée par un autre (%s) : le formulaire repart de la relecture', async (_, change, attendu) => {
+      expect(await saisirPuisRelire({ ...RELU, ...change })).toHaveValue(attendu);
+    });
   });
 
   it('sans abonnement ouvert, le geste n’est pas offert', async () => {

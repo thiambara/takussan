@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\DB;
  * garde du retrait. Le refus par requête d'un jeton de compte bloqué est la clause de statut
  * d'`AccessTokenGate` (TCK-589) ; ici, les jetons du moment sont supprimés en plus.
  *
- * L'effacement n'a qu'un chemin, `AccountDeletionService` : obligations, délai de grâce,
+ * L'effacement n'a qu'un chemin, `AccountDeletionService` : obligations (sauf la succession, TCK-3725), délai de grâce,
  * notification — l'opérateur en est le causeur.
  */
 class UserLifecycleController extends Controller
@@ -41,16 +41,32 @@ class UserLifecycleController extends Controller
         $this->refuserSoiEtOperateur($request->user(), $user, 'user.cannot_block_self');
         $reason = (string) $request->validated('reason');
 
-        DB::transaction(function () use ($request, $user, $reason): void {
-            $user->forceFill(['status' => UserStatus::Blocked])->save();
-            // TCK-2887 (ADR-0121 § 4), TCK-617 — jetons et liens d'agenda, par le point commun.
-            app(AccountTokenRevoker::class)->revokeAll($user);
+        // TCK-3178 (P254.06) — comme `reactivate` : la condition se juge en base, sur la ligne verrouillée. Un second
+        // blocage journalisait et prévenait deux fois.
+        $bloque = DB::transaction(function () use ($request, $user, $reason): ?User {
+            $ligne = User::query()
+                ->whereKey($user->getKey())
+                ->where('status', '!=', UserStatus::Blocked->value)
+                ->lockForUpdate()
+                ->first();
+            if ($ligne === null) {
+                return null;
+            }
 
-            $this->journaliser($request->user(), $user, 'super_admin_user_blocked', $reason);
+            $ligne->forceFill(['status' => UserStatus::Blocked])->save();
+            // ADR-0055 §4 — les sessions d'impersonation qui visent ce compte se ferment, avec LEUR cause : avant la
+            // révocation des jetons, qui les fermerait avec la sienne.
+            app(ImpersonationService::class)->closeForTarget($ligne);
+            // TCK-2887 (ADR-0121 § 4), TCK-617 — jetons et liens d'agenda, par le point commun.
+            app(AccountTokenRevoker::class)->revokeAll($ligne);
+
+            $this->journaliser($request->user(), $ligne, 'super_admin_user_blocked', $reason);
+
+            return $ligne;
         });
+        abort_code_if($bloque === null, 422, 'user.already_blocked');
+        $user = $bloque;
         $this->notifications->send($user, NotificationCode::AccountBlocked, ['reason' => $reason]);
-        // ADR-0055 §4 — les sessions d'impersonation qui visent ce compte se ferment.
-        app(ImpersonationService::class)->closeForTarget($user);
 
         return $this->json(['data' => ['id' => $user->id, 'status' => $user->status->value]]);
     }
@@ -91,7 +107,7 @@ class UserLifecycleController extends Controller
         $this->refuserSoiEtOperateur($operateur, $user, 'user.cannot_erase_self');
         $reason = (string) $request->validated('reason');
 
-        $obligations = $this->deletion->collectOpenObligations($user);
+        $obligations = $this->deletion->obligationsPourLaConsole($user);
         if ($obligations !== []) {
             throw (new ApiError(422, 'account_deletion.has_obligations'))->with(['obligations' => $obligations]);
         }

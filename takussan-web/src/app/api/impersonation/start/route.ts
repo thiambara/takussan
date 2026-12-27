@@ -4,6 +4,7 @@ import { enTetesServeurAmont, urlApiServeur } from '@/lib/api';
 import { AUTH_COOKIE_NAME } from '@/lib/constants';
 import type { ImpersonationDemarree } from '@/lib/impersonation';
 import { poserLaSession } from '@/lib/impersonation-serveur';
+import { refusDEcritureDAutreSite } from '@/lib/requete-d-un-autre-site';
 
 /**
  * TCK-600 (ADR-0055 §6) — démarrer une session d'impersonation.
@@ -14,6 +15,8 @@ import { poserLaSession } from '@/lib/impersonation-serveur';
  * son corps ne porte aucun secret.
  */
 export async function POST(request: NextRequest): Promise<NextResponse> {
+  const refus = refusDEcritureDAutreSite(request);
+  if (refus) return refus;
   const operateur = request.cookies.get(AUTH_COOKIE_NAME)?.value;
   if (!operateur) return NextResponse.json({ code: 'unauthenticated' }, { status: 401 });
 

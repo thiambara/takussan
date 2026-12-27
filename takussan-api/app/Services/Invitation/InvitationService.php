@@ -3,6 +3,8 @@
 namespace App\Services\Invitation;
 
 use App\Domain\Notifications\NotificationCode;
+use App\Exceptions\ApiError;
+use App\Listeners\Notifications\RienPourUnCompteNonJoignable;
 use App\Mail\InvitationMailable;
 use App\Models\Agency;
 use App\Models\Customer;
@@ -19,9 +21,11 @@ use App\Models\Profiles\ServiceProviderProfile;
 use App\Models\User;
 use App\Notifications\InvitationAcceptedNotification;
 use App\Notifications\InvitationExpiredNotification;
+use App\Services\Agency\TempsDeSuspension;
 use App\Services\Auth\PhoneLoginService;
 use App\Services\Auth\PhoneVerificationService;
 use App\Services\Auth\SuperAdminCooptationService;
+use App\Services\Billing\QuotaResolver;
 use App\Services\Membership\ProfileMaterializer;
 use App\Services\Model\CustomerService;
 use App\Services\Model\NotificationService;
@@ -29,6 +33,8 @@ use App\Services\Notifications\ContactSansCompte;
 use App\Services\Notifications\Sms\DeferredSmsGuard;
 use App\Services\Notifications\Sms\PhoneNumber;
 use App\Services\Notifications\Sms\SmsOutcome;
+use App\Services\Profiles\ServiceProviderCollaborationService;
+use App\Services\Property\PrimaryPropertyContact;
 use App\Services\Property\PropertyOwnerTransfer;
 use App\Services\Property\TitulaireALaSaisie;
 use App\Support\CanonicalPhone;
@@ -36,6 +42,7 @@ use App\Support\CaseInsensitive;
 use App\Support\LienFront;
 use App\Support\Masking;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -207,6 +214,13 @@ class InvitationService
                 throw new \InvalidArgumentException('Une invitation partagée exige un numéro, sans e-mail.');
             }
             $metadata['delivery'] = Invitation::DELIVERY_SHARE;
+            $this->refuserUnLienQueLeCodeNOuvrePas($phone);
+        }
+
+        // TCK-3859 (P329.02, ADR-0033, amendement du 2026-12-26) — le compte né de cette invitation n'aurait aucune
+        // voie d'entrée : les codes ne partent pas vers ce numéro, et il n'aurait pas d'adresse.
+        if (! $partagee && $email === null && ! PhoneVerificationService::countryAllowed((string) $phone)) {
+            throw self::refusSurLeChamp('email', new ApiError(422, 'invitation.email_required_for_country'));
         }
 
         // TCK-455 — refus À L'ÉMISSION d'une invitation qui ne rattache à
@@ -236,6 +250,9 @@ class InvitationService
         }
 
         $existingUser = $this->recipientAccount($email, $phone);
+        if (! $partagee) {
+            $this->assertRecipientReachable($existingUser);
+        }
 
         // TCK-2927 — une invitation partagée n'envoie aucun SMS : elle ne consomme pas le plafond.
         if ($email === null && ! $partagee) {
@@ -321,8 +338,10 @@ class InvitationService
                 'status' => [__('invitations.errors.cannot_resend')],
             ])->status(422);
         }
+        $reprise = $this->jugerLaReprise($invitation, $actor);
+        $this->refuserUnLienQueLeCodeNOuvrePas((string) $invitation->phone);
 
-        return DB::transaction(function () use ($invitation, $actor): Invitation {
+        return DB::transaction(function () use ($invitation, $actor, $reprise): Invitation {
             /** @var Invitation $fraiche */
             $fraiche = Invitation::query()
                 ->whereKey($invitation->getKey())
@@ -331,6 +350,7 @@ class InvitationService
 
             if ($fraiche->status === InvitationStatus::Expired) {
                 $this->assertSlotIsFree($fraiche);
+                $this->refuserUneEquipePleine($fraiche);
             } elseif ($fraiche->status !== InvitationStatus::Sent) {
                 throw ValidationException::withMessages([
                     'status' => [__('invitations.errors.cannot_resend')],
@@ -345,6 +365,9 @@ class InvitationService
                 'reminder_attempts' => 0,
                 'metadata' => [...($fraiche->metadata ?? []), 'delivery' => Invitation::DELIVERY_SHARE],
             ])->save();
+            if ($reprise) {
+                $this->changerDEmetteur($fraiche, $actor);
+            }
 
             activity('Invitation')
                 ->performedOn($fraiche)
@@ -354,6 +377,26 @@ class InvitationService
 
             return $fraiche;
         });
+    }
+
+    /**
+     * TCK-3857 (P329.01 ; ADR-0123, amendement du 2026-12-26) — une invitation partagée ne s'accepte que par le code SMS, ou
+     * par le compte qui a déjà vérifié ce numéro. Vers un indicatif non servi et sans ce compte, son lien ne s'ouvrirait
+     * jamais : refusé avant toute écriture, sur `phone`. Le refus suit `sms.otp_allowed_country_codes`.
+     */
+    private function refuserUnLienQueLeCodeNOuvrePas(string $phone): void
+    {
+        if (PhoneVerificationService::countryAllowed($phone) || $this->recipientAccount(null, $phone) !== null) {
+            return;
+        }
+
+        throw self::refusSurLeChamp('phone', new ApiError(422, 'invitation.share_country_not_allowed'));
+    }
+
+    /** Un refus à code rendu aussi sur son champ, comme une erreur de validation : le formulaire le montre à sa place. */
+    private static function refusSurLeChamp(string $champ, ApiError $refus): ApiError
+    {
+        return $refus->with(['errors' => [$champ => [$refus->localizedMessage()]]]);
     }
 
     /**
@@ -470,7 +513,7 @@ class InvitationService
         }
 
         return DB::transaction(function () use ($invitation, $user, $payload, $email): Invitation {
-            $this->verrouillerLesBiensLies($invitation);
+            $this->verrouillerLesBiensLies($invitation, $user);
             if ($email === '') {
                 $user->forceFill(['email' => $invitation->email, 'email_verified_at' => now()])->save();
             }
@@ -552,6 +595,59 @@ class InvitationService
     }
 
     /**
+     * P275.06 (TCK-3339) — suspendue, une invitation ne se relance pas (409) ; sauf celle d'un membre PARTI, que la
+     * relance reprend au nom de qui relance, s'il pourrait l'émettre lui-même.
+     */
+    private function jugerLaReprise(Invitation $invitation, User $actor): bool
+    {
+        if (! $invitation->estSuspendue()) {
+            return false;
+        }
+        abort_code_unless($invitation->emetteurParti(), 409, 'invitation.suspended');
+        abort_code_unless($this->peutReprendre($actor, $invitation), 403, 'http.forbidden');
+
+        return true;
+    }
+
+    /** Reprendre une invitation d'équipe, c'est l'émettre : les règles de {@see AgentInvitationService::invite()}. */
+    public function peutReprendre(User $actor, Invitation $invitation): bool
+    {
+        $agency = $invitation->agency;
+
+        return $agency !== null
+            && $actor->can('invite', [AgentProfile::class, $agency])
+            && ($invitation->role !== 'agency_admin' || $actor->can('changeMemberRole', $agency));
+    }
+
+    /**
+     * P275.06 (TCK-3339) — une invitation ouverte change d'émetteur : son lien, son échéance et son rappel restent.
+     * Le droit se juge avant ({@see self::peutReprendre()}).
+     */
+    public function reprendre(Invitation $invitation, User $actor): void
+    {
+        DB::transaction(function () use ($invitation, $actor): void {
+            $fraiche = Invitation::query()->whereKey($invitation->getKey())->lockForUpdate()->firstOrFail();
+            if ($fraiche->status === InvitationStatus::Sent) {
+                $this->changerDEmetteur($fraiche, $actor);
+            }
+        });
+    }
+
+    private function changerDEmetteur(Invitation $invitation, User $actor): void
+    {
+        $ancien = $invitation->invited_by;
+        $invitation->forceFill(['invited_by' => $actor->id])->save();
+        $invitation->setRelation('inviter', $actor);
+
+        activity('Invitation')
+            ->performedOn($invitation)
+            ->causedBy($actor)
+            ->withProperties(['agency_id' => $invitation->agency_id, 'previous_inviter_id' => $ancien])
+            ->event('invitation_taken_over')
+            ->log('invitation_taken_over');
+    }
+
+    /**
      * P129.03 (TCK-1339) — à la suppression d'une agence, ses invitations
      * ouvertes (`sent`) sont révoquées : elles ne sont plus relancées, et
      * leur lien ne s'accepte plus. Une ligne `invitation_revoked` par
@@ -569,6 +665,25 @@ class InvitationService
         }
 
         return $open->count();
+    }
+
+    /**
+     * P271.01 (TCK-3259), P271.04 (TCK-3315) — à la suppression d'une fiche client ou d'un profil invité, son invitation
+     * ouverte (`sent`) est révoquée : plus de rappel, et le lien ne s'ouvre plus. Dans la transaction qui supprime, la cible
+     * verrouillée d'abord : c'est l'ordre de l'acceptation (cible → invitation, {@see self::finalizeAccept()}).
+     *
+     * TCK-3904 (P334.02) — `$agencyId` borne aux invitations d'UNE agence : un prestataire peut être invité par plusieurs.
+     */
+    public function revokeOpenForInvitable(Model $cible, User $actor, ?int $agencyId = null): void
+    {
+        Invitation::query()
+            ->where('invitable_type', $cible->getMorphClass())
+            ->where('invitable_id', $cible->getKey())
+            ->when($agencyId !== null, fn ($q) => $q->where('agency_id', $agencyId))
+            ->where('status', InvitationStatus::Sent->value)
+            ->orderBy('id')
+            ->get()
+            ->each(fn (Invitation $invitation) => $this->revoke($invitation, $actor));
     }
 
     /**
@@ -613,17 +728,19 @@ class InvitationService
      */
     public function resend(Invitation $invitation, User $actor): Invitation
     {
-        if (! in_array($invitation->status, [InvitationStatus::Sent, InvitationStatus::Expired], true)) {
+        // P271.01 (TCK-3259), P271.04 (TCK-3315) — la cible est supprimée : le lien renvoyé ne rattacherait plus à rien.
+        if (! in_array($invitation->status, [InvitationStatus::Sent, InvitationStatus::Expired], true) || $invitation->cibleDisparue()) {
             throw ValidationException::withMessages([
                 'status' => [__('invitations.errors.cannot_resend')],
             ])->status(422);
         }
 
-        if ($this->smsRecipient($invitation) !== null) {
-            $this->reserveAgencySms($invitation->agency_id);
-        }
+        // TCK-3225 (P263.04) — un lien renvoyé ne s'accepterait pas : elle se révoque, et se réémet. Celle d'un membre
+        // parti se reprend (P275.06).
+        $reprise = $this->jugerLaReprise($invitation, $actor);
+        $this->assertRecipientReachable($this->recipientAccount($invitation->email, $this->smsRecipient($invitation)));
 
-        $fraiche = DB::transaction(function () use ($invitation, $actor): Invitation {
+        $fraiche = DB::transaction(function () use ($invitation, $actor, $reprise): Invitation {
             // Relire SOUS le verrou : le modèle vient du route-model binding,
             // donc d'avant la transaction. Le verrou ne ferme la course qu'avec
             // les écrivains qui le prennent aussi : le cron `invitations:expire`
@@ -637,11 +754,17 @@ class InvitationService
 
             if ($fraiche->status === InvitationStatus::Expired) {
                 $this->assertSlotIsFree($fraiche);
+                $this->refuserUneEquipePleine($fraiche);
             } elseif ($fraiche->status !== InvitationStatus::Sent) {
                 // La ligne a changé d'état entre le binding et le verrou.
                 throw ValidationException::withMessages([
                     'status' => [__('invitations.errors.cannot_resend')],
                 ])->status(422);
+            }
+
+            // TCK-3642 (P308.07) — la place du plafond de l'agence se prend une fois la relance acceptée sous le verrou.
+            if ($this->smsRecipient($fraiche) !== null) {
+                $this->reserveAgencySms($fraiche->agency_id);
             }
 
             $fraiche->forceFill([
@@ -653,6 +776,9 @@ class InvitationService
                 // TCK-2927 (ADR-0123 § 5) — la relance ENVOIE le lien : l'invitation cesse d'être partagée.
                 'metadata' => Arr::except($fraiche->metadata ?? [], 'delivery'),
             ])->save();
+            if ($reprise) {
+                $this->changerDEmetteur($fraiche, $actor);
+            }
 
             // Le courriel part DANS la transaction (TCK-367 : un échec la défait).
             if ($this->smsRecipient($fraiche) === null) {
@@ -708,28 +834,23 @@ class InvitationService
      * P229.01, P229.02 (TCK-2223) — chaque ligne est relue sous verrou et la
      * sélection rejugée (`sent`, échue) : une relance, une révocation ou une
      * acceptation jouée pendant le passage n'est pas écrasée, et ni journal
-     * ni avis ne partent pour elle. Rend les seules invitations expirées.
+     * ni avis ne partent pour elle. Le temps d'une fenêtre de maintenance est
+     * rendu ({@see Invitation::terme()}). Rend les seules invitations expirées.
      *
      * @return Collection<int,Invitation>
      */
-    public function expire(?Carbon $now = null): Collection
+    public function expire(): Collection
     {
-        $now ??= now();
-
-        $stale = Invitation::query()
-            ->where('status', InvitationStatus::Sent->value)
-            ->where('expires_at', '<=', $now)
-            ->get();
+        $stale = Invitation::query()->expired()->get();
 
         $expired = new Collection;
 
         foreach ($stale as $candidate) {
-            $invitation = DB::transaction(function () use ($candidate, $now): ?Invitation {
+            $invitation = DB::transaction(function () use ($candidate): ?Invitation {
                 /** @var Invitation|null $fraiche */
                 $fraiche = Invitation::query()
                     ->whereKey($candidate->getKey())
-                    ->where('status', InvitationStatus::Sent->value)
-                    ->where('expires_at', '<=', $now)
+                    ->expired()
                     ->lockForUpdate()
                     ->first();
 
@@ -758,10 +879,10 @@ class InvitationService
 
             // P123.04 (TCK-1251) — l'échec d'un avis est rapporté par invitation, la boucle
             // continue : il arrêtait la tâche, qui n'expirait plus qu'une invitation par passage.
-            $inviter = User::query()->find($invitation->invited_by);
-            if ($inviter !== null) {
+            // P275.01 (TCK-3317) — à qui peut encore la renvoyer, pas à un émetteur suspendu ou parti.
+            foreach (app(InvitationRenewalRequests::class)->recipients($invitation) as $recipient) {
                 try {
-                    $inviter->notify(new InvitationExpiredNotification($invitation));
+                    $recipient->notify(new InvitationExpiredNotification($invitation));
                 } catch (Throwable $e) {
                     report($e);
                 }
@@ -792,6 +913,9 @@ class InvitationService
             // docblock de `resend`. `created_at` faisait partir le rappel dans l'heure de la relance.
             ->where('expires_at', '<=', $threshold->copy()->addDays(self::DEFAULT_TTL_DAYS))
             ->where('expires_at', '>', $now)
+            // TCK-3225, TCK-3339, TCK-3609 — ni celle d'un émetteur bloqué, ni celle, d'équipe, d'un membre suspendu ou parti, ni
+            // celle d'une agence suspendue, ni celle, hors équipe, d'une agence fermée sans personnel (TCK-3736).
+            ->whereNotIn('id', Invitation::query()->suspendue()->select('invitations.id'))
             // TCK-2927 (ADR-0123 § 5) — la plateforme n'envoie rien d'une invitation partagée.
             ->where(fn ($q) => $q->whereNull('metadata->delivery')->orWhere('metadata->delivery', '!=', Invitation::DELIVERY_SHARE))
             // P179.01 (TCK-2155) — jamais rappelée, ou un essai refusé (compte entre 1 et le
@@ -802,15 +926,25 @@ class InvitationService
                 ->where('last_reminded_at', '<=', $now->copy()->subDay())))
             ->get();
 
+        $reminded = new Collection;
+
         foreach ($due as $invitation) {
+            // P271.01 (TCK-3259), P271.04 (TCK-3315) — la cible est supprimée : rien ne part plus vers cette personne.
+            if ($invitation->cibleDisparue()) {
+                continue;
+            }
+            $recipient = $this->recipientAccount($invitation->email, $this->smsRecipient($invitation));
+            // TCK-3223 (P263.03) — rien ne part vers un compte bloqué ; non marquée, l'invitation est
+            // rappelée s'il est rétabli avant l'échéance.
+            if ($recipient !== null && ! PrimaryPropertyContact::joignable($recipient)) {
+                continue;
+            }
+            $reminded->push($invitation);
+
             // P123.04 (TCK-1251) — un rappel qui échoue est rapporté et n'arrête plus les suivants ;
             // non marqué, il est retenté au passage suivant.
             try {
-                $outcome = $this->deliver(
-                    $invitation,
-                    $this->recipientAccount($invitation->email, $this->smsRecipient($invitation)),
-                    isReminder: true,
-                );
+                $outcome = $this->deliver($invitation, $recipient, isReminder: true);
             } catch (Throwable $e) {
                 report($e);
 
@@ -829,7 +963,7 @@ class InvitationService
             ])->save();
         }
 
-        return $due;
+        return $reminded;
     }
 
     /**
@@ -850,6 +984,16 @@ class InvitationService
             abort_code(404, 'invitation.token_not_found');
         }
 
+        // TCK-3609 (P295.08) — avant l'échéance : un lien échu n'invite pas à en demander un autre à une agence qui ne peut
+        // pas répondre, et la borne de 24 h de cette demande n'est pas consommée. TCK-3736 — ni à une agence fermée.
+        abort_code_if(
+            in_array($invitation->status, [InvitationStatus::Sent, InvitationStatus::Expired], true)
+                && (app(TempsDeSuspension::class)->estSuspendue($invitation->agency_id)
+                    || Invitation::query()->whereKey($invitation->getKey())->agenceFermee()->exists()),
+            410,
+            'invitation.token_suspended',
+        );
+
         if ($invitation->status !== InvitationStatus::Sent) {
             match ($invitation->status) {
                 InvitationStatus::Accepted => abort_code(410, 'invitation.token_accepted'),
@@ -859,7 +1003,7 @@ class InvitationService
             };
         }
 
-        if ($invitation->expires_at !== null && $invitation->expires_at->isPast()) {
+        if ($invitation->terme()?->isPast() === true) {
             abort_code(410, 'invitation.token_expired');
         }
 
@@ -869,6 +1013,14 @@ class InvitationService
         if ($invitation->agency_id !== null && ! Agency::query()->whereKey($invitation->agency_id)->exists()) {
             abort_code(410, 'invitation.token_revoked');
         }
+
+        // P271.01 (TCK-3259), P271.04 (TCK-3315) — fiche ou profil supprimé : l'aperçu le dit, l'invité ne remplit pas le formulaire pour rien.
+        // P339.02 (TCK-4009) — ni pour une fiche déjà liée à un autre compte.
+        abort_code_if($invitation->cibleDisparue() || $invitation->ficheDUnAutreCompte(), 410, 'invitation.token_revoked');
+
+        // TCK-3225 (P263.04) — l'invitation d'un compte bloqué ne fait entrer personne ; ni celle d'un membre écarté (TCK-3339) ;
+        // ni, tant qu'il n'est pas rétabli, celle d'un profil suspendu ou bloqué (P339.02).
+        abort_code_if($invitation->estSuspendue() || $invitation->profilFerme(), 410, 'invitation.token_suspended');
 
         return $invitation;
     }
@@ -884,11 +1036,13 @@ class InvitationService
         // prouve pas le numéro, que la branche ci-dessous poserait vérifié. Le code SMS seul le prouve.
         abort_code_if($invitation->estPartagee(), 403, 'invitation.code_required');
 
-        return DB::transaction(function () use ($invitation, $payload): Invitation {
+        $adresseSaisie = $this->adresseExigeeDuNouveauCompte($invitation, $payload);
+
+        return DB::transaction(function () use ($invitation, $payload, $adresseSaisie): Invitation {
             $user = User::query()->create([
                 'first_name' => $payload['first_name'] ?? '',
                 'last_name' => $payload['last_name'] ?? '',
-                'email' => $invitation->email,
+                'email' => $invitation->email ?? $adresseSaisie,
                 'phone' => $invitation->email === null ? $invitation->phone : null,
                 'password' => isset($payload['password'])
                     ? bcrypt((string) $payload['password'])
@@ -909,6 +1063,11 @@ class InvitationService
                 app(PhoneVerificationService::class)->markVerified($user, (string) $invitation->phone);
             }
 
+            // TCK-3859 — l'adresse saisie n'est prouvée par rien : elle se vérifie comme à l'inscription.
+            if ($adresseSaisie !== null) {
+                DB::afterCommit(fn () => $user->sendEmailVerificationNotification());
+            }
+
             // TCK-272 — n'estampiller que la branche où l'invité a CHOISI
             // son mot de passe. Sur la branche `Str::random(40)`, le champ
             // reste NULL : ces comptes ne pouvaient pas supprimer leur
@@ -920,6 +1079,31 @@ class InvitationService
 
             return $this->finalizeAccept($invitation, $user);
         });
+    }
+
+    /**
+     * TCK-3859 (P329.02, ADR-0033, amendement du 2026-12-26) — aucun compte ne naît sans voie d'entrée : invité par un
+     * numéro que les codes ne servent pas, le compte exige une adresse. Rend celle à poser, ou `null` quand l'invitation
+     * suffit (l'adresse envoyée est alors ignorée). Refuse AVANT toute écriture : l'invitation reste ouverte.
+     *
+     * @param  array<string,mixed>  $payload
+     */
+    private function adresseExigeeDuNouveauCompte(Invitation $invitation, array $payload): ?string
+    {
+        if ($invitation->email !== null || PhoneVerificationService::countryAllowed((string) $invitation->phone)) {
+            return null;
+        }
+
+        $adresse = CaseInsensitive::fold(trim((string) ($payload['email'] ?? '')));
+        if ($adresse === '') {
+            throw self::refusSurLeChamp('email', new ApiError(422, 'invitation.email_required'));
+        }
+        // `withTrashed` : l'index unique voit aussi les comptes supprimés.
+        if (User::withTrashed()->whereRaw(CaseInsensitive::sql('email').' = ?', [$adresse])->exists()) {
+            throw self::refusSurLeChamp('email', new ApiError(422, 'invitation.email_taken'));
+        }
+
+        return $adresse;
     }
 
     /**
@@ -941,11 +1125,17 @@ class InvitationService
      * un `KEY SHARE` sur `users`. Sans lui, contre la confirmation d'une visite d'un de ces biens (bien puis
      * utilisateur), 4 à 9 interblocages sur 20 courses. Par la requête même qui les écrira
      * ({@see TitulaireALaSaisie::biensLies()}), par identifiant croissant. Rien pour une autre invitation.
+     *
+     * TCK-3984 (P342.02) — avec eux, d'une seule requête pour garder l'ordre croissant, les biens de l'agence que le
+     * compte tient déjà, puis ses baux : l'acceptation les marque ({@see PropertyOwnerTransfer::aLAcceptation()}).
      */
-    private function verrouillerLesBiensLies(Invitation $invitation): void
+    private function verrouillerLesBiensLies(Invitation $invitation, User $user): void
     {
         if ($invitation->invitable_type === OwnerProfile::class && $invitation->invitable_id !== null) {
-            TitulaireALaSaisie::biensLies([(int) $invitation->invitable_id])->orderBy('id')->lockForUpdate()->pluck('id');
+            TitulaireALaSaisie::biensLies([(int) $invitation->invitable_id])
+                ->orWhere(fn ($q) => $q->where('agency_id', $invitation->agency_id)->where('user_id', $user->id))
+                ->orderBy('id')->lockForUpdate()->pluck('id');
+            PropertyOwnerTransfer::tenusPour((int) $invitation->agency_id, (int) $user->id)['baux']->orderBy('id')->lockForUpdate()->pluck('id');
         }
     }
 
@@ -963,7 +1153,7 @@ class InvitationService
     protected function acceptForUser(Invitation $invitation, User $user, array $payload = []): Invitation
     {
         return DB::transaction(function () use ($invitation, $user, $payload): Invitation {
-            $this->verrouillerLesBiensLies($invitation);
+            $this->verrouillerLesBiensLies($invitation, $user);
             $first = trim((string) ($payload['first_name'] ?? ''));
             $last = trim((string) ($payload['last_name'] ?? ''));
             if (self::isNameless($user) && ($first !== '' || $last !== '')) {
@@ -1020,11 +1210,19 @@ class InvitationService
         // else (suspended, inactive, blocked) refuses the acceptance and leaves
         // the invitation `sent`. The flip below used to lift the suspension of
         // another account's profile, in another agency, without a trace.
-        $invitable = $invitation->invitable;
+        //
+        // P271.04 (TCK-3315) — relue sous verrou : supprimée depuis l'aperçu, elle ne rattacherait plus à
+        // rien, et le compte créé dans cette transaction est défait. Une cooptation n'a pas de cible.
+        $invitable = $invitation->invitable_type === null ? null : $invitation->invitable()->lockForUpdate()->first();
+        $invitation->setRelation('invitable', $invitable);
+        abort_code_if($invitation->cibleDisparue(), 410, 'invitation.token_revoked');
+
+        // P275.01 (TCK-3317) — l'avis porte l'adresse de l'invité : il va à qui peut encore renvoyer l'invitation,
+        // pas à un émetteur suspendu ou parti. Jugé AVANT toute écriture : ensuite, l'invité serait du personnel.
+        $aPrevenir = app(InvitationRenewalRequests::class)->recipients($invitation);
 
         // P15.01 (TCK-2351) — une fiche client n'est pas un profil : son statut est celui du CRM,
-        // et rien ne s'y active. Elle reçoit le compte, avant toute autre écriture. Supprimée depuis
-        // l'envoi, l'invitation ne lie plus rien : elle vaut révoquée.
+        // et rien ne s'y active. Elle reçoit le compte, avant toute autre écriture.
         abort_code_if($invitation->role === 'tenant' && ! $invitable instanceof Customer, 410, 'invitation.token_revoked');
         if ($invitable instanceof Customer) {
             $this->lierLaFiche($invitable, $user);
@@ -1040,6 +1238,10 @@ class InvitationService
             'invitation.profile_unavailable',
         );
         $this->assertDraftDoesNotDuplicateAProfile($invitation, $invitable, $user);
+        // P382.01 (TCK-4082) — l'offre de l'agence, jugée avant toute écriture : l'invitation reste ouverte.
+        if ($invitable instanceof AgentProfile && $invitableStatus === 'draft' && $invitable->agency_id !== null) {
+            app(QuotaResolver::class)->assertCanAddAgent((int) $invitable->agency_id, parLInvite: true);
+        }
         $invitable = $this->reprendreLeProfilRetire($invitation, $invitable, $user);
 
         // TCK-264 — super_admin cooptation: the spatie role is NOT
@@ -1123,7 +1325,7 @@ class InvitationService
             // TCK-1000 (P15.06, Q2 ; ADR-0036, amendement du 2026-10-19, voie 2) — les biens saisis
             // pour ce bailleur invité lui passent ici, dans la transaction qui active son profil.
             if ($invitable instanceof OwnerProfile && (int) $invitable->user_id === (int) $user->id) {
-                app(PropertyOwnerTransfer::class)->aLAcceptation($invitable, $user);
+                app(PropertyOwnerTransfer::class)->aLAcceptation($invitable, $user, nouveau: $invitableStatus === 'draft');
             }
         }
 
@@ -1156,13 +1358,12 @@ class InvitationService
             ->event('invitation_accepted')
             ->log('invitation_accepted');
 
-        // TCK-1335 (P123.02) — l'avis à l'invitant part après le commit, et
+        // TCK-1335 (P123.02) — l'avis part après le commit, et
         // en file : un courriel en panne, ou refusé à l'adresse de
         // l'invitant, n'empêche plus l'invité d'entrer.
-        $inviter = $invitation->inviter;
-        if ($inviter !== null) {
-            $accepted = $invitation->fresh();
-            DB::afterCommit(fn () => $inviter->notify(new InvitationAcceptedNotification($accepted)));
+        $accepted = $invitation->fresh();
+        foreach ($aPrevenir as $recipient) {
+            DB::afterCommit(fn () => $recipient->notify(new InvitationAcceptedNotification($accepted)));
         }
 
         return $invitation->fresh();
@@ -1279,6 +1480,13 @@ class InvitationService
         // `acceptForUser`, le verrou tient jusqu'au commit.
         ServiceProviderProfile::query()->whereKey($profile->getKey())->lockForUpdate()->first();
 
+        // TCK-3904 (P334.02) — la pause tient ce même verrou et révoque l'invitation : relue ici, elle n'est plus `sent`.
+        abort_code_if(
+            Invitation::query()->whereKey($invitation->getKey())->lockForUpdate()->value('status') === InvitationStatus::Revoked,
+            410,
+            'invitation.token_revoked',
+        );
+
         $existing = ServiceProviderAgencyCollaboration::query()
             ->where('service_provider_profile_id', $profile->id)
             ->where('agency_id', $invitation->agency_id)
@@ -1296,6 +1504,8 @@ class InvitationService
                 'status' => CollaborationStatus::Active->value,
                 'started_at' => $existing->started_at ?? now()->toDateString(),
                 'ended_at' => null,
+                // TCK-3904 — l'agence l'a rappelé par cette invitation : sa pause est levée, et la ligne ne la dit plus.
+                'metadata' => Arr::except($existing->metadata ?? [], ServiceProviderCollaborationService::TRACES_D_ARRET),
             ])->save();
             $collaboration = $existing;
         } else {
@@ -1436,6 +1646,14 @@ class InvitationService
         }
     }
 
+    /** P382.01 (TCK-4082) — rouvrir une invitation d'agent expirée, c'est inviter de nouveau : l'offre de l'agence la juge. */
+    private function refuserUneEquipePleine(Invitation $invitation): void
+    {
+        if ($invitation->invitable_type === (new AgentProfile)->getMorphClass() && $invitation->agency_id !== null) {
+            app(QuotaResolver::class)->assertCanInviteAgent((int) $invitation->agency_id);
+        }
+    }
+
     /**
      * TCK-589 — le compte déjà titulaire du destinataire : par e-mail, ou pour une
      * invitation par SMS, le compte qui a VÉRIFIÉ ce numéro — un numéro seulement
@@ -1454,6 +1672,17 @@ class InvitationService
             ->whereRaw(CanonicalPhone::sql('phone').' = ?', [CanonicalPhone::fold((string) $phone)])
             ->whereNotNull('phone_verified_at')
             ->first();
+    }
+
+    /**
+     * TCK-3223 (P263.03) — un compte bloqué ou supprimé ne reçoit que les avis de son compte
+     * (`docs/features.md` § 2.3), et `Mail::to()` comme un SMS au numéro échappent à l'écouteur
+     * {@see RienPourUnCompteNonJoignable}. Qui invite ou relance lit un refus qui ne nomme pas le
+     * blocage ; aucune ligne n'est écrite, aucun jeton n'est tourné.
+     */
+    private function assertRecipientReachable(?User $recipient): void
+    {
+        abort_code_if($recipient !== null && ! PrimaryPropertyContact::joignable($recipient), 422, 'invitation.recipient_unreachable');
     }
 
     /** Le numéro auquel part le lien : seulement quand l'invitation n'a pas d'e-mail. */

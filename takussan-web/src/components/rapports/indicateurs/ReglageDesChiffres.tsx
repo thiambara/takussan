@@ -14,10 +14,12 @@ import { Label } from '@/components/ui/label';
 import { PanneauDroit } from '@/components/ui/panneau-droit';
 import { Switch } from '@/components/ui/switch';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
+import { espaceDeLOnglet } from '@/lib/espace-de-l-onglet';
+import { direLesMontants } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { pourcentMesure } from '@/lib/rapports/pourcentages';
 import type { KpiConfig } from '@/lib/queries/kpis';
-import { deplacer, ecrituresDuReglage, formatParDefaut, inverse, ordonner, type ChiffreRegle, type Ecriture } from '@/lib/rapports/indicateurs';
+import { deplacer, ecrituresDuReglage, formatParDefaut, inverse, ordonner, type Apercus, type ChiffreRegle, type Ecriture } from '@/lib/rapports/indicateurs';
 import { cn } from '@/lib/utils';
 
 import { Segmente } from '../Segmente';
@@ -36,12 +38,14 @@ interface ReglageProps {
   readonly configs: readonly KpiConfig[];
   readonly catalog: readonly string[];
   /** L'aperçu de la valeur de chaque métrique (`apercusDuResume`) ; absent : pas d'aperçu. */
-  readonly apercus?: Readonly<Record<string, number | null>>;
+  readonly apercus?: Apercus;
 }
 
 /** Écrire une liste d'écritures ; en cas d'échec d'UNE, rendre aux autres ce qu'elles étaient. */
 async function ecrire(ecritures: readonly Ecriture[], avant: readonly ChiffreRegle[]): Promise<boolean> {
-  const envoyer = ({ id, ...corps }: Ecriture) => updateKpiConfigAction(id, corps);
+  // TCK-3724 — lu une fois : l'annulation d'un réglage à moitié passé part sous l'espace qui l'a écrit.
+  const espace = espaceDeLOnglet();
+  const envoyer = ({ id, ...corps }: Ecriture) => updateKpiConfigAction(id, corps, espace);
   const resultats = await Promise.all(ecritures.map(envoyer));
   if (resultats.every((r) => r.ok)) return true;
   await Promise.all(ecritures.filter((_, i) => resultats[i]!.ok).map((e) => envoyer(inverse(e, avant))));
@@ -143,7 +147,8 @@ export function ListeDuReglage({ reglage, catalog, apercus }: { readonly reglage
     const v = apercus?.[metric];
     if (apercus === undefined || v === undefined) return null;
     if (v === null) return '—';
-    return format === 'currency' ? f.montantAbrege(v, 'XOF') : format === 'percent' ? pourcentMesure(f, v) : f.nombre(v);
+    if (typeof v !== 'number') return direLesMontants(v, f.montantAbrege);
+    return format === 'currency' ? f.montantAbrege(v) : format === 'percent' ? pourcentMesure(f, v) : f.nombre(v);
   };
   const affiches = lignes.filter((c) => c.is_enabled).length;
   const configurees = new Set(lignes.map((c) => c.metric));
@@ -157,7 +162,7 @@ export function ListeDuReglage({ reglage, catalog, apercus }: { readonly reglage
   const supprimer = (c: ChiffreRegle) => {
     setErreur(null);
     startTransition(async () => {
-      const res = await deleteKpiConfigAction(c.id);
+      const res = await deleteKpiConfigAction(c.id, espaceDeLOnglet());
       if (res.ok) reglage.supprimee(c.id);
       else setErreur(t('suppressionEchec'));
     });
@@ -441,7 +446,7 @@ function AjoutDUnChiffre({
     }
     setErreur(null);
     startTransition(async () => {
-      const res = await createKpiConfigAction({ metric, label: label.trim(), format });
+      const res = await createKpiConfigAction({ metric, label: label.trim(), format }, espaceDeLOnglet());
       if (!res.ok) {
         setErreur(res.message || tK('createError'));
         return;

@@ -53,7 +53,7 @@ export function MonLogement({ className }: { readonly className?: string }) {
   const agence = bail.agency;
   const telephone = agence?.phone ?? resume.data?.data?.offline_payment?.agency_phone ?? null;
   const quittance = (payes.data?.data ?? []).find(
-    (r) => r.source === 'lease' && r.status === 'paid' && r.lease_id !== null && (r.payment_type === 'rent' || r.payment_type === 'charges'),
+    (r) => r.source === 'lease' && r.status === 'paid' && r.lease_id === bail.id && (r.payment_type === 'rent' || r.payment_type === 'charges'),
   );
   const loyer = bail.monthly_rent != null ? f.montantCourt(bail.monthly_rent, bail.currency ?? resume.data?.data?.currency ?? null) : null;
   const finDuBail = bail.end_date ? f.date(bail.end_date, { day: 'numeric', month: 'long', year: 'numeric', dateStyle: undefined }) : null;

@@ -34,29 +34,31 @@ describe('publication et statut — accept_terms jusqu’au corps de la requête
   });
 
   it('le rejeu du menu Statut envoie {status, accept_terms: true} à PUT …/status', async () => {
-    const resultat = await changePropertyStatusAction(47, 'available', { acceptTerms: true });
+    const resultat = await changePropertyStatusAction(47, 'available', { acceptTerms: true }, null);
 
     expect(resultat).toEqual({ ok: true, data: { id: 47, status: 'available' } });
     expect(apiRequestMock).toHaveBeenCalledTimes(1);
     expect(apiRequestMock).toHaveBeenCalledWith('/api/properties/47/status', {
       method: 'PUT',
       token: 'jeton',
+      activeProfileId: null,
       body: { status: 'available', accept_terms: true },
     });
   });
 
   it('le premier geste n’accepte rien : accept_terms vaut false', async () => {
-    await changePropertyStatusAction(47, 'available', { acceptTerms: false });
+    await changePropertyStatusAction(47, 'available', { acceptTerms: false }, null);
 
     expect(apiRequestMock.mock.calls[0]![1]).toMatchObject({ body: { status: 'available', accept_terms: false } });
   });
 
   it('« Publier » envoie {accept_terms: true} à POST …/publish', async () => {
-    await publishPropertyAction(47, { acceptTerms: true });
+    await publishPropertyAction(47, { acceptTerms: true }, null);
 
     expect(apiRequestMock).toHaveBeenCalledWith('/api/properties/47/publish', {
       method: 'POST',
       token: 'jeton',
+      activeProfileId: null,
       body: { accept_terms: true },
     });
   });
@@ -66,7 +68,7 @@ describe('publication et statut — accept_terms jusqu’au corps de la requête
       new ApiError(422, { code: 'property.publish_contact_incomplete', missing: ['terms'], contact_is_self: true, message: 'x' }),
     );
 
-    const resultat = await changePropertyStatusAction(47, 'available', { acceptTerms: false });
+    const resultat = await changePropertyStatusAction(47, 'available', { acceptTerms: false }, null);
 
     expect(resultat).toMatchObject({ ok: false, status: 422, missing: ['terms'], contactIsSelf: true });
   });

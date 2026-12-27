@@ -17,7 +17,7 @@ import { isAdmin, isAgent } from '@/lib/roles';
 
 import { GraphiquesDuRapport } from './GraphiquesDuRapport';
 import { ProchainsReversements } from './ProchainsReversements';
-import { serieDe } from './series';
+import { devisesDeLaSerie, serieDe, sommeDeLaSerie } from './series';
 
 /**
  * TCK-2628 (L2) — la vue d'ensemble du bailleur et de l'hôte (maquette « Bailleur ») : le portefeuille (loués,
@@ -49,6 +49,7 @@ export async function EnsembleBailleur({ periode = 'current_month' }: { readonly
   // TCK-2867 — sous « 12 mois », l'encaissé est celui des douze mois : il se lit sur l'attendu des mêmes mois.
   const attenduDeLaPeriode =
     data.period.key === 'last_12_months' ? (attendu ? attendu.reduce<number>((s, v) => s + (v ?? 0), 0) : null) : undefined;
+  const attendusDeLaPeriode = attenduDeLaPeriode === undefined ? undefined : sommeDeLaSerie(ts, 'expected');
   // Les deux files de l'hôte, lues comme l'accueil les lit (`lireLesFilesDeLHote`) : de ce même tableau de bord.
   const hote: FilesDeLHote | null =
     persona === 'hote' ? { reservations: { etat: 'pret', total: data.bookings?.pending ?? 0 }, avis: { etat: 'pret', total: data.reviews?.unanswered ?? 0 } } : null;
@@ -75,7 +76,11 @@ export async function EnsembleBailleur({ periode = 'current_month' }: { readonly
       ) : null}
 
       <TuilesDuRapport
-        chiffres={chiffresDuBailleur(data, { etatsDuJour: etatsDuJourAMarquer(data.period), ...(attenduDeLaPeriode !== undefined ? { attenduDeLaPeriode } : {}) })}
+        chiffres={chiffresDuBailleur(data, {
+          etatsDuJour: etatsDuJourAMarquer(data.period),
+          ...(attenduDeLaPeriode !== undefined ? { attenduDeLaPeriode } : {}),
+          ...(attendusDeLaPeriode ? { attendusDeLaPeriode } : {}),
+        })}
         colonnes={5}
       />
 
@@ -85,7 +90,7 @@ export async function EnsembleBailleur({ periode = 'current_month' }: { readonly
             className="xl:grid-cols-1"
             moisEnCours={moisEnCoursDeLaReponse(data.period)}
             series={[
-              ...(cashflow ? [{ id: 'cashflow' as const, mois: ts.months, valeurs: cashflow, ...(attendu ? { attendu } : {}) }] : []),
+              ...(cashflow ? [{ id: 'cashflow' as const, mois: ts.months, valeurs: cashflow, ...(attendu ? { attendu } : {}), ...devisesDeLaSerie(ts, 'cashflow', 'expected') }] : []),
               ...(occupation ? [{ id: 'occupation' as const, mois: ts.months, valeurs: occupation }] : []),
             ]}
           />

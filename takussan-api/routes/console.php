@@ -13,6 +13,7 @@ use App\Jobs\Invoice\SendOverdueRemindersJob;
 use App\Jobs\Lease\ApplyLateFeesJob;
 use App\Jobs\Lease\ConfirmEarlyTerminationsJob;
 use App\Jobs\Lease\ExpireEndedLeasesJob;
+use App\Jobs\Lease\ExtendOpenEndedSchedulesJob;
 use App\Jobs\Notifications\SendNotificationDigestJob;
 use App\Jobs\Permissions\ProcessRoleDelegationsJob;
 use App\Jobs\Privacy\PurgeExpiredDataExports;
@@ -59,6 +60,9 @@ Schedule::job(new ConfirmEarlyTerminationsJob)->dailyAt('03:00')->withoutOverlap
 // TCK-1153 (P81.02) — un bail `active` dont la fin est passée, sans renouvellement en vigueur,
 // passe `expired` : sa caution se restitue. Idempotente (ne lit que des baux `active`).
 Schedule::job(new ExpireEndedLeasesJob)->dailyAt('03:15')->withoutOverlapping();
+// TCK-3627 (P299.03) — un bail en cours sans date de fin garde douze mois de loyers à venir. Idempotente : la suite part
+// du dernier mois déjà couvert, relu sous le verrou du bail.
+Schedule::job(new ExtendOpenEndedSchedulesJob)->dailyAt('03:20')->withoutOverlapping();
 // TCK-1301 (P115.01) — un séjour `confirmed` dont la fin est passée passe `completed` : le séjour
 // mené ne s'annule plus. TCK-2735 — un séjour seulement : candidature et offre ont pour issue le bail
 // ou la vente. Idempotente (ne lit que des séjours `confirmed`).
@@ -233,12 +237,14 @@ Schedule::command('sms:pull-mtarget-dlr')->everyFiveMinutes()->withoutOverlappin
 Schedule::command('payouts:remind-due')->dailyAt('07:30')->timezone('Africa/Dakar')->withoutOverlapping();
 
 // TCK-594 (ADR-0039 §3) — le 1er du mois, avis du relevé de gérance du mois précédent.
+// TCK-3629 — puis rattrapage de l'avant-dernier mois. Idempotente par bailleur et par mois (marque de cache, instantané).
 Schedule::command('payouts:send-owner-statements')->monthlyOn(1, '08:00')->timezone('Africa/Dakar')->withoutOverlapping();
 
-// TCK-3031 (ADR-0141 § 3) — le 1er du mois, l'instantané de l'indice des prix demandés du mois précédent. Idempotente :
-// un mois qui a déjà une case pour la version de méthode n'est ni recalculé ni réécrit (`IndiceDesPrix::figer()`, sous
+// TCK-3031 (ADR-0141 § 3) — l'instantané de l'indice des prix demandés du mois précédent, le 1er du mois ; rejoué le 2 et
+// le 3, au cas où le passage du 1er aurait manqué (TCK-3220). Idempotente :
+// un mois qui a déjà une case n'est ni recalculé ni réécrit (`IndiceDesPrix::figer()`, sous
 // verrou consultatif de transaction) ; IndexNow n'est notifié que sur une écriture réelle d'une case publiée.
-Schedule::command('market-index:snapshot')->monthlyOn(1, '02:30')->timezone('Africa/Dakar')->withoutOverlapping();
+Schedule::command('market-index:snapshot')->cron('30 2 1-3 * *')->timezone('Africa/Dakar')->withoutOverlapping();
 
 // TCK-595 (ADR-0057 §3) — l'instantané quotidien des métriques plateforme, pour la veille : ses flux
 // et les stocks mesurés à l'exécution. Rejoué, il réécrit la même ligne (`upsert` sur `date`). La

@@ -78,7 +78,7 @@ class PublicProfileIndexTest extends TestCase
         for ($i = 0; $i < $biens; $i++) {
             $this->bienPublic([
                 'user_id' => $agent->id,
-                'agency_id' => $agence?->id,
+                ...($agence !== null ? ['agency_id' => $agence->id] : []),
             ], $ville);
         }
 

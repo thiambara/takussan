@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { BellRing, Check, CheckCircle2, TrendingUp } from 'lucide-react';
 
 import { Entree } from '@/components/customer-dashboard/fiche/FilDuClient';
+import { EchecDeLecture } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useFormatteurs, type Formatteurs } from '@/lib/format/useFormatteurs';
@@ -13,6 +14,7 @@ import { useVisitesDuClient } from '@/lib/queries/booking-dossier';
 import { useAnnulerLePassageDEtape } from '@/lib/queries/candidature-et-bail';
 import type { EntreeDuFil } from '@/lib/queries/customer-timeline';
 import { cleDeLEntree } from '@/lib/crm/fil-du-client';
+import { lectureManquante } from '@/lib/nature-de-l-erreur';
 import { jourADakar } from '@/lib/visites/par-le-temps';
 import type { Booking } from '@/types/booking';
 
@@ -39,7 +41,7 @@ function jourCourt(f: Formatteurs, at: string): string {
 export function BandeauDOrigine({ booking, prenom }: { readonly booking: Booking; readonly prenom: string }) {
   const t = useTranslations('bookings.fiche.origine');
   const f = useFormatteurs();
-  const depot = booking.created_at ?? booking.booking_date;
+  const depot = booking.created_at;
   if (booking.kind !== 'application' || booking.status !== 'pending' || booking.source === 'staff' || !depot) return null;
   const quand = [jourCourt(f, depot), f.heure(depot), booking.source === 'invitation' ? t('parLeLien') : null].filter(Boolean).join(' · ');
   return (
@@ -58,7 +60,7 @@ export function useDepotEnClair(): (booking: Booking) => string | null {
   const t = useTranslations('bookings.fiche.origine');
   const f = useFormatteurs();
   return (booking) => {
-    const depot = booking.created_at ?? booking.booking_date;
+    const depot = booking.created_at;
     if (booking.kind !== 'application' || booking.status !== 'pending' || booking.source === 'staff' || !depot) return null;
     return t('deposee', { jour: jourCourt(f, depot), heure: f.heure(depot), invitation: booking.source === 'invitation' ? 'oui' : 'non' });
   };
@@ -67,12 +69,13 @@ export function useDepotEnClair(): (booking: Booking) => string | null {
 /**
  * L'acceptation (e7) : « Candidature acceptée · lun. 9 nov. · 09:05 · Mouhamed est prévenu ». Le canal
  * n'est pas dit : l'API prévient par e-mail, et sur le mobile seulement s'il est vérifié (WhatsApp
- * d'abord, le SMS sinon — TCK-2874). Un client sans compte n'est pas prévenu : la phrase se tait.
+ * d'abord, le SMS sinon — TCK-2874). Pour un client sans compte, la phrase se tait : prévenu
+ * par SMS depuis TCK-3619, il ne l'était pas avant, et rien sur la réservation ne le distingue.
  */
 export function BandeauAcceptee({ booking, prenom }: { readonly booking: Booking; readonly prenom: string }) {
   const t = useTranslations('bookings.fiche.acceptee');
   const f = useFormatteurs();
-  const le = booking.confirmed_at ?? booking.confirmation_date;
+  const le = booking.confirmed_at;
   const prevenu = typeof booking.customer?.user_id === 'number';
   const detail = [le ? jourCourt(f, le) : null, le ? f.heure(le) : null, prevenu ? t('prevenu', { prenom }) : null].filter(Boolean).join(' · ');
   return (
@@ -183,7 +186,7 @@ export function FilDeLaCandidature({
   const entrees = fil.data ? entreesDuChemin(fil.data.data) : [];
   const entier = (fil.data?.meta?.last_page ?? 1) <= 1;
   const acceptee = booking.status === 'confirmed' || booking.status === 'completed';
-  const jours = acceptee ? joursDeLaDemandeAuBail(entrees, booking.confirmed_at ?? booking.confirmation_date, entier) : null;
+  const jours = acceptee ? joursDeLaDemandeAuBail(entrees, booking.confirmed_at, entier) : null;
   const montrees = entrees.slice(0, LIGNES_DU_FIL);
   const liste =
     montrees.length > 0 ? (
@@ -192,6 +195,8 @@ export function FilDeLaCandidature({
           <Entree key={cleDeLEntree(e)} entree={e} dernier={i === montrees.length - 1} />
         ))}
       </ol>
+    ) : lectureManquante(fil) ? (
+      <EchecDeLecture lectures={[fil]} />
     ) : (
       <p className="text-sm text-muted-foreground">{fil.isLoading ? t('chargement') : t('vide')}</p>
     );

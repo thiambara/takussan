@@ -19,6 +19,7 @@ use App\Models\User;
 use App\Services\Auth\OtpPreview;
 use App\Services\Billing\QuotaResolver;
 use App\Services\Media\PrivateMediaAccess;
+use App\Services\Property\TitulaireALaSaisie;
 use App\Support\LienFront;
 use App\Support\PhoneMasker;
 use App\Support\RadarWaMe;
@@ -90,6 +91,7 @@ final class RadarPublisher
         private readonly QuotaResolver $quotas,
         private readonly ClaimLinks $claimLinks,
         private readonly RadarMandate $mandate,
+        private readonly RadarOutreachWorkflow $outreaches,
     ) {}
 
     /**
@@ -129,6 +131,9 @@ final class RadarPublisher
         }
 
         [$firstName, $lastName] = self::nameOf($advertiser);
+        // L'espace du compte déjà rattaché : celui que `autoOnboard()` reprendrait. Un compte à créer n'en a pas encore.
+        $space = $advertiser->user_id === null ? null
+            : Agency::query()->where('primary_admin_id', $advertiser->user_id)->orderBy('id')->first(['id', 'moderation_required']);
 
         return [
             'advertiser' => [
@@ -148,6 +153,10 @@ final class RadarPublisher
                 'last_name' => $lastName,
                 'phone' => (string) $advertiser->phone,
                 'space_name' => self::spaceName($firstName),
+                // TCK-3195 — l'espace du compte déjà rattaché modère ses biens : ils iront dans sa file, pas en ligne. Dit, sans bloquer.
+                'moderated' => $space?->moderation_required === true,
+                // TCK-3295 — les places de son quota d'annonces, `null` sans borne : l'écran ferme une sélection qui les dépasse.
+                'listings_remaining' => $space === null ? null : $this->quotas->remainingListings($space),
             ],
             'listings' => $listings->map(fn (RadarListing $listing) => $this->previewOf($listing))->values()->all(),
             'published' => $this->publishedProperties($advertiser),
@@ -480,6 +489,8 @@ final class RadarPublisher
         abort_code_unless(in_array($locale, ConsentMessageComposer::LOCALES, true), 422, 'radar.outreach.locale_unsupported');
         // Un STOP est définitif (ADR-0077 §8) : tant que le retrait de ses biens n'a pas purgé son numéro, aucun lien `wa.me` vers lui.
         abort_code_if($advertiser->do_not_contact_at !== null, 422, 'radar.advertiser.do_not_contact');
+        // TCK-3191 (ADR-0143 amendé) — une réponse non tranchée arrête tout envoi, ce message compris ; la publication, elle, reste ouverte.
+        abort_code_if($this->outreaches->replyPending($advertiser), 409, 'radar.outreach.reply_pending');
         // TCK-2394 (ADR-0079 § 5) — sous mandat, sans compte : le message ne promet aucune activation. Il porte le lien de la
         // reprise (TCK-2421) seulement quand ce lien s'ouvrirait.
         $mandate = $advertiser->underMandate();
@@ -606,6 +617,8 @@ final class RadarPublisher
         $property = Property::query()->create([
             'agency_id' => $agency->id,
             'user_id' => $user->id,
+            // TCK-3982 — au nom d'un compte du personnel aussi bailleur, l'annonce est à l'agence.
+            'held_by_agency' => app(TitulaireALaSaisie::class)->gardeParLAgence($user, (int) $agency->id, (int) $user->id, false, null),
             'title' => RadarListingTitle::resolve($values, self::neighborhoodName($values['neighborhood_id']))['title'],
             'description' => $values['description'],
             'type' => $values['property_type'],

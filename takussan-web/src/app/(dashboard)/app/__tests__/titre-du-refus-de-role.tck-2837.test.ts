@@ -175,13 +175,13 @@ describe('TCK-2837 AC1/AC2 — au montage, owners/[id]', () => {
  * 404 reste celui du layout, `etats-de-route.test.ts`), c'est une lecture qui n'a plus lieu.
  */
 describe('TCK-2837 — le rendu de owners/[id] ne lit rien pour l’agent refusé', () => {
-  it('un agent : rien n’est lu, ni la fiche, ni ses biens, ni les capacités', async () => {
+  it('un agent : ni la fiche ni ses biens ne sont lus ; ses seules capacités le jugent (TCK-3505)', async () => {
     getMeActionMock.mockResolvedValue({ id: 3, agency_id: 7, roles: ['agent', 'customer'] });
     const { default: Page } = await chargerPageDuBailleur();
     expect(await Page({ params: Promise.resolve({ id: '30' }), searchParams: Promise.resolve({}) })).toBeNull();
     expect(lireBailleurDuRenduMock).not.toHaveBeenCalled();
     expect(fetchDashboardPropertiesMock).not.toHaveBeenCalled();
-    expect(capacitesDuProfilActifMock).not.toHaveBeenCalled();
+    expect(capacitesDuProfilActifMock).toHaveBeenCalled();
   });
 
   it('l’admin d’agence : la fiche est lue une fois, comme avant', async () => {

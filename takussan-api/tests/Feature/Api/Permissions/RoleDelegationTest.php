@@ -3,14 +3,18 @@
 namespace Tests\Feature\Api\Permissions;
 
 use App\Models\Agency;
+use App\Models\Enums\Capability;
 use App\Models\Enums\RoleDelegationStatus;
+use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\RoleDelegation;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\CreatesAgencyMembers;
 use Tests\TestCase;
 
 class RoleDelegationTest extends TestCase
 {
+    use CreatesAgencyMembers;
     use RefreshDatabase;
 
     private Agency $agency;
@@ -26,11 +30,11 @@ class RoleDelegationTest extends TestCase
         // Create roles
 
         // Create agency and users
-        $this->primaryAdmin = User::factory()->create();
+        $this->primaryAdmin = User::factory()->withTwoFactor()->create();
         $this->agency = Agency::factory()->create([
             'primary_admin_id' => $this->primaryAdmin->id,
         ]);
-        $this->primaryAdmin->update(['agency_id' => $this->agency->id]);
+        AgencyAdminProfile::factory()->create(['user_id' => $this->primaryAdmin->id, 'agency_id' => $this->agency->id]);
 
         $this->agent = User::factory()->create(['agency_id' => $this->agency->id]);
     }
@@ -80,6 +84,45 @@ class RoleDelegationTest extends TestCase
         // d'un AgencyAdminProfile.
         $this->agent->refresh();
         $this->assertTrue($this->agent->hasActiveAgencyDelegation((int) $this->agency->id, 'agency_admin'));
+    }
+
+    /**
+     * TCK-3645 (P311.06 ; ADR-0031, amendement du 2026-12-23, point 1) — une délégation ne vaut que par un
+     * auteur qui est personnel de l'agence : celui qui ne l'est pas n'en crée pas, même s'il tient la
+     * capacité ou s'il est administrateur principal. Elle naissait `active` et n'accordait rien.
+     */
+    public function test_un_auteur_qui_n_est_pas_du_personnel_ne_delegue_pas(): void
+    {
+        $bailleur = $this->ownerWith($this->agency, Capability::TeamDelegateRole, Capability::PropertiesPublish);
+        $principalBailleur = User::factory()->withOwnerProfile($this->agency)->create();
+        $this->agency->update(['primary_admin_id' => $principalBailleur->id]);
+
+        foreach ([$bailleur, $principalBailleur] as $auteur) {
+            foreach (['agent', 'owner'] as $role) {
+                $this->actingAs($auteur)->postJson("/api/agencies/{$this->agency->id}/role-delegations", [
+                    'user_id' => $this->agent->id,
+                    'role' => $role,
+                    'ends_at' => now()->addWeek()->toIso8601String(),
+                ])->assertForbidden();
+            }
+            // Lire et révoquer restent ouverts : il ferme une délégation qu'il voit.
+            $this->getJson("/api/agencies/{$this->agency->id}/role-delegations")->assertOk();
+        }
+        $this->assertSame(0, RoleDelegation::query()->count());
+    }
+
+    /** TCK-3645 — tout auteur que la policy admet produit une délégation en vigueur. */
+    public function test_toute_delegation_admise_est_en_vigueur(): void
+    {
+        foreach ([$this->primaryAdmin, $this->agentWith($this->agency, Capability::TeamDelegateRole)] as $auteur) {
+            $id = $this->actingAs($auteur)->postJson("/api/agencies/{$this->agency->id}/role-delegations", [
+                'user_id' => $this->agent->id,
+                'role' => 'agent',
+                'ends_at' => now()->addWeek()->toIso8601String(),
+            ])->assertCreated()->json('data.id');
+
+            $this->assertTrue(RoleDelegation::query()->enVigueur()->whereKey($id)->exists());
+        }
     }
 
     /** @test */

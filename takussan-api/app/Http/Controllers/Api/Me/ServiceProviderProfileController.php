@@ -9,6 +9,7 @@ use App\Http\Requests\Api\Me\ShowServiceProviderProfileRequest;
 use App\Http\Requests\Api\Me\UpdateAvailabilityServiceProviderProfileRequest;
 use App\Http\Requests\Api\Me\UpdateTradesServiceProviderProfileRequest;
 use App\Http\Requests\Api\Me\UploadKycServiceProviderProfileRequest;
+use App\Models\Invitation;
 use App\Models\Lease;
 use App\Models\MaintenanceRequest;
 use App\Models\Profiles\ServiceProviderProfile;
@@ -72,18 +73,8 @@ class ServiceProviderProfileController extends Controller
         // by hand to keep `Document::activeVersion()` semantics intact and
         // avoid orphan medialibrary files across re-uploads.
         // TCK-1063 (P64.04) — vide aussi `verified_by`/`verified_at`, et journalise la vérification remplacée.
-        $document = app(ProfilePieces::class)->upsert($sp_profile, $type, $request->user(), [
-            'name' => $file->getClientOriginalName() ?: ucfirst($kind),
-            'description' => null,
-            'metadata' => ['kind' => $kind, 'source' => 'sp_onboarding_wizard'],
-        ]);
-
-        // TCK-1026 (P64.05) — la collection `singleFile` retire l'ancien fichier APRÈS l'ajout du
-        // nouveau : un ajout qui échoue garde la pièce, et rien ne s'accumule sur le disque.
-        $media = $document->addMedia($file->getRealPath())
-            ->usingFileName($file->hashName())
-            ->usingName($file->getClientOriginalName() ?: $kind)
-            ->toMediaCollection('file');
+        // TCK-3264 (P272.03) — la pièce et son fichier en une transaction.
+        [$document, $media] = app(ProfilePieces::class)->deposer($sp_profile, $type, $request->user(), $file, $kind, ['kind' => $kind, 'source' => 'sp_onboarding_wizard']);
 
         // TCK-1325 (P117.06) — plus de `metadata.has_insurance` : le badge « Assuré » se dérive de
         // la pièce vivante (`ServiceProviderProfile::liveInsuranceDocuments()`). Le drapeau n'avait
@@ -136,16 +127,18 @@ class ServiceProviderProfileController extends Controller
      */
     public function originRequest(ShowOriginRequestServiceProviderProfileRequest $request, ServiceProviderProfile $sp_profile): JsonResponse
     {
-        $mr = app(ServiceProviderOnboardingService::class)->demandeDOrigine($sp_profile, $request->user());
+        $origine = app(ServiceProviderOnboardingService::class)->demandeDOrigine($sp_profile, $request->user());
 
-        return $this->json(['data' => $mr === null ? null : $this->projectionDOrigine($mr, $sp_profile, $request->champs())]);
+        return $this->json(['data' => $origine === null
+            ? null
+            : $this->projectionDOrigine($origine['demande'], $origine['invitation'], $request->champs())]);
     }
 
     /**
      * @param  list<string>  $champs
      * @return array<string, mixed>
      */
-    private function projectionDOrigine(MaintenanceRequest $mr, ServiceProviderProfile $sp, array $champs): array
+    private function projectionDOrigine(MaintenanceRequest $mr, Invitation $invitation, array $champs): array
     {
         $projection = ['id' => $mr->id];
         if (in_array('title', $champs, true)) {
@@ -177,7 +170,11 @@ class ServiceProviderProfileController extends Controller
         // TCK-2943 (ADR-0122) — ce que le prestataire juge avant d'accepter : pour quand, signalée quand et par qui, et
         // ce que le locataire en dit. Jamais une identité : un rôle, et des mots masqués.
         if (in_array('respond_by', $champs, true)) {
-            $projection['respond_by'] = $this->instant(app(ServiceProviderOnboardingService::class)->echeanceDeReponse($sp));
+            $projection['respond_by'] = $this->instant(app(ServiceProviderOnboardingService::class)->echeanceDeReponse($invitation));
+        }
+        if (in_array('agency', $champs, true)) {
+            // P305.03 (TCK-3591) — l'agence de l'invitation qui porte CETTE intervention, pas la collaboration la plus récente.
+            $projection['agency'] = $invitation->agency === null ? null : ['name' => $invitation->agency->name];
         }
         if (in_array('reported_at', $champs, true)) {
             $projection['reported_at'] = $this->instant($mr->created_at);
@@ -220,7 +217,7 @@ class ServiceProviderProfileController extends Controller
             : false;
         $locataire = $locataire || (clone $baux)
             ->where('property_id', $mr->property_id)
-            ->whereIn('status', User::ACTIVE_TENANT_LEASE_STATUSES)
+            ->locationsEnCours()
             ->exists();
         if ($locataire) {
             return self::AUTEUR_LOCATAIRE;

@@ -18,8 +18,8 @@ const COMPTES: Record<Persona, ContexteDeMenu> = {
   locataire: { roles: ['customer', 'tenant'], capacites: null },
   bailleur: { roles: ['customer', 'owner'], capacites: null },
   agent: { roles: ['customer', 'agent'], capacites: ['properties.create'] },
-  'admin-agence': { roles: ['customer', 'agency_admin'], capacites: ['properties.create'], cheminsAdmin: TOUTES_LES_PAGES_D_AGENCE },
-  hote: { roles: ['customer', 'agency_admin', 'owner'], capacites: ['properties.create'], cheminsAdmin: PAGES_DE_L_HOTE },
+  'admin-agence': { roles: ['customer', 'agency_admin'], capacites: ['properties.create', 'boost.spend'], cheminsAdmin: TOUTES_LES_PAGES_D_AGENCE },
+  hote: { roles: ['customer', 'agency_admin', 'owner'], capacites: ['properties.create', 'boost.spend'], cheminsAdmin: PAGES_DE_L_HOTE },
   prestataire: { roles: ['customer', 'service_provider'], capacites: [] },
 };
 
@@ -325,6 +325,11 @@ const HREFS_RETIRES_PAR_TCK_2625: Partial<Record<Persona, readonly string[]>> = 
   locataire: ['/app/overview'],
 };
 
+/** TCK-3883 — la destination AJOUTÉE depuis le relevé : les avis reçus du prestataire. */
+const HREFS_AJOUTES_PAR_TCK_3883: Partial<Record<Persona, readonly string[]>> = {
+  prestataire: ['/app/profile/reviews'],
+};
+
 /**
  * TCK-2628 (ADR-0096 § 4) — les cinq destinations de pilotage sont devenues UNE entrée, « Rapports »
  * (`/app/reports`), et chacune y a son onglet. Nommées ici, avec leur onglet, plutôt que gommées du relevé :
@@ -341,7 +346,8 @@ const REMPLACEES_PAR_TCK_2628: Readonly<Record<string, IdOnglet | 'indicateurs'>
 function hrefsAttendus(persona: Persona): string[] {
   const retires = HREFS_RETIRES_PAR_TCK_2625[persona] ?? [];
   const avant = HREFS_AVANT_TCK_2618[persona].filter((h) => !retires.includes(h));
-  return [...new Set(avant.map((h) => (h in REMPLACEES_PAR_TCK_2628 ? '/app/reports' : h)))].sort();
+  const ajoutes = HREFS_AJOUTES_PAR_TCK_3883[persona] ?? [];
+  return [...new Set([...avant.map((h) => (h in REMPLACEES_PAR_TCK_2628 ? '/app/reports' : h)), ...ajoutes])].sort();
 }
 
 describe('TCK-2618 — AC3 : le menu composé garde chaque destination d’avant', () => {

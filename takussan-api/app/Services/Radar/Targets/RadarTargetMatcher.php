@@ -4,9 +4,7 @@ namespace App\Services\Radar\Targets;
 
 use App\Models\Enums\RadarSourceSite;
 use App\Models\Enums\RadarTargetStatus;
-use App\Models\Enums\ReferentialStatus;
 use App\Models\Enums\RentPeriod;
-use App\Models\GeoCity;
 use App\Models\GeoNeighborhood;
 use App\Models\RadarListing;
 use App\Models\RadarTarget;
@@ -34,8 +32,9 @@ use Illuminate\Support\Collection;
  * **Le quartier** se compare par la clé du référentiel de `RadarNeighborhoodMatcher`
  * ({@see GeoNeighborhoodResolver::cle()} : casse repliée par `CaseInsensitive` — jamais `strtolower()` —, blancs, tirets
  * et apostrophes ; accents distincts). Une annonce rattachée à un quartier (`neighborhood.neighborhood_id`) est comparée
- * par le nom de ce quartier et de sa ville ; sinon par le texte lu (`neighborhood.value`, `city.value`). La ville d'un
- * critère de quartier ne départage que si celle de l'annonce est connue.
+ * par ce quartier et sa ville ; sinon par le texte lu (`neighborhood.value`, `city.value`). La ville d'un critère de
+ * quartier ne départage que si celle de l'annonce est connue. Un critère garde le nom du jour de sa saisie : il désigne
+ * encore le lieu renommé ou fusionné depuis ({@see RadarPlaceNames}, TCK-3440).
  *
  * Toutes les clés d'une cible sont des contraintes indépendantes (ET) : `cities` ET `neighborhoods` exigent les deux.
  * Une cible ne concerne que les sites de `criteria.sites` (vide : tous).
@@ -45,14 +44,14 @@ final class RadarTargetMatcher
     /** @var array<string, Collection<int, RadarTarget>> les cibles actives par site, lues une fois par instance */
     private array $active = [];
 
-    /** @var array{neighborhoods: list<string>, cities: list<string>}|null les noms du référentiel, en mots repliés */
-    private ?array $referential = null;
+    /** Les lieux du référentiel, lus au premier critère de lieu. */
+    private ?RadarPlaceNames $places = null;
 
     /** Oublie ce qui a été lu (cibles, référentiel) : un passage de collecte repart des cibles du moment. */
     public function forget(): void
     {
         $this->active = [];
-        $this->referential = null;
+        $this->places = null;
     }
 
     /**
@@ -112,10 +111,12 @@ final class RadarTargetMatcher
         if ($active->isEmpty()) {
             return $active;
         }
+        // Une annonce se rattache au référentiel du moment, comme aux cibles du moment.
+        $this->places = null;
         $facts = $this->facts($listing);
 
         return self::concerning($active, $site)
-            ->filter(fn (RadarTarget $t): bool => self::listingMatches($facts, (array) $t->criteria))
+            ->filter(fn (RadarTarget $t): bool => $this->listingMatches($facts, (array) $t->criteria))
             ->values();
     }
 
@@ -137,10 +138,9 @@ final class RadarTargetMatcher
         return ($min === null || $value >= $min) && ($max === null || $value <= $max);
     }
 
-    /** Un nom en mots repliés (clé du référentiel, toute ponctuation en espace) : « Almadies, Dakar » → « almadies dakar ». */
-    private static function words(?string $text): string
+    private function places(): RadarPlaceNames
     {
-        return trim((string) preg_replace('/[^\p{L}\p{N}]+/u', ' ', GeoNeighborhoodResolver::cle((string) $text)));
+        return $this->places ??= new RadarPlaceNames;
     }
 
     /** Le texte contient-il ce nom, mot pour mot ? */
@@ -152,15 +152,19 @@ final class RadarTargetMatcher
     /** @param  array<string, mixed>  $c */
     private function locationMayMatch(?string $location, array $c): bool
     {
-        $cities = array_map(self::words(...), (array) ($c['cities'] ?? []));
-        $neighborhoods = array_map(static fn (array $n): string => self::words($n['name'] ?? ''), (array) ($c['neighborhoods'] ?? []));
-        $text = self::words($location);
+        $cities = (array) ($c['cities'] ?? []);
+        $neighborhoods = (array) ($c['neighborhoods'] ?? []);
+        $text = RadarPlaceNames::words($location);
         if ($text === '' || ($cities === [] && $neighborhoods === [])) {
             return true;
         }
 
-        $referential = $this->referential();
-        foreach ([[$neighborhoods, $referential['neighborhoods']], [$cities, $referential['cities']]] as [$wanted, $known]) {
+        $places = $this->places();
+        $wantedCities = array_merge(...array_map(static fn (string $name): array => $places->citySpellings(RadarPlaceNames::words($name)), $cities));
+        $wantedNeighborhoods = array_merge(...array_map(static fn (array $n): array => $places->neighborhoodSpellings(
+            RadarPlaceNames::words($n['name'] ?? ''), RadarPlaceNames::words($n['city'] ?? null),
+        ), $neighborhoods));
+        foreach ([[$wantedNeighborhoods, $places->currentNeighborhoods()], [$wantedCities, $places->currentCities()]] as [$wanted, $known]) {
             if ($wanted === [] || array_filter($wanted, fn (string $w): bool => self::names($text, $w)) !== []) {
                 continue;
             }
@@ -175,18 +179,6 @@ final class RadarTargetMatcher
         return true;
     }
 
-    /** @return array{neighborhoods: list<string>, cities: list<string>} */
-    private function referential(): array
-    {
-        return $this->referential ??= [
-            'neighborhoods' => GeoNeighborhood::query()
-                ->where('status', ReferentialStatus::Approved->value)->whereNull('merged_into_id')
-                ->pluck('name')->map(fn (mixed $n): string => self::words((string) $n))->filter()->unique()->values()->all(),
-            'cities' => GeoCity::query()->pluck('name')
-                ->map(fn (mixed $n): string => self::words((string) $n))->filter()->unique()->values()->all(),
-        ];
-    }
-
     /**
      * Ce que l'annonce dit, lu une fois : les valeurs de `extracted`, et les lieux en mots repliés.
      *
@@ -197,17 +189,16 @@ final class RadarTargetMatcher
         $e = (array) ($listing->extracted ?? []);
         $value = static fn (string $field): mixed => is_array($e[$field] ?? null) ? ($e[$field]['value'] ?? null) : null;
 
+        // Une annonce rattachée EST dans ce quartier : son texte ne vaut alors que mot pour mot, sans désigner d'autre lieu.
         $places = [];
         $neighborhoodId = $e['neighborhood']['neighborhood_id'] ?? null;
-        if (is_int($neighborhoodId)) {
-            $neighborhood = GeoNeighborhood::query()->with('city:id,name')->find($neighborhoodId)?->canonique();
-            if ($neighborhood !== null) {
-                $places[] = ['name' => self::words($neighborhood->name), 'city' => self::words($neighborhood->city?->name)];
-            }
+        $attached = is_int($neighborhoodId) ? GeoNeighborhood::query()->with('city:id,name')->find($neighborhoodId)?->canonique() : null;
+        if ($attached !== null) {
+            $places[] = ['name' => RadarPlaceNames::words($attached->name), 'city' => RadarPlaceNames::words($attached->city?->name)];
         }
-        $cityText = self::words(is_string($value('city')) ? $value('city') : null);
+        $cityText = RadarPlaceNames::words(is_string($value('city')) ? $value('city') : null);
         if (is_string($value('neighborhood'))) {
-            $places[] = ['name' => self::words($value('neighborhood')), 'city' => $cityText];
+            $places[] = ['name' => RadarPlaceNames::words($value('neighborhood')), 'city' => $cityText];
         }
         $cities = array_values(array_filter(array_unique([$cityText, ...array_column($places, 'city')])));
 
@@ -223,6 +214,7 @@ final class RadarTargetMatcher
             'furnished' => is_bool($value('furnished')) ? $value('furnished') : null,
             'places' => array_values(array_filter($places, static fn (array $p): bool => $p['name'] !== '')),
             'cities' => $cities,
+            'attached' => $attached === null ? null : ['id' => (int) $attached->id, 'city_id' => (int) $attached->geo_city_id],
             'seen_at' => $seen,
         ];
     }
@@ -231,7 +223,7 @@ final class RadarTargetMatcher
      * @param  array<string, mixed>  $f  {@see self::facts()}
      * @param  array<string, mixed>  $c  critères normalisés
      */
-    private static function listingMatches(array $f, array $c): bool
+    private function listingMatches(array $f, array $c): bool
     {
         if (($c['types'] ?? []) !== [] && ! in_array($f['type'], $c['types'], true)) {
             return false;
@@ -258,8 +250,8 @@ final class RadarTargetMatcher
             return false;
         }
 
-        $cities = array_map(self::words(...), (array) ($c['cities'] ?? []));
-        if ($cities !== [] && array_intersect($cities, $f['cities']) === []) {
+        $cities = array_map(RadarPlaceNames::words(...), (array) ($c['cities'] ?? []));
+        if ($cities !== [] && array_intersect($cities, $f['cities']) === [] && ! $this->designatesCity($cities, $f)) {
             return false;
         }
 
@@ -268,15 +260,40 @@ final class RadarTargetMatcher
             return true;
         }
         foreach ($wanted as $n) {
-            $name = self::words($n['name'] ?? '');
-            $city = self::words($n['city'] ?? null);
+            $name = RadarPlaceNames::words($n['name'] ?? '');
+            $city = RadarPlaceNames::words($n['city'] ?? null);
             foreach ($f['places'] as $place) {
-                if ($place['name'] === $name && ($city === '' || $place['city'] === '' || $place['city'] === $city)) {
+                if ($place['name'] === $name && ($city === '' || $place['city'] === '' || in_array($place['city'], $this->places()->citySpellings($city), true))) {
                     return true;
                 }
+            }
+            if ($this->designatesNeighborhood($name, $city, $f)) {
+                return true;
             }
         }
 
         return false;
+    }
+
+    /**
+     * @param  list<string>  $names  en mots repliés
+     * @param  array<string, mixed>  $f  {@see self::facts()}
+     */
+    private function designatesCity(array $names, array $f): bool
+    {
+        $ids = fn (array $of): array => array_merge(...array_map($this->places()->cityIds(...), $of));
+        $actual = $f['attached'] !== null ? [$f['attached']['city_id']] : $ids($f['cities']);
+
+        return array_intersect($ids($names), $actual) !== [];
+    }
+
+    /** @param  array<string, mixed>  $f  {@see self::facts()} */
+    private function designatesNeighborhood(string $name, string $city, array $f): bool
+    {
+        $actual = $f['attached'] !== null
+            ? [$f['attached']['id']]
+            : array_merge(...array_map(fn (array $place): array => $this->places()->neighborhoodIds($place['name'], $place['city']), $f['places']));
+
+        return array_intersect($this->places()->neighborhoodIds($name, $city), $actual) !== [];
     }
 }

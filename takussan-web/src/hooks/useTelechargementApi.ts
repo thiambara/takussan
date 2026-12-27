@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useLocale } from 'next-intl';
 
 import { useAuth } from '@/context/AuthContext';
-import { origineApi } from '@/lib/config-publique';
+import { appelDirect } from '@/lib/appel-direct';
 
 /**
  * TCK-593 (Partie 1) — LE mécanisme de téléchargement d'un document protégé de l'API.
@@ -43,11 +43,12 @@ export function useTelechargementApi() {
     setEnCours(true);
     setEchec(null);
     try {
-      const response = await fetch(`${origineApi()}${chemin}`, {
+      const { url, autorisation } = appelDirect(chemin, token);
+      const response = await fetch(url, {
         headers: {
           Accept: 'application/pdf',
           'Accept-Language': locale,
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...autorisation,
         },
       });
       if (!response.ok) {

@@ -76,10 +76,13 @@ export function DerniersPaiements({ className }: { readonly className?: string }
  * l'accueil le graphe de l'historique (`BoutonTelechargement`, l'espace `documents`), que la frontière
  * de l'accueil ne sert pas (`check-i18n-namespaces`).
  */
-function natureDe(row: Pick<PaymentHistoryRow, 'source' | 'payment_type'>): 'caution' | 'charges' | 'loyer' | 'reservation' {
+function natureDe(row: Pick<PaymentHistoryRow, 'source' | 'payment_type'>): 'caution' | 'charges' | 'loyer' | 'penalite' | 'prix' | 'regularisation' | 'reservation' {
   if (row.source !== 'lease') return 'reservation';
   if (row.payment_type === 'deposit' || row.payment_type === 'deposit_refund') return 'caution';
   if (row.payment_type === 'charges') return 'charges';
+  if (row.payment_type === 'sale_price') return 'prix';
+  if (row.payment_type === 'regularization') return 'regularisation';
+  if (row.payment_type === 'penalty') return 'penalite';
   return 'loyer';
 }
 
@@ -91,7 +94,10 @@ function usePeriode() {
   return (row: PaymentHistoryRow): string => {
     const nature = natureDe(row);
     if (nature === 'caution') return t('caution');
+    if (nature === 'prix') return t('prix');
     if (nature === 'reservation') return t('reservation');
+    if (nature === 'regularisation') return tLigne('regularisation');
+    if (nature === 'penalite') return tLigne('penalitePosee');
     if (row.payment_type === 'late_fee') return tLigne('penalite');
     const debut = row.period_start ?? row.due_date ?? null;
     const mois = debut ? f.date(debut, { month: 'long', dateStyle: undefined }) : null;

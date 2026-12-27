@@ -4,11 +4,14 @@ namespace Tests\Feature\Owners;
 
 use App\Models\Address;
 use App\Models\Agency;
+use App\Models\Enums\Capability;
 use App\Models\Enums\PayeeRole;
 use App\Models\Enums\PaymentMethod;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Enums\PayoutStatus;
 use App\Models\Payout;
+use App\Models\Profiles\AgencyAdminProfile;
+use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\User;
 use App\Support\Masking;
@@ -16,15 +19,17 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Tests\ApiTestCase;
 use Tests\Concerns\BuildsMoneyOut;
+use Tests\Concerns\CreatesAgencyMembers;
 
 /**
- * TCK-2640 — la fiche d'un bailleur du carnet (`GET /api/owners/{id}`) : réservée à l'admin de
- * l'agence du profil (404 hors de l'agence, 403 pour l'agent et une agence `individual`), et ses
- * chiffres sont ceux du relevé servi (`/api/owner-statements`) pour la même période.
+ * TCK-2640 — la fiche d'un bailleur du carnet (`GET /api/owners/{id}`) : à l'admin de l'agence
+ * du profil et à qui y tient `owners.update` (404 hors de l'agence, 403 pour l'agent au rôle système et
+ * une agence `individual`), et ses chiffres sont ceux du relevé servi (`/api/owner-statements`) pour la même période.
  */
 class OwnerProfileShowTest extends ApiTestCase
 {
     use BuildsMoneyOut;
+    use CreatesAgencyMembers;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -84,6 +89,87 @@ class OwnerProfileShowTest extends ApiTestCase
             ->assertJsonPath('data.figures.period', '2026-08')
             ->assertJsonPath('data.figures.net', 0);
         $this->apiGet("/api/owners/{$profile->id}?period=août")->assertUnprocessable();
+    }
+
+    /** TCK-3865 (P333.03) — la fiche et le bailleur lisent le même jour de versement, d'où qu'il vienne. */
+    public function test_la_fiche_et_le_bailleur_lisent_le_meme_jour_de_versement(): void
+    {
+        $agency = $this->moneyAgency();
+        $landlord = $this->landlordOf($agency);
+        $profile = $this->profileOf($landlord, $agency);
+        $admin = $this->apiActingAsRole('agency_admin', ['agency' => $agency]);
+
+        $lus = function () use ($profile, $landlord, $admin): array {
+            $this->actingAs($admin, 'sanctum');
+            $mandat = $this->apiGet("/api/owners/{$profile->id}")->assertOk()->json('data.mandate');
+            $this->actingAs($landlord, 'sanctum');
+            $meta = $this->getJson('/api/me/payout-methods')->assertOk()->json('meta');
+            $this->assertSame([$meta['payout_day'], $meta['payout_day_source']], [$mandat['payout_rule']['day'], $mandat['payout_rule']['source']]);
+
+            return [$mandat['payout_day'], $mandat['payout_rule']];
+        };
+
+        $this->assertSame([null, ['day' => null, 'source' => null]], $lus());
+
+        $agency->forceFill(['settings' => ['payout_day' => 10] + ($agency->settings ?? [])])->save();
+        $this->assertSame([null, ['day' => 10, 'source' => 'agency']], $lus(), 'la valeur propre du mandat reste vide');
+
+        $profile->refresh()->forceFill(['payout_day' => 5])->save();
+        $this->assertSame([5, ['day' => 5, 'source' => 'mandate']], $lus());
+    }
+
+    /**
+     * TCK-3954 (P342.08) — la fiche dit si le geste d'accès offert (suspendre, réactiver) prend aussi l'accès à
+     * l'équipe : elle suit ce que la suspension change réellement, avant comme après.
+     */
+    public function test_la_fiche_dit_que_la_suspension_prend_aussi_l_acces_a_l_equipe(): void
+    {
+        $agency = $this->moneyAgency();
+        $seul = $this->profileOf($this->landlordOf($agency), $agency);
+        $agentBailleur = $this->landlordOf($agency);
+        AgentProfile::factory()->create(['user_id' => $agentBailleur->id, 'agency_id' => $agency->id]);
+        $adminBailleur = $this->landlordOf($agency);
+        AgencyAdminProfile::factory()->create(['user_id' => $adminBailleur->id, 'agency_id' => $agency->id]);
+        // Agent d'une AUTRE agence : la suspension d'ici ne l'y touche pas.
+        $agentAilleurs = $this->landlordOf($agency);
+        AgentProfile::factory()->create(['user_id' => $agentAilleurs->id, 'agency_id' => Agency::factory()->create()->id]);
+
+        $this->apiActingAsRole('agency_admin', ['agency' => $agency]);
+        $lue = fn (OwnerProfile $p) => $this->apiGet("/api/owners/{$p->id}")->assertOk()->json('data.suspension_includes_staff_access');
+
+        $this->assertFalse($lue($seul));
+        $this->assertFalse($lue($this->profileOf($agentAilleurs, $agency)));
+
+        foreach ([$agentBailleur, $adminBailleur] as $double) {
+            $profil = $this->profileOf($double, $agency);
+            $this->assertTrue($lue($profil), 'avant la suspension');
+            $this->postJson("/api/agencies/{$agency->id}/team/{$double->id}/suspend")->assertOk()->assertJsonCount(2, 'data.profiles');
+            $this->assertTrue($lue($profil), 'avant la réactivation');
+        }
+
+        // Bailleur bloqué, agent resté actif : réactiver ne rend que l'accès de bailleur.
+        AgentProfile::query()->where('user_id', $agentBailleur->id)->update(['status' => 'active']);
+        $this->assertFalse($lue($this->profileOf($agentBailleur, $agency)));
+    }
+
+    /** TCK-3867 (P333.04) — le lien vers le taux de l'agence n'est offert qu'à qui l'écrirait. */
+    public function test_la_fiche_dit_qui_regle_la_commission_de_l_agence(): void
+    {
+        $agency = $this->moneyAgency();
+        $agency->forceFill(['commission_rate' => null])->save();
+        $profile = $this->profileOf($this->landlordOf($agency), $agency);
+
+        $this->apiActingAsRole('agency_admin', ['agency' => $agency]);
+        $this->apiGet("/api/owners/{$profile->id}")->assertOk()
+            ->assertJsonPath('data.agency_commission_rate', null)
+            ->assertJsonPath('data.can_edit_commission_rate', true);
+        $this->patchJson("/api/agencies/{$agency->id}", ['commission_rate' => 0])->assertOk();
+        $this->apiGet("/api/owners/{$profile->id}")->assertOk()->assertJsonPath('data.agency_commission_rate', 0);
+
+        // Un admin dont le rôle a perdu `agency.update` lit la fiche, et n'écrit pas le taux.
+        $this->actingAsApi($this->adminWithout($agency, Capability::AgencyUpdate));
+        $this->patchJson("/api/agencies/{$agency->id}", ['commission_rate' => 8])->assertForbidden();
+        $this->apiGet("/api/owners/{$profile->id}")->assertOk()->assertJsonPath('data.can_edit_commission_rate', false);
     }
 
     /**
@@ -152,6 +238,30 @@ class OwnerProfileShowTest extends ApiTestCase
         $this->apiGet("/api/owners/{$profile->id}")->assertForbidden();
         // L'autorisation précède la validation : un agent ne lit pas les règles du paramètre.
         $this->apiGet("/api/owners/{$profile->id}?period=août")->assertForbidden();
+    }
+
+    /**
+     * TCK-3505 (P291.04 ; ADR-0031, amendement du 2026-12-24) — qui tient `owners.update` ouvre la fiche qu'il règle ;
+     * les identifiants en clair et le départ restent à l'administrateur.
+     */
+    public function test_l_agent_qui_tient_owners_update_lit_la_fiche_qu_il_regle(): void
+    {
+        $agency = $this->moneyAgency();
+        $profile = $this->profileOf($this->landlordOf($agency), $agency);
+        $profile->forceFill(['rib' => 'SN08SN0100152000048500014471'])->save();
+        $foreign = OwnerProfile::factory()->create();
+        $this->actingAsApi($this->agentWith($agency, Capability::OwnersUpdate));
+
+        $fiche = $this->getJson("/api/owners/{$profile->id}")->assertOk();
+        $this->assertSame(Masking::iban('SN08SN0100152000048500014471'), $fiche->json('data.rib_masked'));
+        $this->assertStringNotContainsString('0100152000048500', $fiche->getContent());
+        $this->patchJson("/api/owners/{$profile->id}", ['works_approval_threshold' => 90000])
+            ->assertOk()->assertJsonPath('data.works_approval_threshold', 90000);
+
+        $this->getJson("/api/owners/{$profile->id}/sensitive")->assertForbidden();
+        $this->getJson("/api/owners/{$profile->id}/departure")->assertForbidden();
+        $this->deleteJson("/api/owners/{$profile->id}")->assertForbidden();
+        $this->getJson("/api/owners/{$foreign->id}")->assertNotFound();
     }
 
     public function test_une_agence_individuelle_rend_403(): void
@@ -238,6 +348,6 @@ class OwnerProfileShowTest extends ApiTestCase
         $this->assertSame(0, $data['figures']['collections_count']);
         $this->assertNull($data['contact']['address']);
         $this->assertNull($data['mandate_document']);
-        $this->assertSame(['starts_on' => null, 'ends_on' => null, 'payout_method' => null, 'payout_day' => null, 'referent' => null], $data['mandate']);
+        $this->assertSame(['starts_on' => null, 'ends_on' => null, 'payout_method' => null, 'payout_day' => null, 'payout_rule' => ['day' => null, 'source' => null], 'referent' => null], $data['mandate']);
     }
 }

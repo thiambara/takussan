@@ -212,6 +212,17 @@ class EditablePlatformSettings
                 'default' => config('ai.budgets.daily_per_agency_usd'), 'public' => false,
                 'rules' => ['present', 'nullable', 'numeric', 'gt:0', 'max:10000'],
             ],
+            // TCK-3617 (ADR-0048, amendement du 2026-12-25) — l'assistance Takussan, donnée au tiers d'une agence suspendue
+            // pour une panne urgente. Lu par `App\Support\Security\DroitsSousSuspension`. Vide : rien ne s'affiche.
+            'support.phone' => [
+                'category' => 'support', 'type' => 'text', 'nullable' => true, 'default' => null, 'public' => false,
+                // Pas `PhoneRule` : une assistance peut avoir un fixe, que cette règle refuse.
+                'rules' => ['present', 'nullable', 'string', 'regex:/^\+?[0-9][0-9 ]{6,19}$/'],
+            ],
+            'support.email' => [
+                'category' => 'support', 'type' => 'text', 'nullable' => true, 'default' => null, 'public' => false,
+                'rules' => ['present', 'nullable', 'string', 'email', 'max:255'],
+            ],
         ];
     }
 
@@ -230,6 +241,40 @@ class EditablePlatformSettings
         }
 
         return $value;
+    }
+
+    /**
+     * P292.08 (TCK-3502) — ce que rend une valeur globale lue en base : elle-même si le catalogue l'admet encore ; un
+     * nombre hors borne est ramené par {@see self::clamp()}, dans le type où il était écrit (un montant en dollars reste
+     * une chaîne, ADR-0086) ; sous un plancher exclu (`gt:`), ou pour une option inconnue, le défaut.
+     */
+    public static function ramener(string $key, mixed $value): mixed
+    {
+        $definition = self::get($key);
+
+        if ($definition['type'] === 'select') {
+            return in_array($value, $definition['options'], true) ? $value : $definition['default'];
+        }
+        if ($definition['type'] === 'multi_select') {
+            return is_array($value) && array_all($value, fn (mixed $v): bool => in_array($v, $definition['options'], true)) ? $value : $definition['default'];
+        }
+        if (! in_array($definition['type'], ['integer', 'decimal'], true) || ! is_numeric($value)) {
+            return $value;
+        }
+
+        $borne = self::clamp($key, (float) $value);
+        if (! self::atteintLePlancher($key, $borne)) {
+            return $definition['default'];
+        }
+        if ($borne === (float) $value) {
+            return $value;
+        }
+
+        return match (true) {
+            is_string($value) => (string) $borne,
+            $definition['type'] === 'integer' => (int) $borne,
+            default => $borne,
+        };
     }
 
     /**

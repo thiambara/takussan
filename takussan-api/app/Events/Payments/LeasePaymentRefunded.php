@@ -17,10 +17,12 @@ class LeasePaymentRefunded implements ShouldDispatchAfterCommit
     /**
      * @param  bool  $lateFeeAlone  TCK-2793 — le remboursement porte sur la pénalité payée SEULE
      *                              (`LateFeeAloneCheckout`), et non sur le loyer : l'avis le dit.
+     * @param  bool  $clawedBack  TCK-4014 — une reprise au bailleur est née : son avis remplace celui du loyer remboursé.
      */
     public function __construct(
         public readonly int $leasePaymentId,
         public readonly float $refundedPart,
         public readonly bool $lateFeeAlone = false,
+        public readonly bool $clawedBack = false,
     ) {}
 }

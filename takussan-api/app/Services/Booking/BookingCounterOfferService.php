@@ -17,7 +17,8 @@ use Illuminate\Support\Facades\DB;
  * TCK-2873 (ADR-0110 § 5) — la contre-offre de l'agence sur une offre d'achat en attente.
  *
  * - `propose` : seulement sur une offre (`kind = offer`) `pending` (422 `booking.counter_offer_not_allowed`
- *   sinon) ; la contre-offre encore `pending` passe `superseded` ; le client est prévenu
+ *   sinon), dont le client a un compte pour y répondre (`booking.counter_offer_customer_without_account`,
+ *   TCK-3619) ; la contre-offre encore `pending` passe `superseded` ; le client est prévenu
  *   (`booking.counter_offer_received`) ;
  * - `accept` : par le client, sur une contre-offre `pending` non échue d'une offre encore en attente
  *   (422 `booking.counter_offer_expired` / `booking.counter_offer_not_open` sinon) ; l'offre prend son
@@ -64,6 +65,8 @@ class BookingCounterOfferService
     public function propose(Booking $booking, array $data, User $by): BookingCounterOffer
     {
         $counterOffer = DB::transaction(function () use ($booking, $data, $by): BookingCounterOffer {
+            // L'ordre de `accept()` : le bien, puis la réservation.
+            Property::query()->whereKey($booking->property_id)->lockForUpdate()->first();
             /** @var Booking $locked */
             $locked = Booking::query()->whereKey($booking->getKey())->lockForUpdate()->firstOrFail();
             // TCK-3007 — l'état que `abilities.counter_offer` juge, relu sous le verrou.
@@ -71,6 +74,12 @@ class BookingCounterOfferService
                 GestesDeLaReservation::contreProposable($locked),
                 422,
                 'booking.counter_offer_not_allowed',
+            );
+            abort_code_if(GestesDeLaReservation::bienRetire($locked), 422, GestesDeLaReservation::BIEN_RETIRE);
+            abort_code_unless(
+                GestesDeLaReservation::clientPeutRepondre($locked),
+                422,
+                'booking.counter_offer_customer_without_account',
             );
 
             BookingCounterOffer::query()

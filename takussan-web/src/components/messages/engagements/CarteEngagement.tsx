@@ -41,8 +41,8 @@ interface CarteEngagementProps {
  * · en retard : le retard en jours, dans l'encre d'alerte ;
  * · clos (tenu ou annulé) : une ligne, qui garde « Ce n'est pas fait » quand `reopen` est permis.
  *
- * Aucun texte n'est lu de l'API : seul le titre, saisie libre, s'affiche tel quel. Le motif d'une
- * réouverture n'est pas montré.
+ * Aucun texte n'est lu de l'API : seul le titre, saisie libre, s'affiche tel quel — et le motif d'une
+ * réouverture (P394.01), que « Ce n'est pas fait » exige.
  */
 export function CarteEngagement({ objet, conversationId, code }: CarteEngagementProps) {
   const t = useTranslations('messaging.engagements.carte');
@@ -67,8 +67,8 @@ export function CarteEngagement({ objet, conversationId, code }: CarteEngagement
         {libelle}
       </LienDeCarte>
     ) : null;
-  const plein = (g: GesteDEngagement, libelle: string) => (
-    <Button type="button" className={CLASSE_DU_GESTE} disabled={geste.isPending} aria-busy={geste.isPending || undefined} onClick={() => appeler(g)}>
+  const plein = (g: GesteDEngagement, libelle: string, action?: () => void) => (
+    <Button type="button" className={CLASSE_DU_GESTE} disabled={geste.isPending} aria-busy={geste.isPending || undefined} onClick={action ?? (() => appeler(g))}>
       {libelle}
     </Button>
   );
@@ -134,10 +134,12 @@ export function CarteEngagement({ objet, conversationId, code }: CarteEngagement
     liens = [lien('not_yet', t('pasEncore'))];
   } else {
     const libelleTenu = porteur || beneficiaire ? t('cEstFait') : t('marquerTenu');
-    if (permis.has('confirm')) principal = plein('confirm', t('jeConfirme'));
+    // TCK-4059 (P359.04) — une échéance déjà passée ne se confirme plus telle quelle (`commitment.due_in_past`) : une autre date.
+    const passee = objet.due_at ? new Date(objet.due_at).getTime() <= maintenant.getTime() : false;
+    if (permis.has('confirm')) principal = passee ? plein('confirm', t('proposerUneAutreDate'), () => setFeuille('autreDate')) : plein('confirm', t('jeConfirme'));
     else if (permis.has('keep')) principal = plein('keep', libelleTenu);
     liens = [
-      permis.has('confirm') ? lien('confirm', t('proposerUneAutreDate'), () => setFeuille('autreDate')) : null,
+      permis.has('confirm') && !passee ? lien('confirm', t('proposerUneAutreDate'), () => setFeuille('autreDate')) : null,
       permis.has('confirm') ? lien('keep', libelleTenu) : null,
       lien('update', porteur ? t('proposerUneAutreDate') : t('accorderUneNouvelleDate'), () => setFeuille('autreDate')),
       porteur ? null : lien('update', t('modifier'), () => setFeuille('modifier')),
@@ -169,6 +171,9 @@ export function CarteEngagement({ objet, conversationId, code }: CarteEngagement
         <p data-slot="retard-de-l-engagement" className="mt-1 text-corps font-medium text-destructive">
           {t('enRetard', { jours })}
         </p>
+      ) : null}
+      {objet.reopened_at && objet.reopen_reason ? (
+        <TexteDeCarte>{t('rouvert', { date: f.date(objet.reopened_at), motif: objet.reopen_reason })}</TexteDeCarte>
       ) : null}
       <TexteDeCarte className="text-muted-foreground">{objet.beneficiary ? t('envers', { nom: beneficiaire ? t('vous') : objet.beneficiary.name }) : t('enversLAgence')}</TexteDeCarte>
       {feuilles}

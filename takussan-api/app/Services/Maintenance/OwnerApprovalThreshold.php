@@ -4,6 +4,8 @@ namespace App\Services\Maintenance;
 
 use App\Models\MaintenanceRequest;
 use App\Models\Profiles\OwnerProfile;
+use App\Services\Payout\PayoutCalculator;
+use App\Services\Property\BailleurDuBien;
 
 /**
  * TCK-592 — ADR-0037 : le plafond de travaux du bailleur, lu en un seul endroit.
@@ -22,11 +24,12 @@ class OwnerApprovalThreshold
      */
     public const OWNER_AGREED_COST = 'owner_agreed_actual_cost';
 
-    /** Le plafond du couple (bailleur du bien, agence du bien). Nul : pas d'accord requis. */
+    /** Le plafond du couple (bailleur du bien, agence du bien). Nul : pas d'accord requis, comme sur un bien gardé par l'agence. */
     public function of(MaintenanceRequest $mr): ?string
     {
-        $property = $mr->property;
-        if ($property === null || $property->agency_id === null || $property->user_id === null) {
+        $property = $mr->bienSuivi();
+        if ($property === null || $property->agency_id === null || $property->user_id === null
+            || BailleurDuBien::gardeParLAgence($property)) {
             return null;
         }
 
@@ -40,16 +43,29 @@ class OwnerApprovalThreshold
 
     public function isLandlord(MaintenanceRequest $mr, int $userId): bool
     {
-        return $mr->property !== null && (int) $mr->property->user_id === $userId;
+        $property = $mr->bienSuivi();
+
+        return $property !== null && (int) $property->user_id === $userId;
     }
 
-    /** Le montant dépasse-t-il strictement le plafond ? Égal au plafond : non. */
+    /** Le montant dépasse-t-il strictement le plafond ? Égal au plafond : non ; dans une autre devise : oui. */
     public function exceeds(MaintenanceRequest $mr, mixed $amount): bool
     {
         $threshold = $this->of($mr);
 
         return $threshold !== null && $amount !== null
-            && bccomp((string) $amount, $threshold, 2) === 1;
+            && (! $this->comparable($mr) || bccomp((string) $amount, $threshold, 2) === 1);
+    }
+
+    /**
+     * TCK-4065 — le plafond est dans la devise de l'agence : un montant dans une autre ne s'y compare pas (9 000 € passaient
+     * sous 50 000 F), et l'accord du bailleur est demandé, comme pour l'approbation d'un reversement (`PayoutApprovalRule`).
+     */
+    public function comparable(MaintenanceRequest $mr): bool
+    {
+        $agency = $mr->bienSuivi()?->agency;
+
+        return $agency === null || CurrencyUnit::of($mr) === PayoutCalculator::agencyCurrency($agency);
     }
 
     /**

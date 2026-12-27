@@ -211,7 +211,7 @@ function BarreDeReprise({ bien, libelle }: { readonly bien: BienQuitte; readonly
     <header className="flex h-14 items-center border-b border-border/70 bg-background pl-1 pr-4">
       <Vignette bien={bien} sizes="36px" className="ml-3 size-9 rounded-lg" />
       <div className="ml-2.5 min-w-0 flex-1 leading-tight">
-        <p className="truncate text-[11px] font-semibold uppercase tracking-[0.08em] text-primary">{libelle}</p>
+        <p className="truncate text-legende font-semibold uppercase tracking-[0.08em] text-primary">{libelle}</p>
         <p className="mt-0.5 truncate text-sm font-semibold">{bien.titre}</p>
       </div>
       <SymboleTakussan className="h-6 w-[34px] flex-none" />
@@ -224,7 +224,7 @@ function RappelDuBien({ bien, libelle }: { readonly bien: BienQuitte; readonly l
   return (
     <div className="hidden max-w-full min-w-0 items-center gap-2.5 rounded-full border border-border bg-card py-1 pl-1 pr-3.5 lg:inline-flex">
       <Vignette bien={bien} sizes="32px" className="size-8 rounded-full" />
-      <p className="truncate text-[13px]">
+      <p className="truncate text-ui">
         <span className="font-semibold">{libelle}</span> · {bien.titre}
       </p>
     </div>

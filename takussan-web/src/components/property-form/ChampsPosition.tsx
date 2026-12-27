@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Controller, useWatch, type UseFormReturn } from 'react-hook-form';
 import { MapPin } from 'lucide-react';
 
-import { FormError } from '@/components/forms';
+import { ConflitDuChampRelu, FormError } from '@/components/forms';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { LocationPickerMapLoader } from '@/components/map/LocationPickerMapLoader';
@@ -22,6 +22,12 @@ function nombreOuNul(brut: string): number | string | null {
   if (brut.trim() === '') return null;
   const n = Number(brut.replace(',', '.'));
   return Number.isFinite(n) ? n : brut;
+}
+
+/** Une frappe en cours (« - » de « -17,4 ») n'est pas encore une coordonnée : Leaflet lèverait et emporterait la page (TCK-4081). */
+function coordonneeLue(valeur: unknown): number | null {
+  const lue = typeof valeur === 'string' ? nombreOuNul(valeur) : valeur;
+  return typeof lue === 'number' && Number.isFinite(lue) ? lue : null;
 }
 
 /**
@@ -63,8 +69,8 @@ export function ChampsPosition({
     name: ['geo_region_id', 'geo_city_id', 'latitude', 'longitude'],
   });
   const villeId = (villeIdSuivi as Identifiant) ?? null;
-  const lat = latSuivie as number | null | undefined;
-  const lng = lngSuivie as number | null | undefined;
+  const lat = coordonneeLue(latSuivie);
+  const lng = coordonneeLue(lngSuivie);
   // Mêmes clés de requête que `ChampsLieu` : aucune requête de plus, le cache est partagé.
   const { villes } = useReferentielGeo((regionIdSuivi as Identifiant) ?? null, villeId);
   const ville = villes.find((v) => v.id === villeId);
@@ -204,6 +210,12 @@ export function ChampsPosition({
           />
         ))}
       </div>
+      {/* Une position est un point : ses deux nombres se gardent et se reprennent ensemble. */}
+      <ConflitDuChampRelu
+        name={['latitude', 'longitude']}
+        champId="champ-latitude"
+        lisible={(lues) => [lues.latitude, lues.longitude].filter((n) => n != null).join(' / ')}
+      />
 
       <LocationPickerMapLoader
         lat={lat}

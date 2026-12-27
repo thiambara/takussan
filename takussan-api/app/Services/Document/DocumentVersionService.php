@@ -4,9 +4,11 @@ namespace App\Services\Document;
 
 use App\Models\Document;
 use App\Models\User;
+use App\Services\Media\PrivateMediaAccess;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 /**
@@ -17,6 +19,8 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
  *  - version_number in custom_properties tracks the monotone sequence (1 = first upload).
  *  - Soft-cap: when count > 20 the oldest version is deleted from disk but its
  *    ActivityLog entry (event = document.version.purged) remains for 90 days.
+ *  - L'échéance de la version active vit sur le document (`expiry_date`) ; celle d'une version sortante se garde
+ *    dans ses propriétés ({@see self::EXPIRY_PROPERTY}, TCK-3204), d'où sa restauration la repose.
  *
  * Implementation note: we query the `media` table directly via Media::query() instead of
  * $document->getMedia() to avoid Spatie's in-memory collection cache, which would return
@@ -27,6 +31,11 @@ class DocumentVersionService
     public const COLLECTION = 'versions';
 
     public const VERSION_CAP = 20;
+
+    /** L'échéance (`YYYY-MM-DD` ou nulle) d'une version sortie ; absente d'une version archivée avant TCK-3204. */
+    public const EXPIRY_PROPERTY = 'expiry_date';
+
+    public function __construct(private readonly PrivateMediaAccess $media) {}
 
     /**
      * Upload a new version, deactivate the previous active one, log the event.
@@ -43,18 +52,7 @@ class DocumentVersionService
         abort_code_if($document->isProfilePiece(), 422, 'document.profile_piece_not_versioned');
 
         return DB::transaction(function () use ($document, $file, $actor, $comment, $expiryDate): Media {
-            // P231.05 (TCK-2239) — deux envois simultanés se sérialisent sur la ligne du document.
-            $locked = Document::query()->whereKey($document->getKey())->lockForUpdate()->first() ?? $document;
-
-            // TCK-2300 (P231.03) — lue sous le verrou : la vérification qu'on efface est la dernière écrite.
-            $locked->logVerificationReset($actor);
-            $locked->forceFill([
-                'is_verified' => false,
-                'verified_by' => null,
-                'verified_at' => null,
-                'expiry_date' => $expiryDate,
-            ])->save();
-            $document->setRawAttributes($locked->getAttributes(), true);
+            $sortante = $this->replaceServedFile($document, $actor, $expiryDate);
 
             // TCK-2898 — le fichier d'origine (collection `file`) devient la version 1, inactive, au premier
             // remplacement : « l'ancienne reste dans les versions » (l'ajout du coffre, la fiche). Sans cela,
@@ -63,17 +61,23 @@ class DocumentVersionService
             $original = $this->freshVersions($document)->isEmpty()
                 ? Media::query()->where('model_type', Document::class)->where('model_id', $document->id)->where('collection_name', 'file')->first()
                 : null;
-            if ($original !== null) {
+            // TCK-3427 (P289.04) — l'original perdu ne se copie pas, et n'interdit pas l'envoi qui répare le document.
+            // Un disque qui ne répond pas lève ici : rien ne s'écrit.
+            $originalPerdu = $original !== null && ! $this->media->fichierPresent($original);
+            if ($originalPerdu) {
+                report(new RuntimeException("Document #{$document->id} : le fichier d'origine (média #{$original->id}) n'est plus sur le disque « {$original->disk} », la nouvelle version s'enregistre sans lui."));
+            } elseif ($original !== null) {
                 $original->copy($document, self::COLLECTION, '', '', fn ($adder) => $adder->withCustomProperties([
                     'is_active' => false,
                     'version_number' => 1,
                     'comment' => null,
                     'uploaded_by_id' => $document->uploaded_by,
+                    self::EXPIRY_PROPERTY => $sortante,
                 ]));
             }
 
             // Deactivate previous active version.
-            $this->deactivateAll($document);
+            $this->deactivateAll($document, $sortante);
 
             // Next version number from the DB (not the cached collection): the highest existing
             // one plus one. `count() + 1` repeated 21 once the soft-cap purged the oldest.
@@ -100,6 +104,7 @@ class DocumentVersionService
                     'file_name' => $media->file_name,
                     'comment' => $comment,
                     'actor_id' => $actor->id,
+                    ...($originalPerdu ? ['original_missing' => true] : []),
                 ])
                 ->event('document.version.uploaded')
                 ->log("Version {$nextVersion} uploaded.");
@@ -114,24 +119,34 @@ class DocumentVersionService
     /**
      * Restore an archived version as the active one.
      *
+     * TCK-3204 (P260.05, décision du porteur du 2026-12-23) — la règle de l'envoi vaut ici : la vérification portait
+     * sur un autre fichier, elle se vide ; l'échéance est celle de la version restaurée, nulle si elle n'est pas
+     * connue. Sous le même verrou que l'envoi. La version déjà active ne change rien.
+     *
      * @param  int|Media  $version  Either the media ID or the Media model itself.
      */
     public function restoreVersion(Document $document, Media|int $version, User $actor): Media
     {
-        $media = ($version instanceof Media)
-            ? $version
-            : $this->freshVersions($document)->firstWhere('id', $version);
+        abort_code_if($document->isProfilePiece(), 422, 'document.profile_piece_not_versioned');
+        abort_code_if($version instanceof Media && $version->model_id !== $document->id, 403, 'document.version_mismatch');
 
-        abort_code_if($media === null, 404, 'document.version_not_found');
-        abort_code_if(
-            $media->model_id !== $document->id,
-            403,
-            'document.version_mismatch'
-        );
+        return DB::transaction(function () use ($document, $version, $actor): Media {
+            $this->lock($document);
+            $media = $this->freshVersions($document)->firstWhere('id', $version instanceof Media ? $version->id : $version);
+            abort_code_if($media === null, 404, 'document.version_not_found');
 
-        return DB::transaction(function () use ($document, $media, $actor): Media {
+            if ($media->getCustomProperty('is_active')) {
+                return $media;
+            }
+
+            // TCK-3429 (P289.05) — avant toute écriture : restaurer un fichier perdu rendrait illisible un document
+            // qui se lit. Un disque qui ne répond pas lève.
+            abort_code_unless($this->media->fichierPresent($media), 422, 'document.version_file_missing');
+
+            $sortante = $this->replaceServedFile($document, $actor, $media->getCustomProperty(self::EXPIRY_PROPERTY));
+
             // Deactivate all, then reactivate the target.
-            $this->deactivateAll($document);
+            $this->deactivateAll($document, $sortante);
 
             $media->setCustomProperty('is_active', true);
             $media->save();
@@ -193,11 +208,43 @@ class DocumentVersionService
             ->get();
     }
 
-    private function deactivateAll(Document $document): void
+    /** P231.05 (TCK-2239) — deux gestes simultanés sur les versions se sérialisent sur la ligne du document. */
+    private function lock(Document $document): Document
+    {
+        return Document::query()->whereKey($document->getKey())->lockForUpdate()->first() ?? $document;
+    }
+
+    /**
+     * TCK-2300 (P231.03) — un autre fichier devient celui qui fait foi : la vérification de l'ancien s'efface, après
+     * s'être écrite au journal, et `$expiryDate` devient l'échéance. Lu sous le verrou : la vérification qu'on
+     * efface est la dernière écrite.
+     *
+     * @return string|null l'échéance du fichier remplacé, à garder sur sa version
+     */
+    private function replaceServedFile(Document $document, User $actor, ?string $expiryDate): ?string
+    {
+        $locked = $this->lock($document);
+        $sortante = $locked->expiry_date?->toDateString();
+
+        $locked->logVerificationReset($actor);
+        $locked->forceFill([
+            'is_verified' => false,
+            'verified_by' => null,
+            'verified_at' => null,
+            'expiry_date' => $expiryDate,
+        ])->save();
+        $document->setRawAttributes($locked->getAttributes(), true);
+
+        return $sortante;
+    }
+
+    /** @param  string|null  $expiryDate  l'échéance que la version sortante garde (TCK-3204) */
+    private function deactivateAll(Document $document, ?string $expiryDate): void
     {
         foreach ($this->freshVersions($document) as $media) {
             if ($media->getCustomProperty('is_active')) {
                 $media->setCustomProperty('is_active', false);
+                $media->setCustomProperty(self::EXPIRY_PROPERTY, $expiryDate);
                 $media->save();
             }
         }

@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\Auth\AccountTokenRevoker;
 use App\Services\Calendar\CalendarFeedService;
 use App\Services\Invitation\AgentInvitationService;
+use App\Services\Messaging\RelaisDAdministrateur;
 use App\Services\Profiles\ActiveProfileResolver;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -31,9 +32,9 @@ use Illuminate\Support\Facades\DB;
  *    réactiver que ceux qu'une suspension a posés (`suspended`, `blocked`). Une invitation `draft`,
  *    un profil `inactive` ou `archived` restent tels quels : « réactiver » faisait d'une invitation
  *    non acceptée du personnel actif, sans le consentement de l'invité. Rien à changer → 422 ;
- *  - M3 — un profil `agency_admin` ne se suspend (ni ne se réactive) que par un admin actif de
- *    l'agence : `team.suspend` délégué à un rôle d'agent ne permet pas d'écarter les admins
- *    (ADR-0031 §2).
+ *  - TCK-3727 — le dernier membre qui gère les rôles ne se suspend pas ({@see MembresJoignables}) ;
+ *  - M3 — un profil `agency_admin` ne se suspend (ni ne se réactive) que par qui peut écarter un
+ *    administrateur ({@see AdministrateurReserve}, ADR-0031 §2).
  */
 class TeamMemberSuspensionService
 {
@@ -55,20 +56,28 @@ class TeamMemberSuspensionService
         return $this->apply($agency, $target, $actor, suspend: false);
     }
 
+    /**
+     * TCK-3954 (P342.08) — le geste offert sur la fiche de ce bailleur (suspendre s'il est actif, réactiver
+     * s'il est bloqué) prend-il aussi un profil du personnel de la même personne ici ? La confirmation le dit.
+     */
+    public function includesStaffAccess(OwnerProfile $owner): bool
+    {
+        $suspend = $owner->status === OwnerProfileStatus::Active;
+        if ($owner->agency === null || $owner->user === null || ! $this->changes($owner, $suspend)) {
+            return false;
+        }
+
+        return array_any(
+            $this->profilesIn($owner->agency, $owner->user),
+            fn (Model $p): bool => ! $p instanceof OwnerProfile && $this->changes($p, $suspend),
+        );
+    }
+
     private function assertSuspendable(Agency $agency, User $target, User $actor): void
     {
         abort_code_if($target->id === $actor->id, 422, 'team.suspension_self');
         abort_code_if((int) $agency->primary_admin_id === $target->id, 422, 'team.suspension_primary_admin');
-
-        $targetIsAdmin = AgencyAdminProfile::query()
-            ->where('user_id', $target->id)
-            ->where('agency_id', $agency->id)
-            ->exists();
-        abort_code_if(
-            $targetIsAdmin && ! $actor->agitEnConsole() && ! $actor->isAgencyAdminAt((int) $agency->id),
-            403,
-            'team.admin_suspension_reserved',
-        );
+        AdministrateurReserve::exiger($agency, $target, $actor, 'team.admin_suspension_reserved');
     }
 
     /** @return array{user_id: int, profiles: list<array{type: string, id: int, status: string}>} */
@@ -81,6 +90,13 @@ class TeamMemberSuspensionService
         abort_code_if($profiles === [], 422, $suspend ? 'team.nothing_to_suspend' : 'team.nothing_to_reactivate');
 
         $result = DB::transaction(function () use ($profiles, $target, $actor, $agency, $suspend): array {
+            if ($suspend) {
+                // Le verrou du retrait et du changement de rôle : deux gestionnaires des rôles qui se suspendent l'un
+                // l'autre se compteraient chacun comme restant.
+                Agency::query()->whereKey($agency->id)->lock('for no key update')->first(['id']);
+                MembresJoignables::refuserLeDernierGestionnaire($agency, $target);
+            }
+
             $rows = [];
             foreach ($profiles as $profile) {
                 $profile = $this->setStatus($profile, $actor, $suspend);
@@ -104,6 +120,12 @@ class TeamMemberSuspensionService
                 // de CETTE agence, même quand le membre garde ses jetons pour une autre : sans
                 // écriture, le lien éteint par la lecture revivait à la réactivation.
                 app(CalendarFeedService::class)->revoke($target, (int) $agency->id);
+            }
+
+            // P252.03 (TCK-3100) — après le changement de statut : le groupe qu'il administrait seul et ne lit
+            // plus passe à un collègue présent.
+            if ($suspend) {
+                app(RelaisDAdministrateur::class)->suspendre($target, (int) $agency->id);
             }
 
             activity('team')

@@ -4,8 +4,10 @@ namespace App\Http\Requests\Api\Admin;
 
 use App\Http\Requests\BaseFormRequest;
 use App\Http\Requests\Concerns\ConvertitLesInstantsRecus;
+use App\Models\Announcement;
 use App\Models\Enums\AnnouncementAudience;
 use App\Rules\InstantIso;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Validation\Rule;
 
 class StoreAnnouncementRequest extends BaseFormRequest
@@ -42,9 +44,13 @@ class StoreAnnouncementRequest extends BaseFormRequest
      * TCK-3054 — les règles du segment, une fois : la création, la modification et le compte
      * d'audience (`AnnouncementAudienceRequest`) jugent le même segment.
      *
+     * P387.03 (TCK-4087) — `$dejaCiblees` : les agences que l'annonce enregistrée vise déjà. Supprimée depuis, l'une d'elles
+     * n'empêche ni de corriger l'annonce ni d'en compter le public ; elle ne se choisit pas pour autant.
+     *
+     * @param  list<int>  $dejaCiblees
      * @return array<string,mixed>
      */
-    public static function reglesDuSegment(): array
+    public static function reglesDuSegment(array $dejaCiblees = []): array
     {
         return [
             'segment' => ['nullable', 'array'],
@@ -53,12 +59,22 @@ class StoreAnnouncementRequest extends BaseFormRequest
             'segment.roles.*' => ['string', 'max:80'],
             // TCK-2488 — borne technique : sélection multiple sans limite dans `announcements.tsx` (une requête SQL par élément).
             'segment.agency_ids' => ['nullable', 'array', 'max:1000'],
-            'segment.agency_ids.*' => ['integer', Rule::exists('agencies', 'id')->withoutTrashed()],
+            'segment.agency_ids.*' => ['integer', Rule::exists('agencies', 'id')->where(
+                fn (Builder $q) => $q->whereNull('deleted_at')->orWhereIn('id', $dejaCiblees),
+            )],
             // TCK-3054 (décision 8a) — les critères de public, liste fermée (`AnnouncementAudience`).
             'segment.audiences' => ['nullable', 'array', 'max:'.count(AnnouncementAudience::cases())],
             'segment.audiences.*' => ['string', 'distinct', Rule::enum(AnnouncementAudience::class)],
             'segment.rollout_percentage' => ['nullable', 'integer', 'min:0', 'max:100'],
         ];
+    }
+
+    /** @return list<int> */
+    public static function agencesCiblees(mixed $annonce): array
+    {
+        return $annonce instanceof Announcement
+            ? array_values(array_map('intval', (array) ($annonce->segment['agency_ids'] ?? [])))
+            : [];
     }
 
     /** TCK-2743 — {@see ConvertitLesInstantsRecus}. */

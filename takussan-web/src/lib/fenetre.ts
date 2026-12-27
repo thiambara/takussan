@@ -9,8 +9,8 @@ import { useEffect, useSyncExternalStore } from 'react';
  * ET sous celle de l'application (`/app/properties/new`), qui n'ont aucun ancêtre commun où en poser un. Les
  * écouteurs se posent au premier abonné et se retirent au dernier.
  *
- * Sur iPhone (Safari, Chrome), le clavier ne réduit que la fenêtre VISUELLE ; sur Android, il réduit la fenêtre
- * de mise en page. Une formule couvre les deux :
+ * Sur iPhone (Safari, Chrome) et sous Chrome Android depuis la version 108, le clavier ne réduit que la fenêtre
+ * VISUELLE ; un navigateur Android plus ancien réduit la fenêtre de mise en page. Une formule couvre les deux :
  *
  *   caché = innerHeight − (visualViewport.offsetTop + visualViewport.height)
  *
@@ -18,7 +18,7 @@ import { useEffect, useSyncExternalStore } from 'react';
  *
  *   data-saisie="ouvert"   un champ éditable a le focus au toucher, ou un clavier est mesuré
  *   --vue-h, --vue-top     la fenêtre visible
- *   --clavier              ce que le clavier cache en bas (0 sans clavier, et sous Android)
+ *   --clavier              ce que le clavier cache en bas (0 sans clavier, et quand la mise en page a rétréci)
  */
 
 export interface EtatFenetre {
@@ -36,6 +36,9 @@ export const ETAT_SANS_MESURE: EtatFenetre = { saisie: false, clavier: 0, cache:
 
 /** Au-delà, c'est un clavier ; en deçà, la barre d'adresse qui se replie (relevé dans la maquette). */
 export const SEUIL_CLAVIER = 120;
+
+/** Au-delà, la page est agrandie au pincement ; en deçà, un arrondi du navigateur. */
+const ECHELLE_AGRANDIE = 1.01;
 
 /** Le délai avant de déclarer la saisie finie : passer d'un champ à l'autre fait `focusout` PUIS `focusin`. */
 export const DELAI_DE_SORTIE_MS = 80;
@@ -81,8 +84,8 @@ function publier(suivant: EtatFenetre) {
 function demarrer(): () => void {
   const vue = window.visualViewport;
   const tactile = window.matchMedia?.('(pointer: coarse)').matches === true;
-  // La plus grande hauteur de mise en page vue sans champ actif : sous Android, c'est `innerHeight` qui baisse
-  // quand le clavier s'ouvre.
+  // La plus grande hauteur de mise en page vue sans champ actif : sur un Android ancien, c'est
+  // `innerHeight` qui baisse quand le clavier s'ouvre.
   let innerMax = window.innerHeight;
   let sortie = 0;
   // Un clavier a-t-il été mesuré depuis que ce champ a le focus ? Le bouton qui rabaisse le clavier (Chrome iOS,
@@ -98,7 +101,9 @@ function demarrer(): () => void {
     const vueTop = vue ? vue.offsetTop : 0;
     const champ = estEditable(document.activeElement) ? document.activeElement : null;
     if (!champ) innerMax = Math.max(innerMax, innerH);
-    const cache = Math.max(0, Math.round(innerH - (vueTop + vueH)));
+    // TCK-3262 — un agrandissement au pincement réduit aussi la fenêtre visible : sans champ actif, ce n'est pas un clavier.
+    const agrandi = champ === null && (vue?.scale ?? 1) > ECHELLE_AGRANDIE;
+    const cache = agrandi ? 0 : Math.max(0, Math.round(innerH - (vueTop + vueH)));
     const clavierMesure = cache > SEUIL_CLAVIER || innerMax - innerH > SEUIL_CLAVIER;
     if (!champ) clavierVu = false;
     else if (clavierMesure) clavierVu = true;

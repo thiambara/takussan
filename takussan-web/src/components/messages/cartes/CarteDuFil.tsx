@@ -37,6 +37,8 @@ interface CarteDuFilProps {
   readonly moi: boolean;
   /** Dans un groupe, l'auteur d'une carte posée est nommé (comme une bulle). */
   readonly auteur: boolean;
+  /** Les noms des participants, pour la trace du lien d'action. */
+  readonly noms?: Readonly<Record<number, string>>;
 }
 
 /**
@@ -48,7 +50,7 @@ interface CarteDuFilProps {
  * La ligne au-dessus de la carte dit qui l'a posée (une `card`), ou ce qui s'est passé (un `event`, son
  * texte composé depuis le code), et l'heure.
  */
-export function CarteDuFil({ message, conversationId, moi, auteur }: CarteDuFilProps) {
+export function CarteDuFil({ message, conversationId, moi, auteur, noms }: CarteDuFilProps) {
   const t = useTranslations('messaging.cartes');
   const f = useFormatteurs();
   const texteSysteme = useTexteMessageSysteme();
@@ -68,8 +70,8 @@ export function CarteDuFil({ message, conversationId, moi, auteur }: CarteDuFilP
       <p className="mb-1 px-1 text-legende text-muted-foreground">{entete}</p>
       <div className="w-[88%] max-w-[calc(var(--spacing)*100)]">
         {carte}
-        {/* TCK-2984 — la trace du lien d'action (envoyé · ouvert · fait), personnel seul : clé `action_link`. */}
-        <TraceDuLien message={message} />
+        {/* TCK-2984 — la trace du lien d'action (statut, ouvert, fait), personnel seul : clé `action_links`. */}
+        <TraceDuLien message={message} noms={noms} />
       </div>
     </li>
   );
@@ -122,12 +124,14 @@ export function EvenementsReplies({
   messages,
   ouvertParDefaut = false,
   jour = false,
+  noms,
 }: {
   readonly messages: readonly Message[];
   /** TCK-2963 — dans une salle, les événements du mois courant arrivent dépliés (AC4) ; ceux d'un mois passé, repliés. */
   readonly ouvertParDefaut?: boolean;
   /** TCK-2963 — sous un séparateur de MOIS, l'heure seule ne dit pas quand : le jour la précède. */
   readonly jour?: boolean;
+  readonly noms?: Readonly<Record<number, string>>;
 }) {
   const t = useTranslations('messaging.cartes.evenements');
   const f = useFormatteurs();
@@ -157,16 +161,22 @@ export function EvenementsReplies({
       {ouvert ? (
         <ol className="mt-1 ml-4 border-l border-border pl-3">
           {messages.map((m, i) => (
-            <li key={m.id} className="relative flex items-baseline gap-2 py-1 text-xs text-foreground">
+            <li key={m.id} className="relative py-1 text-xs text-foreground">
               <span className="absolute top-2.5 -left-4 size-1.5 rounded-full bg-border" aria-hidden="true" />
-              <LigneDuJournal code={m.metadata?.code} texte={textes[i]} />
-              <span className="flex-none text-muted-foreground tabular-nums">
-                {jour ? `${f.jourMois(m.created_at)} · ${f.heure(m.created_at)}` : f.heure(m.created_at)}
-              </span>
+              <div className="flex items-baseline gap-2">
+                <LigneDuJournal code={m.metadata?.code} texte={textes[i]} />
+                <span className="flex-none text-muted-foreground tabular-nums">
+                  {jour ? `${f.jourMois(m.created_at)} · ${f.heure(m.created_at)}` : f.heure(m.created_at)}
+                </span>
+              </div>
+              <TraceDuLien message={m} noms={noms} />
             </li>
           ))}
         </ol>
-      ) : null}
+      ) : (
+        // TCK-3175 — replié, un lien qui n'est pas arrivé reste dit.
+        messages.map((m) => <TraceDuLien key={m.id} message={m} noms={noms} echecsSeuls />)
+      )}
     </li>
   );
 }

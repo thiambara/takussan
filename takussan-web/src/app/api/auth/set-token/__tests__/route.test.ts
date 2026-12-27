@@ -49,4 +49,34 @@ describe('POST /api/auth/set-token', () => {
     const cookie = res.headers.getSetCookie().find((c) => c.startsWith('auth_token='));
     expect(cookie).toMatch(/max-age=0/i);
   });
+
+  // TCK-3347 (P277.02) — un formulaire HTML peut porter du JSON en `text/plain`, sans préflight.
+  it('refuse un corps qui n\'est pas annoncé en JSON, sans toucher aux cookies', async () => {
+    for (const type of ['text/plain', 'application/x-www-form-urlencoded', '']) {
+      const res = await POST(
+        new NextRequest('http://localhost/api/auth/set-token', {
+          method: 'POST',
+          headers: { 'Content-Type': type },
+          body: '{"token":"ATTAQUANT","x":"="}',
+        }),
+      );
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ code: 'invalid_json_body' });
+      expect(res.headers.getSetCookie()).toEqual([]);
+    }
+  });
+
+  // TCK-3349 (P277.06)
+  it.each(['a=b', '', 'null', '"texte"', '[1]'])('corps illisible %j → 400, sans toucher aux cookies', async (body) => {
+    const res = await POST(
+      new NextRequest('http://localhost/api/auth/set-token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body,
+      }),
+    );
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ code: 'invalid_json_body' });
+    expect(res.headers.getSetCookie()).toEqual([]);
+  });
 });

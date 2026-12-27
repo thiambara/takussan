@@ -24,8 +24,8 @@ const EXCLUS = ['components/admin/super/'];
 const LISTE_BLANCHE: Readonly<Record<string, string>> = {
   'components/layout/AppSidebar.tsx':
     "l'entrée « Console plateforme » (TCK-610) : le chemin vers la console, rien de `/app`",
-  'components/maintenance/MaintenanceBanner.tsx':
-    "pendant une fenêtre `down`, l'opérateur n'est pas renvoyé sur `/maintenance` : il doit pouvoir rejoindre la console",
+  'components/maintenance/AvisDeMaintenance.tsx':
+    "pendant une fenêtre `down`, l'opérateur n'est ni renvoyé sur `/maintenance` ni recouvert : il doit pouvoir rejoindre la console",
   'components/billing/AdminAgencySubscriptionPanel.tsx':
     "monté par la fiche d'agence de la console seule ; teste le NIVEAU d'opérateur (`usePeutAgir`), pas le rôle de `/app`",
   'components/profile/ProfileHeader.tsx':

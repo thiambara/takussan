@@ -106,7 +106,7 @@ final class RelationsAuFil
             $poser($tenantUserId !== null ? (int) $tenantUserId : null, self::LOCATAIRE);
             if ($bail->landlord_id !== null) {
                 $bailleur = User::query()->find($bail->landlord_id);
-                if ($bailleur !== null && BailleurDuBien::est($bailleur, $bail->landlord_id, $bail->agency_id)) {
+                if ($bailleur !== null && BailleurDuBien::est($bailleur, $bail->landlord_id, $bail->agency_id, $bail)) {
                     $poser((int) $bailleur->id, self::PROPRIETAIRE);
                 }
             }
@@ -118,7 +118,7 @@ final class RelationsAuFil
         foreach ($biens as $bien) {
             if ($bien->user_id !== null && in_array((int) $bien->user_id, $membres, true)) {
                 $createur = User::query()->find($bien->user_id);
-                if ($createur !== null && BailleurDuBien::est($createur, $bien->user_id, $bien->agency_id)) {
+                if ($createur !== null && BailleurDuBien::est($createur, $bien->user_id, $bien->agency_id, $bien)) {
                     $poser((int) $createur->id, self::PROPRIETAIRE);
                 }
             }

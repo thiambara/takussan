@@ -209,6 +209,69 @@ class PropertyAuthorizationTest extends ApiTestCase
         $this->assertNotSoftDeleted($leSien);
     }
 
+    /**
+     * TCK-3643 (P311.01, ADR-0031 § 2) — le bien d'un autre bailleur est étranger au bailleur, quelle que
+     * soit la capacité que son rôle personnalisé porte : `delete` et `publish` ne demandaient qu'un profil
+     * dans l'agence, et il supprimait ou dépubliait un bien dont la fiche lui était refusée.
+     */
+    public function test_le_bailleur_qui_tient_les_capacites_ne_touche_pas_le_bien_d_un_autre_bailleur(): void
+    {
+        $bailleur = $this->ownerWith($this->agency, ...self::capacitesDesBiens());
+        $autre = User::factory()->withOwnerProfile($this->agency)->create();
+        $bien = Property::factory()->create([
+            'user_id' => $autre->id,
+            'agency_id' => $this->agency->id,
+            'status' => PropertyStatus::Available,
+            'visibility' => PropertyVisibility::Public,
+            'published_at' => now(),
+        ]);
+        $this->actingAsApi($bailleur);
+
+        $this->getJson("/api/properties/{$bien->id}")->assertForbidden();
+        $this->deleteJson("/api/properties/{$bien->id}")->assertForbidden();
+        $this->postJson("/api/properties/{$bien->id}/unpublish")->assertForbidden();
+        $this->postJson("/api/properties/{$bien->id}/publish")->assertForbidden();
+        $this->putJson("/api/properties/{$bien->id}/visibility", ['visibility' => 'private'])->assertForbidden();
+        $this->postJson('/api/properties/bulk-visibility', ['property_ids' => [$bien->id], 'visibility' => 'private'])
+            ->assertOk()
+            ->assertJsonPath('updated', 0)
+            ->assertJsonPath('failed.0.reason', 'not_found');
+
+        $bien->refresh();
+        $this->assertNotSoftDeleted($bien);
+        $this->assertSame(PropertyStatus::Available, $bien->status);
+        $this->assertSame(PropertyVisibility::Public, $bien->visibility);
+    }
+
+    /** TCK-3643 — son propre bien reste jugé par la capacité, et le personnel qui la tient agit sur tous. */
+    public function test_le_bailleur_garde_ces_gestes_sur_son_bien_et_le_personnel_sur_tous(): void
+    {
+        $bailleur = $this->ownerWith($this->agency, ...self::capacitesDesBiens());
+        $agent = $this->agentWith($this->agency, ...self::capacitesDesBiens());
+
+        foreach ([$bailleur, $agent] as $membre) {
+            $sien = Property::factory()->create([
+                'user_id' => $bailleur->id,
+                'agency_id' => $this->agency->id,
+                'status' => PropertyStatus::Available,
+                'visibility' => PropertyVisibility::Public,
+                'published_at' => now(),
+            ]);
+            $this->actingAsApi($membre)->postJson("/api/properties/{$sien->id}/unpublish")->assertOk();
+            $this->deleteJson("/api/properties/{$sien->id}")->assertStatus(204);
+            $this->assertSoftDeleted($sien);
+        }
+    }
+
+    /** @return list<Capability> */
+    private static function capacitesDesBiens(): array
+    {
+        return array_values(array_filter(
+            Capability::cases(),
+            static fn (Capability $c): bool => str_starts_with($c->value, 'properties.'),
+        ));
+    }
+
     public function test_sans_properties_update_own_l_agent_ne_modifie_pas_son_propre_bien(): void
     {
         $agent = $this->agentWithout($this->agency, Capability::PropertiesUpdateOwn);

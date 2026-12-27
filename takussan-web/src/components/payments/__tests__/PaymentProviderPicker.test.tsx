@@ -3,10 +3,11 @@
  * et le sélecteur dit lequel et jusqu'à quand, au lieu d'un refus nu.
  */
 import { fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { withIntl } from '@/test/intl';
 import fr from '@/messages/fr.json';
+import { rememberProviderPreference } from '@/hooks/useInitiatePayment';
 import { ApiError } from '@/lib/api';
 import { PaymentProviderPicker } from '../PaymentProviderPicker';
 
@@ -61,6 +62,15 @@ describe('PaymentProviderPicker — checkout déjà en cours (N2)', () => {
     expect(alerte).toContain('réessayez après 10:30');
   });
 
+  it('bien supprimé (TCK-3245) : le client lit que le bien n’est plus disponible, pas la consigne de l’agence', async () => {
+    refuser(new ApiError(422, { message: 'Refusez-la pour prévenir le client.', code: 'booking.property_deleted' }));
+    rendre();
+
+    const alerte = (await screen.findByRole('alert')).textContent;
+    expect(alerte).toContain(fr.payments.gateway.bienSupprime);
+    expect(alerte).not.toContain('Refusez-la');
+  });
+
   it('un autre refus garde son message', async () => {
     refuser(new ApiError(409, { message: 'Ce paiement n’est plus payable en ligne.' }));
     rendre();
@@ -85,5 +95,26 @@ describe('PaymentProviderPicker — adresses de retour', () => {
       returnUrl: `${origine}/app/payments/return?status=pending&payment_type=lease-payments&payment_id=12`,
       cancelUrl: `${origine}/app/payments/return?status=failed&payment_type=lease-payments&payment_id=12`,
     });
+  });
+});
+
+describe('PaymentProviderPicker — le moyen coché au départ (P356.07)', () => {
+  const moyen = (cle: 'wave' | 'orange_money') => screen.getByRole('button', { name: new RegExp(fr.payments.gateway.picker.providers[cle]) });
+  const ouvrir = (acceptes: readonly ('wave' | 'orange_money')[]) =>
+    render(withIntl(<PaymentProviderPicker open onOpenChange={() => {}} paymentType="lease-payments" paymentId={12} currency="XOF" availableProviders={acceptes} />));
+
+  beforeEach(() => rememberProviderPreference('wave'));
+  afterEach(() => window.localStorage.clear());
+
+  it('refusé par l’agence, le moyen retenu cède la place au premier accepté', () => {
+    ouvrir(['orange_money']);
+    expect(moyen('wave')).toHaveAttribute('aria-pressed', 'false');
+    expect(moyen('orange_money')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: fr.payments.gateway.picker.confirm })).toBeEnabled();
+  });
+
+  it('accepté, il reste coché', () => {
+    ouvrir(['orange_money', 'wave']);
+    expect(moyen('wave')).toHaveAttribute('aria-pressed', 'true');
   });
 });

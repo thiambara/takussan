@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { useTranslations } from 'next-intl';
+import { SuiviDeLaFenetre } from '@/lib/fenetre';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { X, RotateCcw, Search, Star, Loader2, ChevronDown, SlidersHorizontal } from 'lucide-react';
 import { iconeDuType } from '@/components/home/icones-de-categorie';
@@ -15,6 +16,7 @@ import { ChoixDeQuartier, ChoixDeVille, ChoixDEquipements } from '@/components/s
 import { AttenteDePuce } from '@/components/search/AttenteDePuce';
 import { HistogrammeDesPrix } from '@/components/search/HistogrammeDesPrix';
 import { conditionValues, titleTypeValues } from '@/lib/enums/property';
+import { REQUETE_DES_LG } from '@/lib/seuils-d-ecran';
 import { filtersToParams } from '@/hooks/useSearch';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { periodesAProposer, usePeriodesCourtesOffertes } from '@/components/bookings/usePeriodesCourtesOffertes';
@@ -615,7 +617,7 @@ export function FilterSidebar({
   // panneau est VISIBLE : le tiroir n'est monté qu'ouvert ; le rail, lui, reste monté sous `lg`
   // (`hidden lg:block`) et demandait les trois listes à l'hydratation, panneau fermé (`geo/cities`
   // pèse 55 Kio). Même seuil que sa classe. Faux au rendu serveur, comme avant : rien n'y partait.
-  const railVisible = useMatchesMedia('(min-width: 1024px)') && !sansRail;
+  const railVisible = useMatchesMedia(REQUETE_DES_LG) && !sansRail;
 
   // TCK-2510 — « Journalier » et « Hebdo » seulement s'ils ont des biens à montrer (ou s'ils sont
   // choisis). La sonde attend, comme le référentiel, que le panneau se voie : rail dès `lg`, tiroir
@@ -974,7 +976,7 @@ export function FilterSidebar({
       {/* TCK-635 — le rail défile avec la page (retour du porteur du 2026-10-12) : il était
           `sticky top-[145px]`, et restait collé pendant que les résultats défilaient. */}
       {sansRail ? null : (
-        <aside data-rail-filtres className="hidden lg:block w-[280px] shrink-0 self-start rounded-2xl border border-border bg-card">
+        <aside data-rail-filtres className="hidden lg:block w-[17.5rem] shrink-0 self-start rounded-2xl border border-border bg-card">
           <div className="flex flex-col">
             {entete}
             {rendreCorps()}
@@ -1178,13 +1180,16 @@ function TiroirMobile({
         aria-modal="true"
         aria-label={label}
         tabIndex={-1}
-        className="relative w-full md:mx-auto md:max-w-2xl bg-popover rounded-t-3xl max-h-[90dvh] flex flex-col shadow-lg outline-none animate-in slide-in-from-bottom duration-300"
+        // ADR-0133 § 13 (TCK-3258) — en saisie (un montant au pavé numérique), le tiroir se pose sur le clavier et tient dans
+        // la fenêtre visible, comme `FeuilleDuBas` ; sans transition, pour que le champ soit ramené en vue à sa place finale.
+        className="relative w-full md:mx-auto md:max-w-2xl bg-popover rounded-t-3xl max-h-[90dvh] flex flex-col shadow-lg outline-none animate-in slide-in-from-bottom duration-300 saisie:transition-none saisie:mb-[var(--clavier,0px)] saisie:max-h-[min(90dvh,calc(var(--vue-h,90dvh)-var(--spacing)*2))]"
       >
+        <SuiviDeLaFenetre corps="tiroir-corps" />
         {entete}
-        <div data-defilement="tiroir" className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div data-slot="tiroir-corps" data-defilement="tiroir" className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {children}
         </div>
-        <div className="px-5 pt-4 pb-[max(var(--spacing)*4,env(safe-area-inset-bottom))] border-t border-border bg-popover shrink-0">
+        <div className="px-5 pt-4 pb-[max(var(--spacing)*4,env(safe-area-inset-bottom))] saisie:pb-4 border-t border-border bg-popover shrink-0">
           {pied}
         </div>
       </div>

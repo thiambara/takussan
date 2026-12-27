@@ -115,6 +115,21 @@ class PropertyOccupancyTest extends ApiTestCase
         $this->assertSame('occupied', $rows['Occupé']['occupancy']['state']);
     }
 
+    /** P372.04 (TCK-4072) — la sortie d'un bien en préavis est la date du congé, pas le terme du bail, ni rien s'il n'en a pas. */
+    public function test_la_sortie_d_un_bien_en_preavis_est_la_date_du_conge(): void
+    {
+        $conge = ['status' => LeaseStatus::Terminating, 'early_termination_effective_date' => '2026-11-30'];
+        $this->bail($this->bienLoue($this->agency, $this->owner, 'À terme'), 'Moussa Fall', $conge);
+        $this->bail($this->bienLoue($this->agency, $this->owner, 'Sans terme'), 'Fatou Diop', [...$conge, 'end_date' => null]);
+        $this->bail($this->bienLoue($this->agency, $this->owner, 'Occupé'), 'Ibou Sarr');
+
+        $rows = $this->rows();
+        $fins = fn (string $t) => [$rows[$t]['occupancy']['lease']['end_date'], $rows[$t]['occupancy']['lease']['effective_end_date']];
+        $this->assertSame(['2026-12-31', '2026-11-30'], $fins('À terme'));
+        $this->assertSame([null, '2026-11-30'], $fins('Sans terme'));
+        $this->assertSame(['2026-12-31', '2026-12-31'], $fins('Occupé'));
+    }
+
     /** `vacant_since` : la fin effective du dernier bail — résiliation, sinon terme ; jamais loué : `null`. */
     public function test_vacant_depuis_la_fin_du_dernier_bail_et_jamais_loue(): void
     {
@@ -138,6 +153,40 @@ class PropertyOccupancyTest extends ApiTestCase
         $this->assertNull($rows['Jamais loué']['occupancy']['lease']);
         $this->assertNull($rows['Jamais loué']['occupancy']['tenant']);
         $this->assertNull($rows['Jamais loué']['occupancy']['current_month']);
+    }
+
+    /**
+     * TCK-3538 (P300.06, validé sur délégation) — un bail signé pour dans six semaines : le bien est toujours `vacant`,
+     * son prochain bail est rendu, et il sort des vacances de plus de 60 jours. Au jour du début, il est occupé.
+     */
+    public function test_un_bail_signe_a_venir_se_lit_sans_occuper_le_bien(): void
+    {
+        $ancien = ['status' => LeaseStatus::Expired, 'end_date' => '2026-08-31'];
+        $signe = $this->bienLoue($this->agency, $this->owner, 'Signé');
+        $this->bail($signe, 'Ancien Un', $ancien);
+        $suivant = $this->bail($signe, 'Yacine DIOUF', ['start_date' => '2026-12-23', 'end_date' => '2027-12-22'], '+221771234567');
+        $this->bail($signe, 'Plus Tard', ['start_date' => '2028-01-01', 'end_date' => '2028-12-31']);
+        $aSigner = $this->bienLoue($this->agency, $this->owner, 'À signer');
+        $this->bail($aSigner, 'Ancien Deux', $ancien);
+        $this->bail($aSigner, 'Futur Locataire', ['status' => LeaseStatus::PendingSignature, 'start_date' => '2026-12-23', 'end_date' => '2027-12-22']);
+
+        $rows = $this->rows();
+        $occupancy = $rows['Signé']['occupancy'];
+        $this->assertSame(['vacant', '2026-08-31', null], [$occupancy['state'], $occupancy['vacant_since'], $occupancy['lease']]);
+        $this->assertSame([
+            'start_date' => '2026-12-23',
+            'id' => $suivant->id,
+            'tenant' => ['id' => $suivant->tenant_id, 'first_name' => 'Yacine', 'last_name' => 'DIOUF', 'phone' => '+221771234567'],
+        ], $occupancy['next_lease']);
+        $this->assertNull($rows['À signer']['occupancy']['next_lease']);
+
+        $resume = fn () => $this->getJson('/api/properties/portfolio-summary')->assertOk()->json('data');
+        $this->assertSame([0, 2, 1], [$resume()['occupied'], $resume()['vacant'], $resume()['vacant_over_60_days']], 'le taux du jour ne bouge pas');
+        $this->assertEqualsCanonicalizing(['Signé', 'À signer'], $this->titles('&filter[occupancy]=vacant'));
+
+        $this->travelTo('2026-12-23 08:00:00');
+        $debut = $this->rows()['Signé']['occupancy'];
+        $this->assertSame(['occupied', $suivant->id, '2028-01-01'], [$debut['state'], $debut['lease']['id'], $debut['next_lease']['start_date']]);
     }
 
     /**
@@ -254,5 +303,15 @@ class PropertyOccupancyTest extends ApiTestCase
         $this->assertArrayNotHasKey('occupancy', $this->getJson("/api/properties/{$property->id}")->assertOk()->json('data'));
         $occupancy = $this->getJson("/api/properties/{$property->id}?include=occupancy")->assertOk()->json('data.occupancy');
         $this->assertSame(['occupied', 'late', 6, 'DIOUF'], [$occupancy['state'], $occupancy['current_month']['status'], $occupancy['current_month']['days_late'], $occupancy['tenant']['last_name']]);
+    }
+
+    /** TCK-4060 (P360.01) — en préavis, la fin servie est celle de la sortie, pas le terme du contrat. */
+    public function test_un_bail_en_preavis_rend_sa_date_de_sortie(): void
+    {
+        $this->bail($this->bienLoue($this->agency, $this->owner, 'Préavis'), 'Moussa Fall', [
+            'status' => LeaseStatus::Terminating, 'end_date' => '2027-08-31', 'early_termination_effective_date' => '2026-12-31',
+        ]);
+
+        $this->assertStringStartsWith('2026-12-31', $this->rows()['Préavis']['occupancy']['lease']['effective_end_date']);
     }
 }

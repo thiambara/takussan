@@ -188,6 +188,40 @@ describe('TCK-2977 — la transcription sous la note vocale', () => {
     expect(bloc.textContent).toContain('La transcription n’est pas activée');
   });
 
+  // Une note jamais demandée dans la session : sinon la garde « une fois par session » rendrait ce test vert à elle seule.
+  it('`effacee` (TCK-3219, P261.08) : relire le fil ne demande rien', async () => {
+    apiRequest.mockResolvedValue({});
+    render(arbre(note({ etat: 'effacee' }), nouveauClient()));
+    await act(async () => {});
+    expect(screen.getByTestId('transcription-de-la-note').textContent).toContain('Transcription effacée');
+    expect(chemins()).toEqual([]);
+  });
+
+  it('`effacee` (TCK-3219) : « Transcrire à nouveau » demande, même si la note l’a déjà été dans la session', async () => {
+    apiRequest.mockResolvedValue({ data: { etat: 'en_cours' } });
+    const client = nouveauClient();
+    // La note a d'abord été demandée d'office, dans cette même session.
+    const avant = render(arbre(note({ etat: 'aucune' }), client));
+    await waitFor(() => expect(chemins()).toHaveLength(1));
+    avant.unmount();
+    apiRequest.mockClear();
+    const relire = vi.spyOn(client, 'invalidateQueries');
+
+    render(arbre(note({ etat: 'effacee' }), client));
+    fireEvent.click(screen.getByRole('button', { name: 'Transcrire à nouveau' }));
+    await waitFor(() => expect(chemins()).toEqual(['/api/conversations/42/messages/13/transcription']));
+    expect(apiRequest.mock.calls[0]![1]).toMatchObject({ method: 'POST' });
+    await waitFor(() => expect(relire).toHaveBeenCalledWith({ queryKey: ['conversations', 42, 'messages-infinite'] }));
+  });
+
+  it('`effacee` : une demande refusée se dit, et le geste reste offert', async () => {
+    apiRequest.mockRejectedValue(new Error('réseau'));
+    render(arbre(note({ etat: 'effacee' }), nouveauClient()));
+    fireEvent.click(screen.getByRole('button', { name: 'Transcrire à nouveau' }));
+    await waitFor(() => expect(screen.getByRole('alert').textContent).not.toBe(''));
+    expect(screen.getByRole('button', { name: 'Transcrire à nouveau' })).toHaveProperty('disabled', false);
+  });
+
   it('une langue rendue autre que `fr` (`wo`) → « Seules les notes en français sont transcrites »', () => {
     render(arbre(note({ etat: 'prete', texte: 'Na nga def', langue: 'wo' }), nouveauClient()));
     const bloc = screen.getByTestId('transcription-de-la-note');

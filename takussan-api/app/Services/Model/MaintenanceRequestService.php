@@ -9,10 +9,12 @@ use App\Models\MaintenanceRequest;
 use App\Models\MaintenanceRescheduleRequest;
 use App\Models\User;
 use App\Services\Maintenance\CurrencyUnit;
+use App\Services\Maintenance\MaintenanceQueue;
 use App\Services\Maintenance\MaintenanceStateMachine;
 use App\Services\Maintenance\OwnerApprovalThreshold;
 use App\Services\Media\PrivateMediaAccess;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 
@@ -69,6 +71,12 @@ class MaintenanceRequestService
             }
 
             $this->assertTransition($current, $to);
+
+            // TCK-3700 (P310.09) — la relecture du coût de {@see self::complete()} : terminer par le statut
+            // figeait, et facturait, un coût au-delà du plafond que le bailleur n'a pas accordé.
+            if ($to === MaintenanceStatus::Completed && $actor !== null) {
+                app(OwnerApprovalThreshold::class)->assertActualCostAgreed($fresh, $fresh->actual_cost, $actor->id);
+            }
 
             $fresh->status = $to;
 
@@ -143,8 +151,12 @@ class MaintenanceRequestService
      * `$keepQuote` (TCK-1329, P121.01, décision du porteur) : la passation du portefeuille d'un
      * membre qui quitte l'agence garde le devis du partant — l'agence le reprend, elle ne le
      * redemande pas. Tout le reste du chemin (acceptation remise à nul, événement, fil) s'applique.
+     *
+     * TCK-3749 (P321.05) — sans remplaçant, le passage prévu tombe ({@see self::dropSchedule()}), sauf `$keepSchedule` :
+     * la date vient d'être fixée dans le même envoi. D'un prestataire à l'autre, elle reste si elle est à venir ;
+     * dépassée, elle tombe aussi (TCK-4052, P354.03) : le suivant héritait du retard d'un autre.
      */
-    public function assign(MaintenanceRequest $mr, ?User $assignee, ?User $actor, bool $keepQuote = false): MaintenanceRequest
+    public function assign(MaintenanceRequest $mr, ?User $assignee, ?User $actor, bool $keepQuote = false, bool $keepSchedule = false): MaintenanceRequest
     {
         // TCK-592 (verif-592, M2) — assigner une demande annulée ouvrait au nouveau prestataire la
         // fiche, le fil et ses notifications.
@@ -166,6 +178,7 @@ class MaintenanceRequestService
         if ($previous !== null && ! $keepQuote) {
             $this->resetQuoteOfPreviousProvider($mr, $previous);
         }
+        $dropped = ! $keepSchedule && ($assignee === null || $mr->scheduled_at?->isPast()) ? self::dropSchedule($mr) : [];
         $mr->save();
 
         $status = $mr->status ?? MaintenanceStatus::Open;
@@ -175,7 +188,7 @@ class MaintenanceRequestService
             $status,
             $actor,
             $assignee !== null ? MaintenanceStatusChanged::CAUSE_ASSIGNED : MaintenanceStatusChanged::CAUSE_UNASSIGNED,
-            ['previous_assignee_id' => $previous],
+            ['previous_assignee_id' => $previous, ...$dropped],
         );
 
         return $mr->refresh();
@@ -235,13 +248,36 @@ class MaintenanceRequestService
         }
     }
 
-    public function accept(MaintenanceRequest $mr, User $provider, ?CarbonInterface $scheduledAt = null): MaintenanceRequest
+    /**
+     * TCK-3749 (P321.05) — plus personne ne tiendra le passage prévu : la date est vidée. L'ancienne part dans le contexte
+     * de l'événement, pour le journal et pour l'avis au demandeur.
+     *
+     * @return array{previous_scheduled_at?: string}
+     */
+    private static function dropSchedule(MaintenanceRequest $mr): array
     {
+        $previous = $mr->scheduled_at;
+        $mr->scheduled_at = null;
+
+        return $previous === null ? [] : [MaintenanceStatusChanged::PREVIOUS_SCHEDULED_AT => $previous->toIso8601String()];
+    }
+
+    /**
+     * TCK-4044 (P354.02) — `$readScheduledAt` : le passage que le prestataire a lu avant d'accepter, `null` s'il n'y en
+     * avait aucun, `false` si l'appelant ne le dit pas. Différent de celui de l'intervention, l'accord ne porterait pas
+     * sur la date qu'il engage : 409, rien n'est écrit.
+     */
+    public function accept(
+        MaintenanceRequest $mr,
+        User $provider,
+        ?CarbonInterface $scheduledAt = null,
+        CarbonInterface|false|null $readScheduledAt = false,
+    ): MaintenanceRequest {
         // P182.07 (TCK-1822) — la ligne est relue sous verrou, et les gardes se jugent sur elle :
         // jugées sur le modèle reçu, deux acceptations simultanées passaient toutes deux et
         // émettaient deux événements. L'événement part après la transaction.
         $scheduleChanged = false;
-        $mr = DB::transaction(function () use ($mr, $provider, $scheduledAt, &$scheduleChanged): MaintenanceRequest {
+        $mr = DB::transaction(function () use ($mr, $provider, $scheduledAt, $readScheduledAt, &$scheduleChanged): MaintenanceRequest {
             $fresh = MaintenanceRequest::query()
                 ->whereKey($mr->id)
                 ->lockForUpdate()
@@ -257,6 +293,13 @@ class MaintenanceRequestService
             // ressource, d'où 409 ; `closed` et `cancelled` gardent le 422 commun des terminaux.
             abort_code_if($fresh->status === MaintenanceStatus::Completed, 409, 'maintenance.accept_after_completion');
             abort_code_if($fresh->accepted_at !== null, 422, 'maintenance.already_accepted');
+            abort_code_if(
+                $readScheduledAt !== false && $readScheduledAt?->getTimestamp() !== $fresh->scheduled_at?->getTimestamp(),
+                409,
+                'maintenance.schedule_changed_since_read',
+            );
+            // TCK-4059 (P359.01) — un passage prévu un jour déjà passé ne s'accepte qu'avec un nouveau créneau.
+            abort_code_if($scheduledAt === null && MaintenanceQueue::slotPast($fresh->scheduled_at), 422, 'maintenance.slot_passed');
 
             $fresh->accepted_at = now();
             // TCK-2680 — le créneau proposé est posé dans la MÊME écriture que l'acceptation : les
@@ -308,6 +351,7 @@ class MaintenanceRequestService
         $mr->assigned_to = null;
         $mr->accepted_at = null;
         $mr->status = MaintenanceStatus::Open;
+        $dropped = self::dropSchedule($mr);
         $mr->save();
 
         activity()
@@ -323,7 +367,7 @@ class MaintenanceRequestService
             MaintenanceStatus::Open,
             $provider,
             MaintenanceStatusChanged::CAUSE_DECLINED,
-            ['reason' => $reason, 'previous_assignee_id' => $provider->id],
+            ['reason' => $reason, 'previous_assignee_id' => $provider->id, ...$dropped],
         );
 
         return $mr->refresh();
@@ -353,6 +397,9 @@ class MaintenanceRequestService
                 $mr->assigned_to = null;
                 $mr->accepted_at = null;
                 $mr->status = MaintenanceStatus::Open;
+                // TCK-4048 — rien n'est plus commencé : la date du partant resterait celle du suivant, que `transition()` n'écrase pas.
+                $mr->started_at = null;
+                $dropped = self::dropSchedule($mr);
                 $mr->save();
 
                 MaintenanceStatusChanged::dispatch(
@@ -361,12 +408,29 @@ class MaintenanceRequestService
                     MaintenanceStatus::Open,
                     $actor,
                     MaintenanceStatusChanged::CAUSE_UNASSIGNED,
-                    ['previous_assignee_id' => $provider->id],
+                    ['previous_assignee_id' => $provider->id, ...$dropped],
                 );
             });
         }
 
         return $requests->count();
+    }
+
+    /**
+     * TCK-4052 (P354.07) — les passages encore À VENIR d'un prestataire dans une agence, du plus proche au plus lointain :
+     * ce que l'agence lit avant de le mettre en pause. Mêmes états que {@see self::unassignProviderFromAgency()}.
+     *
+     * @return Builder<MaintenanceRequest>
+     */
+    public function passagesAVenir(int $providerId, int $agencyId): Builder
+    {
+        return MaintenanceRequest::query()
+            ->where('assigned_to', $providerId)
+            ->whereIn('status', [...self::UNSTARTED, MaintenanceStatus::InProgress->value])
+            ->where('scheduled_at', '>', now())
+            ->whereHas('property', fn ($q) => $q->where('agency_id', $agencyId))
+            ->orderBy('scheduled_at')
+            ->orderBy('id');
     }
 
     /**
@@ -493,22 +557,27 @@ class MaintenanceRequestService
     }
 
     /**
+     * TCK-3264 (P272.10) — le lot entier, ou rien : une panne à la deuxième photo gardait la première,
+     * et le même lot renvoyé la doublait.
+     *
      * @param  array<int,UploadedFile>  $photos
      */
     public function addPhotos(MaintenanceRequest $mr, array $photos, string $collection = 'photos'): array
     {
-        $added = [];
-        foreach ($photos as $photo) {
-            $media = $mr->addMedia($photo)->toMediaCollection($collection);
-            $added[] = [
-                'id' => $media->id,
-                // URL d'API signée (TCK-538) : `photos` et `completion_photos` sont privées,
-                // `getUrl()` ne serait servie par personne. Émise dans une réponse autorisée.
-                'url' => $this->privateMedia->signedUrl($media),
-                'collection' => $collection,
-            ];
-        }
+        return DB::transaction(function () use ($mr, $photos, $collection): array {
+            $added = [];
+            foreach ($photos as $photo) {
+                $media = $mr->addMedia($photo)->toMediaCollection($collection);
+                $added[] = [
+                    'id' => $media->id,
+                    // URL d'API signée (TCK-538) : `photos` et `completion_photos` sont privées,
+                    // `getUrl()` ne serait servie par personne. Émise dans une réponse autorisée.
+                    'url' => $this->privateMedia->signedUrl($media),
+                    'collection' => $collection,
+                ];
+            }
 
-        return $added;
+            return $added;
+        });
     }
 }

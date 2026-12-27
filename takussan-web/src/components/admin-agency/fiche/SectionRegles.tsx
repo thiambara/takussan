@@ -2,7 +2,6 @@
 
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useQuery } from '@tanstack/react-query';
 import { Controller, useFormContext } from 'react-hook-form';
@@ -13,6 +12,8 @@ import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-co
 import { confirmPayoutThresholdAction } from '@/app/actions/admin-agency';
 import { useAuth } from '@/context/AuthContext';
 import { useCan } from '@/hooks/useCan';
+import { useEcriture } from '@/hooks/useEcriture';
+import { espaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import type { ValeursDeLaFiche } from '@/lib/agence/fiche';
 import { avecGardeDoubleFacteurAction } from '@/lib/double-facteur';
 import { formatMontant, type CurrencyCode } from '@/lib/format/currency';
@@ -222,9 +223,11 @@ function Seuil() {
   const tExemple = useTranslations('admin.agencyConfig.exemples');
   const tFiche = useTranslations('admin.agencyConfig.fiche.regles');
   const format = useFormatter();
-  const router = useRouter();
+  const ecrire = useEcriture('agence');
   const garde = useGardeDoubleFacteur();
   const { user } = useAuth();
+  // P273.02 (TCK-3343) — confirme qui peut vraiment approuver : l'API refuse un membre sans `payouts.create`.
+  const { can: peutReverser } = useCan('payouts.create');
   const { agence, annoncer } = useFiche();
   const enAttente = agence.pending_payout_threshold_change ?? null;
   const devise = (agence.currency ?? 'XOF').toUpperCase() as CurrencyCode;
@@ -235,22 +238,25 @@ function Seuil() {
     setErreur(null);
     demarrer(async () => {
       // VERIF-594 passe 2, N-5 — on confirme la valeur AFFICHÉE ; remplacée entre-temps, le serveur rend 409.
-      const resultat = await avecGardeDoubleFacteurAction(
-        () => confirmPayoutThresholdAction(agence.id, enAttente?.threshold ?? null),
-        garde,
+      const resultat = await ecrire(
+        () => avecGardeDoubleFacteurAction(() => confirmPayoutThresholdAction(agence.id, enAttente?.threshold ?? null, espaceDeLOnglet()), garde),
+        { ids: [agence.id] },
       );
       if (!resultat.ok) {
         setErreur(resultat.message);
         return;
       }
       annoncer(tMoney('thresholdConfirmed'));
-      router.refresh();
     });
   }
 
   return (
     <div className="rounded-xl border border-border bg-card p-4">
-      <ChampDeLaFiche name="payout_approval_threshold" libelle={tMoney('threshold')} profil="montant" placeholder={tExemple('seuil')} aide={tMoney('thresholdHint')} />
+      <ChampDeLaFiche name="payout_approval_threshold" libelle={tMoney('threshold')} profil="montant" placeholder={tExemple('seuil')} aide={tMoney('thresholdHint')} lisible={(seuil) => (seuil === '' ? '' : formatMontant(Number(seuil), devise))} />
+      {/* TCK-3451 (P293.02) — le seuil n'a plus deux personnes pour le tenir : l'écran le dit et cite la sortie. */}
+      {agence.payout_approver_missing ? (
+        <p className="mt-3 rounded-xl border border-border bg-muted/40 p-3 text-pretty text-sm">{tMoney('thresholdApproverMissing')}</p>
+      ) : null}
       {enAttente ? (
         <div className="mt-3 rounded-xl border border-border bg-muted/40 p-3" role="status">
           <p className="text-pretty text-sm">
@@ -268,9 +274,11 @@ function Seuil() {
                     ? tFiche('demandeeLe', { date: format.dateTime(new Date(enAttente.requested_at), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) })
                     : null}
                 </p>
-                <Button type="button" className="h-11 flex-none px-5" disabled={enCours} onClick={confirmer}>
-                  {enCours ? tMoney('thresholdConfirming') : tMoney('thresholdConfirm')}
-                </Button>
+                {peutReverser ? (
+                  <Button type="button" className="h-11 flex-none px-5" disabled={enCours} onClick={confirmer}>
+                    {enCours ? tMoney('thresholdConfirming') : tMoney('thresholdConfirm')}
+                  </Button>
+                ) : null}
               </>
             )}
           </div>

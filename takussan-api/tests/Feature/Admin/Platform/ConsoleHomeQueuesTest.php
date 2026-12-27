@@ -7,7 +7,6 @@ use App\Models\AgencyUpgradeRequest;
 use App\Models\BookingPayment;
 use App\Models\ConversationReport;
 use App\Models\Enums\KycDossierStatus;
-use App\Models\Enums\PaymentStatus;
 use App\Models\Enums\PlatformProfileLevel;
 use App\Models\Enums\PrivacyRequestStatus;
 use App\Models\Enums\PropertyStatus;
@@ -98,16 +97,29 @@ class ConsoleHomeQueuesTest extends TestCase
 
     public function test_paiements_en_echec_de_la_fenetre_avec_montant(): void
     {
-        BookingPayment::factory()->create(['status' => PaymentStatus::Failed, 'amount' => 137500]);
-        BookingPayment::factory()->create(['status' => PaymentStatus::Failed, 'amount' => 275000]);
-        $ancien = BookingPayment::factory()->create(['status' => PaymentStatus::Failed, 'amount' => 1000]);
-        DB::table('booking_payments')->where('id', $ancien->id)->update(['updated_at' => now()->subDays(40)]);
+        BookingPayment::factory()->essaiEchoue()->create(['amount' => 137500]);
+        BookingPayment::factory()->essaiEchoue()->create(['amount' => 275000]);
+        BookingPayment::factory()->essaiEchoue(now()->subDays(40))->create(['amount' => 1000]);
 
         $m = $this->mesurer(PaymentsFailedQueue::class);
 
         $this->assertSame(2, $m->count);
         $this->assertSame('412500.00', $m->amount);
+        $this->assertSame([], $m->otherCurrencies);
         $this->assertSame(QueueMeasure::HIGH, $m->urgency);
+    }
+
+    /** P328.04 (TCK-3854) — 1 000 € et 50 000 F font deux montants, jamais 51 000. */
+    public function test_paiements_en_echec_un_montant_par_devise(): void
+    {
+        BookingPayment::factory()->essaiEchoue()->create(['amount' => 1000, 'currency' => 'EUR']);
+        BookingPayment::factory()->essaiEchoue()->create(['amount' => 50000]);
+
+        $m = $this->mesurer(PaymentsFailedQueue::class);
+
+        $this->assertSame(2, $m->count);
+        $this->assertSame('50000.00', $m->amount);
+        $this->assertSame([['currency' => 'EUR', 'amount' => '1000.00']], $m->otherCurrencies);
     }
 
     public function test_webhooks_non_apparies(): void
@@ -133,6 +145,22 @@ class ConsoleHomeQueuesTest extends TestCase
 
         $this->assertSame(2, $m->count);
         $this->assertSame('2000000.00', $m->amount);
+        $this->assertSame([], $m->otherCurrencies);
+        $this->assertSame(['agencies' => 2, 'period' => '2026-10'], $m->detail);
+    }
+
+    /** P328.04 (TCK-3854) — un reversement de 1 000 € et un de 50 000 F font deux montants, jamais 51 000. */
+    public function test_reversements_a_approuver_un_montant_par_devise(): void
+    {
+        $octobre = ['period_start' => '2026-10-01', 'period_end' => '2026-10-31'];
+        PlatformPayout::factory()->create($octobre + ['net_amount' => 1_000, 'currency' => 'EUR']);
+        PlatformPayout::factory()->create($octobre + ['net_amount' => 50_000]);
+
+        $m = $this->mesurer(PayoutsToApproveQueue::class);
+
+        $this->assertSame(2, $m->count);
+        $this->assertSame('50000.00', $m->amount);
+        $this->assertSame([['currency' => 'EUR', 'amount' => '1000.00']], $m->otherCurrencies);
         $this->assertSame(['agencies' => 2, 'period' => '2026-10'], $m->detail);
     }
 

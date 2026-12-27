@@ -8,9 +8,9 @@ import type { Document, DocumentType } from '@/types/document';
 const TYPES_DE_PIECE: readonly DocumentType[] = ['id_card', 'rib', 'ninea'];
 
 /**
- * « Ajouter une version » : le verdict de l'API (`abilities.update`), sauf pour une pièce rattachée à
- * un PROFIL (`App\Models\…Profile`), que `DocumentVersionService::uploadVersion` refuse en 422
- * (`document.profile_piece_not_versioned`) — elle se renvoie par les assistants d'accueil.
+ * « Ajouter une version » et « Restaurer » : le verdict de l'API (`abilities.update`), sauf pour une pièce rattachée à
+ * un PROFIL (`App\Models\…Profile`), dont `DocumentVersionService` refuse les
+ * deux gestes en 422 (`document.profile_piece_not_versioned`, TCK-2300, TCK-3204) — elle se renvoie par les assistants d'accueil.
  */
 export function seVersionne(document: Pick<Document, 'abilities' | 'type' | 'documentable_type'>): boolean {
   if (document.abilities?.update !== true) return false;

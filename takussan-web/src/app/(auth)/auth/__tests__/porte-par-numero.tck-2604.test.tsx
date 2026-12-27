@@ -9,7 +9,7 @@
  * - `/auth/register` → `/auth/login`, l'intention gardée (AC4) ;
  * - un échec des fournisseurs retire le bouton Google, sans message ; un échec Google propose le numéro.
  */
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -473,7 +473,8 @@ describe('l’aide du numéro', () => {
 describe('les messages d’erreur de la demande de code', () => {
   it.each([
     [new ApiError(429, {}), 'Trop de demandes en peu de temps'],
-    [new ApiError(422, { code: 'phone_country_not_allowed' }), 'Ce numéro n’est pas valide'],
+    [new ApiError(422, { code: 'phone_country_not_allowed' }), 'Les codes par SMS ne sont pas envoyés vers cet indicatif'],
+    [new ApiError(422, { message: 'Le numéro est invalide.' }), 'Ce numéro n’est pas valide'],
     [new ApiError(500, {}), 'Une erreur est survenue'],
   ])('refus %#', async (refus, attendu) => {
     const user = userEvent.setup();
@@ -491,6 +492,33 @@ describe('les messages d’erreur de la demande de code', () => {
     await ouvrir({});
     await user.type(await jusquAuCode(user), '123456');
     expect(await screen.findByRole('alert')).toHaveTextContent('Trop de demandes en peu de temps');
+  });
+});
+
+// TCK-3526 (P294.08) — la maintenance se dit, avec sa fin, à la demande comme à la vérification.
+describe('une fenêtre de maintenance refuse l’entrée par numéro', () => {
+  const refus = () =>
+    new ApiError(503, {
+      code: 'maintenance.in_progress',
+      message: 'Maintenance en cours.',
+      maintenance: { window: { ends_at: new Date(Date.now() + 3_600_000).toISOString() } },
+    });
+
+  it('à la demande du code', async () => {
+    const user = userEvent.setup();
+    demander.mockRejectedValue(refus());
+    await ouvrir({});
+    await user.type(await screen.findByLabelText('Votre numéro'), '771234567');
+    await user.click(screen.getByRole('button', { name: 'Recevoir un code' }));
+    expect(await screen.findByText(/^Maintenance en cours jusqu'au .+ Réessayez ensuite\.$/)).toBeInTheDocument();
+  });
+
+  it('à la vérification, sans dire que le code est faux', async () => {
+    const user = userEvent.setup();
+    verifier.mockRejectedValue(refus());
+    await ouvrir({});
+    await user.type(await jusquAuCode(user), '123456');
+    expect(await screen.findByRole('alert')).toHaveTextContent(/^Maintenance en cours jusqu'au .+ Réessayez ensuite\.$/);
   });
 });
 
@@ -516,6 +544,42 @@ describe('les autres voies', () => {
     const message = await screen.findByText(/Le fournisseur a refusé la connexion/);
     expect(message).toHaveTextContent('entrez votre numéro');
     expect(message).not.toHaveTextContent(/email/i);
+  });
+
+  // P296.02 (TCK-3508) — la cause du refus, dans le texte que la même porte donne à l'entrée par numéro.
+  it.each([
+    ['oauth_blocked', 'Ce compte est suspendu. Contactez le support pour en savoir plus.'],
+    ['oauth_maintenance', 'Takussan est temporairement en maintenance.'],
+    ['oauth_throttled', 'Trop de demandes en peu de temps. Patientez un instant avant de réessayer.'],
+    ['oauth_expired', 'La connexion a expiré ou est invalide. Recommencez.'],
+    ['oauth_unavailable', 'Un service partenaire n’a pas répondu correctement.'],
+  ])('%s : la cause se dit, au numéro comme à l’e-mail', async (error, texte) => {
+    await ouvrir({ error });
+    expect(await screen.findByText(texte)).toBeInTheDocument();
+    cleanup();
+    await ouvrir({ error, voie: 'email' });
+    expect(await screen.findByText(texte)).toBeInTheDocument();
+  });
+
+  // P296.01 (TCK-3596) — la porte s'ouvre sur l'e-mail : c'est par là que ce compte s'ouvre, ou se récupère.
+  it('oauth_email_taken : le message, l’entrée par e-mail et « Mot de passe oublié »', async () => {
+    await ouvrir({ error: 'oauth_email_taken', redirect: '/properties/x' });
+    expect(await screen.findByText(/^Un compte existe déjà avec cette adresse\./)).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'J’ai un compte' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByLabelText('Mot de passe')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Mot de passe oublié/ })).toHaveAttribute(
+      'href',
+      '/auth/forgot-password?redirect=%2Fproperties%2Fx',
+    );
+    // Le numéro reste à un geste.
+    expect(screen.getByRole('button', { name: /mon numéro/ })).toBeInTheDocument();
+  });
+
+  it('un code inconnu dans l’URL n’affiche rien', async () => {
+    await ouvrir({ error: 'account_blocked' });
+    expect(await screen.findByLabelText('Votre numéro')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(document.body).not.toHaveTextContent('suspendu');
   });
 });
 

@@ -6,6 +6,7 @@ use App\Models\Inventory;
 use App\Models\Lease;
 use App\Models\User;
 use App\Services\Account\DeletionStepUpService;
+use App\Services\Inventory\IdentiteDesPieces;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 
 /**
@@ -52,6 +53,18 @@ class SignatureOtpService
         return ! $this->cache->has($this->key('cooldown', $subject, $user, $role));
     }
 
+    /** TCK-3785 (P329.03) — les secondes de verrou restantes, 0 sans verrou. */
+    public function lockedFor(Lease|Inventory $subject, User $user, string $role): int
+    {
+        return $this->secondsLeft($this->key('lock', $subject, $user, $role), self::LOCK_SECONDS);
+    }
+
+    /** TCK-3785 (P329.03) — les secondes avant de pouvoir redemander un code, 0 s'il se redemande déjà. */
+    public function resendableIn(Lease|Inventory $subject, User $user, string $role): int
+    {
+        return $this->secondsLeft($this->key('cooldown', $subject, $user, $role), self::RESEND_COOLDOWN_SECONDS);
+    }
+
     /**
      * TCK-1337 (P123.06) — un code qui n'est pas parti n'ouvre pas la fenêtre de renvoi : le
      * signataire peut en redemander un aussitôt. Le compteur d'essais n'est pas touché.
@@ -75,7 +88,7 @@ class SignatureOtpService
             'channel' => $channel,
             'destination' => $destination,
         ], self::CODE_TTL_SECONDS);
-        $this->cache->put($this->key('cooldown', $subject, $user, $role), true, self::RESEND_COOLDOWN_SECONDS);
+        $this->cache->put($this->key('cooldown', $subject, $user, $role), now()->getTimestamp() + self::RESEND_COOLDOWN_SECONDS, self::RESEND_COOLDOWN_SECONDS);
         // VERIF-596 m1 — le compteur d'essais N'EST PAS remis à zéro par un renvoi : sinon « 4 faux,
         // renvoi, 4 faux… » ne verrouillait jamais. Il compte par signataire, rôle et portée, et vit
         // la durée du verrou.
@@ -115,7 +128,7 @@ class SignatureOtpService
         if ($attempts >= self::MAX_ATTEMPTS) {
             $this->cache->forget($this->key('code', $subject, $user, $role));
             $this->cache->forget($attemptsKey);
-            $this->cache->put($this->key('lock', $subject, $user, $role), true, self::LOCK_SECONDS);
+            $this->cache->put($this->key('lock', $subject, $user, $role), now()->getTimestamp() + self::LOCK_SECONDS, self::LOCK_SECONDS);
         }
 
         return null;
@@ -141,10 +154,26 @@ class SignatureOtpService
 
         return hash('sha256', (string) json_encode([
             'general_condition' => $subject->general_condition?->value,
-            'rooms' => $subject->rooms,
+            // P367.01 — avec leurs identifiants : la soumission les pose sur un état d'avant sans rien changer à lire.
+            'rooms' => IdentiteDesPieces::completer($subject->rooms),
             'notes' => $subject->notes,
             'room_photos' => $subject->media()->where('collection_name', 'room_photos')->orderBy('id')->pluck('id')->all(),
         ], JSON_UNESCAPED_UNICODE));
+    }
+
+    /**
+     * La valeur d'un délai en cache est l'instant de sa fin : le cache ne rend pas la durée qui reste à une clé. Un délai
+     * posé avant TCK-3785 vaut `true` ; il compte alors pour sa durée entière, jamais pour zéro.
+     */
+    private function secondsLeft(string $key, int $duration): int
+    {
+        $end = $this->cache->get($key);
+
+        return match (true) {
+            $end === null => 0,
+            is_numeric($end) => max(1, (int) $end - now()->getTimestamp()),
+            default => $duration,
+        };
     }
 
     private function key(string $kind, Lease|Inventory $subject, User $user, string $role): string

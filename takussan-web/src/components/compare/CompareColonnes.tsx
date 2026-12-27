@@ -62,7 +62,7 @@ export interface CompareColonnesProps {
  * `CompareColonnes.test.tsx` garde les deux égalités : sinon l'en-tête collant passerait sous la
  * barre, ou flotterait sous elle.
  */
-const EN_TETE_COLLANT = 'sticky top-14 lg:top-[calc(var(--spacing)*6+53px)]';
+const EN_TETE_COLLANT = 'sticky top-14 lg:top-[var(--en-tete-public-hauteur)]';
 
 /** Au-delà, la phrase « Pareil pour les N » se replie derrière « + N autres ». */
 const PAREIL_VISIBLES = 4;

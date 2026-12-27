@@ -1,7 +1,6 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
 import { useImpersonationCourante, useQuitterImpersonation } from '@/hooks/useImpersonation';
@@ -46,9 +45,12 @@ export function BandeauDImpersonationDeConsole() {
       <span className="size-2 shrink-0 rounded-full bg-warning-foreground" aria-hidden="true" />
       <span className="min-w-0 flex-1 truncate md:hidden">{t.rich('telephone', valeurs)}</span>
       <span className="hidden min-w-0 flex-1 truncate md:inline">{t.rich('bureau', valeurs)}</span>
-      <Link href="/app" className={cn('hidden shrink-0 rounded-sm font-medium underline underline-offset-2 md:inline', FOCUS_RING)}>
+      {/* TCK-3176 — un chargement complet, jamais une navigation interne : cet onglet tient encore le jeton et le
+          cache de l'opérateur. */}
+      {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+      <a href="/app" className={cn('hidden shrink-0 rounded-sm font-medium underline underline-offset-2 md:inline', FOCUS_RING)}>
         {t('ouvrirSonEspace')}
-      </Link>
+      </a>
       <button
         type="button"
         onClick={sortir}

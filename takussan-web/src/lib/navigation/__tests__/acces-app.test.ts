@@ -50,13 +50,17 @@ describe('peutOuvrirMesBiens — d’accord avec la garde de /app/properties', (
 });
 
 describe('voitLePortefeuille — l’entrée « Crédits » de /app (TCK-633 lot F)', () => {
+  // TCK-3441 (P291.06) — la capacité, pas le rôle ; jamais hors du personnel, dont les capacités ne se lisent pas.
   it.each([
-    [['agency_admin'], true],
-    [['super_admin'], false],
-    [['agent', 'customer'], false],
-    [['owner', 'customer'], false],
-    [['customer'], false],
-  ] as Array<[UserRole[], boolean]>)('%j → %s', (roles, attendu) => {
-    expect(voitLePortefeuille(roles)).toBe(attendu);
+    [['agency_admin'], ['boost.spend'], true],
+    [['agency_admin'], ['properties.create'], false],
+    [['agency_admin'], null, false],
+    [['agent', 'customer'], ['boost.spend'], true],
+    [['agent', 'customer'], ['properties.create'], false],
+    [['super_admin'], ['boost.spend'], false],
+    [['owner', 'customer'], ['boost.spend'], false],
+    [['customer'], ['boost.spend'], false],
+  ] as Array<[UserRole[], string[] | null, boolean]>)('%j, %j → %s', (roles, capacites, attendu) => {
+    expect(voitLePortefeuille(roles, capacites)).toBe(attendu);
   });
 });

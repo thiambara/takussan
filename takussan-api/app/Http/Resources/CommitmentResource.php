@@ -52,7 +52,7 @@ class CommitmentResource extends BaseResource
             'object' => $engagement->object_type === null || $engagement->object_id === null
                 ? null
                 : ['type' => $engagement->object_type, 'id' => (int) $engagement->object_id],
-            'abilities' => $this->when($this->lecteur !== null, fn () => $this->gestes($engagement)),
+            'abilities' => $this->when($this->lecteur !== null, fn (): array => $this->droits($this->gestes($engagement), $engagement, $this->lecteur)),
         ];
     }
 

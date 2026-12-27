@@ -21,7 +21,7 @@ export interface GestesDeLaFiche {
   /** « Contre-proposer » : une offre en attente, au personnel (TCK-2876). */
   readonly contreProposer: boolean;
   readonly annuler: boolean;
-  /** Le bail repris d'une candidature acceptée (P48.03, TCK-2878). */
+  /** Le bail repris d'une candidature acceptée (P48.03, TCK-2878), ou le contrat de vente d'une offre acceptée (TCK-4089). */
   readonly creerLeBail: boolean;
   /**
    * « Enregistrer un paiement » : le geste principal d'un séjour confirmé (maquette e5), un geste
@@ -77,6 +77,16 @@ export function paiementsRemboursables(booking: Pick<Booking, 'booking_payments'
   return (booking.booking_payments ?? []).filter((p) => p.refundable === true);
 }
 
+/** TCK-3742 (P320.02) — les paiements dont ce lecteur peut constater qu'un encaissement en double a été rendu. */
+export function doublonsARendre(booking: Pick<Booking, 'booking_payments'>): BookingPayment[] {
+  return (booking.booking_payments ?? []).filter((p) => p.abilities?.refund_duplicate === true);
+}
+
+/** P352.01 — ceux que Takussan a encaissés et rend : l'agence les lit, sans geste. */
+export function doublonsRendusParTakussan(booking: Pick<Booking, 'booking_payments'>): BookingPayment[] {
+  return (booking.booking_payments ?? []).filter((p) => p.duplicate_refund_by_platform === true);
+}
+
 /**
  *  | Geste | Permis par | Présenté |
  *  |---|---|---|
@@ -94,19 +104,19 @@ export function gestesDeLaReservation(booking: Booking): GestesDeLaFiche {
   const sejourConfirme = booking.kind === 'stay' && booking.status === 'confirmed';
 
   return {
-    accepter: a.confirm,
-    refuser: a.reject,
-    contreProposer: a.counter_offer,
-    annuler: a.cancel,
-    creerLeBail: a.create_lease,
+    accepter: a.confirm === true,
+    refuser: a.reject === true,
+    contreProposer: a.counter_offer === true,
+    annuler: a.cancel === true,
+    creerLeBail: a.create_lease === true,
     encaisser: a.record_payment ? (sejourConfirme ? 'principal' : 'second') : null,
-    rembourserLeSejour: a.refund && sejourConfirme && paiementsRemboursables(booking).length > 0,
-    rembourser: a.refund,
-    payer: a.pay,
-    repondreALaContreOffre: a.answer_counter_offer,
-    deposerUnePiece: a.upload_dossier_piece && !a.request_dossier_piece,
-    demanderUnePiece: a.request_dossier_piece,
-    gererLesGarants: a.manage_guarantors,
-    laisserUnAvis: a.leave_review,
+    rembourserLeSejour: a.refund === true && sejourConfirme && paiementsRemboursables(booking).length > 0,
+    rembourser: a.refund === true,
+    payer: a.pay === true,
+    repondreALaContreOffre: a.answer_counter_offer === true,
+    deposerUnePiece: a.upload_dossier_piece === true && !a.request_dossier_piece,
+    demanderUnePiece: a.request_dossier_piece === true,
+    gererLesGarants: a.manage_guarantors === true,
+    laisserUnAvis: a.leave_review === true,
   };
 }

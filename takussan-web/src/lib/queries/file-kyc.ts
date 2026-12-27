@@ -55,7 +55,8 @@ export function requeteDeLOnglet(onglet: OngletKyc, page = 1): URLSearchParams {
 export type PieceKyc = KycDocument & { document_number?: string | null };
 
 /** Une ligne de la file (TCK-3080 § 5) ; `show` ne sert pas les trois champs de ligne. */
-export type DossierKyc = Omit<KycDossier, 'documents' | 'status'> & {
+export type DossierKyc = Omit<KycDossier, 'id' | 'documents' | 'status'> & {
+  id: number;
   status: KycDossierStatus;
   documents: PieceKyc[];
   waiting_since?: string | null;
@@ -84,6 +85,11 @@ export function fetchFileKyc(onglet: OngletKyc, page = 1): Promise<FileKycRespon
 export function fetchDossierKyc(id: number): Promise<{ data: DossierKyc }> {
   // P60.03 — un `show` rend la ressource entière et charge `subject` de lui-même : ni `fields`, ni `include`.
   return appelBff<{ data: DossierKyc }>(cheminApi`/api/super-admin/kyc/${id}`);
+}
+
+/** « Rouvrir le dossier » (TCK-3714) : un dossier vérifié revient « à compléter » ; 422 `kyc.not_reopenable` sinon. */
+export function postReouvertureKyc(id: number, reason: string): Promise<{ data: DossierKyc }> {
+  return appelBff<{ data: DossierKyc }>(cheminApi`/api/super-admin/kyc/${id}/reopen`, { method: 'POST', body: { reason } });
 }
 
 /** « Prévenir l'agence » (TCK-3080) : 422 `kyc.remind_too_soon` sous 24 h du précédent. */

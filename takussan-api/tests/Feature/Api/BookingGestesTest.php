@@ -2,21 +2,26 @@
 
 namespace Tests\Feature\Api;
 
+use App\Models\AppNotification;
 use App\Models\Booking;
 use App\Models\BookingCounterOffer;
+use App\Models\Customer;
 use App\Models\Enums\BookingKind;
 use App\Models\Enums\BookingPaymentType;
 use App\Models\Enums\BookingStatus;
 use App\Models\Enums\Capability;
+use App\Models\Enums\ContractType;
 use App\Models\Enums\CounterOfferStatus;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\PaymentStatus;
+use App\Models\Enums\PropertyStatus;
 use App\Models\Lease;
 use App\Models\Review;
 use App\Models\User;
 use App\Services\Booking\GestesDeLaReservation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\BuildsBookingStakeholders;
@@ -87,7 +92,7 @@ class BookingGestesTest extends TestCase
 
         // … et l'API accepte chacun des trois.
         foreach (['confirm', 'reject', 'cancel'] as $geste) {
-            $this->postJson("/api/bookings/{$this->bookingOfClient()->id}/{$geste}")->assertOk();
+            $this->postJson("/api/bookings/{$this->bookingOfClient()->id}/{$geste}", $geste === 'reject' ? ['reason_code' => 'property_unavailable'] : [])->assertOk();
         }
     }
 
@@ -109,6 +114,26 @@ class BookingGestesTest extends TestCase
         $this->assertFalse($this->geste($this->client, $booking, 'reject'));
     }
 
+    /** P325.04 (TCK-3761) — un séjour dont le jour du départ est atteint ne s'accepte plus ; il se refuse encore. */
+    public function test_un_sejour_dont_le_depart_est_atteint_ne_s_accepte_plus(): void
+    {
+        $sejour = ['start_date' => '2026-11-17', 'end_date' => '2026-11-18'];
+        $fini = $this->bookingOfClient($sejour);
+        $gestes = $this->gestesDe($this->landlord, $fini);
+
+        $this->assertFalse($gestes['confirm']);
+        $this->assertTrue($gestes['reject']);
+        $this->postJson("/api/bookings/{$fini->id}/confirm")->assertStatus(422)->assertJsonPath('code', 'booking.stay_ended');
+        $this->assertSame(BookingStatus::Pending, $fini->fresh()->status);
+        $this->assertSame(0, AppNotification::query()->where('user_id', $this->client->id)->count());
+        $this->postJson("/api/bookings/{$fini->id}/reject", ['reason_code' => 'property_unavailable'])->assertOk();
+
+        // La veille du départ, il s'accepte ; une candidature n'a pas de départ.
+        $enCours = $this->bookingOfClient(['end_date' => '2026-11-19'] + $sejour);
+        $this->assertTrue($this->geste($this->landlord, $enCours, 'confirm'));
+        $this->postJson("/api/bookings/{$enCours->id}/confirm")->assertOk();
+    }
+
     /* ─────────────────────────────────────── Annuler ─────────────────────────────────────── */
 
     public function test_un_sejour_confirme_qui_commence_aujourd_hui_ne_s_annule_plus(): void
@@ -125,9 +150,79 @@ class BookingGestesTest extends TestCase
         $this->assertTrue($this->geste($this->client, $booking, 'cancel'));
     }
 
+    /**
+     * TCK-4089 (P389.01) — la date d'une candidature ou d'une offre est une entrée souhaitée, pas un séjour commencé : acceptée
+     * et restée sans contrat, elle s'annule après cette date. Avant, elle ne se fermait plus jamais.
+     */
+    public function test_une_candidature_ou_une_offre_acceptee_s_annule_apres_la_date_souhaitee(): void
+    {
+        foreach ([BookingKind::Application, BookingKind::Offer] as $nature) {
+            $acceptee = $this->bookingOfClient(['kind' => $nature, 'status' => BookingStatus::Confirmed, 'start_date' => '2026-11-01', 'end_date' => null]);
+
+            $this->assertTrue($this->geste($this->client, $acceptee, 'cancel'), $nature->value);
+            $this->postJson("/api/bookings/{$acceptee->id}/cancel", ['reason' => 'Sans suite'])->assertOk();
+            $this->assertSame(BookingStatus::Cancelled, $acceptee->refresh()->status);
+        }
+    }
+
     public function test_une_reservation_terminee_ne_s_annule_pas(): void
     {
         $this->assertFalse($this->geste($this->client, $this->bookingOfClient(['status' => BookingStatus::Completed]), 'cancel'));
+    }
+
+    /**
+     * P257.12 (TCK-3135, ADR-0139 § 5) — la liste sert « Annuler » à la demande, au verdict de la fiche, sans
+     * les colonnes dont il dépend et en un nombre fixe de requêtes. Les autres gestes n'y sont pas servis.
+     */
+    public function test_la_liste_sert_annuler_au_verdict_de_la_fiche(): void
+    {
+        $reservations = [
+            $this->bookingOfClient(),
+            $this->bookingOfClient(['status' => BookingStatus::Confirmed, 'start_date' => '2026-11-18', 'end_date' => '2026-11-28']),
+            $this->bookingOfClient(['status' => BookingStatus::Confirmed, 'start_date' => '2026-12-19', 'end_date' => '2026-12-29']),
+            $this->bookingOfClient(['status' => BookingStatus::Cancelled]),
+        ];
+        $lecteurs = [$this->client, $this->landlord, $this->agent, $this->agentWithout($this->agency, Capability::BookingsCancel)];
+
+        $vus = [];
+        foreach ($lecteurs as $lecteur) {
+            Sanctum::actingAs($lecteur);
+            $liste = collect($this->getJson('/api/bookings?include=abilities&fields[bookings]=id')->assertOk()->json('data'))->pluck('abilities', 'id');
+            foreach ($reservations as $booking) {
+                $vus[] = $attendu = $this->geste($lecteur, $booking, 'cancel');
+                $this->assertSame(['cancel' => $attendu], $liste[$booking->id], "lecteur {$lecteur->id}, réservation {$booking->id}");
+            }
+            $this->assertArrayNotHasKey('abilities', $this->getJson('/api/bookings')->assertOk()->json('data.0'));
+        }
+        $this->assertSame([true, false, true, false], array_slice($vus, 0, 4));
+        $this->assertSame([false, false, false, false], array_slice($vus, 12));
+    }
+
+    public function test_les_aptitudes_de_la_liste_ne_coutent_pas_une_requete_par_reservation(): void
+    {
+        $requetes = function (string $include): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->getJson("/api/bookings?per_page=50{$include}")->assertOk();
+            $n = count(DB::getQueryLog());
+            DB::disableQueryLog();
+
+            return $n;
+        };
+        $this->bookingOfClient();
+        $avant = [];
+        foreach ([$this->client, $this->agent, $this->landlord] as $i => $lecteur) {
+            Sanctum::actingAs($lecteur);
+            $requetes('&include=abilities'); // la première requête remplit les caches du processus
+            $avant[$i] = $requetes('&include=abilities') - $requetes('');
+        }
+        foreach (range(1, 6) as $_) {
+            $this->bookingOfClient();
+        }
+        foreach ([$this->client, $this->agent, $this->landlord] as $i => $lecteur) {
+            Sanctum::actingAs($lecteur);
+            $this->assertSame($avant[$i], $requetes('&include=abilities') - $requetes(''), "lecteur {$i}");
+        }
     }
 
     /* ──────────────────────────────────── Contre-offre ──────────────────────────────────── */
@@ -223,15 +318,34 @@ class BookingGestesTest extends TestCase
         $this->assertFalse($this->geste($this->agent, $this->bookingOfClient(['status' => BookingStatus::Confirmed]), 'create_lease'));
     }
 
+    /** TCK-4089 (P389.03) — l'offre acceptée d'un bien à vendre mène au contrat de vente ; en attente, ou sur un bien vendu, non. */
+    public function test_creer_le_contrat_d_une_offre_acceptee_d_un_bien_a_vendre(): void
+    {
+        $offre = $this->bookingOfClient(['kind' => BookingKind::Offer, 'status' => BookingStatus::Confirmed]);
+        $this->assertFalse($this->geste($this->agent, $offre, 'create_lease'), 'un bien à louer ne se vend pas');
+
+        $offre->property->update(['contract_type' => ContractType::Sale]);
+        $this->assertTrue($this->geste($this->agent, $offre, 'create_lease'));
+        $this->assertFalse($this->geste($this->client, $offre, 'create_lease'));
+
+        $enAttente = $this->bookingOfClient(['kind' => BookingKind::Offer]);
+        $this->assertFalse($this->geste($this->agent, $enAttente, 'create_lease'));
+
+        $offre->property->forceFill(['status' => PropertyStatus::Sold])->save();
+        $this->assertFalse($this->geste($this->agent, $offre, 'create_lease'));
+    }
+
     /* ─────────────────────────────────────── Payer (client) ─────────────────────────────────────── */
 
-    public function test_payer_un_sejour_ouvert_au_seul_client_tant_qu_il_reste_du(): void
+    public function test_payer_un_sejour_accepte_au_seul_client_tant_qu_il_reste_du(): void
     {
-        $booking = $this->bookingOfClient(['total_amount' => 20_000, 'deposit_amount' => 10_000]);
+        $booking = $this->bookingOfClient(['status' => BookingStatus::Confirmed, 'total_amount' => 20_000, 'deposit_amount' => 10_000]);
 
         $this->assertTrue($this->geste($this->client, $booking, 'pay'));
         $this->assertFalse($this->geste($this->agent, $booking, 'pay'));
         $this->assertFalse($this->geste($this->client, $this->bookingOfClient(['status' => BookingStatus::Cancelled]), 'pay'));
+        // TCK-3468 — pas avant l'acceptation.
+        $this->assertFalse($this->geste($this->client, $this->bookingOfClient(['status' => BookingStatus::Pending]), 'pay'));
         // Une candidature ne se règle pas sur la réservation (son montant est un loyer).
         $this->assertFalse($this->geste($this->client, $this->bookingOfClient(['kind' => BookingKind::Application]), 'pay'));
 
@@ -293,8 +407,8 @@ class BookingGestesTest extends TestCase
         }
         $this->assertDatabaseCount('booking_payments', 0);
 
-        // Second chemin : le séjour, lui, se paie.
-        $sejour = $this->bookingOfClient(['total_amount' => 20_000, 'deposit_amount' => 10_000]);
+        // Second chemin : le séjour accepté, lui, se paie.
+        $sejour = $this->bookingOfClient(['status' => BookingStatus::Confirmed, 'total_amount' => 20_000, 'deposit_amount' => 10_000]);
         $this->postJson("/api/bookings/{$sejour->id}/payments", [])->assertCreated();
     }
 
@@ -415,5 +529,37 @@ class BookingGestesTest extends TestCase
         $this->assertTrue($parId[$especes->id]);
         $this->assertFalse($parId[$attente->id], 'rien d\'encaissé');
         $this->assertTrue($this->geste($this->landlord, $booking, 'refund'));
+    }
+
+    /**
+     * P386.03 (TCK-4086) — un membre de l'agence ne décide pas de sa propre demande : ni l'accepter, ni la refuser, ni en
+     * encaisser ou rembourser l'argent. Il l'annule et la paie comme tout client ; un collègue décide.
+     */
+    public function test_le_personnel_candidat_ne_decide_pas_de_sa_propre_demande(): void
+    {
+        $admin = $this->agencyAdmin($this->agency);
+        $saFiche = Customer::factory()->create(['agency_id' => $this->agency->id, 'user_id' => $admin->id]);
+        $demande = $this->bookingOfClient([
+            'customer_id' => $saFiche->id, 'created_by_id' => $admin->id, 'status' => BookingStatus::Pending, 'kind' => BookingKind::Stay,
+            'start_date' => '2026-12-01', 'end_date' => '2026-12-04', 'total_amount' => 60_000,
+        ]);
+
+        $gestes = $this->gestesDe($admin, $demande);
+        foreach (['confirm', 'reject', 'record_payment', 'request_dossier_piece'] as $geste) {
+            $this->assertFalse($gestes[$geste], $geste);
+        }
+        $this->assertTrue($gestes['cancel']);
+        $this->postJson("/api/bookings/{$demande->id}/confirm")->assertForbidden();
+
+        $collegue = $this->agencyAdmin($this->agency);
+        $this->assertTrue($this->gestesDe($collegue, $demande)['confirm']);
+        $this->postJson("/api/bookings/{$demande->id}/confirm")->assertOk();
+
+        $gestes = $this->gestesDe($admin, $demande->fresh());
+        $this->assertTrue($gestes['pay']);
+        $this->assertFalse($gestes['record_payment']);
+        $this->paidDeposit($demande);
+        $this->assertFalse($this->gestesDe($admin, $demande->fresh())['refund']);
+        $this->assertTrue($this->gestesDe($collegue, $demande->fresh())['refund']);
     }
 }

@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * TCK-2635 — « Mes espaces » : une carte par profil (agence, rôle, statut, profil actif, KYC), puis ce
+ * TCK-2635 — « Mes espaces » : une carte par profil (agence, rôle, statut, profil actif, lien vers ses pièces), puis ce
  * que chaque rôle d'agence y ajoutait sur l'ancienne page — l'administration de l'agence (admin) et
  * l'espace du bailleur.
  */

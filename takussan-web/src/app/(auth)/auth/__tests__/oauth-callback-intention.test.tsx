@@ -1,11 +1,14 @@
 /**
  * TCK-589 — le retour OAuth rend l'intention posée au départ quand l'URL de rappel n'en porte pas
  * (le fournisseur ne rappelle qu'avec `code` et `state`).
+ *
+ * P296.02 (TCK-3508) — et un refus de l'API garde sa cause, par un code d'une liste fermée.
  */
 import { act, render, waitFor } from '@testing-library/react';
 import { Suspense } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { ApiError } from '@/lib/api';
 import { withIntl } from '@/test/intl';
 import { CLE_INTENTION_OAUTH } from '@/components/auth/intention-oauth';
 
@@ -59,5 +62,33 @@ describe('retour OAuth et intention d’origine', () => {
 
   it('sans intention nulle part : /app, comme avant', async () => {
     expect(await revenir()).toBe(`/onboarding/intention?redirect=${encodeURIComponent('/app')}`);
+  });
+});
+
+describe('un refus de l’API garde sa cause (P296.02, TCK-3508)', () => {
+  const REFUS = [
+    ['compte bloqué', new ApiError(403, { code: 'account_blocked', message: 'Bloqué' }), 'oauth_blocked'],
+    ['maintenance', new ApiError(503, { code: 'maintenance.in_progress', message: 'Maintenance' }), 'oauth_maintenance'],
+    ['débit dépassé', new ApiError(429, { message: 'Too Many Attempts.' }), 'oauth_throttled'],
+    ['code refusé par le fournisseur (P296.08)', new ApiError(422, { code: 'auth.oauth_state_invalid', message: 'Expirée' }), 'oauth_expired'],
+    ['fournisseur en panne (P296.08)', new ApiError(502, { code: 'http.bad_gateway', message: 'Panne' }), 'oauth_unavailable'],
+    ['autre 422', new ApiError(422, { code: 'auth.oauth_not_configured', message: 'Non' }), 'oauth_failed'],
+    ['autre 403', new ApiError(403, { code: 'autre', message: 'Non' }), 'oauth_failed'],
+    ['autre 503', new ApiError(503, null), 'oauth_failed'],
+    ['adresse déjà prise (P296.01)', new ApiError(409, { code: 'auth.oauth_email_taken', message: 'Prise' }), 'oauth_email_taken'],
+    ['autre 409', new ApiError(409, { message: 'Conflit' }), 'oauth_failed'],
+    ['réseau', new TypeError('Failed to fetch'), 'oauth_unknown'],
+  ] as const;
+
+  it.each(REFUS)('%s → la connexion', async (_nom, erreur, code) => {
+    oauthCallbackMock.mockRejectedValue(erreur);
+    expect(await revenir()).toBe(`/auth/login?error=${code}`);
+  });
+
+  it.each(REFUS)('%s → /publish, par une constante', async (_nom, erreur, code) => {
+    oauthCallbackMock.mockRejectedValue(erreur);
+    window.sessionStorage.setItem(CLE_INTENTION_OAUTH, '/publish?reprise=compte&next=//ailleurs.example');
+    const reprise = ['oauth_failed', 'oauth_unknown'].includes(code) ? 'echec' : code;
+    expect(await revenir()).toBe(`/publish?reprise=${reprise}`);
   });
 });

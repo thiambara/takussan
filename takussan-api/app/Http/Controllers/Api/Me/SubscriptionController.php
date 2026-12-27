@@ -47,7 +47,7 @@ class SubscriptionController extends Controller
                 // TCK-2669 (AC6) — les agents, à côté des biens : les clés plates restent celles
                 // des annonces, que le formulaire du bien lit déjà. L'effectif de l'équipe et la
                 // limite du plan sont un fait interne d'agence : au seul personnel de l'agence du
-                // profil actif (et au super-admin) — un bailleur lit `null` (vérification adverse).
+                // profil actif — un bailleur lit `null` (vérification adverse).
                 + ['agents' => $this->readsTeamQuota($request, $agencyId)
                     ? $this->quota->agentUsage($agencyId ? (int) $agencyId : null)
                     : null],
@@ -57,7 +57,7 @@ class SubscriptionController extends Controller
     private function readsTeamQuota(Request $request, mixed $agencyId): bool
     {
         $user = $request->user();
-        if ($user->agitEnConsole() || ! $agencyId) {
+        if (! $agencyId) {
             return true;
         }
 

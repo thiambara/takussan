@@ -62,7 +62,7 @@ const api = doublerLApi()
     page([{ id: 72, title: 'Fuite sous évier', status: 'scheduled', scheduled_at: null, property: { id: 4, title: 'F2, Grand Yoff' }, assignee: null }], etat.enCours),
   )
   // TCK-3010 — la doublure ne filtre pas : ces filter[…] ne se jugent ici que sur la requête envoyée.
-  .servir('visites', [], { meta: () => ({ total: etat.visites, per_page: 20 }), filtres: ['status', 'scheduled_at_min'] })
+  .servir('visites', [], { meta: () => ({ total: etat.visites, per_page: 20 }), filtres: ['status', 'scheduled_at_min', 'as_landlord'] })
   .sur('GET', '/api/payments/history', () => page([LOYER], etat.loyers))
   .sur('GET', '/api/owner-statements', () => ({ data: { properties: [{ property_id: 4, title: 'Villa blanche, Yoff', reminders: etat.relances }] } }))
   .parDefaut(page([], 0));
@@ -112,6 +112,17 @@ describe('AC1 — « Démarrer » du bailleur', () => {
     expect(within(lien).getByText('Envoyez votre pièce d’identité depuis « Vos pièces ».')).toBeTruthy();
     expect(lien.textContent).not.toMatch(/reversement/i);
     expect(within(lien).getByText('Continuer')).toBeTruthy();
+  });
+
+  it('P305.06 — le numéro à vérifier d’abord, en ligne comme en phrase, vers la section Sécurité', async () => {
+    etat.etapes = [
+      { code: 'numero', faite: false },
+      { code: 'premier_bien', faite: false },
+    ];
+    monter(<DemarrerDuBailleur large />);
+    const lien = await screen.findByRole('link', { name: 'Démarrer, 0 sur 2 : Vérifiez votre numéro' });
+    expect(lien.getAttribute('href')).toBe('/app/profile/security');
+    expect(within(lien).getByText('Vérifiez votre numéro dans « Sécurité ».')).toBeTruthy();
   });
 
   it('TCK-2947 (AC3) — premier bien et pièce d’identité faits, le RIB reste : l’étape suivante est le RIB', async () => {
@@ -188,7 +199,7 @@ describe('AC2 — « Prochain reversement »', () => {
   });
 
   it('un reversement encore sans date : « Prochain reversement », sans « · »', async () => {
-    etat.reversements = [{ id: 5, status: 'pending_approval', net_amount: 300_000, currency: 'XOF', scheduled_at: null }];
+    etat.reversements = [{ id: 5, status: 'awaiting_approval', net_amount: 300_000, currency: 'XOF', scheduled_at: null }];
     monter(<EnCoursSurVosBiens landlordId={21} />);
     expect(await screen.findByRole('link', { name: 'Prochain reversement' })).toBeTruthy();
   });

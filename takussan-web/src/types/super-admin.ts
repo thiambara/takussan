@@ -25,6 +25,9 @@ export type AdminAgency = {
   pending_upgrade?: { id: number; submitted_at: string | null } | null;
   /** Chaîne décimale (principe 3). */
   revenue_30d?: string | null;
+  /** P268.06, P328.01 — la devise de l'agence, celle de `revenue_30d` ; le revenu des autres devises suit. */
+  currency: string;
+  other_currencies?: readonly { readonly currency: string; readonly revenue_30d: string }[];
   city?: string | null;
 };
 
@@ -90,6 +93,8 @@ export type AdminAgencyDetail = AdminAgency & {
   plan?: AdminAgencyDetailPlan | null;
   pending_decisions?: AdminAgencyDecision[];
   legal?: AdminAgencyLegal;
+  /** TCK-3738 — aucun administrateur ne peut ouvrir de session. `super_admin` seul : clé ABSENTE sinon. */
+  without_administrator?: boolean;
 };
 
 // TCK-3084 — les formes de la fiche d'agence (TCK-3080).
@@ -122,8 +127,10 @@ export type AdminAgencyHistoryResponse = {
   meta: { total: number; current_page: number; last_page: number; per_page: number };
 };
 export type AdminAgencyMoney = {
-  payments_30d: { count: number; amount: string | number };
-  payouts: { pending_amount: string | number; last_paid_at: string | null };
+  /** P268.06 — la devise de l'agence ; dans chaque bloc, une autre devise suit dans `other_currencies`. */
+  currency?: string;
+  payments_30d: { count: number; amount: string | number; other_currencies?: readonly { readonly currency: string; readonly amount: string }[] };
+  payouts: { pending_amount: string | number; last_paid_at: string | null; other_currencies?: readonly { readonly currency: string; readonly pending_amount: string }[] };
   credits_balance: number;
   active_boosts: number;
 };
@@ -195,7 +202,8 @@ export type KycDossierSubject = {
 };
 
 export type KycDossier = {
-  id: number;
+  /** Nul pour une agence qui n'a encore aucun dossier : la lecture ne le crée pas (TCK-3172). */
+  id: number | null;
   subject_type: string;
   subject_id: number;
   subject?: KycDossierSubject | null;
@@ -203,6 +211,8 @@ export type KycDossier = {
   submitted_at: string | null;
   reviewed_at: string | null;
   reviewed_by: number | null;
+  /** TCK-3708 — l'opérateur qui a décidé : servi à la console seule. */
+  reviewer?: { id: number; name: string } | null;
   rejection_reason: string | null;
   metadata: Record<string, unknown>;
   documents: KycDocument[];
@@ -320,6 +330,8 @@ export type AdminAgencyHealth = {
   properties_in_moderation: number;
   transactions_30d: number;
   revenue_30d: number;
+  currency?: string;
+  other_currencies?: readonly { readonly currency: string; readonly revenue_30d: string }[];
   last_platform_payment_at: string | null;
   open_complaints: number;
 };
@@ -461,6 +473,8 @@ export type SystemMetrics = {
     mrr_trialing?: number;
     active_subscriptions?: number;
     currency: string;
+    /** P268.06 — les mêmes flux dans chaque autre devise. */
+    other_currencies?: readonly { readonly currency: string; readonly collected_total?: string | number; readonly gmv_30d?: string | number; readonly platform_fees_30d?: string | number }[];
   };
   /**
    * TCK-360 — le point de comparaison à J-30, jamais la variation elle-même.
@@ -518,7 +532,8 @@ export type AuditLogResponse = {
 
 export type ModerationItemType = 'property' | 'review';
 export type ModerationItemStatus = 'pending' | 'flagged';
-export type ModerationDecision = 'approve' | 'reject' | 'hide' | 'remove';
+/** `republish` (TCK-3674) : la seule décision d'un avis masqué. */
+export type ModerationDecision = 'approve' | 'reject' | 'hide' | 'remove' | 'republish';
 /** TCK-597 — la source de l'élément, préfixe de son identifiant (`property_report:12`). */
 export type ModerationSourceType = 'property' | 'property_report' | 'review' | 'suspected_duplicate';
 
@@ -651,9 +666,9 @@ export type NotificationTemplatePreviewResponse = {
 };
 
 /** TCK-600 — le catalogue se réduit aux clés qu'un code lit : `format.*` et `transaction.*` sont partis. */
-export type PlatformSettingCategory = 'currency' | 'limits' | 'boost' | 'rentals' | 'crm' | 'radar' | 'ai'; // TCK-2979
+export type PlatformSettingCategory = 'currency' | 'limits' | 'boost' | 'rentals' | 'crm' | 'radar' | 'ai' | 'support'; // TCK-2979, TCK-3617
 /** TCK-651 (ADR-0065) — `boolean`, `decimal` et `integer_list` servent les réglages métier `rentals`. */
-export type PlatformSettingType = 'select' | 'multi_select' | 'integer' | 'decimal' | 'boolean' | 'integer_list';
+export type PlatformSettingType = 'select' | 'multi_select' | 'integer' | 'decimal' | 'boolean' | 'integer_list' | 'text';
 export type PlatformSettingValue = string | number | boolean | null | string[] | number[];
 
 export type PlatformSetting = {
@@ -682,8 +697,9 @@ export type PlatformSettingsResponse = { data: PlatformSettingsGrouped };
 /**
  * TCK-1834 (P146.04) — les états de santé qu'`IntegrationService` pose sur une intégration. Ce ne
  * sont pas les cas d'un enum de l'API : `check-status-unions` ne les garde pas.
+ * TCK-3450 — `provider_retired` : la clé du fournisseur a quitté le registre ; ni test, ni identifiants neufs.
  */
-export type IntegrationStatus = 'unknown' | 'healthy' | 'failed' | 'disabled';
+export type IntegrationStatus = 'unknown' | 'healthy' | 'failed' | 'disabled' | 'provider_retired';
 
 export type AdminIntegration = {
   id: number;
@@ -835,8 +851,14 @@ export type FeatureFlagsMeResponse = { data: Record<string, boolean> };
 export type AlertRule = {
   id: number;
   event: string;
+  /** TCK-3448 — `false` : l'événement a quitté `AlertableEvents`, la règle ne sonnera plus et ne se teste plus. */
+  event_known: boolean;
   channels: string[];
   recipients: { emails?: string[]; webhooks?: string[] };
+  /** P387.01 — celles de `recipients.emails` qui ne reçoivent plus rien (compte bloqué, supprimé ou retiré de la console). */
+  departed_emails?: string[];
+  /** P387.02 — `false` : la règle ne prévient plus personne. */
+  reaches_someone?: boolean;
   is_active: boolean;
   last_triggered_at: string | null;
   failure_count: number;
@@ -1131,8 +1153,11 @@ export type ScheduledTaskCadence =
   | { kind: 'monthly'; at: string; day: number }
   | { kind: 'cron' };
 
-/** TCK-3071 — `late` : l'échéance précédente est passée de plus que la grâce sans exécution depuis. */
-export type ScheduledTaskState = 'on_time' | 'late' | 'failed' | 'running' | 'never_run';
+/**
+ * TCK-3071 — `late` : l'échéance précédente est passée de plus que la grâce sans exécution depuis.
+ * TCK-3446 — `retired` : absente du planificateur (instantané frais, relevé après son dernier passage) ; hors des comptes.
+ */
+export type ScheduledTaskState = 'on_time' | 'late' | 'failed' | 'running' | 'never_run' | 'retired';
 
 export type ScheduledTask = {
   task: string;
@@ -1211,7 +1236,11 @@ export type RevenueRow = GrowthRow & {
   subscriptions: string;
   credits_sold: string | null;
   revenue: string;
+  other_currencies?: FluxEnAutreDevise[];
 };
+
+/** P268.06 — l'encaissé et les commissions d'une autre devise que celle de la plateforme : jamais dans `revenue`. */
+export type FluxEnAutreDevise = { readonly currency: string; readonly collected: string; readonly commissions: string };
 
 export type CohortCell = { month: number; active: number | null; rate: number | null };
 export type CohortRow = { cohort: string; cohort_size: number; cells: CohortCell[] };
@@ -1226,6 +1255,7 @@ export type MonthReportSide = {
   partial: boolean;
   revenue: { total: string | null; commissions: string | null; subscriptions: string | null; credits_sold: string | null };
   collected: string | null;
+  other_currencies?: FluxEnAutreDevise[];
   agencies: { total: number | null; verified: number | null; trialing: number | null };
   properties_published: number | null;
   users: number | null;
@@ -1276,6 +1306,8 @@ export type PlatformPayout = {
   paid_by?: PlatformPayoutPerson | null;
   payments?: PlatformPayoutPaymentLine[];
   payments_count?: number;
+  /** TCK-3455 — aucun super-admin ne peut approuver ce reversement en attente (détail seul). */
+  no_approver_left?: boolean;
   // fin TCK-3044
   created_at: string | null;
   updated_at: string | null;
@@ -1399,8 +1431,9 @@ export type AdminPropertiesResponse = {
 
 /** TCK-602 — la console « Paiements » : une échéance ou un acompte en échec ou en retard. */
 export type PaymentSupervisionRow = {
-  type: 'lease_payment' | 'booking_payment';
-  reason: 'failed' | 'late' | 'refund_due';
+  type: 'lease_payment' | 'booking_payment' | 'invoice';
+  /** `duplicate_refund` (ADR-0159, point 7) : un trop-payé encaissé par la plateforme ; `amount` est ce qui reste à rendre. */
+  reason: 'failed' | 'late' | 'refund_due' | 'duplicate_refund';
   id: number;
   reference_number: string | null;
   status: string;
@@ -1433,6 +1466,8 @@ export type PaymentWindowTotals = {
   late: PaymentMetric;
   failed: PaymentMetric;
   refund_due: PaymentMetric;
+  /** Sans borne de date. Optionnel : une réponse antérieure ne le porte pas. */
+  duplicate_refund?: PaymentMetric;
   unmatched: { count: number; latest_at: string | null };
 };
 export type PaymentWindow = 'last_7_days' | 'last_30_days';
@@ -1471,6 +1506,8 @@ export type WebhookLogsResponse = {
 // TCK-2385 (ADR-0076 §12) — la console IA.
 export type AiModelRole = 'extraction' | 'redaction' | 'raisonnement' | 'vision' | 'embedding' | 'transcription'; // TCK-2976
 export type AiEvaluationStatus = 'queued' | 'running' | 'done' | 'failed';
+/** P274.08 — ce que fait un modèle ; `natureDuRole` dit celle qu’un rôle demande. */
+export type AiModelKind = 'text' | 'transcription' | 'embedding';
 export type AiModelLink = { provider: string; model: string; max_tokens: number | null };
 /** TCK-2450 (ADR-0085 §4) — sélectionnable : déclaré, une clé, une adresse sur un hôte accepté. `host` : jamais l'adresse entière. */
 export type AiProvider = {
@@ -1481,8 +1518,19 @@ export type AiProvider = {
   reason: 'key_missing' | 'host_not_allowed' | 'training_opt_out_undeclared' | null;
   host: string | null;
   models: string[];
+  /** P274.08 — la nature de chaque modèle de `models`. */
+  model_kinds?: Record<string, AiModelKind>;
 };
-export type AiRoleRow = { role: AiModelRole; source: 'database' | 'config'; chain: AiModelLink[]; updated_at: string | null };
+export type AiRoleRow = {
+  role: AiModelRole;
+  source: 'database' | 'config';
+  chain: AiModelLink[];
+  updated_at: string | null;
+  /** P274.03 — le délai de chaque maillon, pour une chaîne de un à cinq maillons joués ; vide si aucun usage ne joue le rôle. */
+  link_timeouts_seconds?: number[];
+  /** P274.06 — les modèles de la chaîne sans tarif : appelés, mais leur coût n'est pas compté dans le plafond. */
+  unpriced?: { provider: string; model: string }[];
+};
 export type AdminAiRolesResponse = { data: { roles: AiRoleRow[]; providers: AiProvider[] } };
 export type AiUsageRow = {
   key: string;
@@ -1497,6 +1545,10 @@ export type AiUsageRow = {
   default_daily_budget_usd: string | null;
   spent_today_usd: string;
   chain: AiModelLink[];
+  /** P274.07 — tous les rôles que l'usage peut jouer (`vision` pour ses captures), et la chaîne de chacun. */
+  played_roles?: { role: AiModelRole; chain: AiModelLink[] }[];
+  /** P274.06 — les modèles de cette chaîne sans tarif. */
+  unpriced?: { provider: string; model: string }[];
 };
 export type AdminAiUsagesResponse = { data: AiUsageRow[]; meta: { usd_to_xof: string } };
 export type AiModelPrices = { input: string; output: string; cache_read: string; cache_write: string };
@@ -1504,6 +1556,7 @@ export type AiCatalogueModel = AiModelPrices & {
   id: number | null;
   provider: string;
   model: string;
+  kind?: AiModelKind;
   active: boolean;
   origin: 'console' | 'config';
   in_config: boolean;
@@ -1537,6 +1590,8 @@ export type AiEvalReport = {
   below_baseline: boolean;
   verdict?: AiEvalVerdict | null;
 };
+/** P274.01 — un usage sans score (coupé, ou en erreur) : ce n'est pas un verdict. */
+export type AiEvalSkipped = { usage: string; error_code: string; /** Payé avant l'interruption. */ cost_usd?: string };
 export type AiEvaluationRun = {
   id: number;
   /** TCK-2459 — `null` : l'évaluation complète, tous les usages sur leur chaîne en place. */
@@ -1544,7 +1599,7 @@ export type AiEvaluationRun = {
   candidate: AiModelLink | null;
   status: AiEvaluationStatus;
   below_baseline: boolean | null;
-  report: { usages: Record<string, AiEvalReport> } | null;
+  report: { usages: Record<string, AiEvalReport>; not_evaluated?: AiEvalSkipped[] } | null;
   /** TCK-2459 — la somme des usages, calculée par l'API : un montant IA reste une chaîne (ADR-0086). */
   total_cost_usd: string | null;
   /** Un code pointé : `ai.eval.job_lost`, `ai.eval.job_failed`, ou un échec d'appel `ai.*` (`AiErrorCode`, TCK-2399). */
@@ -1566,10 +1621,14 @@ export type AiDashboardDay = {
   failovers: number;
   cache_hits: number;
   provider_rejections: number;
+  /** P274.06 — les réponses d'un modèle sans tarif, à part des défauts du fournisseur. */
+  unpriced_calls?: number;
 };
 export type AdminAiDashboardResponse = {
   data: {
     days: AiDashboardDay[];
+    /** P274.09 — la dépense des évaluations sur la période : hors des jours, du total et du plafond. */
+    evaluations?: { cost_usd: string; calls: number };
     acceptance: Record<string, { decided: number; accepted: number; edited: number; rejected: number; rate: number | null }>;
     /** `EvaluationRunner::writeBaseline` : la dernière référence d'évaluation de chaque usage qui en a une. */
     baselines: Record<string, AiEvalBaseline>;

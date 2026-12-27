@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useState, type ReactNode } from 'react';
+import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 import { useTranslations } from 'next-intl';
 import {
   Dialog,
@@ -12,20 +13,10 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { neufAChaqueOuverture } from '@/components/ui/neuf-a-chaque-ouverture';
 import { Textarea } from '@/components/ui/textarea';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
-import { ApiError } from '@/lib/api';
-
-type Obligation = { type: string; id: number; label: string };
-
-/** Les obligations ouvertes qu'un 422 `account_deletion.has_obligations` porte dans son corps. */
-function obligationsDe(error: unknown): Obligation[] {
-  if (!(error instanceof ApiError) || !error.data || typeof error.data !== 'object') return [];
-  const liste = (error.data as { obligations?: unknown }).obligations;
-  return Array.isArray(liste)
-    ? liste.filter((o): o is Obligation => typeof o === 'object' && o !== null && typeof o.label === 'string')
-    : [];
-}
+import { ObligationsOuvertes } from './ObligationsOuvertes';
 
 interface ConfirmActionDialogProps {
   open: boolean;
@@ -50,9 +41,13 @@ interface ConfirmActionDialogProps {
   reason?: { label: string; maxLength?: number; minLength?: number };
   /** TCK-3084 — ce qui va se passer, rendu sous la description (« Ce qui se passe à la clôture »). */
   recapitulatif?: ReactNode;
+  /** TCK-3738 — la saisie de `recapitulatif` est complète : `false` laisse le bouton inactif. */
+  pret?: boolean;
   /** L'échec de l'API, affiché DANS la modale : la fermer l'aurait fait disparaître sans un mot. */
   error?: unknown;
   onConfirm: (reason: string) => void;
+  /** P306.02 — où va le focus à la fermeture, quand la ligne du bouton d'ouverture a pu partir (`useFocusFinal`). */
+  finalFocus?: DialogPrimitive.Popup.Props['finalFocus'];
 }
 
 /**
@@ -60,7 +55,9 @@ interface ConfirmActionDialogProps {
  * suspend / impersonate). The operator must re-type the confirm phrase
  * before the primary action is enabled.
  */
-export function ConfirmActionDialog({
+export const ConfirmActionDialog = neufAChaqueOuverture(ConfirmActionDialogContenu);
+
+function ConfirmActionDialogContenu({
   open,
   onOpenChange,
   title,
@@ -71,8 +68,10 @@ export function ConfirmActionDialog({
   pending = false,
   reason,
   recapitulatif, // TCK-3084
+  pret = true,
   error,
   onConfirm,
+  finalFocus,
 }: ConfirmActionDialogProps) {
   const t = useTranslations('superAdmin.confirmDialog');
   const tCommon = useTranslations('common');
@@ -81,20 +80,18 @@ export function ConfirmActionDialog({
   const [motif, setMotif] = useState('');
   const inputId = useId();
   const reasonId = useId();
-  const enabled = (confirmPhrase === undefined || typed.trim() === confirmPhrase) && (!reason || motif.trim().length >= Math.max(1, reason.minLength ?? 1)); // TCK-3084 — minLength
+  const enabled = pret && (confirmPhrase === undefined || typed.trim() === confirmPhrase) && (!reason || motif.trim().length >= Math.max(1, reason.minLength ?? 1)); // TCK-3084 — minLength
 
   return (
     <Dialog
       open={open}
       onOpenChange={(o) => {
+        // P287.09 — fermé pendant l'envoi, le dialogue emporterait le refus et la saisie : « Annuler » y est déjà inerte.
+        if (pending) return;
         onOpenChange(o);
-        if (!o) {
-          setTyped('');
-          setMotif('');
-        }
       }}
     >
-      <DialogContent>
+      <DialogContent finalFocus={finalFocus}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
@@ -137,14 +134,7 @@ export function ConfirmActionDialog({
         {error ? (
           <div role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
             <p>{messageErreur(error)}</p>
-            {/* TCK-600 — un effacement refusé LISTE les obligations ouvertes (libellés de l'API). */}
-            {obligationsDe(error).length > 0 ? (
-              <ul className="mt-2 list-disc space-y-1 ps-5">
-                {obligationsDe(error).map((o) => (
-                  <li key={`${o.type}-${o.id}`}>{o.label}</li>
-                ))}
-              </ul>
-            ) : null}
+            <ObligationsOuvertes error={error} />
           </div>
         ) : null}
         <DialogFooter>
@@ -160,6 +150,8 @@ export function ConfirmActionDialog({
             type="button"
             data-testid="confirm-action-submit"
             disabled={!enabled || pending}
+            // P287.09 — `disabled` seul ferait perdre le focus au navigateur : il reste sur le bouton pendant l'envoi.
+            focusableWhenDisabled={pending}
             variant={destructive ? 'destructive' : 'default'}
             onClick={() => onConfirm(reason ? motif.trim() : '')}
           >

@@ -106,7 +106,6 @@ class LandlordSignatoryTest extends TestCase
             $this->lease->property->collaborators()->create([
                 'user_id' => $collaborator->id,
                 'role' => $role,
-                'accepted_at' => now(),
             ]);
 
             $this->assertFalse(LandlordSignatory::allows($collaborator, $this->lease), $role);

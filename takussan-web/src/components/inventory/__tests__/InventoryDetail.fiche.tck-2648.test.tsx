@@ -21,7 +21,7 @@ vi.mock('@/lib/queries/inventory', () => ({
   useInventory: () => ({ data: { data: etat.inventory }, isLoading: false, isError: false, error: null, refetch: () => undefined }),
   useSubmitInventory: () => ({ mutate: vi.fn(), isPending: false }),
   useDisputeInventory: () => ({ mutateAsync: vi.fn(), isPending: false, isError: false }),
-  useUploadInventoryRoomPhotos: () => ({ mutateAsync: vi.fn(), isPending: false, isError: false }),
+  useUploadInventoryRoomPhotos: () => ({ mutateAsync: vi.fn(), relire: vi.fn(), isPending: false, isError: false }),
   useDeleteInventoryRoomPhoto: () => ({ mutateAsync: vi.fn(), isPending: false, isError: false }),
   useSignInventory: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));

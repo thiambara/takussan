@@ -18,6 +18,7 @@ import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { formatCurrency } from '@/lib/format';
 import {
   usePayServiceProviderBill,
+  useRechargeServiceProviderBill,
   useRejectServiceProviderBill,
   useServiceProviderBills,
   useValidateServiceProviderBill,
@@ -48,9 +49,9 @@ interface ServiceProviderBillsTableProps {
 /**
  * TCK-594 (ADR-0039 §8) — les factures d'intervention.
  *
- * Valider n'est pas payer : une facture validée « refacturable » s'impute sur le prochain
- * reversement du bailleur ; sinon « Payer » crée un reversement au prestataire, soumis au seuil des
- * quatre yeux, que l'agence marque payé comme les autres. Le serveur refuse au prestataire de
+ * Valider n'est pas payer : « Payer » crée un reversement au prestataire, soumis au seuil des quatre
+ * yeux, que l'agence marque payé comme les autres. Une facture « refacturable » est en plus retenue
+ * sur un reversement du bailleur, ce qui ne paie personne (TCK-3702). Le serveur refuse au prestataire de
  * valider sa propre facture (`segregation.approve`) ; le dépassement du devis se lit AVANT le geste.
  */
 export function ServiceProviderBillsTable({ mode, onPaid, titreMasque = false }: ServiceProviderBillsTableProps) {
@@ -61,14 +62,16 @@ export function ServiceProviderBillsTable({ mode, onPaid, titreMasque = false }:
   const { user } = useAuth();
   const filtre = mode === 'provider' ? { provider_id: user?.id } : { agency_id: user?.agency_id ?? undefined };
   const page = usePageDesFactures(mode);
-  const query = useServiceProviderBills({ ...filtre, page: page.page, per_page: page.parPage }, Boolean(user?.id));
+  const query = useServiceProviderBills({ ...filtre, page: page.page, per_page: page.parPage, ...(mode === 'agency' ? { avecGestes: true } : {}) }, Boolean(user?.id));
   const validate = useValidateServiceProviderBill();
   const reject = useRejectServiceProviderBill();
   const pay = usePayServiceProviderBill();
+  const recharge = useRechargeServiceProviderBill();
 
   const [rechargeable, setRechargeable] = useState<Record<number, boolean>>({});
   const [rejecting, setRejecting] = useState<number | null>(null);
-  const [reason, setReason] = useState('');
+  // TCK-3797 (P331.02) — un motif par facture : le prestataire le lit sur la sienne.
+  const [reasons, setReasons] = useState<Record<number, string>>({});
   const [error, setError] = useState<string | null>(null);
 
   const act = async (fn: () => Promise<unknown>) => {
@@ -83,9 +86,12 @@ export function ServiceProviderBillsTable({ mode, onPaid, titreMasque = false }:
   };
 
   const actions = (bill: ServiceProviderBill) => {
-    if (mode !== 'agency') return null;
-    if (bill.status === 'pending_validation') {
-      if (rejecting === bill.id) {
+    // TCK-3135 (ADR-0139) — chaque geste se lit dans `abilities` ; sans elle, aucun.
+    const peut = bill.abilities;
+    if (mode !== 'agency' || !peut) return null;
+    if (peut.validate || peut.reject) {
+      if (peut.reject && rejecting === bill.id) {
+        const reason = reasons[bill.id] ?? '';
         return (
           <div className="flex min-w-64 flex-col gap-2">
             <Textarea
@@ -94,7 +100,7 @@ export function ServiceProviderBillsTable({ mode, onPaid, titreMasque = false }:
               aria-label={t('rejectionReason')}
               rows={2}
               value={reason}
-              onChange={(e) => setReason(e.target.value)}
+              onChange={(e) => setReasons((prev) => ({ ...prev, [bill.id]: e.target.value }))}
             />
             <div className="flex gap-2">
               <Button
@@ -103,9 +109,9 @@ export function ServiceProviderBillsTable({ mode, onPaid, titreMasque = false }:
                 variant="destructive"
                 disabled={reason.trim() === '' || reject.isPending}
                 onClick={async () => {
-                  if (await act(() => reject.mutateAsync({ id: bill.id, rejection_reason: reason.trim() }))) {
+                  if (await act(() => reject.mutateAsync({ id: bill.id, rejection_reason: reason.trim(), expected_version: bill.version ?? undefined }))) {
                     setRejecting(null);
-                    setReason('');
+                    setReasons((prev) => ({ ...prev, [bill.id]: '' }));
                   }
                 }}
               >
@@ -120,54 +126,76 @@ export function ServiceProviderBillsTable({ mode, onPaid, titreMasque = false }:
       }
       return (
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <label className="flex items-center gap-1.5 text-xs text-foreground">
-            <input
-              type="checkbox"
-              checked={rechargeable[bill.id] ?? false}
-              onChange={(e) => setRechargeable((prev) => ({ ...prev, [bill.id]: e.target.checked }))}
-              className="size-4 rounded border-input accent-primary"
-            />
-            {t('rechargeable')}
-          </label>
-          <Button
-            type="button"
-            size="sm"
-            disabled={validate.isPending}
-            onClick={() =>
-              void act(() =>
-                validate.mutateAsync({ id: bill.id, rechargeable_to_landlord: rechargeable[bill.id] ?? false }),
-              )
-            }
-          >
-            {t('validate')}
-          </Button>
-          <Button type="button" size="sm" variant="outline" onClick={() => setRejecting(bill.id)}>
-            {t('reject')}
-          </Button>
+          {peut.validate ? (
+            <>
+              <label className="flex items-center gap-1.5 text-xs text-foreground">
+                <input
+                  type="checkbox"
+                  checked={rechargeable[bill.id] ?? bill.rechargeable_to_landlord}
+                  onChange={(e) => setRechargeable((prev) => ({ ...prev, [bill.id]: e.target.checked }))}
+                  className="size-4 rounded border-input accent-primary"
+                />
+                {t('rechargeable')}
+              </label>
+              <Button
+                type="button"
+                size="sm"
+                disabled={validate.isPending}
+                onClick={() =>
+                  void act(() =>
+                    validate.mutateAsync({ id: bill.id, rechargeable_to_landlord: rechargeable[bill.id] ?? bill.rechargeable_to_landlord, expected_version: bill.version ?? undefined }),
+                  )
+                }
+              >
+                {t('validate')}
+              </Button>
+            </>
+          ) : null}
+          {peut.reject ? (
+            <Button type="button" size="sm" variant="outline" onClick={() => setRejecting(bill.id)}>
+              {t('reject')}
+            </Button>
+          ) : null}
         </div>
       );
     }
-    if (bill.status === 'validated' && !bill.rechargeable_to_landlord && bill.imputed_payout_id === null) {
-      return (
-        <Button
-          type="button"
-          size="sm"
-          disabled={pay.isPending}
-          onClick={async () => {
-            setError(null);
-            try {
-              const res = await pay.mutateAsync({ id: bill.id });
-              onPaid?.(res.data.id);
-            } catch (e) {
-              setError(messageErreur(e, t('actionFailed')));
+    if (!peut.pay && !peut.recharge) return null;
+    return (
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {peut.recharge ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={recharge.isPending}
+            onClick={() =>
+              void act(() => recharge.mutateAsync({ id: bill.id, rechargeable_to_landlord: !bill.rechargeable_to_landlord }))
             }
-          }}
-        >
-          {t('pay')}
-        </Button>
-      );
-    }
-    return null;
+          >
+            {bill.rechargeable_to_landlord ? t('stopRecharging') : t('rechargeable')}
+          </Button>
+        ) : null}
+        {/* TCK-3702 — refacturée comprise : retenir la somme au bailleur ne paie pas le prestataire. */}
+        {peut.pay ? (
+          <Button
+            type="button"
+            size="sm"
+            disabled={pay.isPending}
+            onClick={async () => {
+              setError(null);
+              try {
+                const res = await pay.mutateAsync({ id: bill.id });
+                onPaid?.(res.data.id);
+              } catch (e) {
+                setError(messageErreur(e, t('actionFailed')));
+              }
+            }}
+          >
+            {t('pay')}
+          </Button>
+        ) : null}
+      </div>
+    );
   };
 
   return (
@@ -237,8 +265,15 @@ export function ServiceProviderBillsTable({ mode, onPaid, titreMasque = false }:
                           {bill.status === 'rejected' && bill.rejection_reason ? (
                             <span className="mt-1 block max-w-64 text-muted-foreground">{bill.rejection_reason}</span>
                           ) : null}
-                          {bill.status === 'validated' && bill.rechargeable_to_landlord ? (
-                            <span className="mt-1 block text-muted-foreground">{t('rechargedToLandlord')}</span>
+                          {bill.decided_by ? (
+                            <span className="mt-1 block text-muted-foreground">
+                              {t(bill.status === 'rejected' ? 'decidePar.rejected' : 'decidePar.validated', { nom: bill.decided_by.name })}
+                            </span>
+                          ) : null}
+                          {(bill.status === 'validated' || bill.status === 'paid') && bill.rechargeable_to_landlord ? (
+                            <span className="mt-1 block text-muted-foreground">
+                              {bill.imputed_payout_id === null ? t('toRecoverFromLandlord') : t('rechargedToLandlord')}
+                            </span>
                           ) : null}
                         </td>
                         {mode === 'agency' ? <td className="px-3 py-2.5 text-right">{actions(bill)}</td> : null}

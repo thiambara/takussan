@@ -32,7 +32,7 @@ describe('bulkAssignPropertiesAction (TCK-603)', () => {
     const bilan = { updated: 2, updated_ids: [3, 9], unchanged: 1, unchanged_ids: [4], failed: [] };
     apiRequestMock.mockResolvedValueOnce(bilan);
 
-    const res = await bulkAssignPropertiesAction([3, 4, 9], 12);
+    const res = await bulkAssignPropertiesAction([3, 4, 9], 12, null);
 
     expect(res).toEqual({ ok: true, data: bilan });
     expect(apiRequestMock).toHaveBeenCalledTimes(1);
@@ -40,6 +40,7 @@ describe('bulkAssignPropertiesAction (TCK-603)', () => {
       method: 'POST',
       body: { property_ids: [3, 4, 9], user_id: 12 },
       token: 'jeton-de-test',
+      activeProfileId: null,
     });
   });
 
@@ -57,7 +58,7 @@ describe('bulkAssignPropertiesAction (TCK-603)', () => {
     ['une liste vide', [], 12],
     ['autre chose qu’une liste', '1,2' as unknown as number[], 12],
   ])('refuse %s sans rien envoyer', async (_cas, ids, userId) => {
-    const res = await bulkAssignPropertiesAction(ids as number[], userId as number);
+    const res = await bulkAssignPropertiesAction(ids as number[], userId as number, null);
 
     expect(res).toEqual({ ok: false, status: 422, message: 'Action en lot impossible.' });
     expect(apiRequestMock).not.toHaveBeenCalled();

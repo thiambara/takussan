@@ -35,6 +35,9 @@ trait SceneDuPont
         config()->set('whatsapp.webhook_url_token', self::JETON);
         config()->set('whatsapp.webhook_app_secret', self::SECRET);
         config()->set('whatsapp.default_driver', 'log');
+        // TCK-3109 — le pilote de la CI (`.env.example`), quel que soit le `.env` : sur le routeur sans fournisseur, un
+        // SMS du pont échoue le jour et se programme la nuit.
+        config()->set('sms.default_driver', 'log');
         $this->monterLaScene();
         $this->integration = $this->numeroDEntreprise(self::NUMERO_A, $this->agence->id);
         $this->bailleur->forceFill(['phone' => self::TEL_BAILLEUR, 'phone_verified_at' => now()])->save();
@@ -61,10 +64,22 @@ trait SceneDuPont
         return array_merge([
             'from' => ltrim($tel, '+'),
             'id' => $wamid,
-            'timestamp' => '1763500000',
+            // TCK-3113 — l'horodatage date la fenêtre de 24 h : un message reçu maintenant.
+            'timestamp' => (string) now()->timestamp,
             'type' => 'text',
             'text' => ['body' => $texte],
         ], $cite === null ? [] : ['context' => ['from' => '221700000000', 'id' => $cite]], $extra);
+    }
+
+    /**
+     * TCK-3111 — un message d'un autre type que `text`, son corps sous la clé du type.
+     *
+     * @param  array<string, mixed>  $corps
+     * @return array<string, mixed>
+     */
+    protected function piece(string $wamid, string $tel, string $type, array $corps): array
+    {
+        return array_diff_key($this->texte($wamid, $tel, '', extra: ['type' => $type, $type => $corps]), ['text' => 1]);
     }
 
     /**

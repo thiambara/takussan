@@ -4,6 +4,8 @@ import { cookies } from 'next/headers';
 
 import { ApiError, refusDAction, type RefusDAction } from '@/lib/api';
 import { ACTIVE_PROFILE_COOKIE } from '@/lib/profiles';
+import { espaceDEcriture } from '@/lib/espace-d-ecriture';
+import type { EspaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import { getToken } from '@/lib/session';
 import { getTranslations } from 'next-intl/server';
 import {
@@ -91,7 +93,8 @@ export async function spPatchAvailabilityAction(
 
 export async function spOnboardCompleteAction(
   spProfileId: number,
-  otpCode?: string,
+  /** P305.08 — l'intervention montrée à l'écran ; absente, la fin d'onboarding n'en assigne aucune. */
+  interventionId?: number,
 ): Promise<ActionResult<OnboardCompleteResponse['data']>> {
   const token = await getToken();
   if (!token) return nonConnecte();
@@ -99,7 +102,7 @@ export async function spOnboardCompleteAction(
   try {
     const res = await completeSpOnboarding(token, {
       sp_profile_id: spProfileId,
-      phone_otp: otpCode ? { code: otpCode } : undefined,
+      maintenance_request_id: interventionId,
     });
 
     // Pin the active profile cookie server-side, mirroring the
@@ -146,12 +149,13 @@ export async function getSpAgenciesAction(): Promise<
 export async function spAccepterInterventionAction(
   maintenanceRequestId: number,
   scheduledAt: string | null,
+  espace: EspaceDeLOnglet,
 ): Promise<ActionResult<InterventionAcceptee>> {
   const token = await getToken();
   if (!token) return nonConnecte();
 
   try {
-    const res = await accepterIntervention(token, maintenanceRequestId, scheduledAt);
+    const res = await accepterIntervention(token, maintenanceRequestId, scheduledAt, await espaceDEcriture(espace));
     return { ok: true, data: { id: res.data.id, scheduled_at: res.data.scheduled_at ?? null, accepted_at: res.data.accepted_at ?? null } };
   } catch (err) {
     return failure(err, 'acceptFailed');

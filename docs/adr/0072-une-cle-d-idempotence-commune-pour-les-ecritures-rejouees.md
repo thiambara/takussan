@@ -293,3 +293,23 @@ et le visiteur rejoue.
   format de la clé et le 422 `idempotency.key_invalid` (§ 1), le profil actif dans l'empreinte et
   non dans la portée (§ 2 et § 3), le 409 sans attente (§ 5) et l'en-tête `Idempotent-Replayed`
   (§ 4).
+
+## Amendement du 2026-12-27 — cinq créations de plus (angle 397, TCK-4097)
+
+Rejouées à l'identique après une réponse perdue, cinq créations sans clé écrivaient deux fois ou rendaient une erreur
+pour une écriture faite. Elles portent maintenant l'intergiciel, et leurs écrans envoient la clé :
+
+- `inventories.store`, `documents.store` et `property-visits.store` par l'option `idempotence` de `useApiMutation` ;
+- `customers.store` et `customer-notes.store` par `useCleIdempotence`, la clé étant passée à l'action ou à la lecture.
+
+**Le § 8 est précisé pour les visites.** La demande d'un visiteur garde son rapprochement par (visiteur, bien, créneau).
+La visite planifiée par le personnel n'en a pas : son rejeu butait sur le créneau qu'elle venait de prendre. La route
+étant la même, l'intergiciel passe devant les deux ; sans clé, la demande du visiteur se rapproche comme avant.
+
+**Le 409 `customer.duplicate` ne remplace pas la clé.** Il compare le téléphone et l'e-mail : une fiche sans l'un ni
+l'autre, ou forcée par `allow_duplicate`, se créait deux fois, et les autres rejeux faisaient passer la fiche que la
+personne venait de créer pour celle d'un autre client. Un refus n'étant jamais rangé (§ 4), « Créer quand même » part
+sous la même clé.
+
+Restent sans clé, parce qu'un second envoi y est déjà refusé sans rien écrire : le reversement (`payouts.store`,
+contrainte d'unicité), le devis et la facture d'un prestataire (statut), le paiement ignoré du rapprochement.

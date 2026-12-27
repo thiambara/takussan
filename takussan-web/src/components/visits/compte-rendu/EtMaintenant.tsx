@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useQuery } from '@tanstack/react-query';
 import {
   CalendarPlus,
+  Check,
   ChevronRight,
   CircleHelp,
   ClipboardPen,
@@ -36,10 +37,12 @@ import { useAuth } from '@/context/AuthContext';
 import { useApiMutation, useApiQuery } from '@/hooks/useApiQuery';
 import { ApiError } from '@/lib/api';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { clesPerimees } from '@/lib/queries/peremption';
 import { cheminApi } from '@/lib/chemin-api';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { nomAffichable } from '@/lib/identite';
 import { AGENT_CRM_QUERY_KEY, fetchMatchingProperties } from '@/lib/queries/agent-crm';
+import { relecturesDUneTache } from '@/lib/queries/relectures-des-taches';
 import { ATTRIBUTS_CALCULES_DE_LA_FICHE } from '@/lib/queries/customers';
 import { useUpdateVisitReport } from '@/lib/queries/visits';
 import {
@@ -56,6 +59,7 @@ import {
 import type { ApiResponse, PaginatedResponse } from '@/types/api';
 import type { PropertyVisit } from '@/types/visit';
 import { cn } from '@/lib/utils';
+import { estProfilPerdu } from '@/lib/profil-perdu';
 
 /** Le bien de la visite, relu (la visite n'en porte ni la nature ni la photo). */
 export interface BienDeLaSuite {
@@ -210,12 +214,15 @@ export function EtMaintenant({ visite, compteRendu, verdictEnCours = null, bien,
   const suite = useUpdateVisitReport(visite.id);
   const etape = useApiMutation<ApiResponse<unknown>, { pipeline_stage: 'qualified' }>(
     { path: cheminApi`/api/customers/${client?.id ?? 0}/pipeline-stage`, method: 'PATCH' },
-    { invalidate: [['customers']] },
+    { invalidate: clesPerimees('client', client ? [client.id] : []) },
   );
-  const relance = useApiMutation<ApiResponse<{ readonly id: number }>, Record<string, unknown>>({ path: '/api/tasks', method: 'POST' }, { invalidate: [['tasks'], ['agent-crm']] });
+  const relance = useApiMutation<ApiResponse<{ readonly id: number }>, Record<string, unknown>>(
+    { path: '/api/tasks', method: 'POST' },
+    { invalidate: relecturesDUneTache(client?.id ?? null) },
+  );
   const plusTard = useApiMutation<unknown, { reason_event: string }>(
     { path: cheminApi`/api/customers/${client?.id ?? 0}/suggested-stage/dismiss`, method: 'POST' },
-    { invalidate: [['customers'], ['agent-crm']] },
+    { invalidate: clesPerimees('client', client ? [client.id] : []) },
   );
 
   const [saisir, setSaisir] = useState(false);
@@ -223,7 +230,9 @@ export function EtMaintenant({ visite, compteRendu, verdictEnCours = null, bien,
   const [autresBiens, setAutresBiens] = useState(false);
   const [joursDeRelance, setJoursDeRelance] = useState<number>(2);
   const [ouverte, setOuverte] = useState<Suite | null>(null);
-  const [relancePrevue, setRelancePrevue] = useState<string | null>(null);
+  // P350.03 (TCK-4040) — la relance que la visite porte déjà ; celle qu'on vient de poser, en attendant la relecture.
+  const [relancePosee, setRelancePosee] = useState<{ readonly due_at: string | null } | null>(null);
+  const relanceOuverte = visite.follow_up_task ?? relancePosee;
   const [maintenant] = useState(() => new Date());
 
   const { suites, conseillee } = suitesDeLaVisite(verdict, bien?.nature ?? null);
@@ -235,12 +244,11 @@ export function EtMaintenant({ visite, compteRendu, verdictEnCours = null, bien,
     // Relue AVANT d'écrire : le PATCH n'a pas de précondition, et l'étape a pu avancer depuis
     // l'ouverture de l'écran (un collègue, une candidature) — on n'écrase jamais une étape au-delà
     // de « Prospect ». C'est aussi ce qui tient la seconde validation quand l'écran a été remonté.
-    const relue = (await fiche.refetch()).data?.data.pipeline_stage ?? etapeActuelle;
+    // `refetch()` ne lève pas : en échec, il rend l'ANCIENNE donnée, donc l'étape périmée (TCK-3383).
+    const relecture = await fiche.refetch();
+    if (!relecture.isSuccess) throw relecture.error;
+    const relue = relecture.data.data.pipeline_stage ?? etapeActuelle;
     if (relue !== 'lead' && relue !== 'prospect') return;
-    if (relue !== 'lead' && relue !== 'prospect') {
-      setEtapeAppliquee(true);
-      return;
-    }
     await etape.mutateAsync({ pipeline_stage: 'qualified' });
     setEtapeAppliquee(true);
     toast.add({ title: t('etapeAppliquee', { prenom }), type: 'success' });
@@ -261,6 +269,7 @@ export function EtMaintenant({ visite, compteRendu, verdictEnCours = null, bien,
       await plusTard.mutateAsync({ reason_event: proposition.reason });
       setEcartee(true);
     } catch (err) {
+      if (estProfilPerdu(err)) return;
       if (err instanceof ApiError && err.status === 409) setEcartee(true);
       else toast.add({ title: messageErreur(err), type: 'error' });
     }
@@ -285,8 +294,9 @@ export function EtMaintenant({ visite, compteRendu, verdictEnCours = null, bien,
         due_at: echeance,
         taskable_id: client.id,
         taskable_type: 'App\\Models\\Customer',
+        from_visit_id: visite.id,
       });
-      setRelancePrevue(echeance);
+      setRelancePosee({ due_at: echeance });
       setOuverte(null);
       await choisir('remind');
     } catch (err) {
@@ -387,6 +397,18 @@ export function EtMaintenant({ visite, compteRendu, verdictEnCours = null, bien,
         );
       }
       case 'remind':
+        // Une seule relance par visite : la suivante se pose depuis la fiche du client. Sans date, ce lecteur ne lit pas la tâche.
+        if (!sansFiche && relanceOuverte) {
+          return (
+            <LigneDeSuite
+              key={s}
+              icone={Clock}
+              titre={<>{relanceOuverte.due_at ? t('suites.remind.prevue', { date: jourCourt(relanceOuverte.due_at) }) : t('suites.remind.dejaPosee')}{conseil}</>}
+              inactif
+              droite={<Check className="size-4 flex-none text-muted-foreground" strokeWidth={1.75} aria-hidden />}
+            />
+          );
+        }
         return (
           <LigneDeSuite
             key={s}
@@ -395,9 +417,7 @@ export function EtMaintenant({ visite, compteRendu, verdictEnCours = null, bien,
             detail={
               sansFiche
                 ? t('ficheRequise')
-                : relancePrevue
-                  ? t('suites.remind.prevue', { date: jourCourt(relancePrevue) })
-                  : t('suites.remind.detail', { date: jourCourt(echeanceDeRelance(maintenant, joursDeRelance)) })
+                : t('suites.remind.detail', { date: jourCourt(echeanceDeRelance(maintenant, joursDeRelance)) })
             }
             inactif={sansFiche}
             ouverte={depliee === 'remind'}
@@ -541,6 +561,7 @@ export function EtMaintenant({ visite, compteRendu, verdictEnCours = null, bien,
           onOpenChange={(o) => !o && setSaisir(false)}
           client={{ id: client.id, nom: nomClient, detail: tSaisie('client.depuisLaVisite') }}
           bien={{ id: bien.id, titre: bien.titre }}
+          visiteSource={visite.id}
           onSuccess={() => {
             setSaisir(false);
             void choisir('record_booking');
@@ -551,6 +572,7 @@ export function EtMaintenant({ visite, compteRendu, verdictEnCours = null, bien,
         <PlanifierDialog
           property={{ id: bien.id, libelle: bien.titre }}
           customer={client ? { id: client.id, libelle: nomClient, telephone: numero } : undefined}
+          visiteSource={visite.id}
           onClose={() => setPlanifier(false)}
           onPlanifiee={() => void choisir('second_visit')}
         />

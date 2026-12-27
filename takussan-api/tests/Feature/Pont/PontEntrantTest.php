@@ -254,4 +254,45 @@ class PontEntrantTest extends ApiTestCase
         $this->assertSame('image', $avis->metadata['media']);
         $this->assertSame($this->bailleur->id, $avis->metadata['user_id']);
     }
+
+    /** TCK-3111 — la légende s'écrit au nom de la personne, et l'avis de la pièce reste. */
+    public function test_la_legende_d_une_piece_s_ecrit_dans_le_fil_avec_l_avis_de_la_piece(): void
+    {
+        Http::fake();
+        $this->ecrireUnMessage('A', fil: $this->fil);
+
+        foreach (['image', 'video', 'document'] as $type) {
+            $this->recevoir([$this->piece('wamid.L-'.$type, self::TEL_BAILLEUR, $type, ['id' => 'MEDIA', 'caption' => 'Légende '.$type])])->assertOk();
+
+            $ecrit = $this->dernierMessage();
+            $this->assertSame(['Légende '.$type, 'text', 'whatsapp', 'all'], [$ecrit?->content, $ecrit?->type->value, $ecrit?->channel, $ecrit?->visibility->value]);
+            $avis = Message::query()->where('content', 'pont.media_non_relaye')->latest('id')->firstOrFail();
+            $this->assertSame([$type, 'team', $this->fil->id], [$avis->metadata['media'], $avis->visibility->value, $avis->conversation_id]);
+        }
+        $this->assertSame(3, Message::query()->where('content', 'pont.media_non_relaye')->count());
+        Http::assertNothingSent();
+    }
+
+    /** TCK-3111 — un 👍 n'est ni une pièce ni un message : rien n'est écrit, rien n'est tracé. */
+    public function test_une_reaction_est_ignoree(): void
+    {
+        $this->ecrireUnMessage('A', fil: $this->fil);
+        $avant = Message::query()->count();
+
+        $this->recevoir([$this->piece('wamid.R1', self::TEL_BAILLEUR, 'reaction', ['message_id' => 'wamid.X', 'emoji' => '👍'])])->assertOk();
+        $this->recevoir([$this->piece('wamid.R2', self::TEL_INCONNU, 'reaction', ['message_id' => 'wamid.X', 'emoji' => '👍'])])->assertOk();
+
+        $this->assertSame($avant, Message::query()->count());
+        $this->assertSame(0, PropertyContactLead::query()->count());
+        $this->assertSame(0, MessageRelay::query()->count());
+    }
+
+    /** TCK-3111 — la légende est lue comme le texte du message : un STOP écrit sous une photo est un STOP. */
+    public function test_un_stop_en_legende_est_une_opposition(): void
+    {
+        $this->recevoir([$this->piece('wamid.S1', self::TEL_BAILLEUR, 'image', ['id' => 'MEDIA', 'caption' => 'Stop.'])])->assertOk();
+
+        $this->assertSame(WhatsappContact::OPT_IN_OPTED_OUT, WhatsappContact::query()->where('phone', self::TEL_BAILLEUR)->value('opt_in_status'));
+        $this->assertNull($this->dernierMessage());
+    }
 }

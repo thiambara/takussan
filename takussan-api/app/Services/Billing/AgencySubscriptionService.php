@@ -8,6 +8,7 @@ use App\Models\Enums\AgencyStatus;
 use App\Models\Enums\AgencySubscriptionStatus;
 use App\Models\Plan;
 use App\Models\User;
+use App\Support\Jobs\EchecsIsoles;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -206,6 +207,9 @@ class AgencySubscriptionService
      * jusqu'à celle qui contient maintenant. Le mois ne déborde pas (`addMonthNoOverflow`) : une
      * période du 31 août finit le 30 septembre, pas le 1er octobre. Idempotente : seules les
      * périodes échues sont relues, chacune sous son verrou. Rend le nombre d'abonnements reconduits.
+     *
+     * TCK-3492 (P282.03) — un abonnement qui lève est rapporté et n'arrête pas les suivants ; le premier
+     * échec est relancé une fois tous traités.
      */
     public function renewPeriods(): int
     {
@@ -217,31 +221,33 @@ class AgencySubscriptionService
             ->pluck('id');
 
         $count = 0;
+        $echecs = new EchecsIsoles;
         foreach ($ids as $id) {
-            $renewed = DB::transaction(function () use ($id): bool {
-                $subscription = AgencySubscription::query()->whereKey($id)->lockForUpdate()->first();
-                if (! $subscription
-                    || $subscription->status !== AgencySubscriptionStatus::Active
-                    || $subscription->ended_at !== null
-                    || $subscription->current_period_end === null
-                    || $subscription->current_period_end->isFuture()) {
-                    return false;
-                }
+            $echecs->isoler(['agency_subscription_id' => $id], function () use ($id, &$count): void {
+                $count += DB::transaction(function () use ($id): bool {
+                    $subscription = AgencySubscription::query()->whereKey($id)->lockForUpdate()->first();
+                    if (! $subscription
+                        || $subscription->status !== AgencySubscriptionStatus::Active
+                        || $subscription->ended_at !== null
+                        || $subscription->current_period_end === null
+                        || $subscription->current_period_end->isFuture()) {
+                        return false;
+                    }
 
-                $start = $subscription->current_period_end->copy();
-                $end = $start->copy()->addMonthNoOverflow();
-                while ($end->lessThanOrEqualTo(now())) {
-                    $start = $end;
+                    $start = $subscription->current_period_end->copy();
                     $end = $start->copy()->addMonthNoOverflow();
-                }
+                    while ($end->lessThanOrEqualTo(now())) {
+                        $start = $end;
+                        $end = $start->copy()->addMonthNoOverflow();
+                    }
 
-                $subscription->update(['current_period_start' => $start, 'current_period_end' => $end]);
+                    $subscription->update(['current_period_start' => $start, 'current_period_end' => $end]);
 
-                return true;
+                    return true;
+                }) ? 1 : 0;
             });
-
-            $count += $renewed ? 1 : 0;
         }
+        $echecs->relancerLePremier();
 
         return $count;
     }
@@ -267,25 +273,27 @@ class AgencySubscriptionService
         // tous les critères de la sélection s'y rejugent, statut de l'agence compris. Une annulation,
         // une prolongation ou une suspension écrite depuis la sélection ne convertit plus l'essai.
         $count = 0;
+        $echecs = new EchecsIsoles;
         foreach ($ids as $id) {
-            $converted = DB::transaction(function () use ($id): bool {
-                $subscription = AgencySubscription::query()->whereKey($id)->lockForUpdate()->first();
-                if (! $subscription
-                    || $subscription->status !== AgencySubscriptionStatus::Trialing
-                    || $subscription->ended_at !== null
-                    || $subscription->trial_ends_at === null
-                    || $subscription->trial_ends_at->isFuture()
-                    || Agency::query()->whereKey($subscription->agency_id)->value('status') !== AgencyStatus::Active) {
-                    return false;
-                }
+            $echecs->isoler(['agency_subscription_id' => $id], function () use ($id, &$count): void {
+                $count += DB::transaction(function () use ($id): bool {
+                    $subscription = AgencySubscription::query()->whereKey($id)->lockForUpdate()->first();
+                    if (! $subscription
+                        || $subscription->status !== AgencySubscriptionStatus::Trialing
+                        || $subscription->ended_at !== null
+                        || $subscription->trial_ends_at === null
+                        || $subscription->trial_ends_at->isFuture()
+                        || Agency::query()->whereKey($subscription->agency_id)->value('status') !== AgencyStatus::Active) {
+                        return false;
+                    }
 
-                $subscription->update(['status' => AgencySubscriptionStatus::Active]);
+                    $subscription->update(['status' => AgencySubscriptionStatus::Active]);
 
-                return true;
+                    return true;
+                }) ? 1 : 0;
             });
-
-            $count += $converted ? 1 : 0;
         }
+        $echecs->relancerLePremier();
 
         return $count;
     }

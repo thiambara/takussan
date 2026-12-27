@@ -13,6 +13,7 @@ use App\Services\Notifications\PreferenceResolver;
 use App\Support\MarkdownText;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -41,6 +42,11 @@ class UrgentMaintenanceCreatedNotification extends Notification implements Shoul
 
     public function via(object $notifiable): array
     {
+        // TCK-3730 (P318.03) — l'assistance Takussan : une adresse, sans compte ni cloche.
+        if ($notifiable instanceof AnonymousNotifiable) {
+            return ['mail'];
+        }
+
         $resolver = app(PreferenceResolver::class);
 
         // In-app is mandatory for urgent — bypass per-user prefs (CHANNEL_INAPP
@@ -75,6 +81,15 @@ class UrgentMaintenanceCreatedNotification extends Notification implements Shoul
                 ? 'notifications.urgent_maintenance.intro_became_urgent'
                 : 'notifications.urgent_maintenance.intro'))
                 ->line(__('notifications.urgent_maintenance.job', ['title' => MarkdownText::escape((string) $title)]));
+        }
+
+        if ($notifiable instanceof AnonymousNotifiable) {
+            $bien = $this->maintenanceRequest->property;
+            $mail->line(__('notifications.urgent_maintenance.assistance', [
+                'agency' => MarkdownText::escape((string) $bien?->agency?->name),
+                'property' => MarkdownText::escape((string) $bien?->title),
+                'id' => $this->maintenanceRequest->id,
+            ]));
         }
 
         return $mail

@@ -99,6 +99,24 @@ describe('Planificateur — « À regarder » (AC7)', () => {
     expect(screen.getByTestId('duree-moyenne')).toHaveTextContent('0 ms');
   });
 
+  it('TCK-3446 — une tâche retirée au dernier passage échoué : « Retirée », hors de « À regarder », en dernier sous « Toutes »', async () => {
+    const retiree = tache({ task: 'ancien:job', state: 'retired', last_status: 'failed', enabled: null, expression: null, cadence: null, next_due_at: null, recent_runs: [{ status: 'failed', started_at: il(9000), duration_ms: 10 }] });
+    api.sur('GET', PLANIF, reponse([retiree, ...A_L_HEURE], 0, 0));
+    const user = userEvent.setup();
+    rendre(<ScheduledTaskTable />, { gestes: SUPER_ADMIN });
+
+    expect(await screen.findByRole('button', { name: 'Toutes' })).toHaveAttribute('aria-pressed', 'true');
+    const lignes = screen.getAllByTestId('ligne-planifiee');
+    expect(lignes).toHaveLength(4);
+    expect(within(lignes[3]!).getByTestId('etat-planifie')).toHaveTextContent('Retirée');
+    expect(within(lignes[3]!).getAllByRole('cell')[3]).toHaveTextContent('· échec');
+    await user.click(lignes[3]!);
+    expect(within(screen.getByTestId('passages')).getByText('Échouée')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /À regarder/ }));
+    expect(screen.queryAllByTestId('ligne-planifiee')).toHaveLength(0);
+  });
+
   it('rien en retard ni en échec : « Toutes » par défaut', async () => {
     api.sur('GET', PLANIF, reponse(A_L_HEURE, 0, 0));
     rendre(<ScheduledTaskTable />, { gestes: VIEWER });

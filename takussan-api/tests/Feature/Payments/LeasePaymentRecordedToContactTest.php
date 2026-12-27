@@ -80,6 +80,41 @@ class LeasePaymentRecordedToContactTest extends TestCase
     }
 
     /**
+     * P325.07 (TCK-3767, décision du porteur) — payé la veille de la fin du lien déjà envoyé : le même lien laisse lire la
+     * quittance trente jours pleins. Mort AVANT le paiement, il ne revit pas : la quittance part sous un lien neuf.
+     */
+    public function test_a_payment_near_the_end_of_the_link_keeps_the_receipt_readable_thirty_full_days(): void
+    {
+        $ctx = $this->leaseDue(payment: ['due_date' => now()->toDateString()]);
+        $ctx['lease']->tenant->forceFill(['user_id' => null, 'phone' => '+221771111111'])->save();
+        $links = app(LeasePaymentLinkService::class);
+        $jeton = fn (string $url): string => substr($url, -43);
+        $envoye = $jeton($links->urlFor($ctx['payment']));
+
+        $this->travel(59)->days();
+        app(LeasePaymentService::class)->markPaid($ctx['payment']->fresh(), [], $ctx['agent']);
+        $this->assertSame($envoye, $jeton($links->urlFor($ctx['payment']->fresh())), 'le lien du SMS est celui que le locataire a déjà');
+
+        $this->travel(29)->days();
+        $this->getJson("/api/pay/{$envoye}")->assertOk()->assertJsonPath('data.status', 'paid');
+        $this->travel(2)->days();
+        $this->getJson("/api/pay/{$envoye}")->assertStatus(410);
+    }
+
+    public function test_a_link_dead_before_the_payment_does_not_come_back_to_life(): void
+    {
+        $ctx = $this->leaseDue(payment: ['due_date' => now()->toDateString()]);
+        $links = app(LeasePaymentLinkService::class);
+        $mort = substr($links->urlFor($ctx['payment']), -43);
+
+        $this->travel(62)->days();
+        app(LeasePaymentService::class)->markPaid($ctx['payment']->fresh(), [], $ctx['agent']);
+
+        $this->getJson("/api/pay/{$mort}")->assertStatus(410);
+        $this->assertNotSame($mort, substr($links->urlFor($ctx['payment']->fresh()), -43));
+    }
+
+    /**
      * TCK-1344 (P132.05) — le lien porte la langue dans laquelle le SMS est parti : la page s'ouvre
      * dans cette langue, pas dans celle du téléphone qui l'ouvre.
      */

@@ -14,6 +14,12 @@ class DuplicateSuspicion extends AbstractModel
 
     public const SIGNAL_ADDRESS = 'address';
 
+    /**
+     * Les décisions qui tiennent le soupçon pour vrai : masquer le bien, ou le retirer. `reject` l'écarte ; sans
+     * décision, il est ouvert.
+     */
+    public const DECISIONS_CONFIRMEES = ['hide', 'remove'];
+
     protected $fillable = [
         'property_id', 'matched_property_id', 'signal', 'distance',
         'decision', 'resolved_by_id', 'reason_code', 'resolved_at',

@@ -464,6 +464,42 @@ class RadarPublishTest extends TestCase
         $this->assertSame(RadarListingStage::Consented, $b->fresh()->stage);
     }
 
+    /** TCK-3195 (P265.05) — son espace modère ses biens : l'aperçu et le récapitulatif le disent, et la publication passe. */
+    public function test_un_espace_modere_se_dit_a_l_apercu_sans_bloquer(): void
+    {
+        $a = $this->annonceConsentie();
+        $b = $this->annonceConsentie();
+        $url = "/api/admin/radar/advertisers/{$this->annonceur->id}/publication-preview";
+        $this->getJson($url)->assertOk()->assertJsonPath('data.account.moderated', false);
+        $premier = $this->publier([$a->id])->assertCreated()->assertJsonPath('data.agency.moderated', false);
+        $this->getJson($url)->assertOk()->assertJsonPath('data.account.moderated', false);
+        Agency::query()->findOrFail($premier->json('data.agency.id'))->forceFill(['moderation_required' => true])->save();
+
+        $this->getJson($url)->assertOk()->assertJsonPath('data.account.moderated', true)->assertJsonPath('data.blocking', []);
+        $this->publier([$b->id])->assertCreated()->assertJsonPath('data.agency.moderated', true);
+        $this->assertSame(PropertyStatus::PendingReview, Property::query()->findOrFail($b->fresh()->property_id)->status);
+    }
+
+    /** TCK-3295 (P265.09) — les places du compte repris, par le lecteur que le refus emploie ; `null` sans espace ni borne. */
+    public function test_l_apercu_donne_les_places_restantes_de_l_espace_du_compte_repris(): void
+    {
+        $apercu = "/api/admin/radar/advertisers/{$this->annonceur->id}/publication-preview";
+        $premiere = $this->annonceConsentie();
+        $this->getJson($apercu)->assertOk()->assertJsonPath('data.account.listings_remaining', null);
+        $espace = Agency::query()->findOrFail($this->publier([$premiere->id])->assertCreated()->json('data.agency.id'));
+        $this->getJson($apercu)->assertOk()->assertJsonPath('data.account.listings_remaining', null);
+
+        $this->limiterLesAnnonces($espace, 2);
+        $b = $this->annonceConsentie();
+        $c = $this->annonceConsentie();
+        $this->getJson($apercu)->assertOk()->assertJsonPath('data.account.listings_remaining', 1);
+        $this->publier([$b->id, $c->id])->assertStatus(422)->assertJsonPath('code', 'quota.listings_exceeded');
+
+        $this->publier([$b->id])->assertCreated();
+        $this->getJson($apercu)->assertOk()->assertJsonPath('data.account.listings_remaining', 0);
+        $this->publier([$c->id])->assertStatus(422)->assertJsonPath('code', 'quota.listings_exceeded');
+    }
+
     public function test_l_apercu_signale_un_numero_inscrit_et_l_absence_d_accord(): void
     {
         User::factory()->create(['phone' => '77 123 45 67']);
@@ -499,6 +535,18 @@ class RadarPublishTest extends TestCase
         $this->getJson("/api/admin/radar/advertisers/{$this->annonceur->id}/published-message?locale=en")->assertOk()
             ->assertJsonPath('data.text', fn (string $t) => str_starts_with($t, 'Hello Awa,'));
         $this->getJson("/api/admin/radar/advertisers/{$this->annonceur->id}/published-message?locale=wo")->assertStatus(422);
+    }
+
+    /** TCK-3191 (P255.02, ADR-0143 amendé) — une réponse non tranchée arrête tout envoi : ni texte ni lien `wa.me`. */
+    public function test_le_message_ne_se_compose_pas_tant_qu_une_reponse_n_est_pas_tranchee(): void
+    {
+        $this->publier([$this->annonceConsentie()->id])->assertCreated();
+        $reponse = RadarConsent::factory()->create(['radar_outreach_id' => $this->message->id, 'proof' => 'provider_message']);
+        $url = "/api/admin/radar/advertisers/{$this->annonceur->id}/published-message";
+
+        $this->getJson($url)->assertStatus(409)->assertJsonPath('code', 'radar.outreach.reply_pending');
+        $reponse->forceFill(['settled_at' => now()])->save();
+        $this->getJson($url)->assertOk();
     }
 
     public function test_le_message_sans_bien_publie_rend_422(): void

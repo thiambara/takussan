@@ -3,21 +3,26 @@
 namespace App\Observers;
 
 use App\Events\Maintenance\MaintenanceStatusChanged;
+use App\Jobs\SyncPropertyCalendarFeedJob;
 use App\Models\Agency;
 use App\Models\Enums\MaintenanceStatus;
 use App\Models\Enums\PropertyStatus;
 use App\Models\Enums\PropertyVisibility;
+use App\Models\Lease;
 use App\Models\MaintenanceRequest;
 use App\Models\Property;
 use App\Models\PropertyPriceHistory;
 use App\Models\User;
 use App\Services\Billing\QuotaResolver;
 use App\Services\Boost\BoostLifecycle;
+use App\Services\Lease\BauxEnCours;
 use App\Services\Maintenance\MaintenanceStateMachine;
 use App\Services\Model\MaintenanceRequestService;
+use App\Services\Payout\EncaissementDuBailleur;
 use App\Services\Property\PropertyModerationNotifier;
 use App\Services\Property\PropertyRewriteModeration;
 use App\Services\Property\SimilarPropertiesService;
+use App\Services\Radar\MandatedProperty;
 
 class PropertyObserver
 {
@@ -43,10 +48,6 @@ class PropertyObserver
 
     public function creating(Property $property): void
     {
-        if (! $property->agency_id) {
-            return;
-        }
-
         $agency = $property->agency ?? $property->agency()->first();
 
         // TCK-597 (verif-597 B1′) — un bien neuf ne porte jamais d'approbation debout : TOUT statut
@@ -74,7 +75,7 @@ class PropertyObserver
      */
     private function guardUnverifiedSelfOpenedAgency(Property $property, ?Agency $agency = null): void
     {
-        if (! $property->agency_id || ! $this->wouldBeOnline($property, $property->getAttributes())) {
+        if (! $this->wouldBeOnline($property, $property->getAttributes())) {
             return;
         }
         // Déjà en ligne, et dans la MÊME agence : un bien déplacé vers l'agence se juge comme neuf.
@@ -123,6 +124,8 @@ class PropertyObserver
      */
     public function updating(Property $property): void
     {
+        // TCK-3233 — avant l'exemption de la modération : approuver un bien ne lève pas le STOP de son annonceur.
+        $this->guardAdvertiserOptOut($property);
         $this->guardListingQuota($property);
 
         if (Property::moderationGateBypassed()) {
@@ -147,14 +150,19 @@ class PropertyObserver
      */
     private function guardListingQuota(Property $property): void
     {
-        if (! $property->agency_id
-            || ! $property->isDirty('status')
+        if (! $property->isDirty('status')
             || ! in_array($property->status, QuotaResolver::ACTIVE_LISTING_STATUSES, true)
             || in_array($property->getOriginal('status'), QuotaResolver::ACTIVE_LISTING_STATUSES, true)) {
             return;
         }
 
         app(QuotaResolver::class)->assertCanCreateActiveListing($property->agency_id);
+    }
+
+    /** TCK-3233 (ADR-0079 amendé) — le bien sous mandat d'un annonceur qui a dit STOP ne se rapproche plus de l'affichage. */
+    private function guardAdvertiserOptOut(Property $property): void
+    {
+        abort_code_if($this->movesTowardPublic($property) && MandatedProperty::optedOut([$property]) !== [], 422, MandatedProperty::OPTED_OUT);
     }
 
     private function guardPlatformHold(Property $property): void
@@ -197,8 +205,7 @@ class PropertyObserver
         }
 
         $from = $property->getOriginal('status');
-        if (! $property->agency_id
-            || ! in_array($property->status, self::DISPLAYABLE_STATUSES, true)
+        if (! in_array($property->status, self::DISPLAYABLE_STATUSES, true)
             || ! $this->movesTowardPublic($property)
             || (! $rewritten && $this->carriesStandingApproval($property))
             || $this->wasAlreadyOnline($property, $from)) {
@@ -250,6 +257,12 @@ class PropertyObserver
 
     public function updated(Property $property): void
     {
+        // P362.02 (ADR-0174, point 6) — passer « Vendu » conclut la vente, le quitter la défait : la commission de ce que le
+        // vendeur a reçu lui-même suit.
+        if ($property->wasChanged('status') && in_array(PropertyStatus::Sold, [$property->status, $property->getOriginal('status')], true)) {
+            BauxEnCours::ventesActives((int) $property->id)->get()->each(fn (Lease $vente) => app(EncaissementDuBailleur::class)->suivreLaVente($vente));
+        }
+
         if ($property->wasChanged('price') && $property->getOriginal('price') !== null) {
             PropertyPriceHistory::create([
                 'property_id' => $property->id,
@@ -272,14 +285,31 @@ class PropertyObserver
             app(PropertyModerationNotifier::class)->submitted($property, $this->actor());
         }
 
+        $this->relireLesCalendriersAuRetour($property);
+
         app(SimilarPropertiesService::class)->invalidateForProperty($property);
+    }
+
+    /**
+     * TCK-4063 (P363.03) — archivé ou vendu, le bien n'importe plus ses calendriers : les nuits prises ailleurs entre-temps
+     * lui manquent. À son retour ils se relisent tout de suite, sans attendre le passage de l'heure.
+     */
+    private function relireLesCalendriersAuRetour(Property $property): void
+    {
+        if (! $property->wasChanged('status')
+            || ! in_array($property->getOriginal('status'), Property::HOST_CALENDAR_CLOSED_STATUSES, true)
+            || ! $property->hasHostCalendar()) {
+            return;
+        }
+
+        foreach ($property->calendarFeeds()->pluck('id') as $feedId) {
+            SyncPropertyCalendarFeedJob::dispatch((int) $feedId)->afterCommit();
+        }
     }
 
     public function created(Property $property): void
     {
-        if ($property->agency_id) {
-            $property->agency()->increment('properties_count');
-        }
+        $property->agency()->increment('properties_count');
 
         if ($property->status === PropertyStatus::PendingReview) {
             app(PropertyModerationNotifier::class)->submitted($property, $this->actor());
@@ -290,9 +320,7 @@ class PropertyObserver
 
     public function deleted(Property $property): void
     {
-        if ($property->agency_id) {
-            $property->agency()->decrement('properties_count');
-        }
+        $property->agency()->decrement('properties_count');
 
         // TCK-633 lot F (ADR-0061 §8) — supprimé par l'annonceur : la Vedette est remboursée. Une
         // suppression de modération est précédée du verrou plateforme, qui l'a déjà close.
@@ -304,13 +332,12 @@ class PropertyObserver
     }
 
     /**
-     * P130.03 (TCK-1330) — une intervention ne survit pas à son bien. La policy et `scopeVisibleTo`
-     * ne laissent passer l'équipe que par le bien, que la suppression douce rend nul : l'agence ne
-     * la voyait plus, le locataire la voyait encore ouverte, et plus personne ne la close.
+     * P130.03 (TCK-1330) — une intervention ouverte ne survit pas à son bien. L'équipe ne la lisait plus,
+     * le locataire la voyait encore ouverte, et plus personne ne la close.
      *
      * Annulées : celles que la machine d'état laisse aller à `cancelled`. Une intervention
      * `completed` n'y va pas (travaux faits, en attente du demandeur) ; la clôture automatique la
-     * ferme. Chaque annulation passe par `transition()` (l'événement prévient prestataire et
+     * ferme, et l'équipe, le bailleur et le prestataire la suivent jusque-là (TCK-3249). Chaque annulation passe par `transition()` (l'événement prévient prestataire et
      * demandeur) et laisse sa trace, motif compris.
      */
     private function cancelOpenMaintenance(Property $property): void

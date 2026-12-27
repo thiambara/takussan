@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 import type { PropertyListItem } from '@/types/property';
 import { PropertyRowActions } from '../PropertyRowActions';
 
@@ -30,20 +31,20 @@ vi.mock('@/components/documents/AddDocumentButton', () => ({ AddDocumentButton: 
 vi.mock('@/hooks/useCan', () => ({ useCan: () => ({ can: true, isLoading: false }) }));
 
 const bien = (id: number, title: string) =>
-  ({ id, title, slug: `bien-${id}`, status: 'available', visibility: 'public' }) as unknown as PropertyListItem;
+  ({ id, title, slug: `bien-${id}`, status: 'available', visibility: 'public', is_online: true }) as unknown as PropertyListItem;
 
 describe('<PropertyRowActions> — nom du menu de ligne', () => {
   it.each([
     ['fr', 'Plus d’actions — Studio à Ouakam', 'Plus d’actions — Villa aux Almadies'],
     ['en', 'More actions — Studio à Ouakam', 'More actions — Villa aux Almadies'],
   ] as const)('en %s, chaque ligne nomme son bien', (locale, premier, second) => {
-    render(withIntl(
+    render(avecRequetes(withIntl(
       <>
         <PropertyRowActions property={bien(1, 'Studio à Ouakam')} />
         <PropertyRowActions property={bien(2, 'Villa aux Almadies')} />
       </>,
       locale,
-    ));
+    )));
 
     expect(screen.getByRole('button', { name: premier })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: second })).toBeInTheDocument();

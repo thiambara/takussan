@@ -19,6 +19,8 @@ use App\Models\PropertyContactLead;
 use App\Models\PropertyVisit;
 use App\Models\Task;
 use App\Services\Crm\ContactLeadResponseStatsService;
+use App\Services\Payments\AmountsByCurrency;
+use App\Services\Payout\PayoutCalculator;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -38,7 +40,7 @@ class TeamPerformanceService
     /** TCK-2865 — les colonnes que `totals` additionne (les autres : `agents`, et le délai, une médiane). */
     private const SUMMED = [
         'leases_signed', 'sales_signed', 'visits_completed', 'leads_handled', 'customers_added',
-        'commissions_earned', 'properties_managed', 'tasks_overdue',
+        'properties_managed', 'tasks_overdue',
     ];
 
     public function __construct(private readonly ContactLeadResponseStatsService $responseStats) {}
@@ -94,9 +96,21 @@ class TeamPerformanceService
             ->where('status', '!=', CommissionEntryStatus::Cancelled->value)
             ->whereBetween('earned_at', [$from, $to])
             ->toBase()
-            ->selectRaw('beneficiary_id, SUM(amount) AS total')
-            ->groupBy('beneficiary_id')
-            ->pluck('total', 'beneficiary_id');
+            ->selectRaw('beneficiary_id, currency, SUM(amount) AS total')
+            ->groupBy('beneficiary_id', 'currency')
+            ->get()
+            ->groupBy('beneficiary_id');
+        // P268.07 — `commissions_earned` est dans la devise de l'agence ; chaque autre suit dans `other_currencies`.
+        $currency = PayoutCalculator::agencyCurrency($agency)->value;
+        $inCurrencies = function (iterable $lines) use ($currency): array {
+            $amounts = AmountsByCurrency::fromRows($lines, ['commissions_earned' => 'total']);
+
+            return [
+                'commissions_earned' => AmountsByCurrency::of($amounts, $currency, 'commissions_earned'),
+                'currency' => $currency,
+                ...AmountsByCurrency::others($amounts, $currency, ['commissions_earned']),
+            ];
+        };
 
         // TCK-2626 — demandes traitées : celles que l'agent a marquées traitées (`handled_by_id`) dans
         // le mois, sur l'agence. Même bornes que les autres colonnes de période.
@@ -118,7 +132,7 @@ class TeamPerformanceService
 
         $responseTimes = $this->responseStats->minutesForTeam($agencyId, $ids, $from, $to);
 
-        $rows = $agents->map(function (AgentProfile $profile) use ($signed, $visits, $customers, $commissions, $managed, $overdue, $leadsHandled, $responseTimes): array {
+        $rows = $agents->map(function (AgentProfile $profile) use ($signed, $visits, $customers, $commissions, $inCurrencies, $managed, $overdue, $leadsHandled, $responseTimes): array {
             $id = (int) $profile->user_id;
             $user = $profile->user;
 
@@ -130,7 +144,7 @@ class TeamPerformanceService
                 'visits_completed' => (int) ($visits[$id] ?? 0),
                 'leads_handled' => (int) ($leadsHandled[$id] ?? 0),
                 'customers_added' => (int) ($customers[$id] ?? 0),
-                'commissions_earned' => round((float) ($commissions[$id] ?? 0), 2),
+                ...$inCurrencies($commissions[$id] ?? []),
                 'properties_managed' => (int) ($managed[$id] ?? 0),
                 'tasks_overdue' => (int) ($overdue[$id] ?? 0),
                 'median_response_minutes' => $responseTimes['agents'][$id] ?? null,
@@ -141,7 +155,7 @@ class TeamPerformanceService
         foreach (self::SUMMED as $column) {
             $totals[$column] = array_sum(array_column($rows, $column));
         }
-        $totals['commissions_earned'] = round((float) $totals['commissions_earned'], 2);
+        $totals = [...$totals, ...$inCurrencies($commissions->flatten(1))];
         $totals['median_response_minutes'] = $responseTimes['team'];
 
         return [

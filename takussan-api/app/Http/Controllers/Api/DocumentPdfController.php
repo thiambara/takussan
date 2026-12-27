@@ -6,6 +6,7 @@ use App\Http\Controllers\Base\Controller;
 use App\Http\Requests\Api\LeaseContractPreviewRequest;
 use App\Models\Enums\CollaboratorRole;
 use App\Models\Enums\LeasePaymentType;
+use App\Models\Enums\LeaseType;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Invoice;
 use App\Models\Lease;
@@ -13,7 +14,7 @@ use App\Models\LeasePayment;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\User;
 use App\Services\Documents\ArchiveDuCoffre;
-use App\Services\Membership\MembershipCapabilityResolver;
+use App\Services\Lecture\AgenceDuLecteur;
 use App\Services\Model\LeaseService;
 use App\Services\Pdf\DocumentPdfService;
 use App\Services\Pdf\PrintedIdentity;
@@ -74,7 +75,7 @@ class DocumentPdfController extends Controller
             'tenant' => fn ($q) => $q->withTrashed(),
             'agency',
         ]);
-        $wording = self::receiptWording($payment->payment_type);
+        $wording = self::receiptWording($payment->payment_type, $lease->type === LeaseType::Sale);
         // P140.02 (TCK-1792) — les identités du jour du règlement, quand l'échéance les a figées.
         ['tenant' => $tenant, 'property' => $property, 'agency' => $agency] = PrintedIdentity::restore($payment->metadata, [
             'tenant' => $lease->tenant, 'property' => $lease->property, 'agency' => $lease->agency,
@@ -100,7 +101,7 @@ class DocumentPdfController extends Controller
      *
      * @return array{title: string, label: string, amount_line: string, attestation: string}
      */
-    private static function receiptWording(?LeasePaymentType $type): array
+    private static function receiptWording(?LeasePaymentType $type, bool $vente = false): array
     {
         $receipt = static fn (string $title, string $line, string $object): array => [
             'title' => $title,
@@ -108,6 +109,18 @@ class DocumentPdfController extends Controller
             'amount_line' => $line,
             'attestation' => "Ce reçu atteste du règlement {$object} au titre du bail. Il ne vaut pas quittance de loyer.",
         ];
+
+        // TCK-4062 (ADR-0174) — l'argent d'une vente : ni caution, ni bail, ni loyer.
+        if ($vente && in_array($type, [LeasePaymentType::Deposit, LeasePaymentType::SalePrice], true)) {
+            $acompte = $type === LeasePaymentType::Deposit;
+
+            return [
+                'title' => $acompte ? "Reçu d'acompte" : 'Reçu de paiement du prix',
+                'label' => 'Reçu',
+                'amount_line' => $acompte ? 'Acompte versé' : 'Part du prix versée',
+                'attestation' => 'Ce reçu atteste du versement de cette somme au titre de la vente. Il ne vaut pas acte de vente.',
+            ];
+        }
 
         return match ($type) {
             LeasePaymentType::Deposit => $receipt('Reçu de dépôt de garantie', 'Dépôt de garantie versé', 'du dépôt de garantie'),
@@ -189,7 +202,7 @@ class DocumentPdfController extends Controller
         }
         $lease->loadMissing(['property' => fn ($q) => $q->withTrashed(), 'property.address', 'tenant', 'landlord', 'agency', 'guarantors']);
 
-        return self::streamContract($pdf, $lease, 'Contrat de bail '.($lease->reference_number ?? $lease->id), sprintf('bail-%s.pdf', $lease->reference_number ?? $lease->id));
+        return self::streamContract($pdf, $lease, $lease->nomDuContrat()['titre'].' '.($lease->reference_number ?? $lease->id), sprintf('bail-%s.pdf', $lease->reference_number ?? $lease->id));
     }
 
     /**
@@ -202,7 +215,7 @@ class DocumentPdfController extends Controller
     {
         $lease = $leases->preview($request->property(), $request->user(), $request->validated());
 
-        return self::streamContract($this->pdf, $lease, 'Aperçu du contrat de bail', 'apercu-du-bail.pdf');
+        return self::streamContract($this->pdf, $lease, 'Aperçu du '.lcfirst($lease->nomDuContrat()['titre']), 'apercu-du-bail.pdf');
     }
 
     /** Le gabarit du contrat, ses relations déjà posées (bail lu, ou bail en mémoire de l'aperçu). */
@@ -210,7 +223,7 @@ class DocumentPdfController extends Controller
     {
         return $pdf->stream('pdf.leases.contract', [
             'title' => $title,
-            'document_label' => 'Bail',
+            'document_label' => $lease->nomDuContrat()['etiquette'],
             'lease' => $lease,
             'tenant' => $lease->tenant,
             'landlord' => $lease->landlord,
@@ -225,7 +238,7 @@ class DocumentPdfController extends Controller
     /**
      * Quittance : accessible au locataire, au bailleur au sens de `LeasePolicy::view`
      * ({@see BailleurDuBien::est()}, TCK-2809), au personnel de l'agence du bail, aux
-     * collaborateurs `agent`/`manager` du bien encore personnel de l'agence, plus super-admin.
+     * collaborateurs `agent`/`manager` du bien encore personnel de l'agence.
      * La règle vit dans {@see self::mayReadReceipts()}.
      */
     protected function authorizeReceipt(Request $request, Lease $lease): void
@@ -252,7 +265,7 @@ class DocumentPdfController extends Controller
         // TCK-2655 (vérification adverse) — la même disjonction, évaluée paresseusement : le coffre la
         // juge pour chaque bail du locataire, et la branche collaborateur coûte une requête.
         $isTenant = $lease->tenant && $lease->tenant->user_id === $user->id;
-        if ($user->agitEnConsole() || $isTenant || BailleurDuBien::est($user, $lease->landlord_id, $lease->agency_id)) {
+        if ($isTenant || BailleurDuBien::est($user, $lease->landlord_id, $lease->agency_id, $lease)) {
             return true;
         }
         // TCK-587 — le PERSONNEL de l'agence du bail (ADR-0031) : un autre bailleur de l'agence
@@ -261,18 +274,16 @@ class DocumentPdfController extends Controller
         if ($staffAgencyId !== null && $staffAgencyId === (int) $lease->agency_id) {
             return true;
         }
-        // TCK-1154 (P86.04) — le collaborateur `agent` ou `manager` accepté, encore personnel de
-        // l'agence du bail, comme `BookingStakeholders::collaboratorsOf`. Sans condition de rôle, un
-        // `viewer` accepté téléchargeait la quittance d'un bien que `PropertyPolicy` lui refuse.
-        $collabAgencyId = $lease->agency_id ?? $lease->property?->agency_id;
 
-        return $collabAgencyId !== null
+        // TCK-1154 (P86.04) — le collaborateur `agent` ou `manager`, encore personnel de
+        // l'agence du bail, comme `BookingStakeholders::collaborateurs`. Sans condition de rôle, un
+        // `viewer` téléchargeait la quittance d'un bien que `PropertyPolicy` lui refuse.
+        // TCK-3480 (P290.07) — et sous l'espace ouvert de cette agence, comme la fiche du bail.
+        return AgenceDuLecteur::personnel($user, $lease->agency_id ?? $lease->property?->agency_id)
             && (bool) $lease->property?->collaborators()
                 ->where('user_id', $user->id)
-                ->whereNotNull('accepted_at')
                 ->whereIn('role', [CollaboratorRole::Agent->value, CollaboratorRole::Manager->value])
-                ->exists()
-            && app(MembershipCapabilityResolver::class)->isStaffAt($user, (int) $collabAgencyId);
+                ->exists();
     }
 
     /**

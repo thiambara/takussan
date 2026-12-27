@@ -55,7 +55,6 @@ class PropertyOnlineFlagTest extends ApiTestCase
 
         $bien('En ligne');
         $bien('Statut validé', ['status' => 'published']);
-        $bien('Sans agence', ['agency_id' => null]);
         $bien('Privé', ['visibility' => 'private']);
         $bien('Jamais publié', ['published_at' => null]);
         $bien('Loué', ['status' => 'rented']);
@@ -64,7 +63,7 @@ class PropertyOnlineFlagTest extends ApiTestCase
         $bien('Brouillon', ['status' => 'draft']);
     }
 
-    private const EN_LIGNE = ['En ligne', 'Statut validé', 'Sans agence'];
+    private const EN_LIGNE = ['En ligne', 'Statut validé'];
 
     public function test_ac2_is_online_et_filter_public_designent_les_memes_biens_que_l_oracle(): void
     {

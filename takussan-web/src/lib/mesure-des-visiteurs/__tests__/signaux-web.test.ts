@@ -4,13 +4,14 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { simulerLaFenetre } from '@/test/fenetre-simulee';
+
 import {
   corpsDeLaMesure,
   GABARITS,
   gabaritDuChemin,
   oublierLesMesuresEnvoyees,
   rapporterLaMesure,
-  REQUETE_TELEPHONE,
 } from '../signaux-web';
 
 /**
@@ -31,10 +32,11 @@ function arriverSur(chemin: string): void {
   );
 }
 
-function telephone(oui: boolean): void {
-  vi.spyOn(window, 'matchMedia').mockImplementation(
-    (requete: string) => ({ matches: oui && requete === REQUETE_TELEPHONE, media: requete }) as MediaQueryList,
-  );
+let retablirLaFenetre = () => {};
+
+function fenetre(largeur: number, police = 16): void {
+  retablirLaFenetre();
+  retablirLaFenetre = simulerLaFenetre(largeur, { police });
 }
 
 let balise: ReturnType<typeof vi.fn>;
@@ -43,10 +45,11 @@ beforeEach(() => {
   oublierLesMesuresEnvoyees();
   balise = vi.fn(() => true);
   Object.defineProperty(navigator, 'sendBeacon', { configurable: true, writable: true, value: balise });
-  telephone(true);
+  fenetre(390);
 });
 
 afterEach(() => {
+  retablirLaFenetre();
   vi.restoreAllMocks();
   aller('/');
 });
@@ -92,8 +95,15 @@ describe('corpsDeLaMesure — ce qui part', () => {
     Reflect.deleteProperty(navigator, 'connection');
   });
 
+  it('P338.04 (TCK-3930) — le seuil suit la police, comme la barre du site : 1366 px à 24 px, le téléphone', () => {
+    fenetre(1366, 24);
+    aller('/fr');
+    arriverSur('/fr');
+    expect(corpsDeLaMesure({ ...LCP })?.get('device')).toBe('mobile');
+  });
+
   it('sans connexion connue, ni la clé ; au-dessus de lg, le bureau', () => {
-    telephone(false);
+    fenetre(1366);
     aller('/en');
     arriverSur('/en');
 

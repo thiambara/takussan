@@ -6,12 +6,16 @@ use App\Http\Controllers\Base\Controller;
 use App\Http\Requests\Api\Commissions\CancelCommissionRequest;
 use App\Http\Requests\Api\Commissions\CommissionSummaryRequest;
 use App\Http\Requests\Api\Commissions\MarkCommissionPaidRequest;
+use App\Http\Requests\Api\Commissions\ReopenCommissionRequest;
 use App\Http\Requests\Api\Commissions\SettleCommissionsRequest;
 use App\Http\Resources\CommissionEntryResource;
+use App\Models\Agency;
 use App\Models\CommissionEntry;
 use App\Models\Enums\CommissionEntryStatus;
 use App\Services\Commission\CommissionLedgerService;
 use App\Services\Commission\CommissionSummaryService;
+use App\Services\Payments\AmountsByCurrency;
+use App\Services\Payout\PayoutCalculator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -30,14 +34,20 @@ class CommissionEntryController extends Controller
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();
-        abort_if(! $user->agitEnConsole() && $user->staffAgencyId() === null, 403);
+        abort_if($user->staffAgencyId() === null, 403);
         $base = CommissionEntry::query()->visibleTo($user);
 
         $totals = (clone $base)
             ->toBase()
-            ->selectRaw('status, COALESCE(SUM(amount), 0) AS total')
-            ->groupBy('status')
-            ->pluck('total', 'status');
+            ->selectRaw('status, currency, COALESCE(SUM(amount), 0) AS total')
+            ->groupBy('status', 'currency')
+            ->get();
+        // P268.07 — `meta.totals` est dans la devise de l'agence ; chaque autre suit dans `other_currencies`.
+        $statuses = array_column(CommissionEntryStatus::cases(), 'value');
+        $amounts = AmountsByCurrency::byKey(
+            $totals->groupBy('status')->map(fn ($rows) => $rows->pluck('total', 'currency')->map(fn ($total): float => (float) $total)->all())->all(),
+        );
+        $currency = PayoutCalculator::agencyCurrency(Agency::query()->findOrFail($user->staffAgencyId()))->value;
 
         $paginator = CommissionEntry::buildQuery($base, $request)
             ->defaultSort('-earned_at')
@@ -51,9 +61,11 @@ class CommissionEntryController extends Controller
         return $this->paginated(
             $paginator,
             CommissionEntryResource::collection($paginator)->toArray($request),
-            ['totals' => collect(CommissionEntryStatus::cases())
-                ->mapWithKeys(fn (CommissionEntryStatus $s) => [$s->value => round((float) ($totals[$s->value] ?? 0), 2)])
-                ->all()],
+            ['totals' => [
+                ...array_combine($statuses, array_map(fn (string $status): float => AmountsByCurrency::of($amounts, $currency, $status), $statuses)),
+                'currency' => $currency,
+                ...AmountsByCurrency::others($amounts, $currency, $statuses),
+            ]],
         );
     }
 
@@ -70,6 +82,16 @@ class CommissionEntryController extends Controller
     public function cancel(CancelCommissionRequest $request, CommissionEntry $commissionEntry): JsonResponse
     {
         $entry = $this->ledger->cancel($commissionEntry, $request->user(), $request->validated());
+
+        return $this->json(['data' => CommissionEntryResource::make($entry)->resolve($request)]);
+    }
+
+    /** TCK-3710 (P314.08) — « Remettre à payer » une ligne payée ou annulée ; le bénéficiaire en est avisé, motif compris. */
+    public function reopen(ReopenCommissionRequest $request, CommissionEntry $commissionEntry): JsonResponse
+    {
+        $reason = $request->string('reason')->trim()->toString();
+        $entry = $this->ledger->reopen($commissionEntry, $request->user(), $reason);
+        $this->ledger->notifyReopened($entry, $reason);
 
         return $this->json(['data' => CommissionEntryResource::make($entry)->resolve($request)]);
     }

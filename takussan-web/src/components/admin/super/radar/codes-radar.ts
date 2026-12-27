@@ -193,6 +193,10 @@ export const ERREURS_ANNONCEUR_RADAR: Record<string, string> = {
   // Le dépôt de réponse et la confirmation : la fiche les reçoit (`DialogueIssue`, `SuiviMessage`).
   'radar.consent.reply_required': 'replyRequired',
   'radar.consent.reason_required': 'reasonRequired',
+  // TCK-3191 — trancher une réponse reçue après l'issue de son message.
+  'radar.consent.already_settled': 'replyAlreadySettled',
+  'radar.consent.outcome_required': 'replyOutcomeRequired',
+  'radar.consent.refusal_reason_required': 'refusalReasonRequired',
   // Un 409 de la confirmation d'un accord ET de « J'ai envoyé » : une annonce du message a changé d'étape ailleurs.
   'radar.listing.stage_conflict': 'listingStageConflict',
   // TCK-2413 — délier le compte supprimé : le compte rattaché ne l'est pas (un STOP rend `do_not_contact`, déjà nommé).

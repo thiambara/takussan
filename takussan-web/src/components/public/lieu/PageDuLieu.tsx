@@ -344,7 +344,8 @@ export async function PageDuLieu(props: PropsDuLieu) {
               ) : null}
               {lieu.text && facette ? (
                 <p className="text-base leading-relaxed text-encre-douce">
-                  {lieu.text.intro}{' '}
+                  {/* TCK-3132 — le chapô peut être en français sous `/en` et `/wo` ; le lien, lui, est traduit. */}
+                  <span lang={lieu.text.locale}>{lieu.text.intro}</span>{' '}
                   <LienLocalise href={cheminDuLieu(base)} prefetch={false} className="font-medium text-primary-deep underline underline-offset-4">
                     {t('guideOf', { place: lieu.name })}
                   </LienLocalise>

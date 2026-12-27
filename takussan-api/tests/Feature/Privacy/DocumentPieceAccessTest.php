@@ -40,7 +40,7 @@ class DocumentPieceAccessTest extends TestCase
 
     private function document(User $uploader, DocumentType $type, ?Agency $agency = null): Document
     {
-        $property = Property::factory()->create(['user_id' => $uploader->id, 'agency_id' => $agency?->id]);
+        $property = Property::factory()->create(['user_id' => $uploader->id, ...($agency !== null ? ['agency_id' => $agency->id] : [])]);
 
         return Document::factory()->create([
             'documentable_id' => $property->id,

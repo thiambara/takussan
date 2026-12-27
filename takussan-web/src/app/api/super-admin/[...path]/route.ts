@@ -3,6 +3,7 @@ import { cheminReserveAuxRouteHandlers } from '@/lib/impersonation';
 import { cheminAmont, reponseSegmentInvalide } from '@/lib/segments-amont';
 import { NextRequest, NextResponse } from 'next/server';
 import { DELAI_RELAIS_FICHIER_MS, relayerVersApi } from '@/lib/relais-api';
+import { refusDEcritureDAutreSite } from '@/lib/requete-d-un-autre-site';
 
 /**
  * TCK-2389 — « Publier pour lui » copie chaque photo de la réserve et encode sa vignette DANS sa transaction : quelques
@@ -35,6 +36,8 @@ const BROUILLON_DE_TEXTE_DE_LIEU = /^places\/(city|neighborhood)\/\d+\/texts\/(f
  * the frontend; the backend itself exposes the canonical `/api/admin/*` paths.
  */
 async function forward(request: NextRequest, segments: string[]): Promise<NextResponse> {
+  const refus = refusDEcritureDAutreSite(request);
+  if (refus) return refus;
   const chemin = cheminAmont(segments);
   if (chemin === null) return reponseSegmentInvalide();
   // TCK-600 (ADR-0055 §6) — démarrer et terminer une impersonation passent par les SEULS route

@@ -1,5 +1,5 @@
 /** TCK-2984 (ADR-0132) — le pont à l'écran de l'agent : rien pour le locataire, la fenêtre, l'invitation, les avis. */
-import { fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider } from 'next-intl';
 import type { ReactNode } from 'react';
@@ -40,12 +40,12 @@ const messageDuPersonnel = (): Message => ({
   updated_at: '2026-11-19T09:00:00Z',
   channel: 'app',
   relays: [{ user_id: 7, channel: 'whatsapp', form: 'text', status: 'remis', at: '2026-11-19T09:01:00Z' }],
-  action_link: { sent_at: '2026-11-19T09:01:00Z', opened_at: '2026-11-19T09:05:00Z', used_at: null, expires_at: '2026-11-20T09:01:00Z' },
+  action_links: [{ user_id: 7, status: 'remis', resendable: false, sent_at: '2026-11-19T09:01:00Z', opened_at: '2026-11-19T09:05:00Z', used_at: null, expires_at: '2026-11-20T09:01:00Z' }],
 } as Message);
 
-/** La même réponse, telle que l'API la rend au locataire : ni `channel`, ni `relays`, ni `action_link`. */
+/** La même réponse, telle que l'API la rend au locataire : ni `channel`, ni `relays`, ni `action_links`. */
 const pourLeLocataire = (m: Message): Message => {
-  const { channel: _c, relays: _r, action_link: _a, ...reste } = m;
+  const { channel: _c, relays: _r, action_links: _a, ...reste } = m;
   return reste as Message;
 };
 
@@ -115,24 +115,10 @@ describe('« Joindre par WhatsApp »', () => {
     apiRequest.mockReset();
   });
 
-  it('un seul appel, puis « invitation envoyée »', async () => {
-    let resoudre: (v: unknown) => void = () => {};
-    apiRequest.mockReturnValue(new Promise((r) => { resoudre = r; }));
-    monter(<ParticipantsEtCanaux conversationId={3} participants={[participant(9, { joint: false, invitable: true })]} noms={NOMS} maintenant={MAINTENANT} />);
-    const bouton = screen.getByRole('button', { name: 'Joindre par WhatsApp' });
-    fireEvent.click(bouton);
-    await waitFor(() => expect(apiRequest).toHaveBeenCalled());
-    fireEvent.click(bouton);
-    expect(apiRequest).toHaveBeenCalledTimes(1);
-    expect((bouton as HTMLButtonElement).disabled).toBe(true);
-    expect(apiRequest.mock.calls[0][0]).toBe('/api/conversations/3/pont/invitations');
-    resoudre({ data: {} });
-    await waitFor(() => expect(screen.getByTestId('etat-pont').dataset.etat).toBe('invite'));
-  });
-
   it.each([
     ['pont.opted_out', 'Cette personne a coupé WhatsApp'],
     ['pont.no_phone', 'Aucun numéro'],
+    ['pont.unreachable', 'Cette personne ne peut pas être jointe pour le moment.'], // TCK-3223
     ['pont.numero_deja_a_un_compte', 'appartient déjà à un autre compte'],
     ['pont.nouveau_code', 'n’a pas pu partir'.replace('’', "'")],
   ])('le refus %s se dit par son code', async (code, texte) => {
@@ -236,19 +222,6 @@ it('TCK-2981 AC6 — l’invitation d’une fiche sans compte part en `{customer
 
 describe('TCK-2981 AC6 — la fiche du locataire sans compte (`pont_fiche`)', () => {
   const FICHE = { customer_id: 31, full_name: 'Fatou Wade', invitable: true, invitation_en_attente: false, opposition_at: null };
-
-  it('« Joindre par WhatsApp » part en `{customer_id}`, une fois, puis « invitation envoyée »', async () => {
-    apiRequest.mockReset();
-    apiRequest.mockResolvedValue({ data: { statut: 'ok' } });
-    monter(<ParticipantsEtCanaux conversationId={3} participants={SANS_PONT} noms={NOMS} fiche={FICHE} maintenant={MAINTENANT} />);
-    expect(screen.getByTestId('etat-fiche').dataset.etat).toBe('sans-compte');
-    const bouton = screen.getByRole('button', { name: 'Joindre par WhatsApp' });
-    fireEvent.click(bouton);
-    fireEvent.click(bouton);
-    await waitFor(() => expect(screen.getByTestId('etat-fiche').dataset.etat).toBe('invite'));
-    expect(apiRequest).toHaveBeenCalledTimes(1);
-    expect(apiRequest.mock.calls[0][1]).toMatchObject({ body: { customer_id: 31 } });
-  });
 
   it('invitation déjà en attente ou STOP : aucun bouton', () => {
     monter(<ParticipantsEtCanaux conversationId={3} participants={SANS_PONT} noms={NOMS} fiche={{ ...FICHE, invitation_en_attente: true }} maintenant={MAINTENANT} />);

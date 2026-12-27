@@ -12,6 +12,7 @@ import { useApiQuery } from '@/hooks/useApiQuery';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { avecGardeDoubleFacteur } from '@/lib/double-facteur';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { bailleursKeys } from '@/lib/queries/cles-des-familles';
 import { DOCUMENT_LIST_FIELDS } from '@/lib/queries/documents';
 import { fetchOwnerSensitive, type OwnerMandateDocument, type OwnerProfileDetail, type OwnerSensitiveData } from '@/lib/queries/owners';
 import { cn } from '@/lib/utils';
@@ -33,7 +34,7 @@ import type { Document } from '@/types/document';
  * ligne mène à la fiche du document, qui juge la lecture. Elle n'est pas répétée dans la liste du coffre.
  */
 /** La clé de requête de la liste : la fiche l'invalide après un dépôt. */
-export const clePiecesDuBailleur = (ownerId: number) => ['owners', ownerId, 'documents'] as const;
+export const clePiecesDuBailleur = (ownerId: number) => [...bailleursKeys.all(), ownerId, 'documents'] as const;
 
 const ICONE: Partial<Record<string, typeof FileText>> = {
   id_card: IdCard,

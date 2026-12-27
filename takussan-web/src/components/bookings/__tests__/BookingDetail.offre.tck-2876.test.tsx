@@ -18,6 +18,7 @@ import { BookingDetail } from '../BookingDetail';
 
 const ecran = vi.hoisted(() => ({ telephone: false, personnel: true }));
 // TCK-2963 — le bloc de la salle ouvre sa conversation (React Query) : hors du propos de ce test.
+vi.mock('next/navigation', async () => (await import('@/test/navigation-url')).moduleNavigation);
 vi.mock('@/components/messages/salle/BlocDeLaSalle', () => ({ BlocDeLaSalle: () => null }));
 vi.mock('@/hooks/useMatchesMedia', () => ({ useMatchesMedia: () => ecran.telephone }));
 vi.mock('@/hooks/usePersonnelActif', () => ({ usePersonnelActif: () => ecran.personnel, useAgenceDuPersonnelActif: () => 5 }));
@@ -152,6 +153,13 @@ describe('BookingDetail — l’offre, sa contre-offre et ses conditions (TCK-28
     expect(libelles(barre)).toEqual(['Refuser', 'Contre-proposer', 'Accepter']);
   });
 
+  it.each([true, false])('TCK-4089 — l’offre acceptée mène au contrat de vente (téléphone : %s)', (telephone) => {
+    ecran.telephone = telephone;
+    rendre({ ...OFFRE, status: 'confirmed', confirmed_at: '2026-11-12T08:00:00Z', abilities: permis('create_lease') });
+    expect(screen.getByRole('link', { name: 'Créer le contrat de vente' })).toHaveAttribute('href', '/app/leases/new?booking_id=7');
+    expect(screen.queryByRole('button', { name: 'Créer le bail' })).toBeNull();
+  });
+
   it('AC1 — une candidature ne le montre pas, ni au téléphone ni au bureau', () => {
     ecran.telephone = true;
     const { unmount } = rendre(CANDIDATURE);
@@ -246,6 +254,50 @@ describe('BookingDetail — l’offre, sa contre-offre et ses conditions (TCK-28
     const feuille = screen.getByRole('dialog');
     expect(texte({ textContent: (within(feuille).getByLabelText(/Montant proposé/) as HTMLInputElement).value } as Element)).toBe('90 000 000');
     expect(within(feuille).getByText(fr.bookings.feuilles.contreOffre.montantAideEnCours)).toBeInTheDocument();
+  });
+
+  // TCK-3997 (P347.03) — corriger le message ne raccourcit plus l'offre du client.
+  describe('modifier garde l’échéance en cours', () => {
+    function ouvrir(valid_until: string | null) {
+      ecran.telephone = true;
+      rendre({ ...OFFRE, counter_offer: { ...CONTRE_OFFRE, valid_until }, awaiting: 'customer' });
+      fireEvent.click(screen.getByRole('button', { name: 'Modifier la contre-offre' }));
+      return screen.getByRole('dialog');
+    }
+    async function envoyer() {
+      await act(async () => {
+        fireEvent.click(screen.getAllByRole('button').find((b) => texte(b).trim() === 'Contre-proposer 90 000 000 F')!);
+      });
+      expect(geste.contreProposer).toHaveBeenCalledTimes(1);
+      return geste.contreProposer.mock.calls[0]![0] as { message?: string; valid_until: string };
+    }
+    const pastilles = (feuille: HTMLElement) => within(feuille).getAllByRole('radio').map((r) => texte(r.closest('label')!).trim());
+
+    it('message seul changé : la même échéance repart, sa pastille est la première et choisie', async () => {
+      const feuille = ouvrir('2026-12-10');
+      expect(pastilles(feuille)).toEqual(['Garder le 10 décembre', '3 jours', '7 jours', '15 jours', '30 jours']);
+      expect(within(feuille).getByRole('radio', { name: 'Garder le 10 décembre' })).toBeChecked();
+      expect(within(feuille).getByText('Jusqu’au jeu. 10 déc. inclus.')).toBeInTheDocument();
+      fireEvent.change(within(feuille).getByLabelText('Message (facultatif)'), { target: { value: 'Toiture comprise.' } });
+      expect(await envoyer()).toMatchObject({ message: 'Toiture comprise.', valid_until: '2026-12-10' });
+    });
+
+    it('« 7 jours » choisi compte depuis aujourd’hui', async () => {
+      const feuille = ouvrir('2026-12-10');
+      fireEvent.click(within(feuille).getByRole('radio', { name: '7 jours' }));
+      expect((await envoyer()).valid_until).toBe('2026-11-19');
+    });
+
+    it('une échéance du jour même se garde encore', async () => {
+      ouvrir('2026-11-12');
+      expect((await envoyer()).valid_until).toBe('2026-11-12');
+    });
+
+    it.each([['passée', '2026-11-11'], ['absente', null]])('échéance %s : pas de pastille de plus, 3 jours', async (_cas, echeance) => {
+      const feuille = ouvrir(echeance);
+      expect(pastilles(feuille)).toEqual(['3 jours', '7 jours', '15 jours', '30 jours']);
+      expect((await envoyer()).valid_until).toBe('2026-11-15');
+    });
   });
 
   it('au téléphone, la barre dit « Modifier » (le nom accessible garde « Modifier la contre-offre ») : trois gestes tiennent à 390', () => {

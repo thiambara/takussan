@@ -3,6 +3,12 @@
 - **Statut** : Accepté, **amendé le 2026-10-22, le 2026-10-24 et le 2026-10-25** (cf. § *Amendement
   du 2026-10-24 — l'effacement du dernier administrateur* et § *Amendement du 2026-10-25 — le titre
   d'administrateur principal ne se transmet par aucun geste*)
+- **Amendé aussi le 2026-12-23** : le verrou juge l'agence de l'objet écrit (§ 3 et § 5) (cf. l'amendement daté de ce jour)
+- **Amendé aussi le 2026-12-24** : les lectures gardées par une capacité de geste passent aussi (§ 4) (cf. l'amendement daté de ce jour)
+- **Amendé aussi le 2026-12-25** : ce qu'une suspension ne fait plus subir au locataire, au client et au bailleur, et les liens qu'elle ferme (cf. l'amendement daté de ce jour)
+- **Amendé aussi le 2026-12-25** : l'agence qui ferme avec un compte, et comment la rouvrir (cf. le dernier amendement)
+- **Amendé le 2026-12-26** : ce qui retient un effacement, et la fin de bail par la console (cf. l'amendement daté de ce jour)
+- **Amendé aussi le 2026-12-26** : un doublon à rendre retient l'agence qui ferme, et s'annonce au locataire (cf. le dernier amendement)
 - **Date** : 2026-10-08
 - **Tickets** : [TCK-600](../backlog/tickets/done/TCK-600-console-plateforme-gouvernance-et-exploitation.md)
 
@@ -363,3 +369,88 @@ la limite est écrite dans ADR-0048 ». Prise avec P225.04 et P225.06, livrées 
 - Un geste de transmission par la console seule, journalisé (`primary_admin_id` est déjà dans
   `Agency::AUDIT_ONLY`), reste la voie si un cas réel se présente. Il demanderait son propre
   amendement de cet ADR.
+
+## Amendement du 2026-12-23 — le verrou juge l'agence de l'objet écrit (§ 3 et § 5)
+
+*Décisions du porteur du 2026-12-23 (« 1: ok »), piste P276.02.*
+
+Le § 5 suppose qu'« un locataire n'a pas de profil d'agence ». C'est faux d'un agent ou d'un bailleur qui loue ailleurs.
+
+1. **Le verrou juge l'agence de l'objet écrit** quand la route le désigne, et celle du profil actif sinon.
+2. **Les gestes de la personne passent toujours**, par la liste partagée avec
+   [ADR-0004](0004-profil-actif-resolu-par-middleware.md) (amendement du même jour).
+3. **Toute écriture dans l'agence suspendue rend toujours 423.** Le paiement du locataire reste la seule exception, et vaut
+   aussi pour un locataire qui est du personnel d'une agence.
+
+## Amendement du 2026-12-24 — lire reste possible, quelle que soit la capacité qui garde la lecture (§ 4)
+
+*Décisions du porteur du 2026-12-24 (« ok »), piste P291.01.*
+
+Le § 3 écrit que les lectures passent ; plusieurs tombaient parce qu'une capacité d'écriture les garde. Une demande de capacité
+**« en lecture »** n'est pas fermée par la suspension. Elle sert aux seules lectures nommées : reversements et leur export, rôles,
+dossier, relevés bancaires, tableau de bord et crédits, pages comprises. La liste des capacités gardées ne s'allonge pas : aucun
+geste ne se rouvre.
+
+## Amendement du 2026-12-25 — les tiers ne paient pas la suspension, et les liens ne la contournent plus
+
+*Décisions du porteur du 2026-12-25 (« Ok, je valide tout »), pistes P295.01 à P295.09.*
+
+Ceci remplace, au point 3 de l'amendement du 2026-12-23, « le paiement du locataire reste la seule exception ».
+
+1. **Le temps d'une suspension est rendu**, comme celui d'une maintenance
+   ([ADR-0147](0147-une-fenetre-de-maintenance-ne-fait-perdre-ni-delai-ni-argent.md)) : pas de clôture d'office d'une intervention,
+   pas de signal d'engagement, et des délais repoussés de la durée réelle. **Aucune pénalité** ne naît d'un loyer qui ne peut pas
+   se payer en ligne.
+2. **Se désengager reste possible** : le client annule sa réservation ou sa visite, le locataire donne ou retire son préavis.
+   Aucun autre geste ne s'ouvre.
+3. **Le § 5 ne garde ouvert que le paiement d'une réservation confirmée.** L'acompte d'une demande en attente est refusé.
+4. **Un lien d'action est fermé comme le geste connecté** (§ 3), sans être consommé. Les réponses WhatsApp et SMS à un fil restent
+   enregistrées : c'est l'exception, pour ne perdre aucun message.
+5. **Les invitations sont en pause** : ni rappel, ni acceptation, ni révocation. Leur échéance continue de courir.
+6. **Les tiers sont prévenus** : un avis unique, sans le motif de la suspension, des boutons retirés, et l'assistance Takussan pour
+   une panne urgente. Le rappel d'une visite est remplacé par l'avis qu'elle n'est pas assurée.
+
+## Amendement du 2026-12-25 — l'agence qui ferme avec un compte, et comment la rouvrir
+
+*Décisions du porteur du 2026-12-25 (« Je valide les pistes »), pistes P313.02, P313.03, P314.04, P318.01, P318.02, P318.03, P318.04, P318.06, P318.07 et P318.08.*
+
+1. **La plateforme efface sans obligation de succession.** Le point 3 de l'amendement du 2026-10-24 ne vaut que pour la personne qui
+   efface son propre compte. L'agence passe `inactive` à l'exécution.
+2. **Le titre va au plus ancien administrateur joignable** : profil actif, et compte qui peut ouvrir une session. Sans aucun, le
+   point 3 s'applique.
+3. **L'argent dû à un tiers retient la demande**, et ce tiers est nommé. Ce que l'agence doit au compte lui-même ne la retient pas
+   s'il en est l'administrateur et le seul personnel actif. Jugé à la demande : l'exécution ne retarde toujours pas l'effacement.
+4. **Une agence `inactive` sans aucun personnel actif suit la suspension** pour trois effets : aucune pénalité de loyer, une panne
+   urgente qui part à l'assistance Takussan, et des invitations en pause (hors invitations d'équipe). Sans personnel ni bailleur
+   actif, l'acompte d'un séjour ne s'ouvre plus et le rappel d'une visite devient l'avis qu'elle n'est pas assurée. Une agence
+   `inactive` qui garde du personnel ne change pas.
+5. **Pendant le délai de grâce**, une visite ou un séjour posé après la date d'effacement est refusé comme un créneau indisponible.
+   Les biens restent en ligne, la demande pouvant s'annuler.
+6. **La console rouvre une agence `inactive`** au dossier encore vérifié, puis lui nomme un administrateur : deux gestes du
+   `super_admin`, avec motif et journal. Le titre d'administrateur principal ne se transmet toujours pas.
+7. **La console rouvre un dossier de vérification** : motif, journal, `is_verified` à `false` et `verified_at` vidé. Le statut de
+   l'agence et ses biens en ligne ne changent pas ; seule une nouvelle décision vérifie.
+
+## Amendement du 2026-12-26 — ce qui retient l'effacement d'un compte
+
+*Décisions du porteur du 2026-12-26 (« ok pour tout »), pistes P345.01, P345.02, P345.03 et P345.06.*
+
+1. **Une réservation ouverte retient son client**, pas la personne du personnel qui l'a saisie.
+2. **La console met fin au bail d'un hôte `individual` bloqué** quand personne d'autre ne peut agir du côté du bailleur. Geste du
+   `super_admin`, avec second facteur, motif et journal. Le bail finit au terme du préavis prévu, sans pénalité pour le locataire, qui est
+   prévenu. La caution et les sommes dues ne changent pas. L'effacement attend cette fin.
+3. **Une agence `inactive` sans personnel actif, dont le bailleur du bail n'est plus actif, ne retient plus le locataire** : ni bail, ni
+   échéance, ni facture. Les lignes comptables restent, détachées de l'identité.
+4. **L'argent dû à un tiers retient aussi l'effacement par la plateforme quand l'agence garde du personnel** (précise les points 1 et 3 de
+   l'amendement du 2026-12-25). L'opérateur nomme d'abord un administrateur. Sans dette, la succession ne retient toujours pas la plateforme.
+
+## Amendement du 2026-12-26 — une somme payée deux fois et pas encore rendue
+
+*Décisions du porteur du 2026-12-26 (« ok pour tout »), pistes P352.05 et P352.06.*
+
+1. **Un doublon non rendu que l'agence a encaissé retient l'effacement qui la fermerait**, et le payeur est nommé. Vaut pour la demande de la personne comme
+   pour celle de la plateforme, et pour une agence `individual` : son hôte a le geste pour le rendre. Un doublon encaissé par la plateforme ne retient pas
+   ([ADR-0159](0159-l-argent-est-tenu-par-celui-qui-l-a-recu.md)).
+2. **Une agence sans personnel actif ne reçoit plus l'avis d'un doublon** : il va à la plateforme.
+3. **Une somme due au titulaire du compte ne le retient pas, elle lui est annoncée** avant la confirmation : doublons et caution à rendre, sans nommer
+   qui doit.

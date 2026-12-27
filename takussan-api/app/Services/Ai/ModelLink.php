@@ -2,6 +2,8 @@
 
 namespace App\Services\Ai;
 
+use App\Models\Enums\AiModelRole;
+
 /** TCK-2383 — un maillon d'une chaîne : un fournisseur, un modèle, un plafond de tokens. */
 final readonly class ModelLink
 {
@@ -29,6 +31,12 @@ final readonly class ModelLink
     public function toArray(): array
     {
         return ['provider' => $this->provider, 'model' => $this->model, 'max_tokens' => $this->maxTokens];
+    }
+
+    /** P274.08 — un modèle ne s'affecte, ne se force et ne s'évalue que pour un rôle de sa nature. */
+    public function fits(AiModelRole $role): bool
+    {
+        return app(AiModelCatalogue::class)->kindOf($this->provider, $this->model) === $role->kind();
     }
 
     /** Seul un modèle actif du catalogue s'affecte : sans tarif, son coût ne se budgéterait pas. */

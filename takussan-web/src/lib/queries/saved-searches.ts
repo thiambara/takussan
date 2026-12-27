@@ -24,7 +24,7 @@ import { cheminDesNouveaux } from '@/lib/favoris-suivi';
 import type { PropertyListItem } from '@/types/property';
 import type { SavedSearchPayload } from '@/lib/schemas/search';
 import { cheminApi } from '@/lib/chemin-api';
-import { origineApi } from '@/lib/config-publique';
+import { appelDirect } from '@/lib/appel-direct';
 
 /** `instant` retiré par TCK-599 (porteur, 2026-10-06) : l'API le refuse en 422. */
 export type SavedSearchNotificationFrequency = 'off' | 'daily' | 'weekly';
@@ -90,10 +90,10 @@ export function useSavedSearchesQuery(options: { enabled?: boolean } = {}) {
   );
 }
 
-export function useCreateSavedSearchMutation() {
+export function useCreateSavedSearchMutation({ attendreLaRelecture = false }: { readonly attendreLaRelecture?: boolean } = {}) {
   return useApiMutation<{ data: SavedSearch }, SavedSearchPayload>(
     { path: '/api/saved-searches', method: 'POST' },
-    { invalidate: [savedSearchesQueryKeys.all] },
+    { attendreLaRelecture, invalidate: [savedSearchesQueryKeys.all] },
   );
 }
 
@@ -123,7 +123,11 @@ export function useUpdateSavedSearchMutation() {
       method: 'PATCH',
       body: ({ id: _id, ...rest }) => rest,
     },
-    { invalidate: [savedSearchesQueryKeys.all] },
+    {
+      // La fréquence et les préférences montrent la lecture : elles reviendraient aux anciennes.
+      attendreLaRelecture: true,
+      invalidate: [savedSearchesQueryKeys.all],
+    },
   );
 }
 
@@ -134,7 +138,10 @@ export function useDeleteSavedSearchMutation() {
       method: 'DELETE',
       body: () => undefined,
     },
-    { invalidate: [savedSearchesQueryKeys.all] },
+    {
+      invalidate: [savedSearchesQueryKeys.all],
+      retirer: ({ variables }) => [{ cle: savedSearchesQueryKeys.list(), estElle: (r: SavedSearch) => r.id === variables.id }],
+    },
   );
 }
 
@@ -159,10 +166,11 @@ export function useMarquerRechercheVue(): (id: number) => void {
     } catch {
       return;
     }
-    fetch(`${origineApi()}${chemin}`, {
+    const { url, autorisation } = appelDirect(chemin, token);
+    fetch(url, {
       method: 'POST',
       keepalive: true,
-      headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+      headers: { Accept: 'application/json', ...autorisation },
     })
       .then((reponse) => {
         if (reponse.ok) void queryClient.invalidateQueries({ queryKey: savedSearchesQueryKeys.all });

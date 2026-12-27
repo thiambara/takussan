@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 
+import { ATTRIBUT_POSITION_VERROUILLEE, positionVerticale } from '@/hooks/useVerrouDeDefilement';
+
 /**
  * ADR-0134 § 3 (TCK-2990) — l'en-tête et la barre d'onglets du téléphone s'effacent au défilement du DOCUMENT.
  *
@@ -58,7 +60,7 @@ export interface EffacementDesBarres {
 }
 
 /**
- * @param actif  sous `md`, en mode document, tiroir et palette fermés.
+ * @param actif  sous `md`, en mode document, barre d'onglets rendue, tiroir et palette fermés.
  * @param cle    la route : une navigation rend les barres.
  */
 export function useEffacementDesBarres(actif: boolean, cle: string): EffacementDesBarres {
@@ -70,7 +72,7 @@ export function useEffacementDesBarres(actif: boolean, cle: string): EffacementD
     let cachees = false;
     let cumul = 0;
     let sensPrecedent = 0;
-    let dernierY = window.scrollY;
+    let dernierY = positionVerticale();
     let minuterie = 0;
     let finDeDefilement = 0;
     let enContact = false;
@@ -111,6 +113,9 @@ export function useEffacementDesBarres(actif: boolean, cle: string): EffacementD
     if (!actif) return () => delete racine.dataset.barresEffacees;
 
     const surDefilement = () => {
+      // TCK-3143 — une feuille ouverte (`useVerrouDeDefilement`) ramène le document à 0, puis le rend à sa position :
+      // personne n'a défilé. `dernierY` garde la position d'avant, et le retour ne compte pour rien.
+      if (document.body.hasAttribute(ATTRIBUT_POSITION_VERROUILLEE)) return;
       const y = window.scrollY;
       const d = y - dernierY;
       dernierY = y;

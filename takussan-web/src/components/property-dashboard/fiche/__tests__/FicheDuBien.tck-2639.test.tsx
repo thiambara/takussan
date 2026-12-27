@@ -11,6 +11,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { DeclarerEnTete, FournisseurDEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { withIntl } from '@/test/intl';
 import type { PaymentHistoryRow } from '@/types/invoice';
 import type { OccupationDuBien, PropertyDetail } from '@/types/property';
@@ -32,6 +33,8 @@ const etat = vi.hoisted(() => ({
 
 const succes = (data: unknown) => ({ data, isSuccess: true, isPending: false, isError: false, refetch: vi.fn() });
 
+// TCK-3166 — éprouvé à part (`PropertyDetailTabs.bloc-refuse.test.tsx`).
+vi.mock('@/components/layout/RelireAuRefus', () => ({ RelireAuRefus: () => null }));
 vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(etat.search),
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
@@ -112,6 +115,7 @@ const bien = (occupancy: OccupationDuBien | null, extra: Partial<PropertyDetail>
     owner_profile_id: 31,
     agency: { id: 3, name: 'Agence Teranga' },
     is_online: false,
+    abilities: { update: true, publish: true },
     occupancy,
     ...extra,
   }) as unknown as PropertyDetail;
@@ -228,6 +232,25 @@ describe('TCK-2639 — l’onglet Location', () => {
     expect(screen.getByTestId('etat-vacant')).toHaveTextContent('Vacant depuis 12 j');
     expect(screen.getByRole('link', { name: /Créer un bail/ })).toHaveAttribute('href', '/app/leases/new?property=9');
     expect(screen.getByRole('button', { name: /Publier l’annonce/ })).toBeInTheDocument();
+  });
+
+  it('TCK-3538 — prochain bail signé : « Loué à partir du … », le bail en avant, « Créer un bail » possible, « Publier » absent', () => {
+    const reloue = (next_lease: OccupationDuBien['next_lease']) =>
+      bien({ state: 'vacant', vacant_since: ilYA(12), lease: null, tenant: null, rent: null, current_month: null, next_lease });
+    const signe = { start_date: '2099-01-15', id: 12, tenant: { id: 3, first_name: 'Mariama', last_name: 'Sow', phone: null } };
+    const { unmount } = location(reloue(signe), true);
+    expect(screen.getByTestId('etat-vacant')).toHaveTextContent('Loué à partir du 15 janv. 2099');
+    expect(screen.getByText('Bail signé avec Mariama Sow.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Voir le bail' })).toHaveAttribute('href', '/app/leases/12');
+    expect(screen.getByRole('link', { name: /Créer un bail/ })).toHaveClass('bg-fond-contour');
+    expect(screen.queryByRole('button', { name: /Publier l’annonce/ })).toBeNull();
+    unmount();
+
+    // Sans droit sur ce bail : la date, sans le nom ni le lien.
+    render(withIntl(<CarteOccupation property={reloue({ start_date: '2099-01-15' })} personnel lienVersLeBailleur />));
+    expect(screen.getByText('Loué à partir du 15 janv. 2099')).toBeInTheDocument();
+    expect(screen.queryByText('Locataire')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Voir le bail' })).toBeNull();
   });
 
   it('jamais loué : « Sans locataire », et pas de « Publier » pour un bien déjà en ligne', () => {
@@ -353,20 +376,35 @@ describe('TCK-2639 — les onglets', () => {
 });
 
 describe('TCK-2639 — la barre du téléphone (AC5)', () => {
+  const vacant: OccupationDuBien = { state: 'vacant', vacant_since: null, lease: null, tenant: null, rent: null, current_month: null };
+  const vente: OccupationDuBien = { state: 'not_rental', vacant_since: null, lease: null, tenant: null, rent: null, current_month: null };
+
   it('jamais plus de deux gestes, quel que soit le bien et l’appelant', () => {
-    const vacant: OccupationDuBien = { state: 'vacant', vacant_since: null, lease: null, tenant: null, rent: null, current_month: null };
-    const vente: OccupationDuBien = { state: 'not_rental', vacant_since: null, lease: null, tenant: null, rent: null, current_month: null };
     const injoignable = { ...occupe({}), tenant: { id: 3, first_name: 'Mariama', last_name: 'Sow', phone: null } };
     const masque = { ...occupe({}), tenant: null };
     expect(gestesDeLaBarre(bien(occupe({})), true)).toEqual(['signaler', 'contacter']);
     expect(gestesDeLaBarre(bien(vacant), true)).toEqual(['planifier', 'creerUnBail']);
     expect(gestesDeLaBarre(bien(vacant), false)).toEqual(['publier', 'creerUnBail']);
+    expect(gestesDeLaBarre(bien({ ...vacant, next_lease: { start_date: '2099-01-15' } }), false)).toEqual(['creerUnBail']);
     expect(gestesDeLaBarre(bien(injoignable), true)).toEqual(['signaler', 'voirLeBail']);
     expect(gestesDeLaBarre(bien(masque), false)).toEqual(['signaler', 'voirLeBail']);
     expect(gestesDeLaBarre(bien(vente, { contract_type: 'sale' }), true)).toEqual(['planifier', 'modifierLAnnonce']);
     for (const o of [occupe({}), vacant, vente, injoignable, masque, null]) {
       for (const p of [true, false]) expect(gestesDeLaBarre(bien(o), p).length).toBeLessThanOrEqual(2);
     }
+  });
+
+  // P257.04 (ADR-0139) — la barre n'ouvre que l'étape que l'appelant peut finir.
+  it('« Publier l’annonce » et « Modifier l’annonce » ne sont offerts qu’à qui peut les faire', () => {
+    expect(gestesDeLaBarre(bien(vacant, { abilities: { update: true } }), false)).toEqual(['creerUnBail']);
+    expect(gestesDeLaBarre(bien(vacant, { abilities: { publish: true } }), false)).toEqual(['publier', 'creerUnBail']);
+    expect(gestesDeLaBarre(bien(vente, { abilities: { publish: true } }), true)).toEqual(['planifier']);
+    expect(gestesDeLaBarre(bien(vente, { abilities: undefined }), false)).toEqual([]);
+  });
+
+  it('sans aucun geste, la barre n’est pas rendue', () => {
+    render(withIntl(<BarreDuBien property={bien(vente, { abilities: {} })} onOuvrirLAnnonce={() => {}} />));
+    expect(screen.queryByTestId('barre-du-bien')).toBeNull();
   });
 
   it('bien occupé : « Signaler un problème » + « Contacter le locataire », qui ouvre Appeler et WhatsApp', async () => {
@@ -376,6 +414,21 @@ describe('TCK-2639 — la barre du téléphone (AC5)', () => {
     expect(within(barre).getByRole('link', { name: /Signaler un problème/ })).toHaveAttribute('href', '/app/maintenance/new?property=9');
     fireEvent.click(within(barre).getByRole('button', { name: 'Contacter le locataire' }));
     expect(await screen.findByRole('link', { name: /Écrire sur WhatsApp/ })).toHaveAttribute('href', 'https://wa.me/221776124085?text=');
+  });
+
+  // TCK-3145 (P259.01) — l'édition du bien a des modifications : « Enregistrer » prend la place des deux gestes.
+  it('un formulaire à enregistrer est déclaré : les gestes du bien lui cèdent la barre, puis reviennent', () => {
+    const arbre = (modifie: boolean) =>
+      withIntl(
+        <FournisseurDEnTete>
+          {modifie ? <DeclarerEnTete formulaire /> : null}
+          <BarreDuBien property={bien(occupe({}))} onOuvrirLAnnonce={() => {}} />
+        </FournisseurDEnTete>,
+      );
+    const { rerender } = render(arbre(true));
+    expect(screen.queryByTestId('barre-du-bien')).toBeNull();
+    rerender(arbre(false));
+    expect(screen.getByTestId('barre-du-bien')).toBeInTheDocument();
   });
 });
 
@@ -394,5 +447,29 @@ describe('TCK-2639 (TCK-603) — l’agent responsable, sous le bailleur', () =>
 
     const { container } = render(withIntl(<BlocResponsable property={bien(occupe({}))} />));
     expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe('P257.03 — la section « Annonce » de qui ne modifie pas le bien', () => {
+  const lecture = (extra: Partial<PropertyDetail> = {}) => bien(null, { contract_type: 'sale', abilities: { publish: true }, ...extra });
+  const sections = () => within(screen.getByRole('group', { name: 'Sections de l’annonce' })).getAllByRole('button').map((b) => b.textContent);
+
+  it('« Modifier » est absent, « Médias » montre les photos sans aucun geste', () => {
+    etat.search = 'tab=media';
+    const photo = { preview: 'https://exemple.test/p.jpg' } as PropertyDetail['photos'][number];
+    render(withIntl(<PropertyDetailTabs property={lecture({ photos: [photo, photo] })} tags={[]} />));
+
+    expect(sections()).toEqual(['Aperçu', 'Médias (2)']);
+    const photos = screen.getByRole('region', { name: 'Photos du bien' });
+    expect(photos.querySelectorAll('img')).toHaveLength(2);
+    expect(within(photos).queryByRole('button')).toBeNull();
+  });
+
+  it('un lien `?tab=edit` retombe sur l’aperçu ; sans photo, pas de « Médias »', () => {
+    etat.search = 'tab=edit';
+    render(withIntl(<PropertyDetailTabs property={lecture()} tags={[]} />));
+
+    expect(sections()).toEqual(['Aperçu']);
+    expect(screen.getByTestId('apercu-annonce')).toBeInTheDocument();
   });
 });

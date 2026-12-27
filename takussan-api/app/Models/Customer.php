@@ -551,7 +551,7 @@ class Customer extends AbstractModel
     public function upcomingVisits(): HasMany
     {
         // TCK-2589 — le bien de chaque visite (son agence, son titulaire), lu en UNE requête par
-        // chargement : `upcoming_visits[].manage` en juge ({@see \App\Policies\PropertyVisitPolicy::gere()}).
+        // chargement : `upcoming_visits[].abilities` en juge ({@see \App\Services\Visit\GestesDeLaVisite::peutConfirmer()}).
         return $this->hasMany(PropertyVisit::class)
             ->with('property:id,agency_id,user_id')
             ->whereIn('property_visits.status', CustomerNextActionQuery::VISIT_STATUSES)
@@ -585,6 +585,16 @@ class Customer extends AbstractModel
     public function relationships(): HasMany
     {
         return $this->hasMany(UserCustomerRelationship::class);
+    }
+
+    /**
+     * TCK-3701 — la relation qui fait le référent en titre ({@see CustomerCommercialAttributes::asReferent()}).
+     *
+     * @return HasMany<UserCustomerRelationship, $this>
+     */
+    public function referentsEnTitre(): HasMany
+    {
+        return tap($this->relationships(), fn (HasMany $liens) => CustomerCommercialAttributes::asReferent($liens->getQuery()));
     }
 
     public function notes(): HasMany

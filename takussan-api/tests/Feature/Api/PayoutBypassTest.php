@@ -686,7 +686,7 @@ class PayoutBypassTest extends TestCase
         $this->actingWithStepUp($this->agencyAdmin($agency));
 
         $id = $this->postJson("/api/leases/{$lease->id}/deposit-refund", ['amount' => 400_000])->assertCreated()->json('data.payout_id');
-        $this->postJson("/api/payouts/{$id}/cancel")->assertOk()->assertJsonPath('data.status', 'cancelled');
+        $this->postJson("/api/payouts/{$id}/cancel", ['reason' => 'Préparé par erreur'])->assertOk()->assertJsonPath('data.status', 'cancelled');
 
         $this->assertEquals(0, (float) $lease->fresh()->deposit_refunded_amount);
         $this->assertNull($lease->fresh()->deposit_refunded_at);
@@ -717,7 +717,7 @@ class PayoutBypassTest extends TestCase
         $this->postJson("/api/invoices/{$partial->json('data.invoice_id')}/cancel")->assertOk();
         $second = $this->postJson("/api/leases/{$lease->id}/deposit-refund", ['amount' => 300_000])->assertCreated()->json('data.payout_id');
         $this->postJson("/api/payouts/{$second}/mark-failed", ['failed_reason' => 'numéro erroné'])->assertOk();
-        $this->postJson("/api/payouts/{$second}/cancel")->assertOk();
+        $this->postJson("/api/payouts/{$second}/cancel", ['reason' => 'Préparé par erreur'])->assertOk();
 
         $this->assertEquals(100000, (float) $lease->fresh()->deposit_refunded_amount, 'le premier reste rendu, le second une fois');
         $this->assertNotNull($lease->fresh()->deposit_refunded_at);
@@ -828,7 +828,7 @@ class PayoutBypassTest extends TestCase
         $this->actingWithStepUp($admin);
 
         $first = $this->postJson("/api/leases/{$lease->id}/deposit-refund", ['amount' => 300_000, 'reason' => 'peinture'])->assertCreated();
-        $this->postJson("/api/payouts/{$first->json('data.payout_id')}/cancel")->assertOk();
+        $this->postJson("/api/payouts/{$first->json('data.payout_id')}/cancel", ['reason' => 'Préparé par erreur'])->assertOk();
         $this->assertSame(InvoiceStatus::Cancelled, Invoice::query()->findOrFail($first->json('data.invoice_id'))->status);
 
         $second = $this->postJson("/api/leases/{$lease->id}/deposit-refund", ['amount' => 300_000, 'reason' => 'peinture'])->assertCreated();
@@ -897,7 +897,7 @@ class PayoutBypassTest extends TestCase
         $this->postJson("/api/invoices/{$p1->json('data.invoice_id')}/cancel")->assertOk();
         $p2 = $this->postJson("/api/leases/{$lease->id}/deposit-refund", ['amount' => 100_000, 'reason' => 'x'])->assertCreated();
 
-        $this->postJson("/api/payouts/{$p1->json('data.payout_id')}/cancel")->assertOk();
+        $this->postJson("/api/payouts/{$p1->json('data.payout_id')}/cancel", ['reason' => 'Préparé par erreur'])->assertOk();
         $this->assertSame(PaymentStatus::Failed, LeasePayment::query()->findOrFail($p1->json('data.payment_id'))->status);
         $this->assertSame(PaymentStatus::Pending, LeasePayment::query()->findOrFail($p2->json('data.payment_id'))->status);
 
@@ -996,7 +996,7 @@ class PayoutBypassTest extends TestCase
 
         $first = $this->postJson("/api/leases/{$lease->id}/deposit-refund", ['amount' => 100_000, 'reason' => 'peinture'])->assertCreated();
         $this->postJson("/api/leases/{$lease->id}/deposit-refund", ['amount' => 200_000, 'reason' => 'clés']);
-        $this->postJson("/api/payouts/{$first->json('data.payout_id')}/cancel")->assertOk();
+        $this->postJson("/api/payouts/{$first->json('data.payout_id')}/cancel", ['reason' => 'Préparé par erreur'])->assertOk();
 
         $rest = $this->getJson("/api/leases/{$lease->id}/deposit-refund")->json('data.deposit_remaining');
         $this->postJson("/api/leases/{$lease->id}/deposit-refund", ['amount' => $rest])->assertCreated();
@@ -1221,7 +1221,7 @@ class PayoutBypassTest extends TestCase
         $refund = $this->postJson("/api/leases/{$lease->id}/deposit-refund", ['amount' => 400_000])->assertCreated();
         LeasePayment::query()->whereKey($refund->json('data.payment_id'))->update(['status' => PaymentStatus::Paid->value, 'paid_at' => now()]);
 
-        $this->postJson("/api/payouts/{$refund->json('data.payout_id')}/cancel")->assertOk();
+        $this->postJson("/api/payouts/{$refund->json('data.payout_id')}/cancel", ['reason' => 'Préparé par erreur'])->assertOk();
 
         $this->assertSame(PaymentStatus::Paid, LeasePayment::query()->findOrFail($refund->json('data.payment_id'))->status);
     }

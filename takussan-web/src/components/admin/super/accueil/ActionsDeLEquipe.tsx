@@ -40,26 +40,26 @@ export function ActionsDeLEquipe({ actions }: { readonly actions: readonly Actio
   return (
     <section className="rounded-xl border border-border bg-card max-md:hidden" aria-labelledby="accueil-equipe" data-testid="actions-equipe">
       <div className="flex h-[48px] items-center gap-2 border-b border-border px-4">
-        <h2 id="accueil-equipe" className="min-w-0 flex-1 truncate text-[15px] font-semibold">
+        <h2 id="accueil-equipe" className="min-w-0 flex-1 truncate text-corps font-semibold">
           {t('titre')}
         </h2>
         {journal ? (
-          <Link href={journal} className="inline-flex flex-none items-center gap-0.5 text-[13px] font-medium text-primary hover:underline">
+          <Link href={journal} className="inline-flex flex-none items-center gap-0.5 text-ui font-medium text-primary hover:underline">
             {t('journal')}
             <ChevronRight className="size-3.5 stroke-2" aria-hidden="true" />
           </Link>
         ) : null}
       </div>
       {actions.length === 0 ? (
-        <p className="px-4 py-6 text-[13px] text-muted-foreground">{t('vide')}</p>
+        <p className="px-4 py-6 text-ui text-muted-foreground">{t('vide')}</p>
       ) : (
         <ul className="divide-y divide-border">
           {actions.map((a) => {
             return (
-              <li key={a.id} className="flex min-h-[42px] items-center gap-3 px-4 text-[13px]" data-testid="action-equipe">
+              <li key={a.id} className="flex min-h-[42px] items-center gap-3 px-4 text-ui" data-testid="action-equipe">
                 <span
                   aria-hidden="true"
-                  className="inline-flex size-6 flex-none items-center justify-center rounded-full bg-accent/15 text-[10px] font-semibold text-accent"
+                  className="inline-flex size-6 flex-none items-center justify-center rounded-full bg-accent/15 text-pastille font-semibold text-accent"
                 >
                   {initiales(a.causer?.name ?? null) || '⚙'}
                 </span>

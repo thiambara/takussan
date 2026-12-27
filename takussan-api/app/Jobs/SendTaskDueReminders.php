@@ -7,8 +7,10 @@ use App\Models\Enums\UserStatus;
 use App\Models\Task;
 use App\Notifications\TaskDueReminderNotification;
 use App\Services\Membership\MembershipCapabilityResolver;
+use App\Support\Jobs\EchecsIsoles;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
@@ -32,10 +34,16 @@ use Illuminate\Support\Facades\Notification;
  * scheduled for, say, 15:30 next day would never overlap with a 15:00 or
  * 16:00 hourly tick.
  *
+ * TCK-3543 (P299.06) — une tâche confiée, réassignée ou redatée par un autre que son assigné APRÈS cette
+ * fenêtre ({@see Task::LATE_ENTRUST_MARKER}) est rappelée au passage suivant, une fois, tant qu'elle n'est pas échue.
+ *
  * P126.01 (TCK-1248) — sur un dossier d'agence, le rappel ne part qu'à un assigné qui est encore
  * personnel actif de cette agence (`isStaffAt`) : un profil suspendu ne confère plus aucun
  * périmètre (ADR-0031 § 3), la tâche ne lui est plus ouverte. Sans repli : personne d'autre n'est
  * prévenu à sa place, et le marqueur n'est pas posé.
+ *
+ * TCK-3346 (P282.04) — chaque tâche est jouée à part : un rappel qui lève est rapporté, sa marque
+ * n'est pas posée, les suivants partent, et le passage finit en échec.
  */
 class SendTaskDueReminders implements ShouldQueue
 {
@@ -43,7 +51,7 @@ class SendTaskDueReminders implements ShouldQueue
 
     public const META_MARKER = Task::REMINDER_MARKER;
 
-    private const WINDOW_FROM_HOURS = 23;
+    public const WINDOW_FROM_HOURS = 23;
 
     private const WINDOW_TO_HOURS = 25;
 
@@ -52,18 +60,27 @@ class SendTaskDueReminders implements ShouldQueue
         $from = now()->addHours(self::WINDOW_FROM_HOURS);
         $to = now()->addHours(self::WINDOW_TO_HOURS);
 
+        $echecs = new EchecsIsoles;
+
         Task::query()
             ->whereIn('status', [TaskStatus::Open->value, TaskStatus::InProgress->value])
             ->whereNotNull('due_at')
-            ->whereBetween('due_at', [$from, $to])
+            ->where(fn (Builder $q) => $q
+                ->whereBetween('due_at', [$from, $to])
+                ->orWhere(fn (Builder $late) => $late
+                    ->where('due_at', '>', now())
+                    ->where('due_at', '<', $from)
+                    ->where('metadata->'.Task::LATE_ENTRUST_MARKER, true)))
             ->whereNotNull('assigned_to_id')
             // TCK-1350 (P88.04) — ni compte bloqué ni compte supprimé.
             ->whereHas('assignee', fn ($q) => $q->whereNotIn('status', [UserStatus::Blocked->value, UserStatus::Deleted->value]))
-            ->chunkById(100, function ($tasks) {
+            ->chunkById(100, function ($tasks) use ($echecs) {
                 foreach ($tasks as $task) {
-                    $this->notifyFor($task);
+                    $echecs->isoler(['task_id' => $task->id], fn () => $this->notifyFor($task));
                 }
             });
+
+        $echecs->relancerLePremier();
     }
 
     private function notifyFor(Task $task): void

@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\AiModel;
+use App\Models\Enums\AiModelKind;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -25,6 +26,7 @@ class AiModelFactory extends Factory
             'cache_read' => '0.1',
             'cache_write' => '1.25',
             'active' => true,
+            'kind' => AiModelKind::Text,
         ];
     }
 }

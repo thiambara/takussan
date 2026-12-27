@@ -33,6 +33,8 @@ class RoleDelegationResource extends BaseResource
             'role_label' => $this->translateRole($this->resource->role),
             'status' => $this->resource->status?->value,
             'status_label' => $this->translateStatus($this->resource->status?->value),
+            // P275.03 (TCK-3337) — en cours, mais sans effet : son auteur est suspendu dans l'agence.
+            'author_suspended' => $this->resource->estSansEffetParSuspension(),
             'starts_at' => $this->iso($this->resource->starts_at),
             'ends_at' => $this->iso($this->resource->ends_at),
             'reason' => $this->resource->reason,

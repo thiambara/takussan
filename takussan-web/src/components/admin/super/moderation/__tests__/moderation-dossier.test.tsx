@@ -16,7 +16,7 @@ import { navigationDeTest } from '@/test/navigation-url';
 import { rendre } from '@/test/rendu';
 
 import { FileDeModeration } from '../FileDeModeration';
-import { AVIS_SIGNALE, AVIS_SUSPECT, A_VALIDER, COMPTE, DOUBLON, page, PRIS_PAR_AWA, SIGNALE, SUPER } from './donnees';
+import { AVIS_MASQUE, AVIS_SIGNALE, AVIS_SUSPECT, A_VALIDER, COMPTE, DOUBLON, page, PRIS_PAR_AWA, SIGNALE, SUPER } from './donnees';
 
 vi.mock('next/navigation', async () => {
   const { moduleNavigation } = await import('@/test/navigation-url');
@@ -35,6 +35,19 @@ async function choisirMotif(user: ReturnType<typeof userEvent.setup>, motif: str
   await user.click(within(screen.getByTestId('moderation-pied')).getByRole('combobox', { name: 'Motif' }));
   await user.click(await screen.findByRole('option', { name: motif }));
 }
+
+describe('P328.07 (TCK-3856) — le prix d’un bien se dit dans sa devise', () => {
+  it('à la fiche d’un bien signalé, et sur les deux annonces d’un doublon', async () => {
+    const enEuros = <T extends object>(b: T | null) => b && { ...b, price: 1000, currency: 'EUR' };
+    const { unmount } = monter([{ ...SIGNALE, property: enEuros(SIGNALE.property) }]);
+    expect(await screen.findByTestId('moderation-bien')).toHaveTextContent(/1\s000,00\s€/);
+    unmount();
+    monter([{ ...DOUBLON, property: enEuros(DOUBLON.property) }]);
+    const [original, copie] = await screen.findAllByTestId('moderation-annonce-comparee');
+    expect(original).toHaveTextContent(/185\s000\s000\sF/);
+    expect(copie).toHaveTextContent(/1\s000,00\s€/);
+  });
+});
 
 describe('AC1 — un doublon ×4 : une ligne, les deux annonces côte à côte, « 1 sur 4 »', () => {
   it('une seule ligne « Doublon ×4 », l’original et la copie avec leurs photos, la paire suivante', async () => {
@@ -216,6 +229,61 @@ describe('le motif', () => {
   });
 });
 
+/** P331.10 (TCK-3811) — la précision se garde par dossier, en mémoire de la page. */
+describe('la précision tapée, d’un dossier à l’autre', () => {
+  const champ = () => screen.getByRole<HTMLTextAreaElement>('textbox', { name: /^Précision/ });
+  const ouvert = (cle: string) => waitFor(() => expect(screen.getByTestId('moderation-dossier')).toHaveAttribute('data-dossier', cle));
+  const aller = async (user: ReturnType<typeof userEvent.setup>, sens: 'Suivant' | 'Précédent', cle: string) => {
+    await user.click(screen.getByRole('button', { name: sens }));
+    await ouvert(cle);
+  };
+
+  it('elle ne va pas au dossier suivant, et se retrouve au retour ; décidé, le dossier l’oublie', async () => {
+    const user = userEvent.setup();
+    api.sur('POST', /review(:|%3A)7\/decide$/, { data: { id: 'review:7', decision: 'hide', closed: ['review:7'] } });
+    monter([AVIS_SIGNALE, AVIS_SUSPECT], '', 'review');
+    await screen.findByTestId('moderation-dossier');
+    await choisirMotif(user, 'Autre motif');
+    await user.type(champ(), 'Propos diffamatoires');
+
+    await aller(user, 'Suivant', AVIS_SUSPECT.key);
+    expect(champ()).toHaveValue('');
+    await user.type(champ(), 'Compte neuf');
+    await aller(user, 'Précédent', AVIS_SIGNALE.key);
+    expect(champ()).toHaveValue('Propos diffamatoires');
+
+    await user.click(screen.getByRole('button', { name: /Masquer l’avis/ }));
+    await ouvert(AVIS_SUSPECT.key);
+    expect(api.appels().find((a) => a.methode === 'POST')?.corps).toMatchObject({ decision: 'hide', reason: 'Propos diffamatoires' });
+    expect(champ()).toHaveValue('Compte neuf');
+    await aller(user, 'Précédent', AVIS_SIGNALE.key);
+    expect(champ()).toHaveValue('');
+  });
+
+  it('décidés en lot : le dossier traité l’oublie, celui qui a échoué la garde', async () => {
+    const user = userEvent.setup();
+    api.sur('POST', '/api/admin/moderation/decide-batch', ({ corps }) => ({
+      data: (corps as { ids: string[] }).ids.map((id, i) => (i === 0 ? { id, ok: true, decision: 'hide', closed: [id] } : { id, ok: false, code: 'moderation.claimed_by_other' })),
+    }));
+    monter([AVIS_SIGNALE, AVIS_SUSPECT], '', 'review');
+    await screen.findByTestId('moderation-dossier');
+    await choisirMotif(user, 'Autre motif');
+    await user.type(champ(), 'Premier');
+    await aller(user, 'Suivant', AVIS_SUSPECT.key);
+    await user.type(champ(), 'Second');
+    await choisirMotif(user, 'Spam');
+
+    await user.click(screen.getByRole('checkbox', { name: 'Sélectionner tous les dossiers de la page' }));
+    await user.click(within(screen.getByTestId('moderation-lot')).getByRole('button', { name: 'Masquer l’avis' }));
+    await user.click(within(await screen.findByTestId('moderation-bilan')).getByRole('button', { name: 'Revenir à la file' }));
+    await ouvert(AVIS_SUSPECT.key);
+    expect(champ()).toHaveValue('Second');
+    await aller(user, 'Précédent', AVIS_SIGNALE.key);
+    expect(screen.queryByDisplayValue('Premier')).toBeNull();
+    expect(screen.queryByDisplayValue('Second')).toBeNull();
+  });
+});
+
 describe('AC9 — la prise en charge', () => {
   it('un dossier pris par un autre : « Pris par Awa Sarr », décisions désactivées, pastille dans la liste', async () => {
     monter([PRIS_PAR_AWA]);
@@ -344,5 +412,66 @@ describe('clôture du 2026-12-04 — au téléphone, le dossier ouvert depuis la
     expect(navigationDeTest.requete()).not.toContain('%3A12');
     expect(empiler).toHaveBeenCalledTimes(1);
     vi.restoreAllMocks();
+  });
+});
+
+describe('TCK-3674 — un avis masqué se republie, et rien d’autre', () => {
+  const MASQUES = 'filter%5Bstatus%5D=hidden';
+
+  it('le filtre « Masqué » le montre ; « Republier l’avis » attend un motif, puis part avec lui', async () => {
+    const user = userEvent.setup();
+    api.sur('POST', /\/decide$/, { data: { id: 'review:9', decision: 'republish', closed: ['review:9'] } });
+    monter([AVIS_MASQUE], MASQUES, 'review');
+
+    const dossier = await screen.findByTestId('moderation-dossier');
+    expect(api.appels('/api/admin/moderation/dossiers')[0].requete.get('filter[status]')).toBe('hidden');
+    expect(await screen.findByTestId('dossier-subject:review:9')).toHaveTextContent('Masqué');
+    expect(dossier).toHaveTextContent('Masqué depuis 12 jours');
+    expect(within(within(dossier).getByTestId('moderation-decisions')).getAllByRole('button')).toHaveLength(1);
+    // Ni prise en charge (l'avis n'attend personne), ni motif codé, ni lot.
+    expect(screen.queryByTestId('moderation-prise')).toBeNull();
+    expect(within(dossier).queryByRole('combobox', { name: 'Motif' })).toBeNull();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+
+    const bouton = within(dossier).getByRole('button', { name: /Republier l’avis/ });
+    expect(bouton).toBeDisabled();
+    await user.type(within(dossier).getByRole('textbox', { name: /Motif de la republication/ }), ' Masqué à tort. ');
+    await user.click(bouton);
+
+    await waitFor(() => expect(api.appels().filter((a) => a.methode === 'POST')).toHaveLength(1));
+    const appel = api.appels().find((a) => a.methode === 'POST');
+    expect(appel?.chemin).toMatch(/review(:|%3A)9\/decide$/);
+    expect(appel?.corps).toEqual({ decision: 'republish', reason: 'Masqué à tort.' });
+    expect(await screen.findByTestId('moderation-rendue')).toHaveTextContent('Republié');
+  });
+
+  it('au téléphone, la feuille demande le même motif écrit', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(window, 'matchMedia').mockImplementation((requete: string) => ({
+      matches: requete.includes('48rem'),
+      media: requete,
+      onchange: null,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      dispatchEvent: () => false,
+    }));
+    monter([AVIS_MASQUE], `${MASQUES}&dossier=subject%3Areview%3A9`, 'review');
+    await screen.findByTestId('moderation-dossier');
+    await user.click(within(screen.getByTestId('moderation-decisions')).getByRole('button', { name: /Republier/ }));
+
+    const feuille = await screen.findByRole('dialog', { name: 'Republier l’avis' });
+    expect(within(feuille).queryByRole('radio')).toBeNull();
+    const confirmer = within(feuille).getByRole('button', { name: 'Republier l’avis' });
+    expect(confirmer).toBeDisabled();
+    await user.type(within(feuille).getByRole('textbox', { name: /Motif de la republication/ }), 'Erreur');
+    expect(confirmer).toBeEnabled();
+    vi.restoreAllMocks();
+  });
+
+  it('sans avis masqué, l’écran le dit', async () => {
+    monter([], MASQUES, 'review');
+    expect(await screen.findByText('Aucun avis masqué.')).toBeInTheDocument();
   });
 });

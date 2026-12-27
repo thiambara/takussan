@@ -100,6 +100,8 @@ export type ServiceProvidersPage = PaginatedResponse<ServiceProviderProfileSumma
     readonly zones?: readonly string[];
     /** TCK-2917 (ADR-0118 § 4) — les pastilles de métier : profils du carnet entier par métier. */
     readonly trade_counts?: Readonly<Record<string, number>>;
+    /** TCK-4052 — les prestataires que l'agence a mis en pause, hors du carnet par défaut. */
+    readonly paused_count?: number;
   };
 };
 
@@ -143,6 +145,8 @@ export interface FetchServiceProvidersParams {
   readonly sort?: string;
   readonly status?: ServiceProviderProfileStatus;
   readonly search?: string;
+  /** TCK-4052 — les seuls prestataires en pause (`filter[collaboration_status]`), sans les invitations en attente. */
+  readonly enPause?: boolean;
   /** TCK-2653 — `filter[specialty]` : le carnet d'un métier (TCK-592). */
   readonly specialty?: string;
   /** TCK-2772 — `filter[zone]` : une zone servie par `meta.zones`, comparée exactement. */
@@ -157,12 +161,17 @@ function buildParams({
   search,
   specialty,
   zone,
+  enPause,
 }: FetchServiceProvidersParams): SpatieQueryParams {
   const filter: Record<string, string | number> = {};
   if (status) filter.status = status;
   if (search) filter.search = search;
   if (specialty) filter.specialty = specialty;
   if (zone) filter.zone = zone;
+  if (enPause) {
+    filter.collaboration_status = 'paused';
+    filter.status = 'active';
+  }
 
   return {
     fields: { service_provider_profiles: SERVICE_PROVIDER_PROFILE_FIELDS },

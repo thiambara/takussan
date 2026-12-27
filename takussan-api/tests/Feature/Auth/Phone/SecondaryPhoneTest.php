@@ -77,6 +77,38 @@ class SecondaryPhoneTest extends TestCase
         $this->assertFalse($frais->secondary_phone_whatsapp);
     }
 
+    /** TCK-3326 (P278.05) — le choix « Afficher sur mes annonces » suit le NUMÉRO : éteint pour un neuf, gardé si le même se revérifie. */
+    public function test_le_choix_d_affichage_ne_passe_pas_a_un_autre_numero(): void
+    {
+        $service = app(PhoneVerificationService::class);
+        $service->markSecondaryVerified($this->user, self::SECOND, false);
+        $this->assertFalse($this->user->fresh()->secondary_phone_on_listings);
+
+        $this->user->forceFill(['secondary_phone_on_listings' => true])->save();
+        $service->markSecondaryVerified($this->user, self::SECOND, true);
+        $this->assertTrue($this->user->fresh()->secondary_phone_on_listings);
+
+        $service->markSecondaryVerified($this->user, '+221770000603', false);
+        $this->assertFalse($this->user->fresh()->secondary_phone_on_listings);
+
+        $this->user->forceFill(['secondary_phone_on_listings' => true])->save();
+        $service->clearSecondary($this->user);
+        $this->assertFalse($this->user->fresh()->secondary_phone_on_listings);
+    }
+
+    /** Devenu principal, l'ancien second emporte son choix avec lui : le prochain second repart éteint. */
+    public function test_le_second_devenu_principal_eteint_le_choix(): void
+    {
+        $service = app(PhoneVerificationService::class);
+        $service->markSecondaryVerified($this->user, self::SECOND, false);
+        $this->user->forceFill(['secondary_phone_on_listings' => true])->save();
+
+        $service->markVerified($this->user, self::SECOND);
+
+        $this->assertSame(self::SECOND, $this->user->fresh()->phone);
+        $this->assertFalse($this->user->fresh()->secondary_phone_on_listings);
+    }
+
     /** Le second numéro est écrit sous sa forme CANONIQUE, celle que juge l'unicité. */
     public function test_le_second_numero_est_range_sous_forme_canonique(): void
     {

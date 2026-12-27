@@ -4055,11 +4055,10 @@ d'exécution (`MEDIA_URL`, F3 étape 1) et non plus une valeur de build.* Mêmes
 - seau privé `takussan-prod-private`, sans accès public ni domaine ;
 - jeton `takussan-prod-app`, *Object Read & Write* limité à ces deux seaux. Preuve inverse : refusé
   sur `takussan-preview-media` et sur `vps-sauvegardes` ;
-- la copie nocturne de `takussan-prod-private`, vers `vps-sauvegardes/takussan-prod-private/` : **le
-  mécanisme n'existe pas encore** (audit du 2026-11-01, P10). `sauvegarde-seau-prive.sh` n'a qu'un
-  couple `SOURCE`/`CIBLE` et `bootstrap.sh` § 8 qu'une unité. Cette étape exige
-  [TCK-2458](../backlog/tickets/todo/TCK-2458-copie-du-seau-prive-de-production.md), qui livre la seconde
-  unité et son timer, puis les active une fois le seau créé.
+- la copie nocturne de `takussan-prod-private`, vers `vps-sauvegardes/takussan-prod-private/` : la
+  seconde unité et son timer sont écrits depuis le 2026-12-27
+  ([TCK-2458](../backlog/tickets/doing/TCK-2458-copie-du-seau-prive-de-production.md)). Une fois le seau
+  créé, suivre « Copier le seau privé de production » de `docs/infra/hebergement.md`.
 
 Expected : un objet sonde déposé dans `takussan-prod-media` est servi `200` par
 `https://media.takussan.com/<clé>`, puis supprimé ; la même clé déposée dans `takussan-prod-private`

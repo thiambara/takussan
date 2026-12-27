@@ -7,10 +7,12 @@ use App\Models\Enums\CollaborationStatus;
 use App\Models\Enums\ServiceProviderProfileStatus;
 use App\Models\Enums\UserStatus;
 use App\Models\MaintenanceRequest;
+use App\Models\Profiles\ServiceProviderAgencyCollaboration;
 use App\Models\User;
 use App\Rules\PersonnelDeLAgence;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\MaintenanceActors;
 use Tests\TestCase;
 
@@ -128,6 +130,48 @@ class MaintenanceAssignableProviderTest extends TestCase
         $this->patchJson("/api/maintenance-requests/{$mr->id}", ['assigned_to' => $blocked->id])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('assigned_to');
+    }
+
+    /**
+     * P343.01 (TCK-3961) — l'assigné que la demande porte déjà n'est pas rejugé : le renvoyer avec un créneau, une
+     * fois en pause ou bloqué, rendait 422 sur un champ que personne n'avait touché. L'acceptation reste.
+     */
+    #[DataProvider('assignesQuiNeLeSeraientPlus')]
+    public function test_the_unchanged_assignee_is_not_judged_again(string $etat): void
+    {
+        ['mr' => $mr, 'landlord' => $landlord, 'agency' => $agency, 'provider' => $current] = $this->maintenanceScenario(attributes: ['accepted_at' => now()]);
+        match ($etat) {
+            'collaboration en pause' => ServiceProviderAgencyCollaboration::query()->where('agency_id', $agency->id)->update(['status' => CollaborationStatus::Paused->value]),
+            'compte bloqué' => $current->update(['status' => UserStatus::Blocked]),
+            'compte supprimé' => $current->delete(),
+        };
+        $creneau = now()->addDays(3)->startOfMinute();
+
+        Sanctum::actingAs($landlord);
+
+        $this->patchJson("/api/maintenance-requests/{$mr->id}", ['assigned_to' => $current->id, 'scheduled_at' => $creneau->toISOString()])
+            ->assertOk();
+
+        $mr->refresh();
+        $this->assertTrue($creneau->equalTo($mr->scheduled_at));
+        $this->assertSame($current->id, $mr->assigned_to);
+        $this->assertNotNull($mr->accepted_at);
+
+        // Un AUTRE compte dans le même état reste refusé.
+        $autre = $this->providerFor($agency, CollaborationStatus::Paused);
+        $this->patchJson("/api/maintenance-requests/{$mr->id}", ['assigned_to' => $autre->id])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('assigned_to');
+    }
+
+    /** @return array<string, array{string}> */
+    public static function assignesQuiNeLeSeraientPlus(): array
+    {
+        return [
+            'collaboration en pause' => ['collaboration en pause'],
+            'compte bloqué' => ['compte bloqué'],
+            'compte supprimé' => ['compte supprimé'],
+        ];
     }
 
     public function test_store_refuses_an_unassignable_account(): void

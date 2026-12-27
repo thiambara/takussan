@@ -2,7 +2,9 @@
 
 namespace App\Jobs\Booking;
 
+use App\Jobs\Concerns\AlertsOnFirstFailure;
 use App\Jobs\Concerns\RunsOnLongQueue;
+use App\Services\Admin\TempsDeMaintenance;
 use App\Services\Booking\BookingExpirationService;
 use App\Support\Logging\SafeExceptionContext;
 use Illuminate\Bus\Queueable;
@@ -14,6 +16,9 @@ use Illuminate\Support\Facades\Log;
 
 class ExpirePendingBookingsJob implements ShouldQueue
 {
+    use AlertsOnFirstFailure {
+        AlertsOnFirstFailure::failed as private alerterAuPremierEchec;
+    }
     use Dispatchable, InteractsWithQueue, Queueable, RunsOnLongQueue, SerializesModels;
 
     /**
@@ -36,6 +41,11 @@ class ExpirePendingBookingsJob implements ShouldQueue
      */
     public function handle(BookingExpirationService $service): void
     {
+        // TCK-3524 (P294.06, ADR-0147) — la fenêtre refuse la réponse : rien n'expire. Le passage qui suit rattrape.
+        if (app(TempsDeMaintenance::class)->fenetreOuverte()) {
+            return;
+        }
+
         Log::info('ExpirePendingBookingsJob: Starting expiration sweep');
 
         $result = $service->expirePendingBookings();
@@ -59,5 +69,6 @@ class ExpirePendingBookingsJob implements ShouldQueue
     {
         // TCK-601 (ADR-0044 §2) — ni le message ni `getTraceAsString()` (arguments compris).
         Log::error('ExpirePendingBookingsJob: Job failed', SafeExceptionContext::of($exception));
+        $this->alerterAuPremierEchec($exception);
     }
 }

@@ -63,18 +63,8 @@ class OwnerProfileController extends Controller
         // file in-place to keep `Document::activeVersion()` semantics
         // intact and avoid orphan files on disk.
         // TCK-1063 (P64.04) — vide aussi `verified_by`/`verified_at`, et journalise la vérification remplacée.
-        $document = app(ProfilePieces::class)->upsert($owner_profile, $type, $request->user(), [
-            'name' => $file->getClientOriginalName() ?: ucfirst($kind),
-            'description' => null,
-            'metadata' => ['kind' => $kind, 'source' => 'owner_onboarding_wizard'],
-        ]);
-
-        // TCK-1026 (P64.05) — pas de `clearMediaCollection()` avant : la collection `singleFile`
-        // retire l'ancien fichier APRÈS l'ajout du nouveau, et un ajout qui échoue garde la pièce.
-        $media = $document->addMedia($file->getRealPath())
-            ->usingFileName($file->hashName())
-            ->usingName($file->getClientOriginalName() ?: $kind)
-            ->toMediaCollection('file');
+        // TCK-3264 (P272.03) — la pièce et son fichier en une transaction.
+        [$document, $media] = app(ProfilePieces::class)->deposer($owner_profile, $type, $request->user(), $file, $kind, ['kind' => $kind, 'source' => 'owner_onboarding_wizard']);
 
         activity('Onboarding')
             ->performedOn($owner_profile)
@@ -218,17 +208,13 @@ class OwnerProfileController extends Controller
     }
 
     /**
-     * Authorize : only the Owner profile owner (or super_admin) may write.
+     * Authorize : only the Owner profile owner may write.
      */
     protected function assertOwner(Request $request, OwnerProfile $owner_profile): void
     {
         $user = $request->user();
         if ($user === null) {
             abort(401);
-        }
-
-        if (method_exists($user, 'agitEnConsole') && $user->agitEnConsole()) {
-            return;
         }
 
         if ((int) $owner_profile->user_id !== (int) $user->id) {

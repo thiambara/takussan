@@ -23,6 +23,7 @@ import type {
 } from '@/types/radar';
 import { champDeLaFiche, estConflitDEtape, focaliserChamp, peutFermer, peutValider } from './gestes';
 import { estRapprochementFort } from './RadarMatchesPanel';
+import { useAvisDoublonsNonVerifies } from './useAvisDoublonsNonVerifies';
 import type { CorrectionsFiche } from './useCorrectionsFiche';
 import { usePeutAgir } from '@/components/admin/super/briques/Geste';
 import { hrefDeLaFicheAnnonce, hrefDesAnnonces, type VueDesAnnonces } from '../annonces/vue';
@@ -52,11 +53,13 @@ export function champsManquants(erreur: unknown): string[] {
  * **Valider relit les rapprochements avant d'écrire** : ce qu'on vient de corriger (quartier, prix, chambres)
  * ou de rattacher (annonceur) peut en faire apparaître un que l'opérateur n'a pas vu. S'il en paraît un de
  * force moyenne ou plus qu'il n'avait pas sous les yeux, la validation s'arrête — l'alerte est à l'écran —
- * et un second geste valide. Un GET de plus par validation vaut mieux qu'un doublon validé en aveugle.
+ * et un second geste valide. Un GET de plus par validation vaut mieux qu'un doublon validé en aveugle. S'ils ne se
+ * relisent pas, la validation part quand même, et un avis dit que les doublons n'ont pas été vérifiés (TCK-3387).
  */
 export function useGestesFiche(detail: RadarListingDetail, corrections: CorrectionsFiche, vue: Partial<VueDesAnnonces> = {}) {
   const queryClient = useQueryClient();
   const router = useRouter();
+  const avertirDoublonsNonVerifies = useAvisDoublonsNonVerifies();
   const [manquants, setManquants] = useState<string[]>([]);
   const [nouveauxRapprochements, setNouveauxRapprochements] = useState(false);
   // Un geste à la fois, même entre deux rendus : `mutation.isPending` ne se met à jour qu'au suivant.
@@ -83,17 +86,18 @@ export function useGestesFiche(detail: RadarListingDetail, corrections: Correcti
   const permis = (geste: Geste['type']): boolean =>
     autorise && (geste === 'review' ? peutValider(detail.stage) : peutFermer(detail.stage));
 
-  /** Un rapprochement fort que l'opérateur n'avait pas sous les yeux, relu juste avant d'écrire. */
-  const apparaitUnRapprochement = async (vus: ReadonlySet<string>): Promise<boolean> => {
+  /** Un rapprochement fort que l'opérateur n'avait pas sous les yeux, relu juste avant d'écrire ; `null` : illisible. */
+  const apparaitUnRapprochement = async (vus: ReadonlySet<string>): Promise<boolean | null> => {
     const frais = await queryClient
       .fetchQuery<RadarMatchesResponse>({
         queryKey: radarKeys.matches(detail.id),
         queryFn: () => fetchRadarMatches(detail.id),
         staleTime: 0,
       })
-      // Impossible à relire : le panneau le dit déjà, et la validation n'attend pas un service qui boite.
+      // Impossible à relire : la validation n'attend pas un service qui boite, elle le dit une fois faite.
       .catch(() => null);
-    return (frais?.data.matches ?? []).some((m) => estRapprochementFort(m) && !vus.has(cleDeRapprochement(m)));
+    if (frais === null) return null;
+    return frais.data.matches.some((m) => estRapprochementFort(m) && !vus.has(cleDeRapprochement(m)));
   };
 
   const lancer = async (geste: Geste): Promise<boolean> => {
@@ -111,7 +115,8 @@ export function useGestesFiche(detail: RadarListingDetail, corrections: Correcti
           .map(cleDeRapprochement),
       );
       if (!(await corrections.enregistrer())) return false;
-      if (geste.type === 'review' && await apparaitUnRapprochement(vus)) {
+      const nouveau = geste.type === 'review' ? await apparaitUnRapprochement(vus) : false;
+      if (nouveau) {
         setNouveauxRapprochements(true);
         return false;
       }
@@ -125,6 +130,8 @@ export function useGestesFiche(detail: RadarListingDetail, corrections: Correcti
         }
         return false;
       }
+
+      if (nouveau === null) avertirDoublonsNonVerifies(detail.id, vue);
 
       const suivante = await fetchNextRadarListingId(detail.id).catch(() => null);
       // TCK-3066 — la suivante garde la file d'où l'on vient (`?from=`) ; à défaut, retour à cette file.

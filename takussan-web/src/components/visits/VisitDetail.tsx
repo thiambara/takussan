@@ -1,5 +1,6 @@
 'use client';
 
+import { AvisDAgenceSuspendue } from '@/components/agency/AvisDAgenceSuspendue';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
@@ -16,8 +17,10 @@ import {
 import { heureMuraleADakar, instantADakar } from '@/lib/visites/heure-de-dakar';
 import { smsRetenu } from '@/lib/visites/sort-du-sms';
 import { useAuth } from '@/context/AuthContext';
-import { ErrorState } from '@/components/feedback';
+import { ErreurDeLecture } from '@/components/feedback';
 import { ApiError } from '@/lib/api';
+import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
+import { estProfilPerdu } from '@/lib/profil-perdu';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
@@ -37,7 +40,7 @@ import type { PropertyVisit } from '@/types/visit';
 
 export function VisitDetail({ id }: { id: number }) {
   const visitQuery = useVisit(id);
-  const { data, isLoading, isError } = visitQuery;
+  const { data, isLoading } = visitQuery;
   const t = useTranslations('visits.detail');
   const tVisits = useTranslations('visits');
   const tCommon = useTranslations('common');
@@ -80,23 +83,19 @@ export function VisitDetail({ id }: { id: number }) {
     return <Skeleton className="h-48 rounded-xl" />;
   }
 
-  if (isError || !data) {
-    // Un 403 n'est pas une panne : « réessayer » n'y changerait rien.
-    const forbidden = visitQuery.error instanceof ApiError && visitQuery.error.status === 403;
+  if (erreurRemplaceLEcran(visitQuery) || !data) {
     // La page n'a pas d'autre titre que celui de la visite : sans lui, l'écran d'erreur n'a
     // aucun h1 (mesuré sur une visite d'une autre agence, 403).
     return (
       <>
         <h1 className="sr-only">{tVisits('fallbackTitle', { id: String(id) })}</h1>
-        {forbidden ? (
-          <ErrorState message={t('forbidden')} />
-        ) : (
-          <ErrorState
-            message={t('error')}
-            onRetry={() => void visitQuery.refetch()}
-            retryLabel={tCommon('actions.retry')}
-          />
-        )}
+        <ErreurDeLecture
+          erreur={visitQuery.error}
+          message={t('error')}
+          refus={t('forbidden')}
+          onRetry={() => void visitQuery.refetch()}
+          retryLabel={tCommon('actions.retry')}
+        />
       </>
     );
   }
@@ -127,8 +126,10 @@ export function VisitDetail({ id }: { id: number }) {
   async function handleClaim() {
     try {
       await claim.mutateAsync();
+      router.refresh();
       toast.add({ title: tPlanning('claimed'), type: 'success' });
     } catch (err) {
+      if (estProfilPerdu(err)) return;
       const conflict = err instanceof ApiError && err.status === 409;
       toast.add({ title: tPlanning(conflict ? 'claimConflict' : 'actionError'), type: 'error' });
     }
@@ -146,11 +147,16 @@ export function VisitDetail({ id }: { id: number }) {
     }
   }
 
-  /** Rend `true` si le geste a abouti ; l'erreur de l'API se dit sous les gestes (ADR-0019). */
+  /**
+   * Rend `true` si le geste a abouti ; l'erreur de l'API se dit sous les gestes (ADR-0019).
+   * P322.02, P322.03 — tout geste réussi de la visite relit la page : Next garde celle d'où l'on vient (la fiche du
+   * client, l'accueil) et la rendrait au retour dans son état d'avant.
+   */
   async function geste(fn: () => Promise<void>): Promise<boolean> {
     setErreurGeste(null);
     try {
       await fn();
+      router.refresh();
       return true;
     } catch (e) {
       setErreurGeste(messageErreur(e));
@@ -159,7 +165,7 @@ export function VisitDetail({ id }: { id: number }) {
   }
 
   async function handleConfirm(scheduledAt: string | null) {
-    const reponse = await confirm.mutateAsync(scheduledAt ? { scheduled_at: scheduledAt } : undefined);
+    const reponse = await confirm.mutateAsync({ ...(scheduledAt ? { scheduled_at: scheduledAt } : {}), expected_scheduled_at: visit.scheduled_at });
     toast.add({
       title: t('toasts.confirmed.title'),
       description: t('toasts.confirmed.description'),
@@ -213,6 +219,8 @@ export function VisitDetail({ id }: { id: number }) {
     signalerSmsRetenu(reponse);
     setDialog(null);
     router.push('/app/visits');
+    // Après le départ : une navigation abandonne la relecture qui la précède.
+    router.refresh();
   }
 
   async function submitReschedule(nextSlot: string) {
@@ -227,6 +235,7 @@ export function VisitDetail({ id }: { id: number }) {
     });
     signalerSmsRetenu(reponse);
     setDialog(null);
+    router.refresh();
   }
 
   const gestes: GestesDeLaFiche = {
@@ -300,18 +309,26 @@ export function VisitDetail({ id }: { id: number }) {
         onReschedule={submitReschedule}
       />
 
-      {proposer && visit.property?.slug ? (
-        <ProposerUnCreneau visitId={visit.id} slug={visit.property.slug} onClose={() => setProposer(false)} />
-      ) : null}
+      {proposer ? <ProposerUnCreneau visitId={visit.id} onClose={() => setProposer(false)} onPropose={() => router.refresh()} /> : null}
     </>
   );
 
   // Au bureau, l'en-tête de la fiche couvre toute la largeur, au-dessus de la grille du compte rendu.
   const enTete = telephone ? null : <EnTeteDeLaFiche {...fiche} />;
+  const avisDeSuspension = <AvisDAgenceSuspendue suspension={visit.agency_suspension} className="max-md:mx-4 max-md:mt-4" />;
+  // TCK-3855 (P327.06) — bien vendu ou archivé : pourquoi « Proposer un autre créneau » n'est plus là.
+  const avisDuBienParti =
+    isVisitor && visit.property_no_longer_available === true && (status === 'scheduled' || status === 'confirmed') ? (
+      <p role="status" className="rounded-xl border border-border bg-muted px-4 py-3 text-sm text-pretty text-foreground max-md:mx-4 max-md:mt-4">
+        {t('bienParti')}
+      </p>
+    ) : null;
   if (lisible) {
     return (
       <>
         {enTete}
+        {avisDeSuspension}
+        {avisDuBienParti}
         <SuiteDeLaVisite visite={visit} principal={principal} reste={reste} masquee={suiteMasquee} />
       </>
     );
@@ -319,6 +336,8 @@ export function VisitDetail({ id }: { id: number }) {
   return (
     <div className="space-y-6">
       {enTete}
+      {avisDeSuspension}
+      {avisDuBienParti}
       {principal}
       {reste}
     </div>

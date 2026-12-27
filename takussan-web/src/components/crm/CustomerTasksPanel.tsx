@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ListTodo, Loader2 } from 'lucide-react';
@@ -14,8 +15,8 @@ import { PIPELINE_QUERY_KEY } from '@/hooks/pipelineKeys';
 import type { Locale } from '@/i18n/config';
 import { ApiError } from '@/lib/api';
 import { formatDate } from '@/lib/format';
-import { AGENT_CRM_QUERY_KEY } from '@/lib/queries/agent-crm';
 import { createCustomerTask, fetchCustomerTasks, updateTask } from '@/lib/queries/pipeline';
+import { relecturesDUneTache } from '@/lib/queries/relectures-des-taches';
 import type { Task } from '@/types/pipeline';
 
 interface CustomerTasksPanelProps {
@@ -23,9 +24,8 @@ interface CustomerTasksPanelProps {
 }
 
 /**
- * TCK-591 §4 — les tâches d'un client, une seule implémentation pour le tiroir du pipeline et la
- * fiche complète (le tiroir en est la vue réduite). Même clé de cache que le compteur de l'aperçu :
- * cocher une tâche ici le met à jour là.
+ * TCK-591 §4 — les tâches d'un client, dans le dossier de sa fiche. Même clé de cache que le compteur
+ * de la ligne repliée : cocher une tâche ici le met à jour là.
  */
 export function CustomerTasksPanel({ customerId }: CustomerTasksPanelProps) {
   const t = useTranslations('crm.pipeline');
@@ -33,6 +33,7 @@ export function CustomerTasksPanel({ customerId }: CustomerTasksPanelProps) {
   const locale = useLocale() as Locale;
   const { token } = useAuth();
   const queryClient = useQueryClient();
+  const router = useRouter();
   const [title, setTitle] = useState('');
   const [due, setDue] = useState('');
 
@@ -42,17 +43,19 @@ export function CustomerTasksPanel({ customerId }: CustomerTasksPanelProps) {
     enabled: !!token,
   });
   // TCK-2093 — créer ou basculer une tâche est journalisé : le fil d'activité se relit aussi.
-  const refresh = () =>
-    Promise.all([
-      queryClient.invalidateQueries({ queryKey: PIPELINE_QUERY_KEY.customerTasks(customerId) }),
-      queryClient.invalidateQueries({ queryKey: AGENT_CRM_QUERY_KEY.activity(customerId) }),
-    ]);
+  // TCK-3520 — « Prochaine action » vient de la page, qui ne compte que les tâches ouvertes et datées.
+  const refresh = () => {
+    router.refresh();
+    return Promise.all(relecturesDUneTache(customerId).map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+  };
 
-  const create = useMutation<Task, ApiError, { title: string; due_at?: string }>({
-    mutationFn: (payload) => createCustomerTask(token ?? '', customerId, payload),
-    onSuccess: () => {
-      setTitle('');
-      setDue('');
+  const create = useMutation<Task, ApiError, { title: string; due: string }>({
+    mutationFn: (saisie) =>
+      createCustomerTask(token ?? '', customerId, { title: saisie.title, due_at: saisie.due ? new Date(saisie.due).toISOString() : undefined }),
+    onSuccess: (_tache, saisie) => {
+      // P378.04 (TCK-4078) — la tâche suivante, commencée pendant l'envoi, reste.
+      setTitle((courant) => (courant.trim() === saisie.title ? '' : courant));
+      setDue((courante) => (courante === saisie.due ? '' : courante));
       void refresh();
     },
   });
@@ -71,7 +74,7 @@ export function CustomerTasksPanel({ customerId }: CustomerTasksPanelProps) {
         onSubmit={(e) => {
           e.preventDefault();
           if (title.trim().length === 0) return;
-          create.mutate({ title: title.trim(), due_at: due ? new Date(due).toISOString() : undefined });
+          create.mutate({ title: title.trim(), due });
         }}
       >
         <Input

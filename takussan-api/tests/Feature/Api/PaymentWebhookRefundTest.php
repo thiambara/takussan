@@ -12,6 +12,7 @@ use App\Models\Enums\Currency;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Enums\TaskStatus;
 use App\Models\Integration;
+use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Property;
 use App\Models\Task;
 use App\Models\User;
@@ -127,7 +128,7 @@ class PaymentWebhookRefundTest extends TestCase
     {
         $ctx = $this->leaseDue();
         $admin = User::factory()->create(['agency_id' => $ctx['agency']->id]);
-        $ctx['agency']->update(['primary_admin_id' => $admin->id]);
+        AgencyAdminProfile::factory()->create(['user_id' => $admin->id, 'agency_id' => $ctx['agency']->id]);
         $this->fakeWave();
         Sanctum::actingAs($ctx['tenant']);
 

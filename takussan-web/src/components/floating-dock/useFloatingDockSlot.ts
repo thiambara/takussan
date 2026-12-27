@@ -12,6 +12,12 @@ import type { FloatingDockSlot, FloatingDockSlotConfig, FloatingDockSlotResult }
 /** Spacing applied between two stacked slots, in physical millimetres. */
 const GAP_MM = 3;
 
+/**
+ * TCK-3637 (P307.07) — les hauteurs se déclarent en px pour une police de 16 px, et sortent en `rem` : les éléments
+ * grandissent avec la police du navigateur, la place qu'on leur laisse aussi. Le dock ne mesure toujours rien.
+ */
+const PX_PAR_REM = 16;
+
 /** CSS expression resolving to the responsive base offset declared in `globals.css`. */
 const BASE_OFFSET = 'var(--floating-dock-base, 16px)';
 
@@ -60,6 +66,17 @@ export function useFloatingDockSlot(config: FloatingDockSlotConfig): FloatingDoc
   }, [slots, isActive, id, corner, priority, height]);
 
   return { bottom, paddingBottom };
+}
+
+/**
+ * TCK-3428 — le `bottom` d'un élément d'angle qui ne réclame AUCUNE place : au-dessus de la barre pleine largeur s'il y
+ * en a une, sans pousser ses voisins. Pour un panneau ouvert sans son lanceur : un créneau, même de hauteur nulle,
+ * ajouterait un écart sous la pastille voisine.
+ */
+export function useBasLibreDuDock(): string {
+  const slots = useContext(FloatingDockSlotsContext);
+  if (!slots) return BASE_OFFSET;
+  return computeBottom(slots, { id: '', corner: 'bottom-right', priority: 0, height: 0 });
 }
 
 /**
@@ -118,5 +135,5 @@ export function computeBottom(
     return BASE_OFFSET;
   }
 
-  return `calc(${BASE_OFFSET} + ${heightPx}px + ${gapCount * GAP_MM}mm)`;
+  return `calc(${BASE_OFFSET} + ${heightPx / PX_PAR_REM}rem + ${gapCount * GAP_MM}mm)`;
 }

@@ -21,12 +21,13 @@ use App\Models\PropertyCollaborator;
 use App\Models\User;
 use App\Notifications\CodedNotification;
 use App\Services\Formatting\CurrencyFormatter;
-use App\Services\Model\NotificationService;
 use App\Services\Payments\LeasePaymentLinkService;
+use App\Services\Payments\LeasePaymentReminderReader;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Tests\Support\EnvoisParCode;
 use Tests\TestCase;
@@ -62,7 +63,8 @@ class SendLeasePaymentRemindersTest extends TestCase
         $tenant ??= Customer::factory()->create([
             'user_id' => User::factory()->create(['preferred_language' => 'fr'])->id,
         ]);
-        $leaseModel = Lease::factory()->active()->create($lease + ['tenant_id' => $tenant->id]);
+        // Signé avant ses échéances : la fabrique signe « maintenant », et un loyer d'avant la signature suit une autre règle (TCK-3764).
+        $leaseModel = Lease::factory()->active()->create($lease + ['tenant_id' => $tenant->id, 'signed_at' => now()->subYear()]);
 
         return LeasePayment::factory()->create($payment + [
             'lease_id' => $leaseModel->id,
@@ -352,28 +354,165 @@ class SendLeasePaymentRemindersTest extends TestCase
 
     // ─── TCK-740 (P05.03) — réserver et envoyer échéance par échéance ──────────────────
 
-    public function test_tck740_un_envoi_qui_leve_ne_prive_pas_les_echeances_suivantes(): void
+    /**
+     * TCK-3344 (P282.02) — un envoi qui lève ne coûte que lui-même : le bailleur de l'échéance, le
+     * récapitulatif de l'agent (qui la compte) et les échéances suivantes partent au même passage. La
+     * tâche finit en échec, et le nouvel essai ne relance rien deux fois (« au plus une fois »).
+     */
+    public function test_tck740_un_envoi_qui_leve_ne_prive_que_son_destinataire(): void
     {
         Carbon::setTestNow('2026-09-30 08:00:00');
-        $this->payment(['due_date' => '2026-09-29']);
-        $this->payment(['due_date' => '2026-09-29']);
-        $this->partialMock(NotificationService::class, function ($mock): void {
-            $mock->shouldReceive('send')->once()->andThrow(new \RuntimeException('canal en panne'));
-        });
+        [$a, $agentA] = $this->echeanceDAgence();
+        [$b, $agentB] = $this->echeanceDAgence();
+        $enPanne = $a->lease->tenant->user;
+        $this->lesAvisLeventPour($enPanne);
 
-        try {
-            $this->run_();
-            $this->fail('L\'envoi devait lever.');
-        } catch (\RuntimeException $e) {
-            $this->assertSame('canal en panne', $e->getMessage());
+        $this->assertLaTacheEchoue('avis en panne');
+
+        $this->assertCount(0, $this->rows($enPanne));
+        $this->assertCount(1, $this->rows($a->lease->landlord, NotificationCode::LeasePaymentOverdueLandlord));
+        $this->assertCount(1, $this->rows($b->lease->tenant->user, NotificationCode::LeasePaymentOverdue));
+        foreach ([$agentA, $agentB] as $agent) {
+            $this->assertSame(1, $this->rows($agent, NotificationCode::LeasePaymentOverdueDigest)->sole()->params['count']);
         }
 
-        $this->app->forgetInstance(NotificationService::class);
+        $avant = AppNotification::query()->count();
+        $this->run_();
+        $this->assertSame($avant, AppNotification::query()->count());
+    }
+
+    /** TCK-3344 (P282.02) — un bailleur, puis un agent, que l'envoi n'atteint pas ne privent pas les autres. */
+    public function test_tck3344_un_avis_au_bailleur_ou_un_recapitulatif_qui_leve_n_arrete_pas_les_autres(): void
+    {
+        Carbon::setTestNow('2026-09-30 08:00:00');
+        [$a, $agentA] = $this->echeanceDAgence();
+        [$b, $agentB] = $this->echeanceDAgence();
+        $this->lesAvisLeventPour($a->lease->landlord, $agentA);
+
+        $this->assertLaTacheEchoue('avis en panne');
+
+        $this->assertCount(1, $this->rows($a->lease->tenant->user, NotificationCode::LeasePaymentOverdue));
+        $this->assertCount(1, $this->rows($b->lease->landlord, NotificationCode::LeasePaymentOverdueLandlord));
+        $this->assertCount(1, $this->rows($agentB, NotificationCode::LeasePaymentOverdueDigest));
+    }
+
+    /** TCK-3344 (P282.02) — le rappel J-3 passe en premier : son échec ne retarde plus les retards. */
+    public function test_tck3344_un_rappel_avant_terme_qui_leve_n_arrete_pas_les_retards(): void
+    {
+        Carbon::setTestNow('2026-09-30 08:00:00');
+        $bientot = $this->payment(['due_date' => '2026-10-03', 'status' => PaymentStatus::Pending]);
+        $retard = $this->payment(['due_date' => '2026-09-29']);
+        $this->lesAvisLeventPour($bientot->lease->tenant->user);
+
+        $this->assertLaTacheEchoue('avis en panne');
+
+        $this->assertCount(1, $this->rows($retard->lease->tenant->user, NotificationCode::LeasePaymentOverdue));
+    }
+
+    /**
+     * TCK-3344 (P282.02) — une échéance dont la RÉSERVATION échoue n'est pas marquée : les autres
+     * partent, et le nouvel essai, que l'échec de la tâche provoque, la relance.
+     */
+    public function test_tck3344_une_reservation_qui_leve_n_arrete_pas_les_autres_et_se_rejoue(): void
+    {
+        Carbon::setTestNow('2026-09-30 08:00:00');
+        $fautive = $this->payment(['due_date' => '2026-09-29']);
+        $suivante = $this->payment(['due_date' => '2026-09-29']);
+        // Lue une fois par la sélection, puis relue sous son verrou : c'est cette lecture-là qui lève.
+        $lectures = 0;
+        LeasePayment::retrieved(function (LeasePayment $lue) use ($fautive, &$lectures): void {
+            if ($lue->id === $fautive->id && ++$lectures === 2) {
+                throw new \RuntimeException('verrou en panne');
+            }
+        });
+
+        $this->assertLaTacheEchoue('verrou en panne');
+        $this->assertCount(0, $this->rows($fautive->lease->tenant->user));
+        $this->assertCount(1, $this->rows($suivante->lease->tenant->user, NotificationCode::LeasePaymentOverdue));
+
+        $this->run_();
+        $this->assertCount(1, $this->rows($fautive->lease->tenant->user, NotificationCode::LeasePaymentOverdue));
+        $this->assertCount(1, $this->rows($suivante->lease->tenant->user, NotificationCode::LeasePaymentOverdue));
+    }
+
+    /** TCK-3344 (P282.02) — la sélection d'un jalon qui échoue ne perd pas le récapitulatif de l'autre. */
+    public function test_tck3344_la_selection_d_un_jalon_qui_leve_laisse_partir_l_autre_et_son_recapitulatif(): void
+    {
+        Carbon::setTestNow('2026-09-30 08:00:00');
+        [, $agent] = $this->echeanceDAgence();
+        $septJours = $this->payment(['due_date' => '2026-09-23']);
+        LeasePayment::retrieved(function (LeasePayment $lue) use ($septJours): void {
+            if ($lue->id === $septJours->id) {
+                throw new \RuntimeException('lecture en panne');
+            }
+        });
+
+        $this->assertLaTacheEchoue('lecture en panne');
+
+        $this->assertCount(1, $this->rows($agent, NotificationCode::LeasePaymentOverdueDigest));
+    }
+
+    /**
+     * TCK-3344 (P282.02) — des identifiants de paiement illisibles valent « pas de paiement en ligne » :
+     * la relance part sans lien, et la tâche finit sans échec.
+     */
+    public function test_tck3344_une_integration_illisible_ne_coute_que_le_lien_de_paiement(): void
+    {
+        Carbon::setTestNow('2026-09-30 08:00:00');
+        [, $agentA] = $this->echeanceDAgence();
+        $sansCompte = Customer::factory()->create(['user_id' => null, 'phone' => '+221 77 123 45 67']);
+        [$b, $agentB] = $this->echeanceDAgence($sansCompte);
+        [, $agentC] = $this->echeanceDAgence();
+        $integration = Integration::factory()->create(['agency_id' => $b->lease->agency_id, 'provider' => 'wave', 'is_active' => true]);
+        DB::table('integrations')->where('id', $integration->id)->update(['credentials' => 'illisible']);
+
         $this->run_();
 
-        // La première échéance, réservée puis en échec, n'est pas relancée deux fois ; la seconde
-        // l'est, au rejeu.
-        $this->assertSame(1, AppNotification::query()->where('code', NotificationCode::LeasePaymentOverdue->value)->count());
+        [$relance] = self::envoisALaDemande(NotificationCode::LeasePaymentOverdue)
+            ->filter(fn (array $envoi): bool => ($envoi[2]->routes['sms'] ?? null) === '+221771234567')->sole();
+        $this->assertArrayNotHasKey('payment_url', $relance->params);
+        $this->assertCount(1, $this->rows($b->lease->landlord, NotificationCode::LeasePaymentOverdueLandlord));
+        foreach ([$agentA, $agentB, $agentC] as $agent) {
+            $this->assertSame(1, $this->rows($agent, NotificationCode::LeasePaymentOverdueDigest)->sole()->params['count']);
+        }
+    }
+
+    /**
+     * Un retard d'un jour dans une agence neuve, avec son agent.
+     *
+     * @return array{LeasePayment, User}
+     */
+    private function echeanceDAgence(?Customer $locataire = null): array
+    {
+        $agence = Agency::factory()->create();
+        $agent = User::factory()->create();
+        AgentProfile::factory()->create(['user_id' => $agent->id, 'agency_id' => $agence->id]);
+        $bien = Property::factory()->create(['agency_id' => $agence->id]);
+        PropertyCollaborator::create(['property_id' => $bien->id, 'user_id' => $agent->id, 'role' => CollaboratorRole::Agent->value, 'invited_at' => now()]);
+
+        return [$this->payment(['due_date' => '2026-09-29'], $locataire, ['property_id' => $bien->id, 'agency_id' => $agence->id]), $agent];
+    }
+
+    private function lesAvisLeventPour(User ...$destinataires): void
+    {
+        $ids = array_map(fn (User $user): int => $user->id, $destinataires);
+        AppNotification::creating(function (AppNotification $avis) use ($ids): void {
+            if (in_array((int) $avis->user_id, $ids, true)) {
+                throw new \RuntimeException('avis en panne');
+            }
+        });
+    }
+
+    private function assertLaTacheEchoue(string $message): void
+    {
+        try {
+            $this->run_();
+        } catch (\RuntimeException $e) {
+            $this->assertSame($message, $e->getMessage());
+
+            return;
+        }
+        $this->fail('La tâche devait finir en échec.');
     }
 
     // ─── TCK-602 — le lien de paiement dans la relance ─────────────────────────────────
@@ -431,5 +570,64 @@ class SendLeasePaymentRemindersTest extends TestCase
         $this->assertStringNotContainsString('/pay/', (string) $row->body);
         Notification::assertSentTo($tenant, CodedNotification::class, fn (CodedNotification $n): bool => ! array_key_exists('payment_url', $n->params));
         $this->assertSame(0, LeasePaymentLink::query()->count());
+    }
+
+    // ─── P324.08 (ADR-0152 § 6, TCK-3764) — un loyer échu avant la signature ─────────────
+
+    /** @return list<string> « jour → échéance relancée », pour le locataire, du premier au dernier jour joué */
+    private function relancesJourParJour(Lease $bail, string $du, string $au): array
+    {
+        $relances = [];
+        for ($jour = Carbon::parse($du.' 08:00:00'); $jour->toDateString() <= $au; $jour = $jour->copy()->addDay()) {
+            Carbon::setTestNow($jour);
+            $avant = $this->rows($bail->tenant->user, NotificationCode::LeasePaymentOverdue)->pluck('id');
+            $this->run_();
+            foreach ($this->rows($bail->tenant->user, NotificationCode::LeasePaymentOverdue)->whereNotIn('id', $avant) as $avis) {
+                $relances[] = $jour->toDateString().' → '.$avis->params['due_date'];
+            }
+        }
+
+        return $relances;
+    }
+
+    public function test_un_bail_signe_trois_jours_apres_l_echeance_se_relance_une_fois_a_sept_jours(): void
+    {
+        Carbon::setTestNow('2026-12-08 17:00:00');
+        $loyer = $this->payment(['due_date' => '2026-12-05', 'status' => PaymentStatus::Pending], lease: ['signed_at' => '2026-12-08 17:00:00']);
+
+        $this->assertSame(['2026-12-15 → 2026-12-05'], $this->relancesJourParJour($loyer->lease, '2026-12-08', '2026-12-31'));
+
+        $this->assertCount(1, $this->rows($loyer->lease->landlord, NotificationCode::LeasePaymentOverdueLandlord));
+        // Les jours annoncés restent comptés depuis l'échéance ; le dossier d'impayé sait de quoi la relance compte.
+        $this->assertSame(10, $this->rows($loyer->lease->tenant->user, NotificationCode::LeasePaymentOverdue)->sole()->params['days']);
+        $this->assertSame(['signed_7'], array_column(app(LeasePaymentReminderReader::class)->forPayment($loyer->fresh()), 'milestone'));
+    }
+
+    public function test_un_bail_de_six_mois_n_a_qu_une_relance_celle_de_la_derniere_echeance_d_avant_la_signature(): void
+    {
+        Carbon::setTestNow('2026-12-10 10:00:00');
+        $dernier = $this->payment(['due_date' => '2026-12-05', 'status' => PaymentStatus::Pending], lease: ['signed_at' => '2026-12-10 10:00:00']);
+        foreach (['2026-10-05', '2026-11-05'] as $ancienne) {
+            LeasePayment::factory()->create(['lease_id' => $dernier->lease_id, 'amount' => 150000, 'status' => PaymentStatus::Pending, 'due_date' => $ancienne]);
+        }
+
+        $this->assertSame(['2026-12-17 → 2026-12-05'], $this->relancesJourParJour($dernier->lease, '2026-12-10', '2026-12-31'));
+    }
+
+    public function test_la_derniere_echeance_payee_ne_laisse_pas_sa_place_a_une_plus_ancienne(): void
+    {
+        Carbon::setTestNow('2026-12-10 10:00:00');
+        $ancienne = $this->payment(['due_date' => '2026-11-05', 'status' => PaymentStatus::Pending], lease: ['signed_at' => '2026-12-10 10:00:00']);
+        LeasePayment::factory()->paid()->create(['lease_id' => $ancienne->lease_id, 'due_date' => '2026-12-05']);
+
+        $this->assertSame([], $this->relancesJourParJour($ancienne->lease, '2026-12-10', '2026-12-31'));
+    }
+
+    public function test_une_echeance_du_jour_de_la_signature_ou_apres_garde_ses_jalons(): void
+    {
+        Carbon::setTestNow('2026-12-05 09:00:00');
+        $loyer = $this->payment(['due_date' => '2026-12-05', 'status' => PaymentStatus::Pending], lease: ['signed_at' => '2026-12-05 09:00:00']);
+
+        $this->assertSame(['2026-12-06 → 2026-12-05', '2026-12-12 → 2026-12-05'], $this->relancesJourParJour($loyer->lease, '2026-12-05', '2026-12-31'));
     }
 }

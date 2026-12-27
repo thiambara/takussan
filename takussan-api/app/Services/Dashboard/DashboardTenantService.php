@@ -6,6 +6,7 @@ use App\Models\Booking;
 use App\Models\Customer;
 use App\Models\Document;
 use App\Models\Enums\BookingStatus;
+use App\Models\Enums\Currency;
 use App\Models\Enums\VisitStatus;
 use App\Models\Lease;
 use App\Models\LeasePayment;
@@ -13,9 +14,10 @@ use App\Models\MaintenanceRequest;
 use App\Models\PropertyVisit;
 use App\Models\User;
 use App\Policies\DocumentPolicy;
-use App\Policies\PropertyVisitPolicy;
+use App\Services\Payments\AmountsByCurrency;
 use App\Services\Payments\TenantRentSummary;
-use App\Services\Visit\VisitSchedulingService;
+use App\Services\Visit\GestesDeLaVisite;
+use App\Support\Security\DroitsSousSuspension;
 
 /**
  * Tenant-facing dashboard — upcoming payments, active lease, documents.
@@ -43,7 +45,8 @@ class DashboardTenantService
         $paymentRow = fn (LeasePayment $p): array => [
             'id' => $p->id,
             'lease_id' => $p->lease_id,
-            'amount' => (float) $p->amount,
+            // TCK-4073 — le RESTE dû, comme sa page « Paiements » : une échéance réglée en partie se disait entière.
+            'amount' => (float) $p->remaining_amount,
             'currency' => $p->currency?->value,
             'due_date' => $p->due_date?->toDateString(),
             'status' => $p->status?->value,
@@ -53,15 +56,15 @@ class DashboardTenantService
         $pendingBookings = 0;
         $nextDue = null;
         $upcoming = [];
-        $overdue = null;
-        $lateFees = null;
+        $overdue = collect();
+        $lateFees = collect();
         $visits = [];
 
         if ($customerIds !== []) {
             $activeLeases = Lease::query()
                 ->whereIn('tenant_id', $customerIds)
                 // TCK-1001 — un bail en préavis est encore en cours pour le locataire.
-                ->whereIn('status', User::ACTIVE_TENANT_LEASE_STATUSES)
+                ->locationsEnCours()
                 ->count();
 
             $pendingBookings = Booking::query()
@@ -74,27 +77,29 @@ class DashboardTenantService
                 ->whereDate('lease_payments.due_date', '>=', $today)
                 ->whereDate('lease_payments.due_date', '<=', now()->addDays(30)->toDateString())
                 ->orderBy('lease_payments.due_date')
-                ->get(['id', 'lease_id', 'amount', 'currency', 'due_date', 'status']);
+                ->get(['id', 'lease_id', 'amount', 'metadata', 'currency', 'due_date', 'status']);
             $upcoming = $upcomingRows->map($paymentRow)->all();
 
             $next = $upcomingRows->first() ?? $owed()
                 ->whereDate('lease_payments.due_date', '>=', $today)
                 ->orderBy('lease_payments.due_date')
-                ->first(['id', 'lease_id', 'amount', 'currency', 'due_date', 'status']);
+                ->first(['id', 'lease_id', 'amount', 'metadata', 'currency', 'due_date', 'status']);
             $nextDue = $next ? $paymentRow($next) : null;
 
             $overdue = $owed()
                 ->whereDate('lease_payments.due_date', '<', $today)
                 ->toBase()
-                ->selectRaw('COUNT(*) AS n, COALESCE(SUM('.CollectedPayments::OWED_REMAINING_SQL.'), 0) AS total')
-                ->first();
+                ->selectRaw('lease_payments.currency, COUNT(*) AS n, COALESCE(SUM('.CollectedPayments::OWED_REMAINING_SQL.'), 0) AS total')
+                ->groupBy('lease_payments.currency')
+                ->get();
 
             // P206.03 (ADR-0057, amendement du 2026-10-24) — les pénalités à recouvrer, à part.
             $lateFees = CollectedPayments::lateFeesOutstanding()
                 ->whereIn('lease_payments.payer_id', $customerIds)
                 ->toBase()
-                ->selectRaw('COUNT(*) AS n, COALESCE(SUM('.CollectedPayments::LATE_FEE_OUTSTANDING_SQL.'), 0) AS total')
-                ->first();
+                ->selectRaw('lease_payments.currency, COUNT(*) AS n, COALESCE(SUM('.CollectedPayments::LATE_FEE_OUTSTANDING_SQL.'), 0) AS total')
+                ->groupBy('lease_payments.currency')
+                ->get();
 
             $visits = PropertyVisit::query()
                 ->whereIn('customer_id', $customerIds)
@@ -103,7 +108,7 @@ class DashboardTenantService
                 // TCK-2851 — la photo, le lieu et l'agent de chaque visite, chargés en groupe ; l'agence du
                 // bien (`agency_id` sélectionné) rend `requiresWatermark()` sans requête par bien.
                 ->with([
-                    'property:id,title,agency_id',
+                    'property:id,title,agency_id,status',
                     'property.agency',
                     'property.media',
                     'property.address',
@@ -141,6 +146,16 @@ class DashboardTenantService
                 'created_at' => $d->created_at?->toIso8601String(),
             ])->all();
 
+        // P268.10 — un montant par devise. Ses baux sont chez plusieurs agences : aucune ne donne la sienne. C'est
+        // celle de la plateforme, ou celle de ce qui est dû quand rien ne l'est dans celle-là.
+        $owedAmounts = AmountsByCurrency::byKey([
+            'overdue_amount' => $overdue->pluck('total', 'currency')->map(fn ($total): float => (float) $total)->all(),
+            'late_fees_outstanding_amount' => $lateFees->pluck('total', 'currency')->map(fn ($total): float => (float) $total)->all(),
+        ]);
+        ksort($owedAmounts);
+        $default = Currency::default()->value;
+        $currency = $owedAmounts === [] || isset($owedAmounts[$default]) ? $default : (string) array_key_first($owedAmounts);
+
         return [
             'tenant_id' => $user->id,
             'has_customer_profile' => $customerIds !== [],
@@ -149,10 +164,12 @@ class DashboardTenantService
             'payments' => [
                 'next_due' => $nextDue,
                 'upcoming_30d' => $upcoming,
-                'overdue_count' => (int) ($overdue->n ?? 0),
-                'overdue_amount' => round((float) ($overdue->total ?? 0), 2),
-                'late_fees_outstanding_count' => (int) ($lateFees->n ?? 0),
-                'late_fees_outstanding_amount' => round((float) ($lateFees->total ?? 0), 2),
+                'currency' => $currency,
+                'overdue_count' => (int) $overdue->sum('n'),
+                'overdue_amount' => AmountsByCurrency::of($owedAmounts, $currency, 'overdue_amount'),
+                'late_fees_outstanding_count' => (int) $lateFees->sum('n'),
+                'late_fees_outstanding_amount' => AmountsByCurrency::of($owedAmounts, $currency, 'late_fees_outstanding_amount'),
+                ...AmountsByCurrency::others($owedAmounts, $currency, ['overdue_amount', 'late_fees_outstanding_amount']),
             ],
             'visits' => ['upcoming' => $visits],
             'maintenance' => ['open' => $openMaintenance],
@@ -164,8 +181,7 @@ class DashboardTenantService
      * TCK-2851 — une visite à venir de l'accueil du client : la photo et le lieu (quartier, ville) du
      * bien ; ses coordonnées seulement une fois la visite CONFIRMÉE (la règle de l'adresse de
      * `PropertyVisitResource::adresseLisible`, clé absente sinon) ; le nom de l'agent attribué, sans
-     * contact ; `can_reschedule`, la Policy du report ({@see PropertyVisitPolicy::reschedule()})
-     * sur une visite encore active ({@see VisitSchedulingService::ACTIVE_STATUSES}).
+     * contact ; `can_reschedule`, le verdict de la fiche ({@see GestesDeLaVisite::peutProposerUnCreneau()}).
      *
      * @return array<string, mixed>
      */
@@ -189,8 +205,7 @@ class DashboardTenantService
                     : null] : []),
             ] : null,
             'agent' => $v->agent ? ['name' => $v->agent->full_name] : null,
-            'can_reschedule' => in_array($v->status, VisitSchedulingService::ACTIVE_STATUSES, true)
-                && $user->can('reschedule', $v),
+            'can_reschedule' => app(DroitsSousSuspension::class)->rendu($v, GestesDeLaVisite::peutProposerUnCreneau($user, $v)),
         ];
     }
 }

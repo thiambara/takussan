@@ -23,6 +23,8 @@ import { CustomerPayments, echeancesAVenir } from '../CustomerPayments';
 
 const usePaymentsHistory = vi.fn();
 const useResumeDuLoyer = vi.fn();
+// TCK-3205 — « Mes factures » a son propre test (`FacturesDuClient.test.tsx`).
+vi.mock('../locataire/FacturesDuClient', () => ({ FacturesDuClient: () => null }));
 vi.mock('@/lib/queries/payments', () => ({
   usePaymentsHistory: (...args: unknown[]) => usePaymentsHistory(...args),
   useResumeDuLoyer: () => useResumeDuLoyer(),
@@ -178,6 +180,21 @@ afterEach(() => {
 });
 
 const rendre = () => render(withIntl(<CustomerPayments />));
+
+describe('TCK-4058 — une régularisation et une pénalité posées par l’agence', () => {
+  it('se nomment dans le dû et dans l’historique, jamais « loyer »', () => {
+    const regul = { ...PENALITE(41, '2026-10'), kind: 'regularization', payment_type: 'regularization', amount: 12_000, days_late: 5 };
+    const penalite = { ...PENALITE(42, '2026-10'), kind: 'penalty', payment_type: 'penalty', amount: 5_000, days_late: 5 };
+    poser({ ...DU, items: [regul, penalite] }, { historique: [ligne({ id: 43, payment_type: 'regularization' })] });
+    const { container } = rendre();
+    const tete = container.querySelector('[data-slot="tete-des-paiements"]') as HTMLElement;
+    expect(texte(tete.textContent)).toContain('1 régularisation de charges et 1 pénalité, à régler à l’agence');
+    expect(within(tete).getByText('Régularisation de charges')).toBeInTheDocument();
+    expect(within(tete).getByText('Pénalité')).toBeInTheDocument();
+    expect(tete.textContent).not.toMatch(/loyer/i);
+    expect(screen.getAllByText('Régularisation de charges').length).toBeGreaterThan(1);
+  });
+});
 
 describe('TCK-2650 — la tête selon `schedule_state`', () => {
   it('AC2 — `due` : « À régler », le total servi par l’API, sa composition, à régler à l’agence ; jamais « à jour »', () => {
@@ -415,5 +432,69 @@ describe('TCK-2650 — « Mon bail » au bureau', () => {
     const aside = screen.getByRole('complementary', { name: fr.payments.locataire.monBail.titre });
     expect(texte(aside.textContent)).toContain(fr.payments.locataire.monBail.pasEncoreEmise);
     expect(texte(aside.textContent)).not.toContain('Caution versée');
+  });
+});
+
+describe('TCK-4077 — des baux chez deux agences', () => {
+  const AUTRE = { id: 7, name: 'Thiès Habitat', phone: '+221339990000' };
+  const DEUX: ResumeDuLoyer = {
+    ...DU,
+    items: [
+      { ...PENALITE(21, '2026-07'), property_title: 'Villa 4 chambres' },
+      { ...PENALITE(24, '2026-10'), lease_id: 12, property_title: 'Studio Thiès' },
+    ],
+    offline_payment: { wave_number: '+221770000001', agency_phone: AGENCE.phone },
+    agencies: [
+      { ...AGENCE, lease_ids: [9], ongoing: true, payable_at_agency: 67_750, offline_payment: { wave_number: '+221770000001', agency_phone: AGENCE.phone } },
+      { ...AUTRE, lease_ids: [12], ongoing: true, payable_at_agency: 67_750, offline_payment: { wave_number: '+221770000002', agency_phone: AUTRE.phone } },
+    ],
+  };
+
+  it('la feuille donne à chaque agence son montant et SON numéro Wave, jamais le total chez une seule', () => {
+    recherche = 'moyen=agence';
+    poser(DEUX);
+    rendre();
+    const blocs = [...document.querySelectorAll('[data-slot="moyens-d-une-agence"]')].map((b) => texte(b.textContent));
+    expect(blocs).toHaveLength(2);
+    expect(blocs[0]).toContain('À régler à l’agence Dakar Immo : 67 750 F.');
+    expect(blocs[0]).toContain('77 000 00 01');
+    expect(blocs[1]).toContain('À régler à l’agence Thiès Habitat : 67 750 F.');
+    expect(blocs[1]).toContain('77 000 00 02');
+    expect(blocs[1]).not.toContain('77 000 00 01');
+  });
+
+  it('la tête nomme les deux agences, et chaque ligne son logement', () => {
+    poser(DEUX);
+    const { container } = rendre();
+    const tete = container.querySelector('[data-slot="tete-des-paiements"]') as HTMLElement;
+    expect(texte(tete.textContent)).toContain('à régler aux agences Dakar Immo et Thiès Habitat.');
+    expect(within(tete).getByText('Studio Thiès')).toBeInTheDocument();
+  });
+
+  it('TCK-4065 — deux devises : la tête et la feuille disent chacune à part, sans les additionner', () => {
+    recherche = 'moyen=agence';
+    const [francs, euros] = DEUX.agencies!;
+    poser({
+      ...DEUX,
+      total_due: 67_750,
+      parts: { payable_online: 0, payable_at_agency: 67_750 },
+      other_currencies: [{ currency: 'EUR', total_due: 900, payable_online: 0, payable_at_agency: 900 }],
+      agencies: [{ ...francs!, currency: 'XOF' }, { ...euros!, currency: 'EUR', payable_at_agency: 900 }],
+    });
+    rendre();
+    expect(texte(screen.getByTestId('total-du').textContent)).toBe('67 750 F + 900,00 €');
+    const blocs = [...document.querySelectorAll('[data-slot="moyens-d-une-agence"]')].map((b) => texte(b.textContent));
+    expect(blocs[1]).toContain('À régler à l’agence Thiès Habitat : 900,00 €.');
+  });
+
+  it('« Mon bail » ne prend ni le jour ni la caution d’un autre bail', () => {
+    poser(
+      { ...A_JOUR, next_rent: { ...A_JOUR.next_rent!, lease_id: 12 } },
+      { historique: [{ ...CAUTION, lease_id: 12 }] },
+    );
+    const { container } = rendre();
+    const bail = container.querySelector('[data-slot="mon-bail"]') as HTMLElement;
+    expect(within(bail).queryByText(fr.payments.locataire.monBail.echeance)).toBeNull();
+    expect(within(bail).queryByText(fr.payments.locataire.monBail.cautionVersee)).toBeNull();
   });
 });

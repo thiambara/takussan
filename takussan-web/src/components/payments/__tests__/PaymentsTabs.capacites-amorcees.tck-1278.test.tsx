@@ -64,7 +64,7 @@ beforeEach(() => {
 describe('PaymentsTabs sous un cache amorcé par le layout (TCK-1278, P136.02)', () => {
   it('les gestes s’affichent au premier rendu, sans relire les capacités', () => {
     const client = rendre({
-      reponse: { agency_id: 7, capabilities: ['invoices.create', 'payouts.create', 'payouts.approve'] },
+      reponse: { agency_id: 7, capabilities: ['invoices.create', 'payouts.create', 'payouts.approve'], reading_capabilities: ['invoices.create', 'payouts.create', 'payouts.approve'] },
       lueA: Date.now(),
     });
 
@@ -74,7 +74,7 @@ describe('PaymentsTabs sous un cache amorcé par le layout (TCK-1278, P136.02)',
     expect(screen.queryByTestId('payments-actions-loading')).toBeNull();
     expect(appelsDesCapacites()).toHaveLength(0);
     expect(client.getQueryData(['me', 'capabilities', 'active'])).toEqual({
-      data: { agency_id: 7, capabilities: ['invoices.create', 'payouts.create', 'payouts.approve'] },
+      data: { agency_id: 7, capabilities: ['invoices.create', 'payouts.create', 'payouts.approve'], reading_capabilities: ['invoices.create', 'payouts.create', 'payouts.approve'] },
     });
   });
 

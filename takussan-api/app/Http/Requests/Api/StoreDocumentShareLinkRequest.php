@@ -5,6 +5,7 @@ namespace App\Http\Requests\Api;
 use App\Http\Requests\BaseFormRequest;
 use App\Http\Requests\Concerns\ConvertitLesInstantsRecus;
 use App\Rules\InstantIso;
+use App\Rules\MotDePasseSansOctetNul;
 
 /**
  * TCK-305 — extrait de DocumentShareLinkController::store(), où les règles étaient écrites en ligne.
@@ -42,7 +43,7 @@ class StoreDocumentShareLinkRequest extends BaseFormRequest
         return [
             'expires_at' => ['nullable', 'date', new InstantIso, 'after:now'],
             'max_downloads' => ['nullable', 'integer', 'min:1'],
-            'password' => ['nullable', 'string', 'min:4'],
+            'password' => ['nullable', 'string', 'min:4', new MotDePasseSansOctetNul],
         ];
     }
 

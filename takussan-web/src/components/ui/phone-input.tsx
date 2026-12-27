@@ -9,6 +9,7 @@ import {
   INDICATIF_PAR_DEFAUT,
   composerTelephone,
   decomposerTelephone,
+  sansMarquesInvisibles,
 } from '@/lib/phone';
 
 /**
@@ -156,8 +157,10 @@ export function PhoneInput({
           disabled={disabled}
           value={saisie}
           onChange={(e) => {
-            setFrappe(e.target.value);
-            onValueChange(composerTelephone(e.target.value, indicatif));
+            // TCK-3547 — une marque collée devant le « + » cacherait le mode international.
+            const tape = sansMarquesInvisibles(e.target.value);
+            setFrappe(tape);
+            onValueChange(composerTelephone(tape, indicatif));
           }}
           aria-describedby={decrit}
           className={cn(

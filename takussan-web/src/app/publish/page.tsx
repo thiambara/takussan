@@ -34,7 +34,7 @@ export default function PublishPage() {
   const router = useRouter();
   const decision = usePublishIntent();
   const basculer = useSwitchActiveProfile();
-  const { refreshUser } = useAuth();
+  const { user, isLoading: sessionEnLecture, refreshUser } = useAuth();
   const [echec, setEchec] = useState(false);
   const [choisi, setChoisi] = useState<string | null>(null);
   const parti = useRef(false);
@@ -49,14 +49,14 @@ export default function PublishPage() {
    * plus — c'est l'assistant qui publie. Un visiteur qui ARRIVE connecté avec une annonce gardée dans ce
    * navigateur la retrouve de même. La page n'agit qu'une fois le brouillon local lu.
    */
-  const brouillonLocal = useBrouillonLocalPresent();
+  const brouillonLocal = useBrouillonLocalPresent(sessionEnLecture ? undefined : (user?.id ?? null));
   const [assistantMonte, setAssistantMonte] = useState(false);
   if (decision.status === 'anonymous' && !assistantMonte) setAssistantMonte(true);
   /**
    * TCK-2601 (r1) — l'annonce gardée ici a déjà été VERSÉE au brouillon serveur (agence, plusieurs
    * espaces, bailleur seul) : elle se reprend dans l'assistant connecté. La page y mène sans rouvrir
    * l'assistant sans compte — revenue par « Précédent », elle en reverserait l'ancienne copie
-   * par-dessus ce qui a été saisi depuis.
+   * par-dessus ce qui a été saisi depuis. TCK-3990 : pour le compte qui l'a versée, tant que ce brouillon existe.
    */
   const verse = brouillonLocal === 'verse';
   const sansCompte = !verse && (assistantMonte || decision.status === 'anonymous' || brouillonLocal === true);

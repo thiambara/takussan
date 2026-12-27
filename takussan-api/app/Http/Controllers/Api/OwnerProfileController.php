@@ -8,12 +8,16 @@ use App\Http\Requests\Api\Owners\UpdateOwnerProfileRequest;
 use App\Http\Resources\IncludedUserResource;
 use App\Http\Resources\OwnerProfileDetailResource;
 use App\Http\Resources\OwnerProfileResource;
+use App\Models\Agency;
 use App\Models\Enums\OwnerProfileStatus;
 use App\Models\Invitation;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\User;
+use App\Policies\AgencyPolicy;
 use App\Policies\OwnerProfilePolicy;
+use App\Services\Membership\TeamMemberSuspensionService;
 use App\Services\Owners\OwnerDirectory;
+use App\Services\Payout\PayoutCalculator;
 use App\Services\Privacy\PersonalDataAccessLogger;
 use App\Support\AgencyKindGuard;
 use App\Support\Http\ParametreUnique;
@@ -42,7 +46,10 @@ use Illuminate\Http\Request;
  */
 class OwnerProfileController extends Controller
 {
-    public function __construct(private readonly OwnerDirectory $directory) {}
+    public function __construct(
+        private readonly OwnerDirectory $directory,
+        private readonly TeamMemberSuspensionService $suspensions,
+    ) {}
 
     public function index(Request $request): JsonResponse
     {
@@ -68,9 +75,9 @@ class OwnerProfileController extends Controller
 
         // TCK-2760 (suivi) — les soldes du périmètre du résumé, le plus large de la requête, d'abord : le
         // filtre `has_remaining`, le tri, la ligne et la somme de tête les relisent ensuite sans les
-        // recalculer ({@see OwnerDirectory::remainingToPay()}), une passe par agence au lieu de trois.
-        if (OwnerDirectory::readsMoney($user) && ($perimeter = $this->summaryPerimeter($user, $request)) !== null) {
-            $this->directory->remainingToPayIn($perimeter);
+        // recalculer ({@see OwnerDirectory::balances()}), une passe par agence au lieu de trois.
+        if (OwnerDirectory::readsMoney($user)) {
+            $this->directory->balancesIn($this->summaryPerimeter($user, $request));
         }
 
         $base = $this->visibleScope($user, $request);
@@ -118,9 +125,16 @@ class OwnerProfileController extends Controller
         $readsMoney = OwnerDirectory::readsMoney($user);
         // TCK-2641 — l'encaissé du mois (`gross` du relevé servi) sort de la même passe.
         $figures = $readsMoney ? $this->directory->monthFigures($profiles) : [];
+        // P328.03 — la devise de ces montants, celle de l'agence du carnet : une lecture pour toutes les lignes.
+        $currency = $readsMoney ? $this->currencyOf($user) : null;
         foreach ($profiles as $profile) {
+            $profile->setAttribute('currency', $currency);
             $profile->setAttribute('remaining_to_pay', $figures[(int) $profile->id]['remaining_to_pay'] ?? null);
             $profile->setAttribute('collected_this_month', $figures[(int) $profile->id]['collected'] ?? null);
+            // P268.01 — absent quand tout est dans la devise de l'agence.
+            if (isset($figures[(int) $profile->id]['other_currencies'])) {
+                $profile->setAttribute('other_currencies', $figures[(int) $profile->id]['other_currencies']);
+            }
             if (! $readsMoney) {
                 $profile->setAttribute('last_payout_at', null);
             }
@@ -129,7 +143,7 @@ class OwnerProfileController extends Controller
         IncludedUserResource::preload($paginator->items());
 
         return $this->paginated($paginator, OwnerProfileResource::collection($paginator)->resolve($request), [
-            'summary' => $this->summary($user, $request, $readsMoney),
+            'summary' => [...$this->summary($user, $request, $readsMoney), 'currency' => $currency],
         ]);
     }
 
@@ -141,7 +155,18 @@ class OwnerProfileController extends Controller
      */
     public function show(ShowOwnerProfileRequest $request, OwnerProfile $ownerProfile): JsonResponse
     {
-        return $this->json(['data' => OwnerProfileDetailResource::make($this->directory->detail($ownerProfile, $request->period(), OwnerDirectory::readsMoney($request->user())))->resolve($request)]);
+        return $this->fiche($request, $ownerProfile, $request->period());
+    }
+
+    /** La fiche, et ce que CET appelant peut y régler. */
+    private function fiche(Request $request, OwnerProfile $profile, string $period): JsonResponse
+    {
+        $detail = $this->directory->detail($profile, $period, OwnerDirectory::readsMoney($request->user()));
+        // TCK-3867 — le lien « Régler le taux » d'une agence sans commission : la règle de `PATCH /api/agencies/{id}`.
+        $detail['can_edit_commission_rate'] = AgencyPolicy::regleLaCommission($request->user(), $profile->agency);
+        $detail['suspension_includes_staff_access'] = $this->suspensions->includesStaffAccess($profile);
+
+        return $this->json(['data' => OwnerProfileDetailResource::make($detail)->resolve($request)]);
     }
 
     /**
@@ -175,7 +200,7 @@ class OwnerProfileController extends Controller
 
         $this->updateMandateTerms($request, $ownerProfile);
 
-        return $this->json(['data' => OwnerProfileDetailResource::make($this->directory->detail($ownerProfile->refresh(), OwnerDirectory::currentPeriod(), OwnerDirectory::readsMoney($request->user())))->resolve($request)]);
+        return $this->fiche($request, $ownerProfile->refresh(), OwnerDirectory::currentPeriod());
     }
 
     /** TCK-2909 — les termes du mandat envoyés, écrits et journalisés s'ils changent. */
@@ -250,34 +275,26 @@ class OwnerProfileController extends Controller
      * TCK-2641 (décision 4a) — le résumé du carnet ({@see OwnerDirectory::summary()}) : le périmètre
      * de lecture des lignes (`visibleScope`) et l'agence que filtre `filter[agency_id]` — c'est le
      * périmètre, pas une vue —, sans la recherche, ni le statut, ni `has_remaining`, ni la page.
-     * Le super-admin qui ne filtre pas UNE agence lit toute la plateforme : il n'a pas de résumé
-     * (`null`), le reste à verser s'y calculerait agence par agence sur tout le parc.
      *
      * ⚠ Un périmètre NEUF : `buildQuery()` filtre, trie et sélectionne sur le builder même qu'il
      * reçoit — celui des lignes porte déjà la recherche et la vue.
      *
-     * @return array<string, int|float|null>|null
+     * @return array<string, int|float|null>
      */
-    private function summary(User $user, Request $request, bool $readsMoney): ?array
+    private function summary(User $user, Request $request, bool $readsMoney): array
     {
-        $perimeter = $this->summaryPerimeter($user, $request);
-
-        return $perimeter === null ? null : $this->directory->summary($perimeter, $readsMoney);
+        return $this->directory->summary($this->summaryPerimeter($user, $request), $readsMoney);
     }
 
     /**
-     * Le périmètre du résumé ({@see self::summary()}), `null` pour le super-admin qui ne filtre pas UNE
-     * agence. Un périmètre neuf à chaque appel.
+     * Le périmètre du résumé ({@see self::summary()}), neuf à chaque appel.
      *
-     * @return Builder<OwnerProfile>|null
+     * @return Builder<OwnerProfile>
      */
-    private function summaryPerimeter(User $user, Request $request): ?Builder
+    private function summaryPerimeter(User $user, Request $request): Builder
     {
         $filtered = ParametreUnique::valeur($request->input('filter.agency_id'));
         $agencyId = $filtered !== null && ctype_digit($filtered) ? (int) $filtered : null;
-        if ($agencyId === null && $user->agitEnConsole()) {
-            return null;
-        }
 
         $perimeter = $this->visibleScope($user, $request);
         if ($agencyId !== null) {
@@ -287,17 +304,20 @@ class OwnerProfileController extends Controller
         return $perimeter;
     }
 
+    /** La devise de l'agence dont `visibleScope` lit le carnet : celle des montants hors `other_currencies`. */
+    private function currencyOf(User $user): ?string
+    {
+        $agency = Agency::query()->find($user->agency_id, ['id', 'currency']);
+
+        return $agency === null ? null : PayoutCalculator::agencyCurrency($agency)->value;
+    }
+
     /**
-     * super_admin sees everything; agency-side roles see their agency
-     * only; everyone else sees nothing (defensive — `viewAny` already
-     * filters out non-agency roles).
+     * Agency-side roles see their agency only; everyone else sees nothing (defensive —
+     * `viewAny` already filters out non-agency roles).
      */
     protected function visibleScope(User $user, Request $request): Builder
     {
-        if ($user->agitEnConsole()) {
-            return OwnerProfile::query();
-        }
-
         $agencyId = $user->agency_id;
 
         return OwnerProfile::query()->where('agency_id', $agencyId);

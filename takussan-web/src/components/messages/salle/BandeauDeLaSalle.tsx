@@ -144,27 +144,30 @@ function BandeauDuBail({ id, onDossier }: { readonly id: number; readonly onDoss
   const prochaine = bail.next_due ?? null;
   const resume = typeof bail.overdue_count === 'number';
   const enRetard = resume && bail.overdue_count! > 0;
+  // TCK-4073 — une pénalité due sur un loyer payé n'est pas « à jour » : le solde dit ce que la page « Paiements » réclame.
+  const penalites = bail.late_fees_outstanding_amount ?? 0;
+  const doit = enRetard || (resume && penalites > 0);
 
   return (
     <Cadre statut={<StatusBadge label={statut} tone={tonDuBail(bail.status)} />} reference={reference} onDossier={onDossier}>
       <Chiffre
         large
         testId="chiffre-echeance"
-        libelle={lecteur === 'locataire' ? t('bail.prochainLoyer') : t('bail.prochaineEcheance')}
+        libelle={lecteur === 'locataire' && (prochaine?.payment_type ?? 'rent') === 'rent' ? t('bail.prochainLoyer') : t('bail.prochaineEcheance')}
         valeur={prochaine ? f.montantCourt(prochaine.amount, devise) : '—'}
         detail={prochaine ? t('bail.echeanceLe', { date: f.jourMois(prochaine.due_date) }) : t('bail.aucuneEcheance')}
       />
       <Chiffre
         testId="chiffre-solde"
         libelle={t('bail.solde')}
-        valeur={!resume ? '—' : enRetard ? f.montantCourt(bail.overdue_amount ?? 0, devise) : t('bail.aJour')}
-        ton={!resume ? undefined : enRetard ? 'danger' : 'succes'}
-        detail={enRetard ? t('bail.enRetard', { n: bail.overdue_count! }) : resume && lecteur === 'locataire' ? t('bail.rienARegler') : undefined}
+        valeur={!resume ? '—' : doit ? f.montantCourt((bail.overdue_amount ?? 0) + penalites, devise) : t('bail.aJour')}
+        ton={!resume ? undefined : doit ? 'danger' : 'succes'}
+        detail={enRetard ? t(penalites > 0 ? 'bail.enRetardEtPenalites' : 'bail.enRetard', { n: bail.overdue_count! }) : doit ? t('bail.penalites') : resume && lecteur === 'locataire' ? t('bail.rienARegler') : undefined}
       />
       <Chiffre
         testId="chiffre-periode"
         libelle={sortie ? t('bail.sortie') : t('bail.finDePeriode')}
-        valeur={sortie ? f.jourMois(sortie) : bail.end_date ? f.jourMois(bail.end_date) : '—'}
+        valeur={sortie ? f.jourMois(sortie) : bail.end_date ? f.jourMois(bail.end_date) : t('bail.sansTerme')}
         ton={sortie ? 'info' : undefined}
         detail={bail.next_revision_date ? t('bail.revision', { date: f.jourMois(bail.next_revision_date) }) : undefined}
       />
@@ -187,7 +190,7 @@ function BandeauDeLaReservation({ id, onDossier }: { readonly id: number; readon
   if (isError || !resa) return null;
 
   const statut = t.has(`reservation.statut.${resa.status}`) ? t(`reservation.statut.${resa.status}`) : resa.status;
-  const montant = resa.total_amount ?? resa.price_at_booking;
+  const montant = resa.total_amount;
   return (
     <Cadre
       statut={<StatusBadge label={statut} tone={tonDeLaReservation(resa.status)} />}

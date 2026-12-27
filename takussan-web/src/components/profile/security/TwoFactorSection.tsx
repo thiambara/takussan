@@ -23,7 +23,7 @@ import { avecGardeDoubleFacteurAction } from '@/lib/double-facteur';
  * Three states:
  *  - disabled  → « Activer la double authentification » button.
  *  - setup     → enabled but not confirmed: show secret + otpauth URL + 6-digit code form.
- *  - active    → "Désactiver" + "Régénérer les codes de récupération" + "Remplacer l'appareil".
+ *  - active    → "Désactiver" (une phrase à sa place si le facteur est imposé) + "Régénérer les codes de récupération" + "Remplacer l'appareil".
  *
  * TCK-610 — remplacer l'appareil (téléphone changé) : le geste se lit d'abord (ce qu'il remplace),
  * puis `enable` sous step-up prépare un NOUVEAU secret ; `confirm` le prouve et remplace l'ancien,
@@ -35,9 +35,11 @@ import { avecGardeDoubleFacteurAction } from '@/lib/double-facteur';
 
 interface TwoFactorSectionProps {
   enabled: boolean;
+  /** TCK-3677 — imposée au compte : elle se renouvelle, elle ne se désactive pas (422 `two_factor_mandatory`). */
+  readonly imposee?: boolean;
 }
 
-export function TwoFactorSection({ enabled: initialEnabled }: TwoFactorSectionProps) {
+export function TwoFactorSection({ enabled: initialEnabled, imposee = false }: TwoFactorSectionProps) {
   const t = useTranslations('profile.security.twoFactor');
   const tCommon = useTranslations('common.actions');
   const [enabled, setEnabled] = useState(initialEnabled);
@@ -54,6 +56,8 @@ export function TwoFactorSection({ enabled: initialEnabled }: TwoFactorSectionPr
   // `nouveauQr` : le QR affiché est celui du NOUVEL appareil.
   const [remplacement, setRemplacement] = useState<'annonce' | 'nouveauQr' | null>(null);
   const [appareilRemplace, setAppareilRemplace] = useState(false);
+  // TCK-3998 — le secret du nouvel appareil ne vit que dix minutes : passé ce délai, aucun code ne le confirme plus.
+  const [secretExpire, setSecretExpire] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   // TCK-1203 — renouveler l'appareil et régénérer les codes exigent un TOTP récent (step-up).
@@ -85,6 +89,7 @@ export function TwoFactorSection({ enabled: initialEnabled }: TwoFactorSectionPr
     setError(null);
     startTransition(async () => {
       const result = await twoFactorConfirmAction(code);
+      setSecretExpire(!result.ok && result.code === 'two_factor_renewal_missing');
       if (!result.ok) {
         setError(result.message);
         return;
@@ -129,6 +134,8 @@ export function TwoFactorSection({ enabled: initialEnabled }: TwoFactorSectionPr
         return;
       }
       setRemplacement('nouveauQr');
+      setSecretExpire(false);
+      setCode('');
       setSetup({
         secret: result.data.secret,
         qrUrl: result.data.qr_url,
@@ -141,6 +148,7 @@ export function TwoFactorSection({ enabled: initialEnabled }: TwoFactorSectionPr
     setSetup(null);
     setCode('');
     setRemplacement(null);
+    setSecretExpire(false);
   }
 
   function handleRegenerate() {
@@ -183,6 +191,11 @@ export function TwoFactorSection({ enabled: initialEnabled }: TwoFactorSectionPr
         <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
+      ) : null}
+      {secretExpire ? (
+        <Button type="button" variant="outline" onClick={handleRemplacer} disabled={pending}>
+          {t('remplacer.nouveauSecret')}
+        </Button>
       ) : null}
 
       {setup ? (
@@ -338,7 +351,9 @@ export function TwoFactorSection({ enabled: initialEnabled }: TwoFactorSectionPr
           >
             {t('remplacer.action')}
           </Button>
-          {!showDisable ? (
+          {imposee ? (
+            <p className="w-full text-sm text-muted-foreground">{t('imposee')}</p>
+          ) : !showDisable ? (
             <Button
               variant="ghost"
               onClick={() => setShowDisable(true)}

@@ -27,9 +27,8 @@ export interface OngletsDeFicheProps {
  *
  * La liste colle à `top-0` au téléphone (maquette FicheDBiens : ni barre du site, TCK-2568, ni rangée
  * « ← nom » au-dessus — décision de la session du 2026-11-09), la recherche du portefeuille sous
- * elle (49 px : `h-12` + la bordure) ; sous la barre du site dès `lg`, à la formule de
- * `NavbarSpacer` (`calc(1.5rem+53px)` : 77 px à 1024, 74,6 à 1440, où le `rem` du bureau rétrécit —
- * figée à 77, elle laissait à 1440 une bande de 2 px où passaient les cartes). Changer
+ * elle (49 px : `h-12` + la bordure) ; sous la barre du site dès `lg`, à la
+ * hauteur de sa cale (`--en-tete-public-hauteur`). Changer
  * d'onglet quand la liste est collée ramène le haut du panneau sous elle : sans quoi on arrivait au
  * milieu de l'équipe, à la hauteur où l'on avait quitté les biens.
  */
@@ -46,10 +45,10 @@ export function OngletsDeFiche({ onglets, libelle }: OngletsDeFicheProps) {
         if (haut !== undefined && haut < 0) ancre.current?.scrollIntoView({ block: 'start' });
       }}
     >
-      <div ref={ancre} className="scroll-mt-0 lg:scroll-mt-[calc(var(--spacing)*6+53px)]" aria-hidden />
+      <div ref={ancre} className="scroll-mt-0 lg:scroll-mt-[var(--en-tete-public-hauteur)]" aria-hidden />
       <TabsPrimitive.List
         aria-label={libelle}
-        className="sticky top-0 z-20 -mx-4 flex border-b border-border bg-background px-4 sm:-mx-6 sm:px-6 lg:top-[calc(var(--spacing)*6+53px)] lg:mx-0 lg:gap-7 lg:px-0"
+        className="sticky top-0 z-20 -mx-4 flex border-b border-border bg-background px-4 sm:-mx-6 sm:px-6 lg:top-[var(--en-tete-public-hauteur)] lg:mx-0 lg:gap-7 lg:px-0"
       >
         {onglets.map((onglet) => (
           <TabsPrimitive.Tab

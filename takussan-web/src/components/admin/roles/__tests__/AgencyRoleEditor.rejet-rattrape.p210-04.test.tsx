@@ -9,13 +9,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { withIntl } from '@/test/intl';
 import { ApiError } from '@/lib/api';
 import { AgencyRoleEditor } from '../AgencyRoleEditor';
-import { useSyncRoleCapabilities, useUpdateAgencyRole } from '@/lib/queries/agency-roles';
+import { useChangeRoleCapabilities, useUpdateAgencyRole } from '@/lib/queries/agency-roles';
 import { useCapabilityCatalogue } from '@/lib/queries/capabilities';
 import type { AgencyRole } from '@/types/agency-role';
 
 vi.mock('@/lib/queries/agency-roles', () => ({
   useUpdateAgencyRole: vi.fn(),
-  useSyncRoleCapabilities: vi.fn(),
+  useChangeRoleCapabilities: vi.fn(),
 }));
 vi.mock('@/lib/queries/capabilities', () => ({
   useCapabilityCatalogue: vi.fn(),
@@ -52,11 +52,11 @@ describe('<AgencyRoleEditor> — rejet rattrapé (P210.04)', () => {
       isPending: false,
       error: null,
     } as unknown as ReturnType<typeof useUpdateAgencyRole>);
-    vi.mocked(useSyncRoleCapabilities).mockReturnValue({
+    vi.mocked(useChangeRoleCapabilities).mockReturnValue({
       mutateAsync: syncMutate,
       isPending: false,
       error: null,
-    } as unknown as ReturnType<typeof useSyncRoleCapabilities>);
+    } as unknown as ReturnType<typeof useChangeRoleCapabilities>);
     vi.mocked(useCapabilityCatalogue).mockReturnValue({
       data: { data: { domains: [], total: 0, platform_reserved: [] } },
       isLoading: false,

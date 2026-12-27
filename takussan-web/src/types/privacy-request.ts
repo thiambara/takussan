@@ -72,7 +72,8 @@ export interface PrivacyRequest {
   readonly erasure?: {
     readonly scheduled_for: string | null;
     readonly cancellable_until: string | null;
-    readonly obligations: { readonly open_leases: number; readonly pending_payments: number };
+    /** TCK-3985 — un compte par famille : baux, sommes dues par la personne, reversements dus à elle ou à un tiers, réservations. */
+    readonly obligations: Readonly<Record<'open_leases' | 'payments_due' | 'payouts_due' | 'open_bookings', number>>;
   } | null;
 }
 

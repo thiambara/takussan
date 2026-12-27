@@ -13,7 +13,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import type { MyProfilesResponse } from '@/types/profile';
 import { withIntl } from '@/test/intl';
-import { EspacesDuMenu } from '../EspacesDuMenu';
+import { EspacesDeLaFeuille, EspacesDuMenu } from '../EspacesDuMenu';
 
 const refreshUserMock = vi.fn();
 vi.mock('@/context/AuthContext', () => ({
@@ -157,3 +157,26 @@ describe('TCK-2621 — « rôle · ville », coché, jamais le slug', () => {
   });
 });
 
+
+describe('TCK-3883 — un espace sans agence', () => {
+  const PRESTATAIRE_ET_AGENT: MyProfilesResponse = {
+    data: [
+      { id: 'agent:3', type: 'agent', numeric_id: 3, agency_id: 1, agency: { id: 1, name: 'Dakar Immo', slug: 'dakar-immo', kind: 'standard', city: 'Dakar' }, status: 'active', created_at: null },
+      { id: 'service_provider:2', type: 'service_provider', numeric_id: 2, agency_id: null, status: 'active', created_at: null },
+    ],
+    meta: { active_profile_id: 'agent:3', count: 2 },
+  };
+
+  it('au menu : « Prestataire » une seule fois ; l’espace d’agence garde sa sous-ligne', async () => {
+    await ouvrir(repondre(PRESTATAIRE_ET_AGENT));
+    expect((await screen.findByTestId('espace-du-menu-service_provider:2')).textContent?.match(/Prestataire/g)).toHaveLength(1);
+    expect(screen.getByTestId('espace-du-menu-agent:3')).toHaveTextContent('Agent · Dakar');
+  });
+
+  it('à la feuille du téléphone : de même', async () => {
+    vi.stubGlobal('fetch', repondre(PRESTATAIRE_ET_AGENT));
+    render(withIntl(<QueryClientProvider client={new QueryClient()}><EspacesDeLaFeuille titre="Changer d’espace" /></QueryClientProvider>));
+    expect((await screen.findByTestId('espace-de-la-feuille-service_provider:2')).textContent?.match(/Prestataire/g)).toHaveLength(1);
+    expect(screen.getByTestId('espace-de-la-feuille-agent:3')).toHaveTextContent('Agent · Dakar');
+  });
+});

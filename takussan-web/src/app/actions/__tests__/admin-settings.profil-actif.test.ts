@@ -54,6 +54,9 @@ vi.mock('@/lib/api', async () => {
 vi.mock('next/cache', () => ({ revalidatePath: () => {} }));
 vi.mock('next-intl/server', async () => (await import('@/test/intl')).mockTraductionsServeur());
 
+// TCK-3724 — les écritures prennent l'espace que l'onglet leur envoie, hors impersonation.
+vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => undefined }) }));
+
 const getActiveProfileIdMock = vi.fn();
 vi.mock('@/lib/session', () => ({
   getToken: async () => 'jeton-de-test',
@@ -73,7 +76,7 @@ beforeEach(() => {
   apiRequestMock.mockResolvedValue({ data: [], meta: { total: 0 } });
   getActiveProfileIdMock.mockReset();
   // Le cookie `active_profile_id` d'un agency_admin qui a CHOISI son agence.
-  getActiveProfileIdMock.mockResolvedValue('profil-agence-7');
+  getActiveProfileIdMock.mockResolvedValue('agency_admin:7');
 });
 
 /**
@@ -85,7 +88,7 @@ describe('TCK-370 — /app/agency/integrations pour un agency_admin multi-agence
     await actions.fetchIntegrationsAction();
 
     const options = optionsDuPremierAppel();
-    expect(options.activeProfileId).toBe('profil-agence-7');
+    expect(options.activeProfileId).toBe('agency_admin:7');
     // L'URL reste celle de l'écran, hint ou pas : le défaut ne se voit QUE dans les options.
     expect(String(apiRequestMock.mock.calls[0][0])).toContain('/api/integrations');
   });
@@ -100,7 +103,7 @@ describe('TCK-370 — /app/agency/integrations pour un agency_admin multi-agence
 
     expect(optionsDuPremierAppel()).toMatchObject({
       token: 'jeton-de-test',
-      activeProfileId: 'profil-agence-7',
+      activeProfileId: 'agency_admin:7',
     });
   });
 });
@@ -119,14 +122,14 @@ const LES_DIX: readonly (readonly [string, () => Promise<unknown>])[] = [
   ['fetchIntegrationsAction', () => actions.fetchIntegrationsAction()],
   [
     'createIntegrationAction',
-    () => actions.createIntegrationAction({ provider: 'wave', credentials: {} } as never),
+    () => actions.createIntegrationAction({ provider: 'wave', credentials: {} } as never, 'agency_admin:7'),
   ],
-  ['updateIntegrationAction', () => actions.updateIntegrationAction(1, {})],
-  ['testIntegrationAction', () => actions.testIntegrationAction(1)],
-  ['deleteIntegrationAction', () => actions.deleteIntegrationAction(1)],
+  ['updateIntegrationAction', () => actions.updateIntegrationAction(1, {}, 'agency_admin:7')],
+  ['testIntegrationAction', () => actions.testIntegrationAction(1, 'agency_admin:7')],
+  ['deleteIntegrationAction', () => actions.deleteIntegrationAction(1, 'agency_admin:7')],
   // TCK-293 — l'adresse de notification : la lire et la régénérer portent la même agence.
   ['fetchIntegrationWebhookEndpointAction', () => actions.fetchIntegrationWebhookEndpointAction(1)],
-  ['rotateIntegrationWebhookEndpointAction', () => actions.rotateIntegrationWebhookEndpointAction(1)],
+  ['rotateIntegrationWebhookEndpointAction', () => actions.rotateIntegrationWebhookEndpointAction(1, 'agency_admin:7')],
   // TCK-602 (ADR-0051 §3) — les champs exigés par fournisseur : la route est sous la même garde
   // d'intégrations que la liste, un multi-agences sans hint y prendrait le même 403.
   ['fetchPaymentProviderSchemasAction', () => actions.fetchPaymentProviderSchemasAction()],
@@ -138,7 +141,7 @@ describe('admin-settings — le contexte d’agence sur TOUTES les actions', () 
 
     await appel();
 
-    expect(optionsDuPremierAppel().activeProfileId).toBe('profil-agence-7');
+    expect(optionsDuPremierAppel().activeProfileId).toBe('agency_admin:7');
   });
 
   /**
@@ -180,14 +183,14 @@ describe('TCK-293 — le refus de second facteur garde son code', () => {
   it('rend `code` sur un 403 de second facteur, et rien sur un autre refus', async () => {
     const { ApiError } = await import('@/lib/api');
     apiRequestMock.mockRejectedValueOnce(new ApiError(403, { code: 'two_factor_step_up_required' }));
-    await expect(actions.rotateIntegrationWebhookEndpointAction(1)).resolves.toMatchObject({
+    await expect(actions.rotateIntegrationWebhookEndpointAction(1, 'agency_admin:7')).resolves.toMatchObject({
       ok: false,
       status: 403,
       code: 'two_factor_step_up_required',
     });
 
     apiRequestMock.mockRejectedValueOnce(new ApiError(403, { message: 'Accès refusé.' }));
-    const autre = await actions.rotateIntegrationWebhookEndpointAction(1);
+    const autre = await actions.rotateIntegrationWebhookEndpointAction(1, 'agency_admin:7');
     expect(autre).toMatchObject({ ok: false, status: 403 });
     expect(autre).not.toHaveProperty('code');
   });

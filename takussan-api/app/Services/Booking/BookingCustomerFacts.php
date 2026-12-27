@@ -205,10 +205,10 @@ final class BookingCustomerFacts
         if ($manquants === []) {
             return;
         }
-        $lignes = DB::table('properties')->whereIn('id', $manquants)->get(['id', 'user_id', 'agency_id'])->keyBy('id');
+        $lignes = DB::table('properties')->whereIn('id', $manquants)->get(['id', 'user_id', 'agency_id', 'held_by_agency'])->keyBy('id');
         foreach ($manquants as $id) {
             $bien = $lignes->get($id);
-            $biens[$id] = $bien !== null && BailleurDuBien::est($user, $bien->user_id, $bien->agency_id);
+            $biens[$id] = $bien !== null && BailleurDuBien::est($user, $bien->user_id, $bien->agency_id, $bien);
         }
         $request->attributes->set(self::BAILLEUR, $biens);
     }
@@ -227,8 +227,8 @@ final class BookingCustomerFacts
                 && array_key_exists('user_id', $booking->property->getAttributes())
                 && array_key_exists('agency_id', $booking->property->getAttributes())
                 ? $booking->property
-                : DB::table('properties')->where('id', $id)->first(['user_id', 'agency_id']);
-            $biens[$id] = $bien !== null && BailleurDuBien::est($user, $bien->user_id, $bien->agency_id);
+                : DB::table('properties')->where('id', $id)->first(['user_id', 'agency_id', 'held_by_agency']);
+            $biens[$id] = $bien !== null && BailleurDuBien::est($user, $bien->user_id, $bien->agency_id, $bien);
             $request->attributes->set(self::BAILLEUR, $biens);
         }
 

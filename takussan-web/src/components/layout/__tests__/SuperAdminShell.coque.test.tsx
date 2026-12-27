@@ -304,6 +304,15 @@ describe('AC4 — « Aller à » avec « dakar », par niveau', () => {
     expect(options.some((o) => o.textContent?.endsWith('Plateforme'))).toBe(true);
   });
 
+  // TCK-3418 (P288.03) — même forme que la palette de `/app` : bornée à l'écran, sa liste doit pouvoir rétrécir.
+  it('dès md, la liste défile et rétrécit sous la borne de la fenêtre', async () => {
+    rendreLaCoque(SUPER_ADMIN);
+    await userEvent.setup().click(screen.getAllByRole('button', { name: 'Aller à' })[0]!);
+    const zone = (await screen.findByRole('listbox', { name: 'Aller à' })).parentElement!;
+    expect(zone).toHaveClass('min-h-0', 'overflow-y-auto', 'md:flex-initial');
+    expect(zone).not.toHaveClass('md:flex-none');
+  });
+
   it('⌘ K / Ctrl K ouvre la palette depuis toute page', async () => {
     rendreLaCoque(VIEWER);
     await userEvent.setup().keyboard('{Control>}k{/Control}');

@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { EchecDeLecture } from '@/components/feedback';
 import {
   FormGlobalError,
   FormInput,
@@ -26,6 +27,7 @@ import {
   createInvoiceSchema,
   type CreateInvoiceFormValues,
 } from '@/lib/schemas/payment';
+import { aujourdhuiADakar } from '@/lib/finances/date-d-encaissement';
 import { formatCurrency } from '@/lib/format';
 import { CURRENCY_METADATA, type CurrencyCode } from '@/lib/format/currency';
 import { useAgencyInvoiceDefaults } from '@/hooks/useAgencyInvoiceDefaults';
@@ -230,12 +232,14 @@ export function CreateInvoiceDialog({
               control={form.control}
               name="issue_date"
               label={t('issueDate')}
+              max={aujourdhuiADakar()}
               required
             />
             <FormDatePicker<CreateInvoiceFormValues>
               control={form.control}
               name="due_date"
               label={t('dueDate')}
+              aide={t('dueDateHelp')}
             />
           </div>
 
@@ -258,7 +262,7 @@ export function CreateInvoiceDialog({
               {fields.map((field, index) => (
                 <li
                   key={field.id}
-                  className="grid grid-cols-1 items-start gap-2 rounded-lg border border-border bg-card p-3 sm:grid-cols-[minmax(0,1fr)_110px_130px_40px]"
+                  className="grid grid-cols-1 items-start gap-2 rounded-lg border border-border bg-card p-3 sm:grid-cols-[minmax(0,1fr)_6.875rem_8.125rem_2.5rem]"
                 >
                   <FormInput<CreateInvoiceFormValues>
                     control={form.control}
@@ -335,11 +339,15 @@ export function CreateInvoiceDialog({
             </div>
           </dl>
 
+          {/* TCK-3489 (P285.02) — sans les réglages de l'agence, le taux et la devise affichés ne sont pas les siens, et
+              l'API enregistrerait ceux qu'on lui envoie : l'envoi attend la lecture. */}
+          <EchecDeLecture lectures={[agence.lecture]} />
+
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={() => handleOpenChange(false)}>
               {t('cancel')}
             </Button>
-            <Button type="submit" disabled={isSubmitting || total <= 0}>
+            <Button type="submit" disabled={isSubmitting || agence.aLire || total <= 0}>
               {isSubmitting ? t('creating') : t('submit')}
             </Button>
           </div>

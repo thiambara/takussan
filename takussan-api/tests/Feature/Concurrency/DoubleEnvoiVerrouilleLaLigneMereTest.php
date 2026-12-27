@@ -5,12 +5,14 @@ namespace Tests\Feature\Concurrency;
 use App\Models\Agency;
 use App\Models\AgencyRole;
 use App\Models\Enums\AgencyKind;
+use App\Models\Enums\AgencyRoleBaseType;
 use App\Models\Enums\Capability;
 use App\Models\Enums\CollaborationStatus;
 use App\Models\Enums\CollaboratorRole;
 use App\Models\Enums\Currency;
 use App\Models\Enums\ServiceProviderProfileStatus;
 use App\Models\Invitation;
+use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\Profiles\ServiceProviderAgencyCollaboration;
@@ -19,7 +21,6 @@ use App\Models\Property;
 use App\Models\User;
 use App\Services\Membership\AgencyRoleService;
 use App\Services\Messaging\GroupConversationService;
-use App\Support\Plateforme\ConsoleCourante;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -137,6 +138,56 @@ class DoubleEnvoiVerrouilleLaLigneMereTest extends ApiTestCase
         );
     }
 
+    /**
+     * TCK-3437 (P291.02) — deux admins qui retirent chacun la gestion des rôles à LEUR rôle ne
+     * partagent pas la ligne du rôle : c'est l'agence, verrouillée avant de compter ceux qui restent,
+     * qui les met en file.
+     */
+    public function test_retirer_la_gestion_des_roles_verrouille_l_agence_avant_de_compter_les_admins(): void
+    {
+        $agency = Agency::factory()->create();
+        AgencyAdminProfile::factory()->create(['agency_id' => $agency->id]);
+        $role = AgencyRole::factory()->ofType(AgencyRoleBaseType::AgencyAdmin)
+            ->withCapabilities([Capability::TeamAssignRole])->create(['agency_id' => $agency->id]);
+        AgencyAdminProfile::factory()->create(['agency_id' => $agency->id, 'agency_role_id' => $role->id]);
+        $service = app(AgencyRoleService::class);
+
+        $requetes = $this->requetesDe(fn () => $service->replaceCapabilities($role, [Capability::AgencyUpdate]));
+
+        $this->assertVerrouAvant(
+            $requetes,
+            '/from "agencies" .*for update/',
+            '/from "agency_admin_profiles"/',
+            '/insert into "agency_role_capabilities"/',
+        );
+    }
+
+    /**
+     * TCK-3669 (P313.09) — la même règle par l'affectation : deux admins qui s'affectent l'un l'autre à un
+     * rôle sans la gestion des rôles se comptaient chacun comme restant.
+     */
+    public function test_affecter_un_role_a_un_admin_verrouille_l_agence_avant_de_compter_les_admins(): void
+    {
+        $agency = Agency::factory()->create();
+        AgencyAdminProfile::factory()->create(['agency_id' => $agency->id]);
+        $profil = AgencyAdminProfile::factory()->create(['agency_id' => $agency->id]);
+        $role = AgencyRole::factory()->ofType(AgencyRoleBaseType::AgencyAdmin)
+            ->withCapabilities([Capability::AgencyUpdate])->create(['agency_id' => $agency->id]);
+        $service = app(AgencyRoleService::class);
+
+        $requetes = $this->requetesDe(fn () => $service->assign($profil, $role));
+
+        // Ce que le rôle visé accorde se lit aussi sous le verrou : `replaceCapabilities` le prend pour le retirer.
+        foreach (['/from "agency_role_capabilities"/', '/select exists\(select \* from "agency_admin_profiles"/'] as $controle) {
+            $this->assertVerrouAvant(
+                $requetes,
+                '/from "agencies" .*for update/',
+                $controle,
+                '/update "agency_admin_profiles"/',
+            );
+        }
+    }
+
     public function test_demander_le_passage_en_agence_verrouille_l_agence_avant_de_chercher_une_demande_en_cours(): void
     {
         Notification::fake();
@@ -199,32 +250,6 @@ class DoubleEnvoiVerrouilleLaLigneMereTest extends ApiTestCase
         $this->assertVerrouAvant(
             $requetes,
             '/from "agencies" .*for update/',
-            '/select exists\(select \* from "integrations"/',
-            '/insert into "integrations"/',
-        );
-    }
-
-    /**
-     * ADR-0144 — ⚠ chemin aujourd'hui INATTEIGNABLE en production : l'intégration de plateforme (`agency_id`
-     * nul) ne se crée que sous `agitEnConsole()` (`IntegrationController::store`), et sa seule route,
-     * `POST /api/integrations`, est de `/app` ; la console n'a pas de `POST /api/admin/integrations`. La vue
-     * est posée ici par `ConsoleCourante::pendant` pour garder le verrou éprouvé ; la route manquante est à
-     * trancher (rapport TCK-3090).
-     */
-    public function test_creer_une_integration_de_plateforme_prend_un_verrou_consultatif_avant_de_chercher_la_vivante(): void
-    {
-        $operateur = User::factory()->withTwoFactor()->create();
-        $this->materializeRoleProfile($operateur, 'super_admin');
-        Sanctum::actingAs($operateur);
-
-        $requetes = $this->requetesDe(fn () => ConsoleCourante::pendant(fn () => $this->postJson('/api/integrations', [
-            'provider' => 'sms_orange',
-            'credentials' => ['client_id' => 'c', 'client_secret' => 's'],
-        ]))->assertCreated()->assertJsonPath('data.agency_id', null));
-
-        $this->assertVerrouAvant(
-            $requetes,
-            '/pg_advisory_xact_lock/',
             '/select exists\(select \* from "integrations"/',
             '/insert into "integrations"/',
         );

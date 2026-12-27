@@ -93,6 +93,7 @@ class RescheduleRequests
      */
     private function recipients(MaintenanceRequest $mr, User $author): Collection
     {
+        $mr->bienSuivi();
         $mr->loadMissing(['property.agency', 'assignee']);
 
         $provider = $mr->assignee;

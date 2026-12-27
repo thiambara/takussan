@@ -1,10 +1,11 @@
 'use client';
 
 import type * as React from 'react';
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 
 import { EMPLACEMENT_BARRE_D_ACTION } from '@/components/ui/barre-d-action';
+import { usePublierLaHauteurDeLaBarre } from '@/hooks/usePublierLaHauteurDeLaBarre';
 import { cn } from '@/lib/utils';
 
 import { DeclarerEnTete } from './en-tete-de-la-coque';
@@ -23,9 +24,9 @@ const abonner = () => () => {};
  *    hauteur, quelle qu'elle soit (une sélection passe sur plusieurs rangées), et le dernier élément de
  *    la liste reste atteignable en défilant. La zone sûre (`env(safe-area-inset-bottom)`) s'ajoute à
  *    son rembourrage bas, puisqu'elle est le bas de l'écran.
- *  · Sa hauteur VARIE (rangées, bilan d'un lot) : elle la publie dans `--barre-d-action-hauteur`, que
- *    lisent `--toast-bas` et `--floating-dock-base` (globals.css) — le toast et ce qui flotte se posent
- *    au-dessus d'elle, jamais dessus. La constante de 69 px de `BarreDAction` ne vaut pas ici.
+ *  · Sa hauteur VARIE (rangées, bilan d'un lot) : elle la publie dans `--barre-d-action-hauteur`
+ *    (`usePublierLaHauteurDeLaBarre`, partagé avec `BarreDAction`), que lisent `--toast-bas` et
+ *    `--floating-dock-base` (globals.css) — le toast et ce qui flotte se posent au-dessus d'elle.
  *  · Sous `md` seulement (`md:hidden`) : au bureau, l'écran garde sa propre barre (le `FloatingDock`
  *    de `PropertyList`). L'écran choisit laquelle monter (`REQUETE_DE_LA_BARRE`) : une seule existe.
  *  · Hors de la coque (aucun emplacement), elle se rend en flux là où elle est écrite.
@@ -44,19 +45,7 @@ export function BarreDeSelectionDeLaCoque({ className, children, ...props }: Bar
   );
   const ref = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const barre = ref.current;
-    if (!barre || !emplacement) return;
-    const racine = document.documentElement;
-    const publier = () => racine.style.setProperty('--barre-d-action-hauteur', `${barre.getBoundingClientRect().height}px`);
-    publier();
-    const observateur = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(publier);
-    observateur?.observe(barre);
-    return () => {
-      observateur?.disconnect();
-      racine.style.removeProperty('--barre-d-action-hauteur');
-    };
-  }, [emplacement, hydrate]);
+  usePublierLaHauteurDeLaBarre(ref, hydrate && emplacement !== null);
 
   if (!hydrate) return null;
 

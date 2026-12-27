@@ -1,6 +1,7 @@
 # ADR-0108 — Le départ d'un bailleur : refusé tant qu'il laisse quelque chose en cours, puis son profil devient inactif et son histoire reste
 
 - **Statut** : Accepté le 2026-11-12 (décision 5 (a) du porteur : « refusé tant qu'il reste biens, baux en cours ou reste à verser ; profil → inactive ; journal et relevés gardés ; geste dédié, admin seul, double authentification ») ; **validé par le porteur le 2026-11-12** (nuit, point 4 de ses huit validations) : un bien archivé bloque (§ 1), ce que le bailleur doit à l'agence ne bloque pas (§ 3), aucun retrait par soi-même (§ 7), pas de retour d'un profil retiré (§ 9) — autres modalités (appels, codes, journal) : décisions de la session, à revoir
+- **Amendé le 2026-12-26** : un bailleur parti qui est encore du personnel peut changer de rôle (cf. l'amendement)
 - **Date** : 2026-11-12
 - **Tickets** : TCK-2753 ; s'appuie sur TCK-2760 (le solde cumulé)
 - **S'appuie sur** : [ADR-0031](0031-personnel-de-l-agence-et-cloisonnement-des-bailleurs.md) (un profil non actif ne confère rien ; le bailleur de tout statut garde son argent), [ADR-0100](0100-une-page-paiements-par-public.md), amendement du 2026-11-12 (le reste à verser est un solde cumulé), [ADR-0039](0039-les-sorties-d-argent.md) (reprises)
@@ -155,3 +156,13 @@ Le même inventaire se lit **avant** le geste par `GET /api/owners/{ownerProfile
   - l'arriéré encaissé après le départ, reversable ;
   - `ProtectedActionsCoverageTest` ;
   - le refus d'un agent à qui un rôle personnalisé donne toutes les capacités.
+
+## Amendement du 2026-12-26 — le bailleur parti qui reste du personnel
+
+*Décision du porteur du 2026-12-26 (« ok pour tout »), piste P342.07.*
+
+Le départ n'est pas une suspension (§ 5). Un profil de bailleur `inactive` n'empêche plus de changer de rôle une personne qui tient dans
+l'agence un profil d'agent ou d'administrateur **actif**, si le rôle demandé est l'un de ces deux. Le profil de bailleur reste `inactive` (§ 9).
+
+Restent refusés : devenir bailleur par ce geste, un bailleur bloqué, un profil du personnel non actif, et le bailleur parti qui n'a plus que
+ce profil. Cette règle précise celle de TCK-664 sur le membre non actif.

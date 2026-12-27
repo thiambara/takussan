@@ -9,15 +9,18 @@ use App\Jobs\SendLeasePaymentReminders;
 use App\Models\AppNotification;
 use App\Models\Customer;
 use App\Models\Enums\Currency;
+use App\Models\Enums\InvoiceStatus;
 use App\Models\Enums\LeasePaymentType;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\PaymentFrequency;
 use App\Models\Enums\PaymentStatus;
+use App\Models\Invoice;
 use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\Property;
 use App\Models\User;
 use App\Services\Formatting\CurrencyFormatter;
+use App\Services\Lease\EarlyTerminationService;
 use App\Services\Lease\LateFeeCalculator;
 use App\Services\Lease\LeaseSignatureService;
 use App\Services\Model\LeaseService;
@@ -182,7 +185,7 @@ class LeaseChargesScheduleTest extends TestCase
     {
         $landlord = User::factory()->create();
         $property = Property::factory()->create(['user_id' => $landlord->id]);
-        $tenant = Customer::factory()->create(['added_by_id' => $landlord->id]);
+        $tenant = Customer::factory()->create(['added_by_id' => $landlord->id, 'agency_id' => $property->agency_id]);
         $start = now()->addMonth()->startOfMonth();
         Sanctum::actingAs($landlord);
 
@@ -326,11 +329,15 @@ class LeaseChargesScheduleTest extends TestCase
 
     public function test_a_la_sortie_les_charges_posterieures_s_annulent_comme_les_loyers(): void
     {
-        Carbon::setTestNow('2027-04-20 10:00:00');
+        Carbon::setTestNow('2027-03-10 10:00:00');
         $lease = $this->lease();
         app(LeaseService::class)->generateSchedule($lease);
 
-        app(LeaseService::class)->terminate($lease->fresh(), $lease->landlord, 'départ');
+        $depart = app(EarlyTerminationService::class);
+        $depart->request($lease->fresh(), $lease->landlord, ['effective_date' => '2027-04-20']);
+        Invoice::query()->whereKey($lease->fresh()->early_termination_invoice_id)->update(['status' => InvoiceStatus::Paid->value]);
+        Carbon::setTestNow('2027-04-20 10:00:00');
+        $depart->confirm($lease->fresh(), $lease->landlord);
 
         $charges = $this->dues($lease, LeasePaymentType::Charges)->keyBy(fn (LeasePayment $p) => $p->period_start->toDateString());
         foreach (['2027-01-01', '2027-02-01', '2027-03-01', '2027-04-01'] as $start) {

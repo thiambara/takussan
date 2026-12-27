@@ -51,7 +51,7 @@ vi.mock('@/components/journee/MaJournee', () => ({ MaJournee: () => <div data-te
 
 // TCK-2624 — les blocs de l'admin (client, react-query) sont éprouvés par leurs propres tests.
 vi.mock('@/components/accueil/admin/AFaireAdmin', () => ({ AFaireAdmin: () => <div data-testid="a-faire-admin" /> }));
-vi.mock('@/components/accueil/admin/EquipeDuJour', () => ({ EquipeDuJour: () => <div data-testid="equipe-du-jour" /> }));
+vi.mock('@/components/accueil/admin/PlaceDeLEquipe', () => ({ PlaceDeLEquipe: ({ place }: { place: string }) => (place === 'colonne' ? <div data-testid="equipe-du-jour" /> : null) }));
 vi.mock('@/components/accueil/admin/ResumeDuJour', () => ({ ResumeDuJour: ({ jour }: { jour: string }) => jour }));
 vi.mock('@/components/accueil/bailleur/AFaireBailleur', () => ({
   // TCK-2869 — plus de `confirmeLesVisites` : la capacité vient de chaque visite (`can_confirm`).
@@ -75,6 +75,7 @@ vi.mock('@/components/accueil/bailleur/PlaceDesLoyers', async () => {
 vi.mock('@/components/accueil/bailleur/ResumeDuBailleur', () => ({ ResumeDuBailleur: ({ jour }: { jour: string }) => jour }));
 // TCK-2625 — les blocs du locataire, du client et du prestataire, doublés : la page les CHOISIT.
 vi.mock('@/components/accueil/locataire/CarteDuLoyer', () => ({ CarteDuLoyer: () => <div data-testid="carte-du-loyer" /> }));
+vi.mock('@/components/accueil/locataire/LoyerDuLocataireAussi', () => ({ LoyerDuLocataireAussi: () => <div data-testid="loyer-du-locataire-aussi" /> }));
 vi.mock('@/components/accueil/locataire/MonLogement', () => ({ MonLogement: ({ className }: { className?: string }) => <div data-testid="mon-logement" className={className} /> }));
 // TCK-2852 — les blocs du bureau et « À finir », éprouvés par leurs propres tests (`accueil-locataire.tck-2852`).
 vi.mock('@/components/accueil/locataire/DerniersPaiements', () => ({ DerniersPaiements: ({ className }: { className?: string }) => <div data-testid="derniers-paiements" className={className} /> }));
@@ -111,7 +112,7 @@ import DashboardPage, { generateMetadata } from '../page';
 const ADMIN = {
   data: {
     role: 'agency_admin',
-    metrics: { properties_total: 82, properties_rented: 60, leases_active: 92, revenue_month: 95_200_000, overdue_count: 16, overdue_amount: 33_715_000, occupancy_rate_percent: 73 },
+    metrics: { properties_total: 82, properties_rented: 60, leases_active: 92, revenue_month: 95_200_000, overdue_count: 16, overdue_amount: 33_715_000, occupancy_rate_percent: 73, occupancy_occupied_count: 65, occupancy_eligible_count: 89 },
     sections: [],
   },
 };
@@ -417,6 +418,8 @@ describe('TCK-2625 — les blocs du locataire, du client et du prestataire', () 
     await monter();
 
     expect(screen.getByTestId('bandeau-check-list')).toBeInTheDocument();
+    // P376.02 (TCK-4076) — et son loyer dû.
+    expect(screen.getByTestId('loyer-du-locataire-aussi')).toBeInTheDocument();
     expect(screen.queryByTestId('entree-telephone')).toBeNull();
   });
 

@@ -2,6 +2,8 @@
 
 namespace App\Services\Payments\Dto;
 
+use App\Services\Payments\PaymentDates;
+
 /**
  * Provider-side status snapshot returned by `verify()`. We deliberately
  * keep this distinct from `App\Models\Enums\PaymentStatus` — drivers
@@ -20,10 +22,13 @@ final class PaymentStatus
 
     /**
      * @param  array<string,mixed>  $rawPayload
+     * @param  string|null  $providerAt  l'heure du paiement selon le fournisseur ({@see PaymentDates::providerInstant()}),
+     *                                   d'un succès seulement
      */
     public function __construct(
         public readonly string $status,
         public readonly string $transactionId,
         public readonly array $rawPayload = [],
+        public readonly ?string $providerAt = null,
     ) {}
 }

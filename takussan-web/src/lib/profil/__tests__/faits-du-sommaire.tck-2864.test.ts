@@ -37,6 +37,14 @@ describe('faitsDuSommaire — le bailleur (TCK-2864)', () => {
     expect(M.apiRequest).toHaveBeenCalledWith('/api/me/pieces', { token: 'jeton' });
   });
 
+  it('TCK-3883 — profil actif prestataire : ses pièces sont lues, et dites siennes', async () => {
+    M.me.mockResolvedValue(user(['service_provider', 'customer']));
+    M.profils.mockResolvedValue(profils('service_provider:5'));
+    const f = await faitsDuSommaire();
+    expect(f.pieces).toEqual([{ code: 'cni', required: true, kind: 'file', state: 'missing' }]);
+    expect(f.typeDesPieces).toBe('service_provider');
+  });
+
   it('profil actif agent (aussi bailleur) : les pièces ne sont pas lues', async () => {
     M.me.mockResolvedValue(user(['agent', 'owner']));
     M.profils.mockResolvedValue(profils('agent:4'));

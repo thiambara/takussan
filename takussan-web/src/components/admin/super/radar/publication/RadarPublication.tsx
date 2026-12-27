@@ -47,6 +47,7 @@ import { PublierSousMandat } from './PublierSousMandat';
 import {
   annoncesCochees,
   CODE_EN_COURS,
+  depasseLesPlaces,
   depassePlafondDePhotos,
   estCochee,
   preparationEnCours,
@@ -208,6 +209,9 @@ function ApercuCharge({ id, apercu, claim }: ApercuChargeProps) {
   const nom = apercu.advertiser.display_name || null;
   // Le plafond de photos d'UNE publication : au-delà l'API refuse (422), l'écran ne laisse pas confirmer.
   const tropDePhotos = depassePlafondDePhotos(resume, apercu);
+  // TCK-3295 — chaque espace a son quota : celui de l'annonceur ne ferme pas le mandat, ni l'inverse.
+  const placesDuCompte = apercu.account.listings_remaining;
+  const tropPourLeCompte = depasseLesPlaces(resume, placesDuCompte);
 
   const lancer = (geste: () => void) => {
     setErreur(null);
@@ -293,13 +297,18 @@ function ApercuCharge({ id, apercu, claim }: ApercuChargeProps) {
           {t('checkedSummary', { count: cochees.length })}
           {restantes > 0 ? ` · ${t('waitingSummary', { count: restantes })}` : ''}
         </p>
-        <Button type="button" className="max-md:h-11 max-md:w-full" disabled={gestesFermes || fermee || cochees.length === 0 || tropDePhotos} onClick={() => { setErreurPublication(null); setConfirmation('compte'); }}>
+        <Button type="button" className="max-md:h-11 max-md:w-full" disabled={gestesFermes || fermee || cochees.length === 0 || tropDePhotos || tropPourLeCompte} onClick={() => { setErreurPublication(null); setConfirmation('compte'); }}>
           {t('publish', { count: cochees.length })}
         </Button>
         {cochees.length === 0 && !cochageFerme ? <p className="text-detail text-muted-foreground">{t('nothingChecked')}</p> : null}
         {tropDePhotos ? (
           <p className="text-detail text-destructive" data-testid="radar-publication-plafond">
             {t('overPhotoLimit', { count: resume.photos, max: apercu.max_photos })}
+          </p>
+        ) : null}
+        {!fermee && tropPourLeCompte ? (
+          <p className="text-detail text-destructive" data-testid="radar-publication-places">
+            {t('overPlaces', { count: resume.biens, places: placesDuCompte ?? 0 })}
           </p>
         ) : null}
       </div>
@@ -310,6 +319,7 @@ function ApercuCharge({ id, apercu, claim }: ApercuChargeProps) {
           depuis={apercu.advertiser.mandate_at}
           reprisLe={apercu.advertiser.mandate_taken_back_at}
           nbCochees={cochees.length}
+          tropDAnnonces={depasseLesPlaces(resume, apercu.mandate.listings_remaining)}
           desactive={gestesFermes || tropDePhotos}
           onPublier={() => { setErreurPublication(null); setConfirmation('mandat'); }}
         />

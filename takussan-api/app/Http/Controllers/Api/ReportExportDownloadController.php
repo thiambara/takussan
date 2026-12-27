@@ -3,7 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Base\Controller;
+use App\Models\Enums\PlatformAbility;
+use App\Models\Enums\UserStatus;
 use App\Models\ReportExport;
+use App\Models\User;
 use App\Notifications\ReportExportReadyNotification;
 use App\Support\RelativeSignedUrl;
 use Illuminate\Http\Request;
@@ -19,6 +22,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * messagerie, qui n'envoie pas le jeton `Bearer` (TCK-575). La signature porte l'autorisation, et
  * elle est liée à son demandeur, comme le lien d'export d'audit (P63.01) : `user` est signé avec
  * l'export, et l'export ne se sert que s'il est `ready`, demandé par ce compte, et non échu.
+ *
+ * P263.07 (TCK-3263) — le droit se relit à l'ouverture : le demandeur est encore actif et détient encore le geste qui
+ * permet l'export (`platform.reports.view`, ouvert à tout niveau d'opérateur). Retiré ou bloqué, son lien rend 404.
  */
 class ReportExportDownloadController extends Controller
 {
@@ -32,6 +38,11 @@ class ReportExportDownloadController extends Controller
         );
     }
 
+    private static function sertEncore(?User $demandeur): bool
+    {
+        return $demandeur?->status === UserStatus::Active && $demandeur->hasPlatformAbility(PlatformAbility::ReportsView);
+    }
+
     public function __invoke(Request $request, int $reportExport): StreamedResponse
     {
         $export = ReportExport::query()->find($reportExport);
@@ -40,7 +51,7 @@ class ReportExportDownloadController extends Controller
         if ($export === null
             || $userId === false
             || (int) $export->requested_by !== $userId
-            || $export->requester === null
+            || ! self::sertEncore($export->requester)
             || $export->status !== 'ready'
             || $export->expires_at === null
             || $export->expires_at->isPast()

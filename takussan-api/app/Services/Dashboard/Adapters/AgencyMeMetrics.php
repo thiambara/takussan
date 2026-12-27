@@ -5,11 +5,13 @@ namespace App\Services\Dashboard\Adapters;
 use App\Contracts\DashboardMetrics;
 use App\Models\Agency;
 use App\Models\User;
+use App\Services\Dashboard\DashboardAgencyService;
 use App\Services\Dashboard\KpiResolver;
+use App\Services\Payments\AmountsByCurrency;
 
 class AgencyMeMetrics implements DashboardMetrics
 {
-    public function __construct(private readonly KpiResolver $kpis) {}
+    public function __construct(private readonly DashboardAgencyService $agencyService) {}
 
     public function role(): string
     {
@@ -31,10 +33,17 @@ class AgencyMeMetrics implements DashboardMetrics
             return [];
         }
 
-        $metrics = $this->kpis->forAgency($agency);
+        $summary = $this->agencyService->summary($agency);
+        // TCK-3528 (P300.05) — la base du taux d'occupation, pour l'accueil seul : hors de `flatten()`,
+        // que lisent les indicateurs réglables et les alertes de seuil.
+        $metrics = KpiResolver::flatten($summary) + [
+            'occupancy_occupied_count' => $summary['occupancy']['occupied_count'],
+            'occupancy_eligible_count' => $summary['occupancy']['eligible_count'],
+        ];
 
         return $user->can('viewReports', $agency)
-            ? $metrics
+            // P268.06 — la devise de ces montants ; une autre devise suit dans `other_currencies`.
+            ? $metrics + ['currency' => $summary['finance']['currency'], ...AmountsByCurrency::only($summary['finance'], KpiResolver::MONTANTS)]
             : array_diff_key($metrics, array_flip(self::CONSOLIDATED_KEYS));
     }
 

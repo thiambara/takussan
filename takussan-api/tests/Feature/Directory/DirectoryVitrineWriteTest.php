@@ -58,6 +58,47 @@ class DirectoryVitrineWriteTest extends ApiTestCase
         $this->assertNull($agence->showcase_property_ids);
     }
 
+    /**
+     * P343.06 (TCK-3971) — un bien supprimé reste dans la sélection, comme un bien dépublié, jusqu'à ce qu'on le
+     * retire : il n'empêche plus d'en ajouter un ni de réordonner. Hors de la sélection, il reste refusé.
+     */
+    public function test_un_bien_supprime_deja_selectionne_n_empeche_pas_d_en_ajouter_ni_de_reordonner(): void
+    {
+        $agence = Agency::factory()->create();
+        [$supprime, $neuf, $jamaisChoisi] = Property::factory()->count(3)->create(['agency_id' => $agence->id])->all();
+        $ailleurs = Property::factory()->create(['agency_id' => Agency::factory()->create()->id]);
+        $this->apiActingAsRole('agency_admin', ['agency' => $agence]);
+        $choisir = fn (array $ids) => $this->patchJson("/api/agencies/{$agence->id}", ['showcase_property_ids' => $ids]);
+
+        $choisir([$supprime->id])->assertOk();
+        $this->deleteJson("/api/properties/{$supprime->id}")->assertNoContent();
+        $this->assertSoftDeleted($supprime);
+        $jamaisChoisi->delete();
+
+        $choisir([$supprime->id, $neuf->id])->assertOk()->assertJsonPath('data.showcase_property_ids', [$supprime->id, $neuf->id]);
+        $choisir([$neuf->id, $supprime->id])->assertOk()->assertJsonPath('data.showcase_property_ids', [$neuf->id, $supprime->id]);
+
+        $choisir([$neuf->id, $jamaisChoisi->id])->assertUnprocessable()->assertJsonValidationErrors('showcase_property_ids.1');
+        $choisir([$supprime->id, $ailleurs->id])->assertUnprocessable()->assertJsonValidationErrors('showcase_property_ids.1');
+
+        // Retiré, il ne revient plus.
+        $choisir([$neuf->id])->assertOk();
+        $choisir([$neuf->id, $supprime->id])->assertUnprocessable()->assertJsonValidationErrors('showcase_property_ids.1');
+    }
+
+    /** P343.06 — un bien de la sélection passé à une autre agence n'est plus le sien : refusé, supprimé ou non. */
+    public function test_un_bien_selectionne_passe_a_une_autre_agence_reste_refuse(): void
+    {
+        $agence = Agency::factory()->create();
+        $parti = Property::factory()->create(['agency_id' => Agency::factory()->create()->id]);
+        $agence->update(['showcase_property_ids' => [$parti->id]]);
+        $parti->delete();
+        $this->apiActingAsRole('agency_admin', ['agency' => $agence]);
+
+        $this->patchJson("/api/agencies/{$agence->id}", ['showcase_property_ids' => [$parti->id]])
+            ->assertUnprocessable()->assertJsonValidationErrors('showcase_property_ids.0');
+    }
+
     public function test_plus_de_six_biens_ou_plus_de_trois_points_rendent_422(): void
     {
         $agence = Agency::factory()->create();

@@ -1,5 +1,6 @@
 'use client';
 
+import { useMesPaiements } from '@/lib/navigation/mes-paiements';
 import { usePaymentsHistory } from '@/lib/queries/payments';
 
 /**
@@ -17,7 +18,7 @@ export const STATUTS_DUS = 'pending,partially_paid,late,failed';
 /**
  * P199.05 (TCK-2169) — l'horizon des dus lus, en mois. L'échéancier d'un bail est émis en entier à
  * l'activation (60 lignes pour cinq ans) : la lecture de 50 lignes s'arrêtait en silence. Elle est
- * bornée par `date_to` (le début de période, côté API) ; sans borne basse, les retards restent.
+ * bornée par `date_to` (l'échéance, côté API : TCK-3194) ; sans borne basse, les retards restent.
  */
 export const HORIZON_DES_DUS_MOIS = 6;
 
@@ -29,5 +30,7 @@ export function horizonDesDus(maintenant: Date = new Date()): string {
 
 /** `enabled` ne change pas la clé (`usePaymentsHistory` l'en retire) : le cache reste partagé. */
 export function useDusDuLocataire(options: { readonly enabled?: boolean } = {}) {
-  return usePaymentsHistory({ status: STATUTS_DUS, sort: 'date', per_page: 50, date_to: horizonDesDus(), enabled: options.enabled });
+  // P376.01 (TCK-4076) — un agent qui loue un logement lit aussi les loyers de son agence : ici, les siens seuls.
+  const { aPart } = useMesPaiements();
+  return usePaymentsHistory({ ...(aPart ? { as_payer: true } : {}), status: STATUTS_DUS, sort: 'date', per_page: 50, date_to: horizonDesDus(), enabled: options.enabled });
 }

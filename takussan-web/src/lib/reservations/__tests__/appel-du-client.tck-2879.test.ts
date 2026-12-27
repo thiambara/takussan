@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Booking } from '@/types/booking';
-import { acomptesDus, appelDuClient, clientPeutAnnuler, formeDeLEcheance } from '../appel-du-client';
+import { acomptesDus, appelDuClient, formeDeLEcheance } from '../appel-du-client';
 
 /**
  * TCK-2879 — ce qu'on attend du client sur une réservation : un seul geste, par priorité
@@ -25,6 +25,18 @@ describe('appelDuClient (TCK-2879)', () => {
   it('séjour sans acompte : tout le dû est un solde ; tout réglé : aucun geste', () => {
     expect(appelDuClient(sejour({ deposit_amount: 0 }))).toEqual({ geste: 'solde', montant: 110_000, acomptePaye: false });
     expect(appelDuClient(sejour({ amount_paid: 110_000 }))).toEqual({ geste: null });
+  });
+
+  it('bien supprimé (TCK-3245) : une demande en attente n’appelle ni paiement ni dossier ; un séjour confirmé, lui, se règle', () => {
+    expect(appelDuClient(sejour({ status: 'pending', property_deleted: true }))).toEqual({ geste: null, bienSupprime: true });
+    expect(appelDuClient(candidature({ property_deleted: true }))).toEqual({ geste: null, bienSupprime: true });
+    expect(appelDuClient(sejour({ property_deleted: true })).geste).toBe('acompte');
+  });
+
+  it('séjour pas encore accepté (TCK-3468) : ni acompte ni solde avant la confirmation', () => {
+    expect(appelDuClient(sejour({ status: 'pending' }))).toEqual({ geste: null });
+    expect(appelDuClient(sejour({ status: 'pending', amount_paid: 33_000 }))).toEqual({ geste: null });
+    expect(acomptesDus([sejour({ status: 'pending' }), sejour()]).n).toBe(1);
   });
 
   it('sans `amount_paid` servi, aucun geste de paiement', () => {
@@ -57,17 +69,6 @@ describe('appelDuClient (TCK-2879)', () => {
   it('une réservation fermée n’attend rien', () => {
     expect(appelDuClient(sejour({ status: 'completed' }))).toEqual({ geste: null });
     expect(appelDuClient(candidature({ status: 'rejected' }))).toEqual({ geste: null });
-  });
-});
-
-describe('clientPeutAnnuler (TCK-2879, règle de la fiche TCK-1301)', () => {
-  const maintenant = new Date('2026-11-15T10:00:00Z');
-  it('en attente ou confirmée, sauf un séjour confirmé commencé', () => {
-    expect(clientPeutAnnuler(sejour(), maintenant)).toBe(true);
-    expect(clientPeutAnnuler(candidature(), maintenant)).toBe(true);
-    expect(clientPeutAnnuler(sejour({ start_date: '2026-11-15' }), maintenant)).toBe(false);
-    expect(clientPeutAnnuler(sejour({ status: 'completed' }), maintenant)).toBe(false);
-    expect(clientPeutAnnuler(sejour({ status: 'cancelled' }), maintenant)).toBe(false);
   });
 });
 

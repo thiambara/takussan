@@ -53,7 +53,7 @@ final class BauxLisibles
     {
         return $user->agitEnConsole()
             // 1.
-            || BailleurDuBien::est($user, $lease->landlord_id, $lease->agency_id)
+            || BailleurDuBien::est($user, $lease->landlord_id, $lease->agency_id, $lease)
             // 2.
             || ($lease->tenant !== null && (int) $lease->tenant->user_id === (int) $user->id)
             // 3.

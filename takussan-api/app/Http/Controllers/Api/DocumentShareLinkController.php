@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Base\Controller;
+use App\Http\Requests\Api\OpenDocumentShareLinkRequest;
 use App\Http\Requests\Api\StoreDocumentShareLinkRequest;
 use App\Models\Document;
 use App\Models\DocumentShareLink;
@@ -12,6 +13,7 @@ use App\Services\Model\DocumentShareLinkService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 class DocumentShareLinkController extends Controller
 {
@@ -31,21 +33,15 @@ class DocumentShareLinkController extends Controller
     {
         // TCK-2729 5a — qui partage voit tous les liens actifs ; le bailleur bloqué, les seuls qu'il a
         // créés (`DocumentPolicy::manageOwnShareLinks`), jamais les jetons des autres.
-        $tousLesLiens = $request->user()?->can('share', $document) === true;
+        // TCK-3202 — porteur supprimé compris (`DocumentPolicy::manageShareLinks`).
+        $tousLesLiens = $request->user()?->can('manageShareLinks', $document) === true;
         if (! $tousLesLiens) {
             $this->authorize('manageOwnShareLinks', $document);
         }
 
         $links = $document->shareLinks()
             ->when(! $tousLesLiens, fn ($q) => $q->where('created_by_id', $request->user()->id))
-            ->whereNull('revoked_at')
-            ->where(function ($q): void {
-                $q->whereNull('expires_at')->orWhere('expires_at', '>', now());
-            })
-            ->where(function ($q): void {
-                $q->whereNull('max_downloads')
-                    ->orWhereColumn('downloads_count', '<', 'max_downloads');
-            })
+            ->ouvert()
             ->orderByDesc('created_at')
             ->get();
         $juge = AuteurDuDocument::pour($document, $request->user());
@@ -68,7 +64,7 @@ class DocumentShareLinkController extends Controller
         return $this->json(['data' => $this->format($link, AuteurDuDocument::pour($document, $request->user()))], 201);
     }
 
-    public function show(Request $request, string $token): JsonResponse
+    public function show(OpenDocumentShareLinkRequest $request, string $token): JsonResponse
     {
         $password = $this->passwordFromBody($request);
         $link = $this->shareLinks->validate($token, $password);
@@ -94,7 +90,7 @@ class DocumentShareLinkController extends Controller
         ]);
     }
 
-    public function download(Request $request, string $token, PrivateMediaAccess $access): StreamedResponse|JsonResponse
+    public function download(OpenDocumentShareLinkRequest $request, string $token, PrivateMediaAccess $access): StreamedResponse|JsonResponse
     {
         $password = $this->passwordFromBody($request);
         $link = $this->shareLinks->validate($token, $password);
@@ -102,12 +98,27 @@ class DocumentShareLinkController extends Controller
         $media = $link->document->currentFile();
         abort_code_unless($media !== null, 404, 'document.file_missing');
 
-        $this->shareLinks->recordDownload($link);
-
         // TCK-539 — EN FLUX, jamais par redirection présignée : chaque téléchargement doit
         // repasser par `recordDownload`, sinon l'URL présignée se rejouerait 5 minutes hors du
         // plafond `max_downloads`.
-        return $access->stream($media, 'attachment');
+        // TCK-3425 (P289.03) — préparée AVANT de prendre la place : la taille se lit ici, et un fichier perdu ou
+        // un disque en panne ne coûte rien au lien. Une panne lève toujours, seule l'absence se dit.
+        try {
+            $reponse = $access->stream($media, 'attachment');
+        } catch (Throwable $e) {
+            if ($access->fichierPresent($media)) {
+                throw $e;
+            }
+            report($e);
+            abort_code(404, 'document.file_missing');
+        }
+
+        // TCK-3186 (P264.06) — `HEAD` ne reçoit pas le fichier : il ne prend pas de place.
+        if (! $request->isMethod('HEAD')) {
+            $this->shareLinks->recordDownload($link);
+        }
+
+        return $reponse;
     }
 
     public function destroy(Request $request, Document $document, DocumentShareLink $link): JsonResponse
@@ -126,13 +137,10 @@ class DocumentShareLinkController extends Controller
      *
      * `input('password')` lisait aussi la query : le mot de passe voyageait dans
      * `GET /api/share/{t}?password=…`, donc dans l'historique, les journaux d'accès et l'en-tête
-     * `Referer`. Une URL qui le porte est refusée en 400 AVANT toute validation — l'accepter en
-     * l'ignorant laisserait croire à l'appelant qu'elle fonctionne.
+     * `Referer`. Une URL qui le porte est refusée en 400 par {@see OpenDocumentShareLinkRequest}.
      */
     private function passwordFromBody(Request $request): ?string
     {
-        abort_code_if($request->query->has('password'), 400, 'share_link.password_in_query');
-
         $password = $request->post('password');
 
         return is_string($password) ? $password : null;
@@ -153,7 +161,7 @@ class DocumentShareLinkController extends Controller
         // TCK-2729 5a — révoquer un lien : la règle de sa création, ou le lien que le bailleur bloqué a
         // lui-même créé (`DocumentPolicy::revokeShareLink`). Toujours un relais.
         $link === null
-            ? $this->authorize('share', $document)
+            ? $this->authorize('manageShareLinks', $document)
             : $this->authorize('revokeShareLink', [$document, $link]);
     }
 

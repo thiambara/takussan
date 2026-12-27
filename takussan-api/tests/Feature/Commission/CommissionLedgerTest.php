@@ -9,12 +9,16 @@ use App\Models\Customer;
 use App\Models\Enums\Capability;
 use App\Models\Enums\CommissionEntryStatus;
 use App\Models\Enums\CommissionOrigin;
+use App\Models\Enums\InvoiceStatus;
+use App\Models\Enums\LeaseStatus;
+use App\Models\Invoice;
 use App\Models\Lease;
 use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
 use App\Models\PropertyCollaborator;
 use App\Models\User;
+use App\Services\Lease\EarlyTerminationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -82,7 +86,8 @@ class CommissionLedgerTest extends ApiTestCase
             'tenant_id' => $this->tenant->id,
             'type' => 'residential_rent',
             'start_date' => '2026-07-15',
-            'end_date' => '2027-07-14',
+            // ADR-0151 — une vente n'a pas de date de fin : l'API la refuse.
+            'end_date' => ($extra['type'] ?? null) === 'sale' ? null : '2027-07-14',
             'monthly_rent' => 300000,
         ])->assertCreated()->json('data.id');
 
@@ -107,6 +112,36 @@ class CommissionLedgerTest extends ApiTestCase
                 'amount' => (float) $e->amount,
                 'status' => $e->status->value,
             ]])->all();
+    }
+
+    /**
+     * TCK-3626 (P304.04) — une vente créée par le corps du formulaire : il envoie la commission, prix × taux de l'agence,
+     * et jamais `commission_rate`. Avant, il n'envoyait ni l'un ni l'autre, et le grand livre restait vide.
+     */
+    public function test_a_sale_created_with_the_form_body_reaches_the_ledger(): void
+    {
+        $this->agency->update(['commission_rate' => 8]);
+        $negociateur = $this->agentAtRate(30);
+        $this->actingAsApi($negociateur);
+        $this->getJson("/api/leases/defaults?property_id={$this->property->id}")->assertOk()
+            ->assertJsonPath('data.agency_commission_rate.value', 8);
+
+        $id = $this->postJson('/api/leases', [
+            'property_id' => $this->property->id,
+            'tenant_id' => $this->tenant->id,
+            'type' => 'sale',
+            'start_date' => '2026-07-15',
+            'sale_price' => 50_000_000,
+            'deposit_amount' => 0,
+            'payment_frequency' => 'monthly',
+            'payment_day' => 1,
+            'commission_amount' => 4_000_000,
+        ])->assertCreated()->json('data.id');
+        $lease = Lease::query()->findOrFail($id);
+
+        $this->assertEquals(4_000_000, $lease->commission_amount);
+        $this->activate($lease);
+        $this->assertEquals(1_200_000, $this->entries($lease)[$negociateur->id]['amount']);
     }
 
     /** @return array{0: User, 1: User, 2: User, 3: Lease} */
@@ -173,7 +208,12 @@ class CommissionLedgerTest extends ApiTestCase
         $this->assertSame(2, CommissionEntry::query()->count());
 
         $this->actingAsApi($this->admin);
-        $this->postJson("/api/leases/{$lease->id}/terminate", ['reason' => 'départ'])->assertOk();
+        $sortie = now()->addDays(45);
+        $this->postJson("/api/leases/{$lease->id}/early-termination", ['effective_date' => $sortie->toDateString()])->assertCreated();
+        Invoice::query()->whereKey($lease->fresh()->early_termination_invoice_id)->update(['status' => InvoiceStatus::Paid->value]);
+        $this->travelTo($sortie);
+        app(EarlyTerminationService::class)->confirm($lease->fresh(), $this->admin);
+        $this->assertSame(LeaseStatus::Terminated, $lease->fresh()->status);
 
         $this->assertEquals($before, $this->entries($lease));
     }
@@ -313,6 +353,8 @@ class CommissionLedgerTest extends ApiTestCase
         $this->patchJson("/api/leases/{$lease->id}", ['commission_amount' => 999.6])->assertOk();
         $this->assertSame('1000.00', $lease->fresh()->commission_amount);
 
+        // TCK-3238 — un bail est dans la devise de son agence.
+        $this->agency->update(['currency' => 'EUR']);
         $eur = $this->createLease([
             'type' => 'sale',
             'monthly_rent' => null,
@@ -335,8 +377,10 @@ class CommissionLedgerTest extends ApiTestCase
         $this->assertSame($this->admin->id, $this->createLease()->agent_id);
 
         $landlord = User::factory()->create();
-        $own = Property::factory()->create(['user_id' => $landlord->id, 'agency_id' => null]);
-        $tenant = Customer::factory()->create(['added_by_id' => $landlord->id]);
+        OwnerProfile::factory()->create(['user_id' => $landlord->id, 'agency_id' => $this->agency->id]);
+        $own = Property::factory()->create(['user_id' => $landlord->id, 'agency_id' => $this->agency->id]);
+        $tenant = Customer::factory()->create(['added_by_id' => $landlord->id, 'agency_id' => $this->agency->id]);
+        Lease::factory()->create(['property_id' => $own->id, 'agency_id' => $this->agency->id, 'landlord_id' => $landlord->id, 'tenant_id' => $tenant->id, 'status' => 'terminated']);
         $this->actingAsApi($landlord);
         $id = $this->postJson('/api/leases', [
             'property_id' => $own->id,
@@ -567,7 +611,9 @@ class CommissionLedgerTest extends ApiTestCase
         $this->activate($xof);
         $this->assertSame('30000.00', (string) CommissionEntry::query()->where('lease_id', $xof->id)->sole()->amount);
 
-        $eur = $this->createLease(['commission_amount' => 100001, 'agent_id' => $a->id, 'currency' => 'EUR']);
+        $this->agency->update(['currency' => 'EUR']);
+        // ADR-0148 (TCK-3479) — un seul bail en cours par bien : le second suit le premier.
+        $eur = $this->createLease(['commission_amount' => 100001, 'agent_id' => $a->id, 'currency' => 'EUR', 'start_date' => '2027-07-15', 'end_date' => '2028-07-14']);
         $this->activate($eur);
         $this->assertSame('30000.30', (string) CommissionEntry::query()->where('lease_id', $eur->id)->sole()->amount);
     }

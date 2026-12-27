@@ -30,7 +30,7 @@ Suivre l'ordre ci-dessous pour éviter les allers-retours :
 1. **Inscription** → `/auth/register`
 2. **Vérification email** → lien reçu par email
 3. **Connexion** → `/auth/login`
-4. **OAuth** → Google / Facebook / Apple (depuis la page login)
+4. **OAuth** → Google / Facebook (depuis la page login)
 5. **Mot de passe oublié** → `/auth/forgot-password`
 6. **Réinitialisation mot de passe** → lien reçu par email
 7. **Profil** → `/app/profile` (édition, contact, profils)
@@ -64,7 +64,7 @@ Suivre l'ordre ci-dessous pour éviter les allers-retours :
 > Réponse : _______________________________________________
 > Statut : ✅ ❌ ⚠️ 🔲
 
-**Q4 :** Les boutons OAuth sont présents : "Continuer avec Google", "Continuer avec Apple", "Continuer avec Facebook" (dans cet ordre) ?
+**Q4 :** Les boutons OAuth sont présents : "Continuer avec Google", "Continuer avec Facebook" (dans cet ordre) ?
 > Chaque bouton doit avoir l'icône du provider.
 > Réponse : _______________________________________________
 > Statut : ✅ ❌ ⚠️ 🔲
@@ -270,7 +270,7 @@ Suivre l'ordre ci-dessous pour éviter les allers-retours :
 > Réponse : _______________________________________________
 > Statut : ✅ ❌ ⚠️ 🔲
 
-**Q4 :** Les 3 boutons OAuth (Google, Apple, Facebook) sont présents sous le séparateur ?
+**Q4 :** Les 2 boutons OAuth (Google, Facebook) sont présents sous le séparateur ?
 > Réponse : _______________________________________________
 > Statut : ✅ ❌ ⚠️ 🔲
 
@@ -428,21 +428,7 @@ Suivre l'ordre ci-dessous pour éviter les allers-retours :
 > Réponse : _______________________________________________
 > Statut : ✅ ❌ ⚠️ 🔲
 
-### TC-AUTH-18 — OAuth Apple
-
-**Précondition :** Sur `/auth/login`, être déconnecté.
-
-**Étape 1 :** Cliquer "Continuer avec Apple".
-
-**Q1 :** Redirection vers la page d'autorisation Apple.
-> Réponse : _______________________________________________
-> Statut : ✅ ❌ ⚠️ 🔲
-
-**Étape 2 :** Autoriser l'accès.
-
-**Q2 :** Retour sur Takussan, connexion réussie, redirection vers `/app`.
-> Réponse : _______________________________________________
-> Statut : ✅ ❌ ⚠️ 🔲
+### TC-AUTH-18 — OAuth Apple : retiré (TCK-3365)
 
 ### TC-AUTH-19 — Échec OAuth
 

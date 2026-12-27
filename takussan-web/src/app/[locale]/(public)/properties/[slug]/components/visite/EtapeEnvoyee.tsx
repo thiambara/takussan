@@ -16,6 +16,8 @@ export interface DemandeEnvoyee {
   /** Vide pour un compte : l'e-mail est celui du compte. */
   readonly email: string;
   readonly avecCompte: boolean;
+  /** TCK-3529 — le compte porte un e-mail : sans lui, l'heure n'est promise que dans son espace. */
+  readonly emailDuCompte: boolean;
 }
 
 interface EtapeEnvoyeeProps {
@@ -58,7 +60,9 @@ export function EtapeEnvoyee({ property, demande, contactName, onPrepareApplicat
     },
     {
       titre: t('done.proposes'),
-      detail: demande.avecCompte ? t('done.subtitleAccount') : t('done.subtitleSms', { phone: demande.phone }),
+      detail: demande.avecCompte
+        ? t(demande.emailDuCompte ? 'done.subtitleAccount' : 'done.subtitleAccountNoEmail')
+        : t('done.subtitleSms', { phone: demande.phone }),
     },
     { titre: t('done.reminder'), detail: t('done.reminderHint') },
   ];

@@ -6,23 +6,28 @@ import { Check, ChevronDown, ChevronRight, Download, FileText } from 'lucide-rea
 import { useTranslations } from 'next-intl';
 
 import { PageHeader } from '@/components/console';
+import { EchecDeLecture, type LectureRelancable } from '@/components/feedback';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { PagePleineLargeur } from '@/components/layout/PagePleineLargeur';
 import { BarreDAction } from '@/components/ui/barre-d-action';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/context/AuthContext';
 import { useCan } from '@/hooks/useCan';
 import { useVueDansLUrl } from '@/hooks/useVueDansLUrl';
 import { jourDeDakar, statutAEcrire, statutAffiche, vueDesCommissions } from '@/lib/commissions/vue';
 import { bornesDuMois, dateDuMois, derniersMois } from '@/lib/finances/mois';
+import { cleEstPositive, direLaCle, direLesMontants, sommerLaCle } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { lectureManquante } from '@/lib/nature-de-l-erreur';
 import { buildExportUrl } from '@/lib/queries/exports';
 import { useCommissionEntries, useCommissionSummary, type CommissionEntry, type PointDUnBeneficiaire } from '@/lib/queries/commissions';
 import { cn } from '@/lib/utils';
 
 import { AnnulerLaCommission, MenuDeLigne } from './gestes';
 import { MarquerPayee, Solder } from './Payer';
+import { RemettreAPayer } from './RemettreAPayer';
 import {
   AucuneCommission,
   Carte,
@@ -44,7 +49,7 @@ import { AvatarDeBeneficiaire, Bascule, CarteDeCommission, LienDuBail, StatutDeC
  *   ses lignes ; au bureau, le tableau Agent · Dû · Lignes · Payé ce mois · Payé dans l'année ·
  *   Dernier paiement, et la ligne de total.
  * - « Par ligne » (`?vue=lignes`, ou `?agent=` : les lignes d'UN bénéficiaire) : le registre, ses
- *   puces de statut, le filtre de bénéficiaire, et le menu « … » d'une ligne due.
+ *   puces de statut, le filtre de bénéficiaire, et le menu « … » d'une ligne (TCK-3710 : payée ou annulée, il la remet à payer).
  * - Les gestes (« Solder », « Marquer payée », « Annuler ») exigent `payouts.approve`, et jamais sur
  *   sa propre ligne (AC5) ; sans elle, ni bouton ni menu.
  */
@@ -56,7 +61,7 @@ const COLS_AGENTS_ETROIT = gabarit('minmax(0,1.4fr)', '7rem', '3rem', '7rem', '7
 const COLS_REGISTRE = gabarit('5.25rem', 'minmax(0,1.2fr)', 'minmax(0,1.1fr)', '9.375rem', '7.25rem', '6rem', 'minmax(0,0.9fr)', '2.25rem');
 const COLS_REGISTRE_ETROIT = gabarit('4rem', 'minmax(0,1.1fr)', 'minmax(0,1.3fr)', '9.375rem', '6.25rem', '5.5rem', 'minmax(0,0.8fr)', '2.25rem');
 
-type Geste = { readonly sorte: 'payer' | 'annuler'; readonly e: CommissionEntry };
+type Geste = { readonly sorte: 'payer' | 'annuler' | 'remettre'; readonly e: CommissionEntry };
 
 function nomDe(r: PointDUnBeneficiaire | undefined, id: number, repli: (id: number) => string): string {
   return r?.beneficiary.name?.trim() || repli(id);
@@ -144,6 +149,9 @@ export function VueAdmin({ telephone }: { readonly telephone: boolean }) {
   const anneeDuMois = vue.mois.slice(0, 4);
   const point = useCommissionSummary(vue.mois, anneeDuMois);
   const points = point.data?.data ?? [];
+  // P269.05 (TCK-3273) — aucun montant, ni « rien n'est dû », sans réponse du serveur.
+  const pointLu = point.data !== undefined;
+  const pointNonLu = lectureManquante(point) ? <EchecDeLecture lectures={[point]} /> : <Skeleton className="h-16 rounded-xl" />;
   const [geste, setGeste] = useState<Geste | null>(null);
 
   const comptes = useComptesParStatut({ beneficiaryId: vue.agent ?? undefined, enabled: vue.lignes });
@@ -158,16 +166,17 @@ export function VueAdmin({ telephone }: { readonly telephone: boolean }) {
 
   const repli = (id: number) => t('admin.sansNom', { id });
   const moi = user?.id ?? null;
-  const peutGererLigne = (e: CommissionEntry) => peutSolder && e.status === 'due' && e.beneficiary_id !== moi;
+  const peutGererLigne = (e: CommissionEntry) => peutSolder && e.beneficiary_id !== moi;
   const peutSolderAgent = (id: number) => peutSolder && id !== moi;
-  const du = points.reduce((s, p) => s + p.due_amount, 0);
-  const agentsDus = points.filter((p) => p.due_amount > 0).length;
-  const payeMois = points.reduce((s, p) => s + p.paid_month, 0);
-  const payeAnnee = points.reduce((s, p) => s + p.paid_year, 0);
+  // P268.07 — chaque montant dans sa devise, celle de l'agence d'abord.
+  const du = direLesMontants(sommerLaCle(points, 'due_amount'), f.montantCourt);
+  const agentsDus = points.filter((p) => cleEstPositive(p, 'due_amount')).length;
+  const payeMois = direLesMontants(sommerLaCle(points, 'paid_month'), f.montantCourt);
+  const payeAnnee = direLesMontants(sommerLaCle(points, 'paid_year'), f.montantCourt);
   const lignesDues = points.reduce((s, p) => s + p.due_count, 0);
   const nomDuMois = f.date(dateDuMois(vue.mois), { month: 'long', timeZone: 'UTC' });
   const moisCourt = f.date(dateDuMois(vue.mois), { month: 'short', timeZone: 'UTC' });
-  const resume = agentsDus > 0 ? t('admin.dusA', { count: agentsDus, mois: nomDuMois, paye: f.montantCourt(payeMois) }) : t('admin.rienDu', { mois: nomDuMois, paye: f.montantCourt(payeMois) });
+  const resume = agentsDus > 0 ? t('admin.dusA', { count: agentsDus, mois: nomDuMois, paye: payeMois }) : t('admin.rienDu', { mois: nomDuMois, paye: payeMois });
   const bornes = bornesDuMois(vue.mois);
   const lienExport = peutExporter ? buildExportUrl({ entity: 'commissions', format: 'csv', from: bornes.du, to: bornes.au }) : null;
   const solderPoint = vue.solder !== null ? points.find((p) => p.beneficiary.id === vue.solder) : undefined;
@@ -185,11 +194,12 @@ export function VueAdmin({ telephone }: { readonly telephone: boolean }) {
     <>
       {geste?.sorte === 'payer' ? <MarquerPayee e={geste.e} bureau={!telephone} onFermer={() => setGeste(null)} /> : null}
       {geste?.sorte === 'annuler' ? <AnnulerLaCommission e={geste.e} bureau={!telephone} onFermer={() => setGeste(null)} /> : null}
+      {geste?.sorte === 'remettre' ? <RemettreAPayer e={geste.e} bureau={!telephone} onFermer={() => setGeste(null)} /> : null}
     </>
   );
   const menu = (e: CommissionEntry, className?: string) =>
     peutGererLigne(e) ? (
-      <MenuDeLigne e={e} className={className} onPayer={() => setGeste({ sorte: 'payer', e })} onAnnuler={() => setGeste({ sorte: 'annuler', e })} />
+      <MenuDeLigne e={e} className={className} onPayer={() => setGeste({ sorte: 'payer', e })} onAnnuler={() => setGeste({ sorte: 'annuler', e })} onRemettre={() => setGeste({ sorte: 'remettre', e })} />
     ) : null;
   const bascule = (pleine?: boolean) => (
     <Bascule
@@ -215,12 +225,18 @@ export function VueAdmin({ telephone }: { readonly telephone: boolean }) {
         <PagePleineLargeur data-slot="commissions-agent-admin" className="pb-8">
           <DeclarerEnTete forme="detail" titre={nom} repli="/app/commissions" />
           <div className="px-4 pt-5">
-            <p className="font-display text-3xl font-semibold leading-none tracking-titre tabular-nums">{f.montantCourt(agentPoint?.due_amount ?? 0)}</p>
-            <p className="mt-2 text-sm text-muted-foreground">{t('admin.dusLignes', { count: agentPoint?.due_count ?? 0, paye: f.montantCourt(agentPoint?.paid_year ?? 0) })}</p>
+            {pointLu ? (
+              <>
+                <p className="font-display text-3xl font-semibold leading-none tracking-titre tabular-nums">{direLaCle(agentPoint, 'due_amount', f.montantCourt)}</p>
+                <p className="mt-2 text-sm text-muted-foreground">{t('admin.dusLignes', { count: agentPoint?.due_count ?? 0, paye: direLaCle(agentPoint, 'paid_year', f.montantCourt) })}</p>
+              </>
+            ) : (
+              pointNonLu
+            )}
           </div>
           <PucesDeStatut className="pt-4" statut={statut} comptes={comptes} onChange={surStatut} />
           <div className="px-4">
-            <ListeDesCartes chargement={liste.isLoading} lignes={lignes} menu={(e) => menu(e, '-mr-2')} />
+            <ListeDesCartes lecture={liste} chargement={liste.isLoading} lignes={lignes} menu={(e) => menu(e, '-mr-2')} />
             <PaginationDuTelephone meta={liste.data?.meta} onPage={(p) => remplacer({ page: p })} />
             {statut === 'due' && (payees.data?.data.length ?? 0) > 0 ? (
               <>
@@ -238,10 +254,10 @@ export function VueAdmin({ telephone }: { readonly telephone: boolean }) {
               </>
             ) : null}
           </div>
-          {peutSolderAgent(vue.agent) && (agentPoint?.due_amount ?? 0) > 0 ? (
+          {peutSolderAgent(vue.agent) && cleEstPositive(agentPoint, 'due_amount') ? (
             <BarreDAction taille="action">
               <Button type="button" size="xl" onClick={() => ouvrirSolde(vue.agent as number)}>
-                {t('admin.solderMontant', { montant: f.montantCourt(agentPoint?.due_amount ?? 0) })}
+                {t('admin.solderMontant', { montant: direLaCle(agentPoint, 'due_amount', f.montantCourt) })}
               </Button>
             </BarreDAction>
           ) : null}
@@ -254,15 +270,21 @@ export function VueAdmin({ telephone }: { readonly telephone: boolean }) {
       <PagePleineLargeur data-slot="commissions-admin" className="pb-8">
         <DeclarerEnTete titre={t('titreAdmin')} />
         <div className="px-4 pt-5">
-          <p className="font-display text-3xl font-semibold leading-none tracking-titre tabular-nums">{f.montantCourt(du)}</p>
-          <p className="mt-2 text-sm text-muted-foreground">{resume}</p>
+          {pointLu ? (
+            <>
+              <p className="font-display text-3xl font-semibold leading-none tracking-titre tabular-nums">{du}</p>
+              <p className="mt-2 text-sm text-muted-foreground">{resume}</p>
+            </>
+          ) : (
+            pointNonLu
+          )}
           <div className="mt-4">{bascule(true)}</div>
         </div>
         {vue.lignes ? (
           <>
             <PucesDeStatut className="pt-3" statut={statut} comptes={comptes} onChange={surStatut} />
             <div className="px-4">
-              <ListeDesCartes chargement={liste.isLoading} lignes={lignes} menu={(e) => menu(e, '-mr-2')} />
+              <ListeDesCartes lecture={liste} chargement={liste.isLoading} lignes={lignes} menu={(e) => menu(e, '-mr-2')} />
               <PaginationDuTelephone meta={liste.data?.meta} onPage={(p) => remplacer({ page: p })} />
             </div>
           </>
@@ -270,13 +292,13 @@ export function VueAdmin({ telephone }: { readonly telephone: boolean }) {
           <div className="px-4 pt-4">
             {point.isLoading ? (
               <ListeEnAttente />
-            ) : points.length === 0 ? (
+            ) : !pointLu ? null : points.length === 0 ? (
               <AucuneCommission />
             ) : (
               <Carte as="ul" className="divide-y divide-border">
                 {points.map((p) => (
                   <li key={p.beneficiary.id}>
-                    <CarteDAgent p={p} nom={nomDe(p, p.beneficiary.id, repli)} solder={peutSolderAgent(p.beneficiary.id) && p.due_amount > 0 ? () => ouvrirSolde(p.beneficiary.id) : null} />
+                    <CarteDAgent p={p} nom={nomDe(p, p.beneficiary.id, repli)} solder={peutSolderAgent(p.beneficiary.id) && cleEstPositive(p, 'due_amount') ? () => ouvrirSolde(p.beneficiary.id) : null} />
                   </li>
                 ))}
               </Carte>
@@ -298,7 +320,7 @@ export function VueAdmin({ telephone }: { readonly telephone: boolean }) {
     <div className="space-y-6">
       <PageHeader
         title={t('titreAdmin')}
-        description={`${f.montantCourt(du)} ${resume}`}
+        description={pointLu ? `${du} ${resume}` : undefined}
         actions={
           <>
             <ChoixDuMois mois={vue.mois} onChange={(m) => remplacer({ mois: m === aujourdhui.slice(0, 7) ? null : m })} />
@@ -310,6 +332,7 @@ export function VueAdmin({ telephone }: { readonly telephone: boolean }) {
           </>
         }
       />
+      <EchecDeLecture lectures={[point]} />
       {vue.lignes ? (
         <div>
           <div className="flex items-center gap-2 max-xl:flex-wrap">
@@ -322,6 +345,8 @@ export function VueAdmin({ telephone }: { readonly telephone: boolean }) {
             <div className="mt-4">
               <ListeEnAttente />
             </div>
+          ) : lectureManquante(liste) ? (
+            <EchecDeLecture lectures={[liste]} className="mt-4" />
           ) : lignes.length === 0 ? (
             <AucuneCommission />
           ) : (
@@ -392,13 +417,13 @@ export function VueAdmin({ telephone }: { readonly telephone: boolean }) {
         <div>
           <div className="flex items-center gap-2">
             {bascule()}
-            <span className="ml-auto text-ui text-muted-foreground">{t('admin.agentsTri', { count: points.length })}</span>
+            {pointLu ? <span className="ml-auto text-ui text-muted-foreground">{t('admin.agentsTri', { count: points.length })}</span> : null}
           </div>
           {point.isLoading ? (
             <div className="mt-4">
               <ListeEnAttente />
             </div>
-          ) : points.length === 0 ? (
+          ) : !pointLu ? null : points.length === 0 ? (
             <AucuneCommission />
           ) : (
             <Carte className="mt-4 overflow-hidden">
@@ -425,6 +450,7 @@ export function VueAdmin({ telephone }: { readonly telephone: boolean }) {
                   </Rangee>
                   {points.map((p) => {
                     const nom = nomDe(p, p.beneficiary.id, repli);
+                    const reste = cleEstPositive(p, 'due_amount');
                     return (
                       <Rangee key={p.beneficiary.id} cols={COLS_AGENTS} colsEtroit={COLS_AGENTS_ETROIT} className="min-h-[3.75rem]">
                         <span role="cell" className="flex min-w-0 items-center gap-2.5">
@@ -432,27 +458,27 @@ export function VueAdmin({ telephone }: { readonly telephone: boolean }) {
                           <span className="min-w-0 leading-tight">
                             <span className="block truncate font-medium">{nom}</span>
                             <span className="mt-0.5 block truncate text-ui text-muted-foreground">
-                              {p.due_amount > 0 && p.oldest_due_earned_at ? t('agent.plusAncienne', { date: f.jourMois(p.oldest_due_earned_at) }) : t('admin.aJourCourt')}
+                              {cleEstPositive(p, 'due_amount') && p.oldest_due_earned_at ? t('agent.plusAncienne', { date: f.jourMois(p.oldest_due_earned_at) }) : t('admin.aJourCourt')}
                             </span>
                           </span>
                         </span>
-                        <span role="cell" className={cn('text-right tabular-nums', p.due_amount > 0 ? 'text-corps font-semibold' : 'text-muted-foreground')}>
-                          {p.due_amount > 0 ? f.montantCourt(p.due_amount) : '—'}
+                        <span role="cell" className={cn('text-right tabular-nums', reste ? 'text-corps font-semibold' : 'text-muted-foreground')}>
+                          {reste ? direLaCle(p, 'due_amount', f.montantCourt) : '—'}
                         </span>
                         <span role="cell" className="text-right text-encre-douce tabular-nums">
                           {p.due_count || '—'}
                         </span>
                         <span role="cell" className="text-right text-encre-douce tabular-nums">
-                          {p.paid_month ? f.montantCourt(p.paid_month) : '—'}
+                          {cleEstPositive(p, 'paid_month') ? direLaCle(p, 'paid_month', f.montantCourt) : '—'}
                         </span>
                         <span role="cell" className="text-right text-encre-douce tabular-nums">
-                          {f.montantCourt(p.paid_year)}
+                          {direLaCle(p, 'paid_year', f.montantCourt)}
                         </span>
                         <span role="cell" className="truncate text-encre-douce">
                           {p.last_paid ? [f.jourMois(p.last_paid.at), l.moyen(p.last_paid.method)].filter(Boolean).join(' · ') : '—'}
                         </span>
                         <span role="cell" className="flex items-center justify-end gap-1">
-                          {peutSolderAgent(p.beneficiary.id) && p.due_amount > 0 ? (
+                          {peutSolderAgent(p.beneficiary.id) && cleEstPositive(p, 'due_amount') ? (
                             <Button type="button" size="sm" aria-label={t('admin.solderAria', { nom })} onClick={() => ouvrirSolde(p.beneficiary.id)}>
                               {t('admin.solder')}
                             </Button>
@@ -475,16 +501,16 @@ export function VueAdmin({ telephone }: { readonly telephone: boolean }) {
                   <Rangee cols={COLS_AGENTS} colsEtroit={COLS_AGENTS_ETROIT} className="min-h-12 bg-muted/40 font-semibold">
                     <span role="cell">{t('admin.total')}</span>
                     <span role="cell" className="text-right tabular-nums">
-                      {f.montantCourt(du)}
+                      {du}
                     </span>
                     <span role="cell" className="text-right tabular-nums">
                       {lignesDues}
                     </span>
                     <span role="cell" className="text-right tabular-nums">
-                      {f.montantCourt(payeMois)}
+                      {payeMois}
                     </span>
                     <span role="cell" className="text-right tabular-nums">
-                      {f.montantCourt(payeAnnee)}
+                      {payeAnnee}
                     </span>
                     <span role="cell" />
                     <span role="cell" />
@@ -516,9 +542,9 @@ function CarteDAgent({ p, nom, solder }: { readonly p: PointDUnBeneficiaire; rea
       <AvatarDeBeneficiaire nom={nom} />
       <div className="min-w-0 flex-1">
         <p className="truncate text-corps font-semibold leading-tight">{nom}</p>
-        {p.due_amount > 0 ? (
+        {cleEstPositive(p, 'due_amount') ? (
           <p className="mt-1 truncate text-ui text-muted-foreground">
-            <span className="text-corps font-semibold text-foreground tabular-nums">{f.montantCourt(p.due_amount)}</span> · {t('lignes', { count: p.due_count })}
+            <span className="text-corps font-semibold text-foreground tabular-nums">{direLaCle(p, 'due_amount', f.montantCourt)}</span> · {t('lignes', { count: p.due_count })}
           </p>
         ) : (
           <p className="mt-1 inline-flex items-center gap-1 text-ui font-medium text-success">
@@ -537,8 +563,9 @@ function CarteDAgent({ p, nom, solder }: { readonly p: PointDUnBeneficiaire; rea
   );
 }
 
-function ListeDesCartes({ chargement, lignes, menu }: { readonly chargement: boolean; readonly lignes: readonly CommissionEntry[]; readonly menu?: (e: CommissionEntry) => React.ReactNode }) {
+function ListeDesCartes({ lecture, chargement, lignes, menu }: { readonly lecture?: LectureRelancable; readonly chargement: boolean; readonly lignes: readonly CommissionEntry[]; readonly menu?: (e: CommissionEntry) => React.ReactNode }) {
   if (chargement) return <ListeEnAttente />;
+  if (lecture && lectureManquante(lecture)) return <EchecDeLecture lectures={[lecture]} />;
   if (lignes.length === 0) return <AucuneCommission />;
   return (
     <Carte as="ul" className="divide-y divide-border">

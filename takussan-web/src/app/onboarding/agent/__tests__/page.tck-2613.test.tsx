@@ -55,7 +55,7 @@ describe('/onboarding/agent — l’agence, la spécialisation et les pièces pa
     reponse.echec = false;
   });
 
-  it('les pièces de CE profil, l’agence et la spécialisation ; la coque dit « Quitter » et garde le brouillon', async () => {
+  it('les pièces de CE profil, l’agence et la spécialisation ; la coque dit « Quitter » sans promettre de brouillon', async () => {
     const pieces = [{ code: 'license', required: true, kind: 'file', state: 'missing' }];
     reponse.pieces = pieces;
     const coque = await rendu();
@@ -68,7 +68,8 @@ describe('/onboarding/agent — l’agence, la spécialisation et les pièces pa
     });
     expect(coque.props.sortie).toBe('quitter');
     expect(coque.props.largeur).toBe('assistant');
-    expect(coque.props.brouillon).toBe(true);
+    // P305.03 — la note du brouillon est à l'assistant, qui sait s'il en existe un.
+    expect(coque.props.brouillon).toBeUndefined();
     expect(reponse.appels).toEqual([
       { path: '/api/me/pieces', headers: { 'X-Profile-Id': 'agent:11' } },
       { path: '/api/me/profiles/agent:11/invite-summary', headers: undefined },

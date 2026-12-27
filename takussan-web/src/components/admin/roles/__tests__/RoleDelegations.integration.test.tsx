@@ -415,3 +415,43 @@ describe('délégations — la chaîne complète (TCK-369)', () => {
     expect(lecture!.url).not.toMatch(/[?&]include=/);
   });
 });
+
+/** P306.02 — la ligne révoquée reste affichée, sans contrôle : elle se saute. */
+describe('délégations — le focus après une révocation', () => {
+  const personne = (id: number, nom: string) => ({ user_id: id, user: { id, first_name: nom, last_name: 'Sy', email: null } }) as unknown as Partial<RoleDelegation>;
+  const bouton = (nom: string) => screen.getByRole('button', { name: `Révoquer la délégation de ${nom} Sy` });
+
+  async function revoquer(nom: string, geste: 'Révoquer' | 'Annuler') {
+    const user = userEvent.setup();
+    monte();
+    await screen.findByText(`${nom} Sy`);
+    await user.click(await screen.findByRole('button', { name: `Révoquer la délégation de ${nom} Sy` }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: geste }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  }
+
+  // À l’écran : du plus récent au plus ancien, les closes en dernier.
+  it('va à la suivante, sur « Révoquer »', async () => {
+    delegations = [fabrique(3, 'active', personne(3, 'Awa')), fabrique(2, 'active', personne(2, 'Binta')), fabrique(1, 'active', personne(1, 'Codou'))];
+    await revoquer('Binta', 'Révoquer');
+    await waitFor(() => expect(bouton('Codou')).toHaveFocus());
+  });
+
+  it('saute une délégation déjà révoquée et va à la précédente', async () => {
+    delegations = [fabrique(3, 'active', personne(3, 'Awa')), fabrique(2, 'active', personne(2, 'Binta')), fabrique(1, 'revoked', personne(1, 'Codou'))];
+    await revoquer('Binta', 'Révoquer');
+    await waitFor(() => expect(bouton('Awa')).toHaveFocus());
+  });
+
+  it('va à « Déléguer un rôle » quand aucune ligne n’a de contrôle', async () => {
+    delegations = [fabrique(2, 'active', personne(2, 'Binta')), fabrique(1, 'revoked', personne(1, 'Codou'))];
+    await revoquer('Binta', 'Révoquer');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Déléguer un rôle' })).toHaveFocus());
+  });
+
+  it('annulé, revient au bouton d’origine', async () => {
+    delegations = [fabrique(2, 'active', personne(2, 'Binta')), fabrique(1, 'active', personne(1, 'Codou'))];
+    await revoquer('Binta', 'Annuler');
+    await waitFor(() => expect(bouton('Binta')).toHaveFocus());
+  });
+});

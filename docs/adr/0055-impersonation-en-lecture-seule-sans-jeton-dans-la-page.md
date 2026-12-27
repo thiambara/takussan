@@ -1,6 +1,9 @@
 # ADR-0055 — L'impersonation est une session de lecture de 15 minutes, dont le jeton ne quitte jamais le serveur du front
 
 - **Statut** : Accepté
+- **Amendé le 2026-12-23** : une session par opérateur, dans tous les onglets (cf. l'amendement en fin de document)
+- **Amendé aussi le 2026-12-23** : pièces, exports de rapport, et ce que sert le serveur du front (§ 3 et § 6) (cf. l'amendement daté de ce jour)
+- **Amendé aussi le 2026-12-25** : aucun droit d'écriture n'est servi pendant la session (cf. le dernier amendement)
 - **Date** : 2026-10-08
 - **Tickets** : [TCK-600](../backlog/tickets/done/TCK-600-console-plateforme-gouvernance-et-exploitation.md)
 - **Précise** : [ADR-0010](0010-auth-token-sanctum-en-cookie.md) (le jeton porté par cookie httpOnly)
@@ -158,3 +161,36 @@ l'un n'avale jamais celle de l'autre (verif-600 passe 4, G).
 - Tests : `ImpersonationStartTest`, `ImpersonationReadOnlyTest`, `ImpersonationLifecycleTest`,
   `ImpersonationAttributionTest`, `UserImpersonationTest` ; côté front, les route handlers, le refus
   du proxy générique et la bannière.
+
+## Amendement du 2026-12-23 — une session par opérateur, dans tous les onglets
+
+Décision du porteur du 2026-12-23 (« ok, valide tout selon tes recommandations »), sur les pistes P254.02, P254.04, P254.06 et P264.01.
+
+1. **Une seule session ouverte par opérateur**, sa ligne verrouillée à l'ouverture.
+2. **Le témoin de session l'emporte sur le jeton de la page**, dans tous les onglets : pendant la session, aucun appel de
+   l'espace applicatif ne porte le jeton de l'opérateur.
+3. **Un jeton révoqué ferme la session aussitôt**, à sa vraie heure et avec sa propre cause. L'écran revient à la fiche de
+   la cible par un chargement complet.
+4. **La durée restante vient du serveur**, jamais de l'horloge du poste.
+5. **Une lecture n'écrit pas.** La vérification d'un paiement, qui peut solder une échéance, passe en `POST` et tombe donc
+   sous la garde du § 3.
+
+## Amendement du 2026-12-23 — pièces, exports de rapport, et liens venus d'un autre site
+
+*Décisions du porteur du 2026-12-23 (« 1: ok »), pistes P276.03, P276.08 et P277.01.*
+
+1. **Aucune pièce ne se lit pendant la session, quel que soit son porteur** (§ 3) : profil, dossier de réservation, garant.
+   Le dossier dit l'état des pièces, sans nom de fichier ni identifiant.
+2. **Un export de rapport est un fichier de données ou un état de toute l'agence** (§ 3) : le relevé d'un bailleur en CSV et
+   la balance âgée en PDF sont refusés. Le relevé d'un bailleur en PDF reste lisible, comme chaque document du coffre.
+3. **Le serveur du front ne sert jamais le compte de l'opérateur dans l'espace applicatif pendant la session** (§ 6). Le
+   témoin, sans secret, passe en `SameSite=Lax` ; le jeton reste en `Strict`. Témoin présent sans jeton : la page ne rend ni
+   jeton ni compte et se recharge depuis la même origine, et les relais refusent.
+
+## Amendement du 2026-12-25 — aucun droit d'écriture n'est servi pendant la session
+
+*Décisions du porteur du 2026-12-25 (« Je valide les pistes »), piste P317.06.*
+
+**Pendant la session, l'API rend faux tout droit d'écriture**, au point commun où passe la suspension d'agence. Une liste propre garde
+les lectures (`download_contract`, `can_view_quote_pdf`, `can_view_journal`, `manage`, `feedback_customer`). Les boutons ne
+s'affichent donc plus : l'opérateur ne voit pas quels gestes la personne a sous les yeux, et c'est accepté.

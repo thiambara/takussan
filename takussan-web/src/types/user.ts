@@ -112,6 +112,13 @@ export type User = {
    * un nouveau avant de retrouver son espace (`configurationDoubleFacteurExigee`).
    */
   force_2fa_reconfigure?: boolean;
+  /**
+   * TCK-3677 — le second facteur est imposé à ce compte : l'API en refuse la coupure
+   * (`TwoFactorRequirement::isMandatory`). Pour SOI seulement.
+   */
+  two_factor_mandatory?: boolean;
+  /** P366.03 (TCK-4066) — faux : aucun code ne part vers l'indicatif du numéro. Rendu à soi seul, `null` sans numéro. */
+  phone_code_available?: boolean | null;
   agency_id?: number | null;
   /**
    * TCK-2620 / TCK-2621 — le profil que l'API a LIÉ à la requête (`type:id`), `null` sans profil lié :
@@ -133,6 +140,8 @@ export type User = {
   secondary_phone?: string | null;
   secondary_phone_verified_at?: string | null;
   secondary_phone_whatsapp?: boolean;
+  /** TCK-3326 — « Afficher sur mes annonces » : sans ce choix, le second numéro vérifié n'est servi à aucun visiteur. */
+  secondary_phone_on_listings?: boolean;
   /** La date d'acceptation des CGU, posée par la première publication. */
   terms_accepted_at?: string | null;
   /** TCK-1497 — le fuseau du compte (IANA), réglé au profil ; pour SOI seulement. */

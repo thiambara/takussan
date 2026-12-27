@@ -48,7 +48,7 @@ class NotificationTargetAgencyTest extends TestCase
     public function test_les_avis_de_delegation_portent_l_agence_de_la_delegation(): void
     {
         Notification::fake();
-        $delegation = RoleDelegation::factory()->create(['role' => 'agency_admin']);
+        $delegation = RoleDelegation::factory()->parUnAdmin()->create(['role' => 'agency_admin']);
 
         app(NotifyDelegationActivated::class)->handle(new RoleDelegationActivated($delegation));
 

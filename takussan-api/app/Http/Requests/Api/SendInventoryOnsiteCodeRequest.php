@@ -4,6 +4,7 @@ namespace App\Http\Requests\Api;
 
 use App\Http\Requests\BaseFormRequest;
 use App\Http\Requests\InventorySignRequest;
+use App\Support\VersionLue;
 use Illuminate\Validation\Rule;
 
 /**
@@ -22,6 +23,7 @@ class SendInventoryOnsiteCodeRequest extends BaseFormRequest
     {
         return [
             'party' => ['nullable', 'string', Rule::in(InventorySignRequest::ROLES)],
+            'expected_version' => VersionLue::REGLES,
         ];
     }
 

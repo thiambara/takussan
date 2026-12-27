@@ -128,4 +128,31 @@ class MembreSuspenduFilsDeContexteTest extends TestCase
         $this->postJson("/api/conversations/{$bail->id}/participants", ['user_ids' => [$tiers->id]])->assertForbidden();
         $this->assertNull($bail->participants()->where('users.id', $tiers->id)->first());
     }
+
+    /** P252.02 — tout geste d'administrateur hérite de la garde de lecture, pas seulement l'ajout. */
+    public function test_p252_02_l_agent_suspendu_ne_fait_plus_aucun_geste_d_administrateur(): void
+    {
+        ['agency' => $agency, 'agent' => $agent, 'tenant' => $tenant, 'landlord' => $landlord, 'admin' => $admin, 'bail' => $bail] = $this->scene();
+
+        app(TeamMemberSuspensionService::class)->suspend($agency, $agent, $admin);
+        $suspendu = $agent->fresh();
+
+        $this->assertFalse($suspendu->can('promote', $bail->fresh()));
+        $this->assertFalse($suspendu->can('rename', $bail->fresh()));
+        $this->assertFalse($suspendu->can('removeParticipant', [$bail->fresh(), $landlord]));
+
+        Sanctum::actingAs($suspendu);
+        $this->patchJson("/api/conversations/{$bail->id}/participants/{$tenant->id}", ['role' => ParticipantRole::Admin->value])->assertForbidden();
+        $this->deleteJson("/api/conversations/{$bail->id}/participants/{$landlord->id}")->assertForbidden();
+        $this->patchJson("/api/conversations/{$bail->id}", ['subject' => 'Autre nom'])->assertForbidden();
+        $this->assertSame(ParticipantRole::Member, $bail->participants()->where('users.id', $tenant->id)->first()->pivot->role);
+        $this->assertNull($bail->participants()->where('users.id', $landlord->id)->first()->pivot->left_at);
+        $this->assertSame('Fil', $bail->fresh()->subject);
+
+        app(TeamMemberSuspensionService::class)->reactivate($agency, $suspendu, $admin);
+        Sanctum::actingAs($agent->fresh());
+        $this->patchJson("/api/conversations/{$bail->id}", ['subject' => 'Autre nom'])->assertOk();
+        $this->patchJson("/api/conversations/{$bail->id}/participants/{$tenant->id}", ['role' => ParticipantRole::Admin->value])->assertOk();
+        $this->deleteJson("/api/conversations/{$bail->id}/participants/{$landlord->id}")->assertOk();
+    }
 }

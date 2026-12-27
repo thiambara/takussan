@@ -3,7 +3,9 @@
 namespace App\Http\Requests\Api\Admin;
 
 use App\Http\Requests\BaseFormRequest;
+use App\Models\Enums\AiModelKind;
 use App\Rules\MontantIa;
+use Illuminate\Validation\Rule;
 
 /** TCK-2448 — les tarifs et l'état d'un modèle du catalogue ; seuls les champs présents changent. */
 class UpdateAiModelRequest extends BaseFormRequest
@@ -23,6 +25,7 @@ class UpdateAiModelRequest extends BaseFormRequest
             'cache_read' => ['sometimes', 'required', new MontantIa],
             'cache_write' => ['sometimes', 'required', new MontantIa],
             'active' => ['sometimes', 'boolean'],
+            'kind' => ['sometimes', 'required', Rule::enum(AiModelKind::class)],
         ];
     }
 }

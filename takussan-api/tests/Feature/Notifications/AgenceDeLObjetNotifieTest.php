@@ -72,7 +72,7 @@ class AgenceDeLObjetNotifieTest extends TestCase
         $agenceDuClient = Agency::factory()->create();
         $agenceDuBail = Agency::factory()->create();
         $client = Customer::factory()->create(['user_id' => null, 'agency_id' => $agenceDuClient->id, 'phone' => '+221 77 000 08 12']);
-        $lease = Lease::factory()->active()->create(['tenant_id' => $client->id, 'agency_id' => $agenceDuBail->id]);
+        $lease = Lease::factory()->active()->create(['tenant_id' => $client->id, 'agency_id' => $agenceDuBail->id, 'signed_at' => now()->subYear()]);
         LeasePayment::factory()->create([
             'lease_id' => $lease->id,
             'amount' => 150000,

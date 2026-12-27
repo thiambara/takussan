@@ -61,7 +61,7 @@ final class ResponsibleAgentAssigner
         return DB::transaction(function () use ($property, $target, $actor): ResponsibleAgentAssignment {
             $property = Property::withTrashed()->whereKey($property->getKey())->lockForUpdate()->firstOrFail();
 
-            abort_code_unless($this->cibleAdmise($property, $target, $actor), 422, 'user.not_in_active_agency');
+            abort_code_unless($this->cibleAdmise($property, $target), 422, 'user.not_in_active_agency');
 
             /** @var PropertyCollaborator|null $row */
             $row = PropertyCollaborator::query()
@@ -110,14 +110,11 @@ final class ResponsibleAgentAssigner
 
     /**
      * TCK-587 (Contraintes 9 de TCK-591) — **la règle de cible**, et la seule qui l'écrit : la cible
-     * est personnel ACTIF (`isStaffAt`) de l'agence du bien, à défaut de celle du profil actif de
-     * l'acteur. Sans agence déterminée, refus (ADR-0059 §1) : un particulier désignait n'importe quel
-     * compte, dont le téléphone sortait par `GET …/contact`.
+     * est personnel ACTIF (`isStaffAt`) de l'agence du bien (ADR-0059 §1), jamais de celle de l'acteur : son
+     * téléphone sort par `GET …/contact`.
      */
-    public function cibleAdmise(Property $property, User $target, ?User $actor): bool
+    public function cibleAdmise(Property $property, User $target): bool
     {
-        $agencyId = $property->agency_id ?? $actor?->agency_id;
-
-        return $agencyId !== null && $this->resolver->isStaffAt($target, (int) $agencyId);
+        return $this->resolver->isStaffAt($target, (int) $property->agency_id);
     }
 }

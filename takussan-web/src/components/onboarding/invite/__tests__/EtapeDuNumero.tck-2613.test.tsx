@@ -11,6 +11,13 @@ vi.mock('@/app/actions/security', () => ({
   phoneVerifyOtpAction: (...args: unknown[]) => phoneVerifyOtpAction(...args),
 }));
 
+const updateContactPreferencesAction = vi.fn();
+vi.mock('@/app/actions/contact-preferences', () => ({
+  updateContactPreferencesAction: (...args: unknown[]) => updateContactPreferencesAction(...args),
+}));
+const compte = vi.hoisted(() => ({ email: 'awa@exemple.sn' as string | null }));
+vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ user: compte }) }));
+
 import { EtapeDuNumero } from '../EtapeDuNumero';
 
 /**
@@ -35,6 +42,7 @@ async function vider() {
 describe('<EtapeDuNumero> (TCK-2613)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    compte.email = 'awa@exemple.sn';
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -47,6 +55,17 @@ describe('<EtapeDuNumero> (TCK-2613)', () => {
     expect(screen.getByText('77 612 45 67')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Modifier' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Recevoir le code' })).toBeEnabled();
+  });
+
+  it('P305.09 — un numéro étranger se montre entier, sans l’indicatif du Sénégal devant', () => {
+    monter('+33612345678');
+    expect(screen.getByText('+33612345678')).toBeInTheDocument();
+    expect(screen.queryByText('+221')).not.toBeInTheDocument();
+  });
+
+  it('P305.09 — un numéro sénégalais garde son indicatif', () => {
+    monter();
+    expect(screen.getByText('+221')).toBeInTheDocument();
   });
 
   it('AC2 — un 429 laisse sous le champ « trop d’envois », avec son délai, encore là 10 s plus tard', async () => {
@@ -76,6 +95,30 @@ describe('<EtapeDuNumero> (TCK-2613)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Recevoir le code' }));
     await vider();
     expect(screen.getByRole('alert')).toHaveTextContent('Numéro invalide.');
+  });
+
+  // P366.01 (TCK-4066) — l'invité à l'étranger n'avait aucune sortie : le code était refusé, et l'étape l'exigeait.
+  it('un indicatif non servi laisse l’invité garder son numéro et continuer sans code', async () => {
+    phoneSendOtpAction.mockResolvedValue({ ok: false, code: 'phone_country_not_allowed', message: 'Refus.' });
+    updateContactPreferencesAction.mockResolvedValue({ ok: true, user: {} });
+    const { onVerifie } = monter('+33612345678');
+    fireEvent.click(screen.getByRole('button', { name: 'Recevoir le code' }));
+    await vider();
+    expect(screen.getByRole('status')).toHaveTextContent('vous vous connecterez avec votre e-mail');
+    fireEvent.click(screen.getByRole('button', { name: 'Continuer sans code' }));
+    await vider();
+    expect(updateContactPreferencesAction).toHaveBeenCalledWith({ phone: '+33612345678' });
+    expect(onVerifie).toHaveBeenCalledTimes(1);
+  });
+
+  it('sans adresse sur le compte, le refus de l’indicatif reste un refus', async () => {
+    compte.email = null;
+    phoneSendOtpAction.mockResolvedValue({ ok: false, code: 'phone_country_not_allowed', message: 'Refus.' });
+    monter('+33612345678');
+    fireEvent.click(screen.getByRole('button', { name: 'Recevoir le code' }));
+    await vider();
+    expect(screen.getByRole('alert')).toHaveTextContent('Refus.');
+    expect(screen.queryByRole('button', { name: 'Continuer sans code' })).not.toBeInTheDocument();
   });
 
   it('le numéro TAPÉ part avec la demande ; le renvoi se compte sur `retry_after`', async () => {
@@ -133,5 +176,26 @@ describe('<EtapeDuNumero> (TCK-2613)', () => {
     monter('');
     expect(screen.getByLabelText('Votre numéro')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Recevoir le code' })).toBeDisabled();
+  });
+
+  // P305.04 (TCK-3589) — vérifié ailleurs, ou première réponse perdue : l'API le dit, la porte s'ouvre.
+  it('« déjà vérifié » à l’envoi comme à la vérification passe la main, sans erreur', async () => {
+    const deja = { ok: false, code: 'phone.already_verified', message: 'Ce numéro est déjà vérifié.' };
+    phoneSendOtpAction.mockResolvedValueOnce(deja);
+    const { onVerifie } = monter();
+    fireEvent.click(screen.getByRole('button', { name: 'Recevoir le code' }));
+    await vider();
+    expect(onVerifie).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    phoneSendOtpAction.mockResolvedValue({ ok: true, data: { sent: true, codeApercu: null } });
+    phoneVerifyOtpAction.mockResolvedValue(deja);
+    fireEvent.click(screen.getByRole('button', { name: 'Recevoir le code' }));
+    await vider();
+    fireEvent.change(screen.getByLabelText('Code reçu par SMS'), { target: { value: '482913' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continuer' }));
+    await vider();
+    expect(onVerifie).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });

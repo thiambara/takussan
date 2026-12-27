@@ -7,6 +7,7 @@ use App\Exceptions\ApiError;
 use App\Jobs\GenerateLeasePaymentSchedule;
 use App\Models\Enums\LeasePaymentType;
 use App\Models\Enums\LeaseStatus;
+use App\Models\Enums\LeaseType;
 use App\Models\Enums\OwnerProfileStatus;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Lease;
@@ -70,6 +71,9 @@ class LeaseRenewalService
         $this->guardImmutableFields($data);
 
         return DB::transaction(function () use ($parent, $data, $actor) {
+            // ADR-0148 (TCK-3479) — le bien avant le bail : un enfant qui naît `active` se juge sous son verrou.
+            Property::query()->whereKey($parent->property_id)->lockForUpdate()->first();
+
             // Verrou ligne sur le parent pour serialiser les renew()
             // concurrents : sans ça, deux requêtes simultanées peuvent
             // toutes deux passer guardNoActiveChild() et créer deux
@@ -106,9 +110,15 @@ class LeaseRenewalService
                 ])->status(422);
             }
 
+            // TCK-4092 (P392.01) — une location saisonnière renouvelée garde un terme ; un loyer, un montant (la règle de la création).
+            if (CoherenceDuContrat::saisonnierSansFin($parent->type, $endDate)) {
+                throw ValidationException::withMessages(['end_date' => [__('errors.lease.seasonal_end_required')]]);
+            }
+
             $child = new Lease([
                 'property_id' => $parent->property_id,
                 'landlord_id' => $parent->landlord_id,
+                'held_by_agency' => $parent->held_by_agency,
                 'tenant_id' => $parent->tenant_id,
                 'agency_id' => $parent->agency_id,
                 // TCK-595 (ADR-0049 §1) — le négociateur suit le bail. Aucune ligne de commission ne
@@ -162,6 +172,9 @@ class LeaseRenewalService
             // refuse le renouvellement, avant toute écriture (rejoué à l'activation d'un enfant en
             // attente : un règlement a pu arriver entre-temps).
             $this->assertNoSettledOverlap($parent, $startDate);
+            if ($childStatus === LeaseStatus::Active) {
+                BauxEnCours::refuserUnSecond($child);
+            }
 
             $child->forceFill([
                 'status' => $childStatus,
@@ -192,7 +205,7 @@ class LeaseRenewalService
                 ->event('lease_created')
                 ->log('lease_created');
 
-            LeaseRenewed::dispatch($parent->fresh(), $child->fresh(), $changes);
+            LeaseRenewed::dispatch($parent->fresh(), $child->fresh(), $changes, $actor);
 
             // TCK-596 — un enfant qui naît `active` produit son échéancier, comme une activation,
             // après validation de la transaction : sans lui, ni relance ni pénalité tant que
@@ -200,6 +213,8 @@ class LeaseRenewalService
             // à son activation par signature. Pas de `LeaseActivated` ici (coordination TCK-595).
             if ($childStatus === LeaseStatus::Active) {
                 GenerateLeasePaymentSchedule::dispatch($child->fresh())->afterCommit();
+                // TCK-3606 — comme toute activation : les séjours confirmés sur les nouvelles dates se disent.
+                DB::afterCommit(fn () => app(SejoursSousBail::class)->prevenir($child));
                 // P140.01 (TCK-1788) — sans signature à recueillir, le contrat se fige ici, comme
                 // la voie papier : en dernier, pour qu'aucune étape ne puisse encore refuser après
                 // l'écriture du fichier (M-F). Seulement quand l'enfant a ses termes d'exécution
@@ -228,9 +243,10 @@ class LeaseRenewalService
     }
 
     /**
-     * VERIF-596 passe 5 (M-E) — à l'activation d'un enfant né `pending_signature`, la relève que
-     * `renew` a reportée. L'appelant tient le verrou de la ligne de l'enfant ; le parent est
-     * verrouillé ici (enfant puis parent : aucune voie ne prend l'ordre inverse, `renew` refusant
+     * VERIF-596 passe 5 (M-E) — le parent qu'un enfant né `pending_signature` relèvera à son activation,
+     * jugé et verrouillé ; `null` s'il n'y a rien à relever. Un seul juge, lu avant le code de signature
+     * comme à l'activation (`LeaseService::jugerLActivation()`, TCK-3636). À l'activation, l'appelant tient
+     * le verrou de la ligne de l'enfant ; le parent est verrouillé ici (enfant puis parent : aucune voie ne prend l'ordre inverse, `renew` refusant
      * un second enfant ouvert).
      *
      * VERIF-596 passe 6 (M-F) — un parent qui n'est plus relevable (en préavis, résilié) REFUSE
@@ -241,31 +257,40 @@ class LeaseRenewalService
      * déjà `renewed` passe sans relève : il l'a été par cet enfant lui-même, à sa création, avant
      * cette règle (`renew` refuse un second enfant ouvert).
      */
-    public function completeHandOver(Lease $child): void
+    public function parentARelever(Lease $child): ?Lease
     {
         if ($child->renewed_from_lease_id === null) {
-            return;
+            return null;
         }
+        // TCK-3778 (P326.05) — un renouvellement de vente né avant la règle ne prend plus effet.
+        abort_code_if($child->type === LeaseType::Sale, 409, 'lease.sale_not_renewable');
 
         // `FOR NO KEY UPDATE` : même raison que dans `renew` (m-j).
         $parent = Lease::query()->whereKey($child->renewed_from_lease_id)->lock('for no key update')->firstOrFail();
         if ($parent->status === LeaseStatus::Renewed) {
-            return;
+            return null;
         }
         abort_code_unless(
             in_array($parent->status, self::RENEWABLE_PARENT_STATUSES, true),
             409,
             'lease.renewal_parent_not_renewable',
         );
-
         $this->assertNoSettledOverlap($parent, Carbon::parse($child->start_date));
+
+        return $parent;
+    }
+
+    /** La relève que `renew` a reportée, d'un parent que {@see self::parentARelever()} vient de juger. */
+    public function completeHandOver(Lease $parent, Lease $child): void
+    {
         $this->handOver($parent, $child, null);
     }
 
     /**
      * La relève du parent par un enfant en vigueur, sous le verrou du parent :
      * - continuité des dates (TCK-089) : un chevauchement ramène la fin du parent à la veille du
-     *   début de l'enfant ;
+     *   début de l'enfant ; un parent sans date de fin reçoit la même (TCK-4072), sinon il compterait
+     *   le bien occupé pour toujours ;
      * - VERIF-596 passe 5 (M-E) : les échéances de loyer du parent encore dues à partir du début
      *   de l'enfant passent `cancelled`, tracées ; l'échéancier de l'enfant les remplace. Avant,
      *   chaque mois du chevauchement était facturé deux fois, pénalités de retard comprises ;
@@ -278,7 +303,7 @@ class LeaseRenewalService
         $parentEnd = $parent->end_date ? Carbon::parse($parent->end_date) : null;
 
         $attributes = ['status' => LeaseStatus::Renewed];
-        if ($parentEnd !== null && $startDate->lt($parentEnd)) {
+        if ($parentEnd === null || $startDate->lt($parentEnd)) {
             $adjusted = $startDate->copy()->subDay();
             if ($parentStart !== null && $adjusted->lt($parentStart)) {
                 $adjusted = $parentStart->copy();
@@ -290,7 +315,7 @@ class LeaseRenewalService
         foreach ($this->overlappingRentDues($parent, $startDate) as $due) {
             if (in_array($due->status, self::CANCELLABLE_DUE_STATUSES, true)) {
                 $due->update(['status' => PaymentStatus::Cancelled]);
-                $cancelled[] = $due->reference_number;
+                $cancelled[] = $due;
             }
         }
 
@@ -301,6 +326,8 @@ class LeaseRenewalService
         // part aussi pour ce dernier, parent encore `active` : « renouvelé » y serait faux. Écrit dans la
         // salle du PARENT, après le COMMIT (une transaction annulée n'écrit rien) ; le nouveau bail a la
         // sienne (TCK-2960).
+        // TCK-3743 (P321.02) — d'abord les échéances que le fil avait annoncées et que l'enfant reprend.
+        app(FilDeLObjet::class)->clorePourLesEcheances($parent, $cancelled);
         app(FilDeLObjet::class)->parler($parent, 'lease.renewed', [
             'renewed_lease_id' => (int) $child->getKey(),
             'start_date' => $startDate->toDateString(),
@@ -310,7 +337,7 @@ class LeaseRenewalService
             activity('Lease')
                 ->performedOn($parent)
                 ->causedBy($actor)
-                ->withProperties(['child_id' => $child->id, 'cancelled' => $cancelled])
+                ->withProperties(['child_id' => $child->id, 'cancelled' => array_column($cancelled, 'reference_number')])
                 ->event('lease_renewal_schedule_cancelled')
                 ->log('lease_renewal_schedule_cancelled');
         }
@@ -463,7 +490,8 @@ class LeaseRenewalService
         $bien = Property::withTrashed()->find($parent->property_id);
         abort_code_if($bien === null || $bien->trashed(), 422, 'lease.renewal_property_deleted');
 
-        if ($parent->agency_id === null || $parent->landlord_id === null) {
+        // TCK-3982 — un bail gardé par l'agence n'a pas de bailleur dont le départ compterait.
+        if ($parent->agency_id === null || $parent->landlord_id === null || $parent->held_by_agency) {
             return;
         }
 
@@ -478,6 +506,7 @@ class LeaseRenewalService
 
     protected function guardParentStatus(Lease $parent): void
     {
+        abort_code_if($parent->type === LeaseType::Sale, 422, 'lease.sale_not_renewable');
         if (! GestesDuBail::renouvelable($parent)) {
             throw ValidationException::withMessages([
                 'status' => [__('messages.lease_renewal_status_not_renewable')],

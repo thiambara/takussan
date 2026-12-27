@@ -39,7 +39,7 @@ class RoleDelegationController extends Controller
             ->allowedSorts('created_at')
             ->defaultSort('-created_at')
             // TCK-2666 — une délégation liée nomme l'absence qu'elle couvre.
-            ->with(['user', 'delegator', 'revokedBy', 'coversAbsence.replaces']);
+            ->with(['user', 'delegator.agentProfiles', 'delegator.agencyAdminProfiles', 'revokedBy', 'coversAbsence.replaces']);
 
         $paginated = $query->paginate($this->tailleDePage($request, 20));
 
@@ -51,7 +51,7 @@ class RoleDelegationController extends Controller
         Gate::authorize('create', [RoleDelegation::class, $agency]);
 
         $delegation = $this->service->create($agency, $request->user(), $request->validatedAvecInstants());
-        $delegation->load(['user', 'delegator', 'coversAbsence.replaces']);
+        $delegation->load(['user', 'delegator.agentProfiles', 'delegator.agencyAdminProfiles', 'coversAbsence.replaces']);
 
         return $this->json([
             'data' => RoleDelegationResource::make($delegation),
@@ -68,7 +68,7 @@ class RoleDelegationController extends Controller
         abort_code_if($delegation->covers_absence_id !== null, 422, 'role_delegation.covers_absence');
 
         $this->service->revoke($delegation, $request->user());
-        $delegation->refresh()->load(['user', 'delegator', 'revokedBy', 'coversAbsence.replaces']);
+        $delegation->refresh()->load(['user', 'delegator.agentProfiles', 'delegator.agencyAdminProfiles', 'revokedBy', 'coversAbsence.replaces']);
 
         return $this->json([
             'data' => RoleDelegationResource::make($delegation),

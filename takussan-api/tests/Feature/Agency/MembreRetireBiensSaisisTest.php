@@ -15,8 +15,8 @@ use Tests\ApiTestCase;
 /**
  * TCK-1705 (P153.01) — sur un bien d'agence, `properties.user_id` ne vaut titre que pour qui a
  * encore un profil dans l'agence du bien. L'agent qui a saisi le bien, puis a été retiré en
- * `leave_unassigned`, ne le lit plus, ne le modifie plus et ne le voit plus dans sa liste. L'auteur
- * d'un bien sans agence garde le sien.
+ * `leave_unassigned`, ne le lit plus, ne le modifie plus et ne le voit plus dans sa liste. L'hôte
+ * individuel garde le sien.
  */
 class MembreRetireBiensSaisisTest extends ApiTestCase
 {
@@ -56,19 +56,6 @@ class MembreRetireBiensSaisisTest extends ApiTestCase
 
         Sanctum::actingAs($agent);
         $this->getJson("/api/properties/{$bien->id}")->assertOk();
-        $ids = collect($this->getJson('/api/properties')->assertOk()->json('data'))->pluck('id');
-        $this->assertContains($bien->id, $ids);
-    }
-
-    /** Le cas que la règle garde : l'auteur d'un bien sans agence, sans aucun profil. */
-    public function test_l_auteur_d_un_bien_sans_agence_garde_son_bien(): void
-    {
-        $auteur = User::factory()->create();
-        $bien = Property::factory()->create(['user_id' => $auteur->id, 'agency_id' => null]);
-
-        Sanctum::actingAs($auteur);
-        $this->getJson("/api/properties/{$bien->id}")->assertOk();
-        $this->assertTrue($auteur->can('update', $bien));
         $ids = collect($this->getJson('/api/properties')->assertOk()->json('data'))->pluck('id');
         $this->assertContains($bien->id, $ids);
     }

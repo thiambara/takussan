@@ -35,7 +35,7 @@ describe('createCustomerAction — doublon', () => {
       throw err;
     });
 
-    const result = await createCustomerAction({ first_name: 'Awa' } as never);
+    const result = await createCustomerAction({ first_name: 'Awa' } as never, null);
 
     expect(result).toMatchObject({ ok: false, status: 409, duplicates: EXISTING });
   });
@@ -46,7 +46,7 @@ describe('createCustomerAction — doublon', () => {
       throw err;
     });
 
-    const result = await createCustomerAction({ first_name: 'Awa' } as never);
+    const result = await createCustomerAction({ first_name: 'Awa' } as never, null);
 
     expect(result).toMatchObject({ ok: false, status: 409 });
     expect((result as { duplicates?: unknown }).duplicates).toBeUndefined();

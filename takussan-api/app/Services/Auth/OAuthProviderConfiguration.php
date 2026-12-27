@@ -8,7 +8,6 @@ final class OAuthProviderConfiguration
     private const REQUIRED_KEYS = [
         'google' => ['client_id', 'client_secret', 'redirect'],
         'facebook' => ['client_id', 'client_secret', 'redirect'],
-        'apple' => ['client_id', 'team_id', 'key_id', 'redirect'],
     ];
 
     /**

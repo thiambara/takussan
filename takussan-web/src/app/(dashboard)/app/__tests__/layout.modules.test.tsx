@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from '@testing-library/react';
+import { CODES_DE_MODULE } from '@/lib/navigation/modules';
 import type { User } from '@/types/user';
 
 /**
  * TCK-2483 (ADR-0089, amendement « modules par agence », AC7) — le layout de `/app` lit les modules
  * masqués sur l'agence qu'il lit DÉJÀ (aucune requête de plus) et les passe à la coque : les seuls
- * codes connus, dans l'ordre des codes ; `[]` sans agence lue. Il ne décide pas à quel persona ils
+ * codes connus, dans l'ordre des codes ; tous quand l'agence est illisible. Il ne décide pas à quel persona ils
  * s'appliquent : c'est `composerMenu`.
  */
 const getMeAction = vi.fn();
@@ -32,6 +33,10 @@ vi.mock('@/lib/access/pages-admin-server', () => ({
 vi.mock('@/lib/queries/agency-upgrade', () => ({ fetchAgencyUpgradeRequests: async () => ({ data: [] }) }));
 vi.mock('@/i18n/messages', () => ({ messagesPour: async () => ({}) }));
 vi.mock('@/i18n/IntlProvider', () => ({ IntlProvider: ({ children }: { children: React.ReactNode }) => children }));
+// TCK-3210 — l'espace n'est jamais perdu ici : `EspaceAccessible` (toasts, cache, compte) a son propre fichier de test.
+vi.mock('@/components/layout/EspaceAccessible', () => ({
+  EspaceAccessible: ({ children }: { children: React.ReactNode }) => children,
+}));
 vi.mock('@/components/layout/AppShell', () => ({
   AppShell: (props: Record<string, unknown>) => {
     coque(props);
@@ -66,9 +71,9 @@ describe('espace applicatif — les modules masqués par l’agence (TCK-2483, A
     // Une forme inattendue ne masque rien.
     [['agent', 'customer'], agence({ hidden_modules: 'calendar' }), []],
     [['agent', 'customer'], agence(null), []],
-    // L'agence n'a pas pu être lue.
-    [['agent', 'customer'], null, []],
-    [['agency_admin', 'customer'], null, []],
+    // TCK-3510 (P286.12) — l'agence n'a pas pu être lue : aucun module masquable ne réapparaît.
+    [['agent', 'customer'], null, [...CODES_DE_MODULE]],
+    [['agency_admin', 'customer'], null, [...CODES_DE_MODULE]],
     // Le client seul ne lit aucune agence.
     [['customer'], agence({ hidden_modules: ['calendar'] }), []],
   ])('rôles %j, agence %j → %j', async (roles, lue, attendu) => {

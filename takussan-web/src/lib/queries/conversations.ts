@@ -16,11 +16,14 @@ import type { ApiResponse, PaginatedResponse, SpatieQueryParams } from '@/types/
 import type {
   Conversation,
   ConversationContext,
+  ConversationParticipant,
   Message,
   MessageVisibility,
   PropertyConversationResolution,
 } from '@/types/message';
 import { cheminApi, requete } from '@/lib/chemin-api';
+import { FIL_QUERY_KEY } from '@/lib/queries/customer-timeline';
+import { dernierLuAuServeur } from '@/lib/messages/ancreDuReleve';
 import { useIntervalleDeRelecture } from '@/lib/temps-reel/hooks';
 // TCK-2955 — les clés d'un fil vivent dans un module sans hook ; réexportées pour les appelants d'avant.
 import {
@@ -190,7 +193,11 @@ export const MESSAGES_PAGE_SIZE = 30;
 
 export type MessagesPage = {
   data: Message[];
-  meta: { has_more: boolean };
+  meta: {
+    has_more: boolean;
+    /** P252.01 — page 0 seulement, jamais rendu par l'API : mes envois que le serveur n'a pas encore rendus (`ancreDuReleve`). */
+    envoyes?: readonly number[];
+  };
 };
 
 // La clé des pages chargées du fil : `messagesInfiniteQueryKey`, dans `conversations-cles.ts` (TCK-2955).
@@ -232,10 +239,14 @@ export function useMessagesInfinite(conversationId: number | null | undefined) {
  * Merge fresh messages (typically from `after_id` polling or the response of
  * `useSendMessage`) into `pages[0]` of the infinite-query cache, deduped by
  * `id`, preserving newest-first ordering.
+ *
+ * P252.01 (TCK-3104) — `envoi` : la réponse d'un envoi, que l'ancre du relevé ignore (`meta.envoyes`) jusqu'à ce
+ * qu'une lecture la rende ; un message d'autrui écrit juste avant elle est ainsi encore demandé.
  */
 export function mergeNewMessages(
   cache: InfiniteData<MessagesPage> | undefined,
   incoming: readonly Message[],
+  { envoi = false }: { envoi?: boolean } = {},
 ): InfiniteData<MessagesPage> | undefined {
   if (!cache) return cache;
   if (incoming.length === 0) return cache;
@@ -246,14 +257,19 @@ export function mergeNewMessages(
   }
 
   const additions = incoming.filter((m) => !knownIds.has(m.id));
-  if (additions.length === 0) return cache;
-
-  // Newest-first: largest id at index 0.
-  const sortedAdditions = [...additions].sort((a, b) => b.id - a.id);
   const firstPage = cache.pages[0] ?? { data: [], meta: { has_more: false } };
+  const avant = firstPage.meta.envoyes ?? [];
+  const envoyes = envoi
+    ? [...avant, ...additions.map((m) => m.id)]
+    : avant.filter((id) => !incoming.some((m) => m.id === id));
+  if (additions.length === 0 && envoyes.length === avant.length) return cache;
+
+  const { envoyes: _relus, ...meta } = firstPage.meta;
   const nextFirstPage: MessagesPage = {
     ...firstPage,
-    data: [...sortedAdditions, ...firstPage.data],
+    // Newest-first: largest id at index 0 — un message relu peut précéder un envoi déjà là.
+    data: [...additions, ...firstPage.data].sort((x, y) => y.id - x.id),
+    meta: envoyes.length > 0 ? { ...meta, envoyes } : meta,
   };
 
   return {
@@ -264,8 +280,8 @@ export function mergeNewMessages(
 
 /**
  * Polls `?after_id=<anchorId>` every 3 s when the tab is visible and feeds
- * the returned messages into the infinite-query cache. Pass the highest id
- * already in the client cache as `anchorId`.
+ * the returned messages into the infinite-query cache. Pass `ancreDuReleve(…)`
+ * as `anchorId`: the highest id the SERVER returned, never my own send.
  */
 export function useNewMessagesPolling(
   conversationId: number | null | undefined,
@@ -317,10 +333,13 @@ export function useNewMessagesPolling(
  * lecture. La liste est ensuite invalidée : la pastille globale (`useUnreadCount`) suit.
  *
  * Un seul appel par couple (fil, dernier message) ; un échec le laisse rejouable au prochain rendu.
+ *
+ * P252.04 (TCK-3106) — « Lu » veut dire affiché : l'appel dit jusqu'où (`last_seen_message_id`). Un message arrivé
+ * depuis reste non lu, et son auteur ne voit pas « Lu ».
  */
 export function useMarkConversationRead(
   conversationId: number | null | undefined,
-  newestMessageId: number | null,
+  dernierAffiche: number | null,
   options: { enabled?: boolean } = {},
 ) {
   const { token } = useAuth();
@@ -330,16 +349,21 @@ export function useMarkConversationRead(
   const enabled = options.enabled ?? true;
 
   useEffect(() => {
-    if (!enabled || !conversationId || newestMessageId == null || !token) return;
-    const cle = `${conversationId}:${newestMessageId}`;
+    if (!enabled || !conversationId || dernierAffiche == null || !token) return;
+    const cle = `${conversationId}:${dernierAffiche}`;
     if (dejaMarque.current === cle) return;
     dejaMarque.current = cle;
-    apiRequest(cheminApi`/api/conversations/${conversationId}/read`, { method: 'PUT', token, locale })
+    apiRequest(cheminApi`/api/conversations/${conversationId}/read`, {
+      method: 'PUT',
+      token,
+      locale,
+      body: { last_seen_message_id: dernierAffiche },
+    })
       .then(() => queryClient.invalidateQueries({ queryKey: ['conversations', 'list'] }))
       .catch(() => {
         if (dejaMarque.current === cle) dejaMarque.current = null;
       });
-  }, [conversationId, enabled, locale, newestMessageId, queryClient, token]);
+  }, [conversationId, dernierAffiche, enabled, locale, queryClient, token]);
 }
 
 export type SendMessagePayload = {
@@ -353,12 +377,37 @@ export type SendMessagePayload = {
   mentions?: number[];
 };
 
+/**
+ * P252.04 (TCK-3106) — jusqu'où répondre marque le fil lu : le dernier message affiché au PREMIER essai, gardé tant
+ * que l'envoi n'a pas réussi. La clé d'idempotence l'est aussi, et l'API refuse (422 `idempotency.key_reused`) une
+ * clé rejouée avec un autre corps : un message arrivé entre deux essais ferait perdre le second. `undefined` (rien
+ * lu au serveur) : le champ ne part pas.
+ */
+function useDernierAfficheDeLEssai(conversationId: number) {
+  const queryClient = useQueryClient();
+  const essai = useRef<{ readonly fil: number; readonly id: number | undefined } | null>(null);
+  return {
+    lire: (): number | undefined => {
+      if (essai.current?.fil !== conversationId) {
+        const pages = queryClient.getQueryData<InfiniteData<MessagesPage>>(messagesInfiniteQueryKey(conversationId));
+        essai.current = { fil: conversationId, id: dernierLuAuServeur(pages) ?? undefined };
+      }
+      return essai.current.id;
+    },
+    clore: () => {
+      essai.current = null;
+    },
+  };
+}
+
 export function useSendMessage(conversationId: number) {
   const queryClient = useQueryClient();
+  const affiche = useDernierAfficheDeLEssai(conversationId);
   return useApiMutation<ApiResponse<Message>, SendMessagePayload>(
     {
       path: cheminApi`/api/conversations/${conversationId}/messages`,
       method: 'POST',
+      body: (message) => ({ ...message, last_seen_message_id: affiche.lire() }),
     },
     {
       // We deliberately do NOT invalidate the infinite messages query — that
@@ -371,13 +420,18 @@ export function useSendMessage(conversationId: number) {
       // TCK-1398 (ADR-0072) — renvoyé après une réponse perdue, le message ne s'écrit qu'une fois.
       idempotence: true,
       onSuccess: (response) => {
+        affiche.clore();
         queryClient.setQueryData<InfiniteData<MessagesPage>>(
           messagesInfiniteQueryKey(conversationId),
-          (cache) => mergeNewMessages(cache, [response.data]),
+          (cache) => mergeNewMessages(cache, [response.data], { envoi: true }),
         );
       },
     },
   );
+}
+
+function poserLeDernierAffiche(corps: FormData, id: number | undefined): void {
+  if (id !== undefined) corps.append('last_seen_message_id', String(id));
 }
 
 /**
@@ -391,6 +445,7 @@ export type SendVoiceNotePayload = {
 
 export function useSendVoiceNote(conversationId: number) {
   const queryClient = useQueryClient();
+  const affiche = useDernierAfficheDeLEssai(conversationId);
   return useApiMutation<ApiResponse<Message>, SendVoiceNotePayload>(
     {
       path: cheminApi`/api/conversations/${conversationId}/messages`,
@@ -401,6 +456,7 @@ export function useSendVoiceNote(conversationId: number) {
         fd.append('type', 'audio');
         fd.append('audio', audio, `note-vocale.${extensionAudio(audio.type)}`);
         fd.append('duration', String(duration));
+        poserLeDernierAffiche(fd, affiche.lire());
         return fd;
       },
     },
@@ -412,9 +468,10 @@ export function useSendVoiceNote(conversationId: number) {
       // TCK-1398 (ADR-0072) — renvoyé après une réponse perdue, le message ne s'écrit qu'une fois.
       idempotence: true,
       onSuccess: (response) => {
+        affiche.clore();
         queryClient.setQueryData<InfiniteData<MessagesPage>>(
           messagesInfiniteQueryKey(conversationId),
-          (cache) => mergeNewMessages(cache, [response.data]),
+          (cache) => mergeNewMessages(cache, [response.data], { envoi: true }),
         );
       },
     },
@@ -547,6 +604,7 @@ export function useAddParticipants(conversationId: number) {
 }
 
 export function useRemoveParticipant(conversationId: number) {
+  const { user } = useAuth();
   return useApiMutation<ApiResponse<{ removed_user_id: number }>, { user_id: number }>(
     {
       path: ({ user_id }) =>
@@ -554,6 +612,11 @@ export function useRemoveParticipant(conversationId: number) {
       method: 'DELETE',
     },
     {
+      retirer: ({ variables: { user_id } }) => [
+        { cle: ['conversations', 'detail', conversationId], dans: ['participants'], estElle: (p: ConversationParticipant) => p.user_id === user_id },
+        // Quitter le groupe : la conversation part aussi de la liste.
+        ...(user_id === user?.id ? [{ cle: ['conversations', 'list'], estElle: (c: Conversation) => c.id === conversationId }] : []),
+      ],
       invalidate: [
         ['conversations', 'detail', conversationId],
         ['conversations', conversationId, 'messages'],
@@ -582,6 +645,8 @@ export function useUpdateParticipantRole(conversationId: number) {
       body: ({ role }) => ({ role }),
     },
     {
+      // Le rôle montré est celui de la lecture : il reviendrait à l'ancien.
+      attendreLaRelecture: true,
       invalidate: [
         ['conversations', 'detail', conversationId],
         ['conversations', conversationId, 'messages'],
@@ -597,6 +662,8 @@ export function useRenameConversation(conversationId: number) {
       method: 'PATCH',
     },
     {
+      // Le champ du nom se remplit de la lecture : il remontrerait l'ancien.
+      attendreLaRelecture: true,
       invalidate: [
         ['conversations', 'detail', conversationId],
         ['conversations', 'list'],
@@ -710,6 +777,8 @@ export function useToggleMute(conversationId: number) {
       method: 'PUT',
     },
     {
+      // L'interrupteur montre la lecture : il reviendrait à l'ancien réglage.
+      attendreLaRelecture: true,
       invalidate: [
         ['conversations', 'detail', conversationId],
         ['conversations', 'list'],
@@ -732,6 +801,7 @@ export type SendAttachmentPayload = {
 
 export function useSendAttachment(conversationId: number) {
   const queryClient = useQueryClient();
+  const affiche = useDernierAfficheDeLEssai(conversationId);
   return useApiMutation<ApiResponse<Message>, SendAttachmentPayload>(
     {
       path: cheminApi`/api/conversations/${conversationId}/messages`,
@@ -743,6 +813,7 @@ export function useSendAttachment(conversationId: number) {
         fd.append('file', file, file.name);
         const legende = content?.trim();
         if (legende) fd.append('content', legende);
+        poserLeDernierAffiche(fd, affiche.lire());
         return fd;
       },
     },
@@ -753,9 +824,10 @@ export function useSendAttachment(conversationId: number) {
       ],
       idempotence: true,
       onSuccess: (response) => {
+        affiche.clore();
         queryClient.setQueryData<InfiniteData<MessagesPage>>(
           messagesInfiniteQueryKey(conversationId),
-          (cache) => mergeNewMessages(cache, [response.data]),
+          (cache) => mergeNewMessages(cache, [response.data], { envoi: true }),
         );
       },
     },
@@ -768,11 +840,15 @@ export function useSendAttachment(conversationId: number) {
  * réponse. Le geste part au clic ; son échec n'empêche ni l'appel ni WhatsApp, qui sont déjà ouverts.
  */
 export function useConsignerGesteDuClient() {
-  return useApiMutation<void, { id: number; channel: 'call' | 'whatsapp' }>({
-    path: ({ id }) => cheminApi`/api/customers/${id}/contacts`,
-    method: 'POST',
-    body: ({ channel }) => ({ channel }),
-  });
+  return useApiMutation<void, { id: number; channel: 'call' | 'whatsapp' }>(
+    {
+      path: ({ id }) => cheminApi`/api/customers/${id}/contacts`,
+      method: 'POST',
+      body: ({ channel }) => ({ channel }),
+    },
+    // TCK-3900 — le fil du client raconte ce contact, comme depuis la liste des clients (`useEnregistrerContactClient`).
+    { invalidate: ({ variables: { id } }) => [FIL_QUERY_KEY.tout(id)] },
+  );
 }
 
 // =============================================================================
@@ -907,15 +983,20 @@ export type GroupContextLease = {
   property?: GroupContextProperty | null;
 };
 
-export function useGroupPropertyOptions(search: string, options: { enabled?: boolean } = {}) {
+/**
+ * TCK-3894 — `conversationId` : ne rendre que les biens que l'agence de CE fil gère (« Proposer un créneau »).
+ * Sans lui, tous les biens de la personne, les siens compris (groupes, « Partager un bien »).
+ */
+export function useGroupPropertyOptions(search: string, options: { enabled?: boolean; conversationId?: number } = {}) {
   const terme = search.trim();
+  const { conversationId } = options;
   return useApiQuery<PaginatedResponse<GroupContextProperty>>(
-    ['conversations', 'group-context', 'properties', terme],
+    ['conversations', 'group-context', 'properties', terme, conversationId ?? null],
     '/api/conversations/context/properties',
     {
       params: {
         fields: { properties: GROUP_CONTEXT_PROPERTY_FIELDS },
-        filter: terme ? { search: terme } : {},
+        filter: { ...(terme ? { search: terme } : {}), ...(conversationId === undefined ? {} : { conversation_id: conversationId }) },
         per_page: GROUP_CONTEXT_PER_PAGE,
       },
       enabled: options.enabled ?? true,

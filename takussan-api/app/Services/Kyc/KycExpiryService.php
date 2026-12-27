@@ -10,6 +10,7 @@ use App\Models\KycDossier;
 use App\Models\User;
 use App\Services\Membership\AdminsDeLAgence;
 use App\Services\Model\NotificationService;
+use App\Support\Jobs\EchecsIsoles;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -26,6 +27,10 @@ use Illuminate\Support\Facades\DB;
  * `verified` (il est `submitted`, ou `rejected` si le renouvellement a été refusé) mais garde
  * l'échéance de l'ancienne pièce. Ce jour-là, l'agence perd `is_verified` comme ci-dessus, et le
  * dossier garde son statut : il ne repasse pas `pending`, la nouvelle pièce attend la revue.
+ *
+ * TCK-3348 (P282.06) — toutes les échéances passent AVANT les relances, et chaque dossier, chaque
+ * administrateur, est joué à part : l'avis bloqué d'une agence laissait à une autre son badge échu, et
+ * resservait chaque jour l'administrateur déjà prévenu. Les échecs sont rapportés et comptés (`failed`).
  */
 class KycExpiryService
 {
@@ -34,24 +39,30 @@ class KycExpiryService
 
     public function __construct(private readonly NotificationService $notifications) {}
 
-    /** @return array{reminded: int, expired: int} */
+    /** @return array{reminded: int, expired: int, failed: int} */
     public function run(): array
     {
-        $counts = ['reminded' => 0, 'expired' => 0];
+        $now = now();
+        $reminded = 0;
+        $expired = 0;
+        $echecs = new EchecsIsoles;
 
-        KycDossier::query()
+        $verifies = KycDossier::query()
             ->where('status', KycDossierStatus::Verified->value)
             ->where('subject_type', Agency::class)
             ->whereNotNull('expires_at')
-            ->where('expires_at', '<=', now()->startOfDay()->addDays(max(self::REMINDER_DAYS)))
-            ->orderBy('id')
-            ->each(function (KycDossier $dossier) use (&$counts): void {
-                if ($dossier->expires_at->lte(now())) {
-                    $this->expire($dossier);
-                    $counts['expired']++;
-                } elseif ($this->remind($dossier)) {
-                    $counts['reminded']++;
-                }
+            ->orderBy('id');
+
+        $expirer = function (KycDossier $dossier, bool $keepStatus = false) use (&$expired, $echecs): void {
+            if ($echecs->isoler(['kyc_dossier_id' => $dossier->id], fn () => $this->expire($dossier, $keepStatus))) {
+                $expired++;
+            }
+        };
+
+        (clone $verifies)
+            ->where('expires_at', '<=', $now)
+            ->each(function (KycDossier $dossier) use ($expirer): void {
+                $expirer($dossier);
             });
 
         // TCK-2669 — les renouvellements en revue (ou refusés) dont l'ancienne pièce est échue, tant
@@ -64,16 +75,26 @@ class KycExpiryService
             ->whereIn('status', [KycDossierStatus::Submitted->value, KycDossierStatus::Rejected->value])
             ->where('subject_type', Agency::class)
             ->whereNotNull('expires_at')
-            ->where('expires_at', '<=', now())
+            ->where('expires_at', '<=', $now)
             ->whereNull('metadata->expired_at')
             ->whereIn('subject_id', Agency::query()->where('is_verified', true)->select('id'))
             ->orderBy('id')
-            ->each(function (KycDossier $dossier) use (&$counts): void {
-                $this->expire($dossier, keepStatus: true);
-                $counts['expired']++;
+            ->each(function (KycDossier $dossier) use ($expirer): void {
+                $expirer($dossier, keepStatus: true);
             });
 
-        return $counts;
+        (clone $verifies)
+            ->where('expires_at', '>', $now)
+            ->where('expires_at', '<=', $now->copy()->startOfDay()->addDays(max(self::REMINDER_DAYS)))
+            ->each(function (KycDossier $dossier) use (&$reminded, $echecs): void {
+                $echecs->isoler(['kyc_dossier_id' => $dossier->id], function () use ($dossier, &$reminded, $echecs): void {
+                    if ($this->remind($dossier, $echecs)) {
+                        $reminded++;
+                    }
+                });
+            });
+
+        return ['reminded' => $reminded, 'expired' => $expired, 'failed' => $echecs->nombre()];
     }
 
     /** TCK-3080 — l'écart minimal entre deux « Prévenir l'agence » d'un même dossier. */
@@ -129,7 +150,7 @@ class KycExpiryService
         return now();
     }
 
-    private function remind(KycDossier $dossier): bool
+    private function remind(KycDossier $dossier, EchecsIsoles $echecs): bool
     {
         $daysLeft = (int) now()->startOfDay()->diffInDays($dossier->expires_at->copy()->startOfDay(), false);
         $metadata = $dossier->metadata ?? [];
@@ -143,18 +164,21 @@ class KycExpiryService
 
         // P207.04 (TCK-2073) — le jalon dit un rappel REÇU (`models-spec.md`, `expiry_reminders`) : il
         // ne se pose qu'après qu'au moins un administrateur a reçu l'avis. Sans destinataire, il reste
-        // libre, et le rappel part au passage suivant si un administrateur arrive entre-temps.
+        // libre, et le rappel part au passage suivant si un administrateur arrive entre-temps. TCK-3348 : un
+        // envoi qui lève ne compte pas, et n'empêche ni les autres envois ni le jalon qu'ils posent.
         $recus = 0;
         foreach ($this->activeAdmins((int) $dossier->subject_id) as $admin) {
-            $recu = $this->notifications->send(
-                $admin,
-                NotificationCode::KycExpiringSoon,
-                ['expires_at' => $dossier->expires_at->toDateString()],
-                NotificationTarget::of('agency_kyc')->forAgency($dossier->subject_id),
-            );
-            if ($recu !== null) {
-                $recus++;
-            }
+            $echecs->isoler(['kyc_dossier_id' => $dossier->id], function () use ($dossier, $admin, &$recus): void {
+                $recu = $this->notifications->send(
+                    $admin,
+                    NotificationCode::KycExpiringSoon,
+                    ['expires_at' => $dossier->expires_at->toDateString()],
+                    NotificationTarget::of('agency_kyc')->forAgency($dossier->subject_id),
+                );
+                if ($recu !== null) {
+                    $recus++;
+                }
+            });
         }
         if ($recus === 0) {
             return false;

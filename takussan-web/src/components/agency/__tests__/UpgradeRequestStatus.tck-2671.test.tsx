@@ -84,7 +84,8 @@ describe('<UpgradeRequestStatus> (TCK-2671)', () => {
     render(withIntl(<UpgradeRequestStatus agencyId={4} request={demande('pending')} />));
     await user.click(screen.getByRole('button', { name: 'Révoquer la demande' }));
     await user.click(await screen.findByRole('button', { name: 'Révoquer' }));
-    await waitFor(() => expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ type: 'error', title: 'La demande n’a pas été révoquée' })));
+    expect(await screen.findByRole('alert')).toHaveTextContent('La demande n’a pas été révoquée');
+    expect(toastAdd).not.toHaveBeenCalled();
   });
 
   it('les dates suivent la langue de l’écran', () => {

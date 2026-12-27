@@ -246,6 +246,6 @@ const CLES_CONDITIONNELLES = new Set<string>([
   'tag_ids', 'deposit_months', 'advance_months', 'agency_fee_months', 'monthly_charges',
 ]);
 
-function estConditionnelle(cle: string): cle is ConditionalFieldKey {
+export function estConditionnelle(cle: string): cle is ConditionalFieldKey {
   return CLES_CONDITIONNELLES.has(cle);
 }

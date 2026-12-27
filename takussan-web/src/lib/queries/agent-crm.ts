@@ -12,10 +12,13 @@ import type {
   MatchingCustomer,
   MatchingProperty,
   MemberPortfolio,
+  OpenInvitationsChoice,
   PortfolioCategory,
 } from '@/types/agent-crm';
 import { cheminApi } from '@/lib/chemin-api';
 import { nomAffichable } from '@/lib/identite';
+import { finDuBail } from '@/lib/fin-du-bail';
+import { clientsKeys } from '@/lib/queries/cles-des-familles';
 import { lireToutesLesPages, PAR_PAGE_MAX } from '@/lib/queries/toutes-les-pages';
 
 /**
@@ -26,16 +29,17 @@ import { lireToutesLesPages, PAR_PAGE_MAX } from '@/lib/queries/toutes-les-pages
  */
 
 export const AGENT_CRM_QUERY_KEY = {
-  activity: (customerId: number) => ['agent-crm', 'customer', customerId, 'activity'] as const,
-  matchingProperties: (customerId: number) => ['agent-crm', 'customer', customerId, 'matching-properties'] as const,
+  activity: (customerId: number) => [...clientsKeys.crm(customerId), 'activity'] as const,
+  matchingProperties: (customerId: number) => [...clientsKeys.crm(customerId), 'matching-properties'] as const,
   matchingCustomers: (propertyId: number) => ['agent-crm', 'property', propertyId, 'matching-customers'] as const,
   tasks: (due: string, assignedToMe = false) => ['agent-crm', 'tasks', due, assignedToMe ? 'mine' : 'all'] as const,
   taskables: (type: string, search: string) => ['agent-crm', 'taskables', type, search] as const,
   calendarFeed: () => ['agent-crm', 'calendar-feed'] as const,
   portfolio: (agencyId: number, userId: number) => ['agent-crm', 'agency', agencyId, 'portfolio', userId] as const,
   absences: (agencyId: number) => ['agent-crm', 'agency', agencyId, 'absences'] as const,
-  linked: (customerId: number, kind: LinkedKind) => ['agent-crm', 'customer', customerId, 'linked', kind] as const,
+  linked: (customerId: number, kind: LinkedKind) => [...clientsKeys.crm(customerId), 'linked', kind] as const,
   staff: (agencyId: number) => ['agent-crm', 'agency', agencyId, 'staff'] as const,
+  lecteursDeLaFiche: (agencyId: number, customerId: number) => ['agent-crm', 'agency', agencyId, 'lecteurs', customerId] as const,
 };
 
 export type LinkedKind = 'visits' | 'bookings' | 'leases';
@@ -46,6 +50,8 @@ interface LinkedRow {
   scheduled_at?: string | null;
   start_date?: string | null;
   end_date?: string | null;
+  early_termination_effective_date?: string | null;
+  terminated_at?: string | null;
   reference_number?: string | null;
   property?: { id: number; title: string } | null;
 }
@@ -78,7 +84,7 @@ export async function fetchCustomerLinked(
       path: '/api/leases',
       table: 'leases',
       filter: { tenant_id: customerId },
-      cols: ['id', 'property_id', 'reference_number', 'status', 'start_date', 'end_date'],
+      cols: ['id', 'property_id', 'reference_number', 'status', 'start_date', 'end_date', 'early_termination_effective_date', 'terminated_at'],
       sort: '-start_date',
     },
   }[kind];
@@ -100,7 +106,7 @@ export async function fetchCustomerLinked(
     id: row.id,
     status: row.status ?? null,
     date: row.scheduled_at ?? row.start_date ?? null,
-    end_date: row.end_date ?? null,
+    end_date: finDuBail(row),
     reference_number: row.reference_number ?? null,
     property: row.property ? { id: row.property.id, title: row.property.title } : null,
   }));
@@ -109,20 +115,21 @@ export async function fetchCustomerLinked(
 /**
  * Les agents de l'agence (liste réservée à l'administration : un 403 laisse « me désigner » seul).
  * `assignable` ne garde que les cibles que l'API accepte : ni compte bloqué, ni profil suspendu, ni
- * bailleur agent dans une autre agence (P88.03, TCK-1096).
+ * bailleur agent dans une autre agence (P88.03, TCK-1096). TCK-3701 — `customerId` : chacun dit s'il lit cette fiche.
  */
-export async function fetchAgencyAgents(token: string, agencyId: number): Promise<AgencyStaffMember[]> {
+export async function fetchAgencyAgents(token: string, agencyId: number, customerId?: number): Promise<AgencyStaffMember[]> {
   const qs = buildQueryString({
     filter: { role: 'agent', assignable: 1 },
     fields: { users: ['id', 'first_name', 'last_name'] },
     per_page: 100,
+    extra: customerId === undefined ? undefined : { reads_customer: customerId },
   });
-  const res = await apiRequest<PaginatedResponse<{ id: number; first_name: string | null; last_name: string | null }>>(
+  const res = await apiRequest<PaginatedResponse<{ id: number; first_name: string | null; last_name: string | null; reads_customer?: boolean }>>(
     cheminApi`/api/agencies/${agencyId}/members?${qs}`,
     { token },
   );
   // P220.05 — ni e-mail ni numéro demandés ici : un agent sans nom retombe sur `#<id>`.
-  return res.data.map((u) => ({ id: u.id, name: nomAffichable(u) }));
+  return res.data.map((u) => ({ id: u.id, name: nomAffichable(u), ...(u.reads_customer === undefined ? {} : { readsCustomer: u.reads_customer }) }));
 }
 
 export async function setCustomerPrimaryContact(token: string, customerId: number, userId: number): Promise<void> {
@@ -170,11 +177,12 @@ export async function revokeCalendarFeed(token: string): Promise<void> {
   await apiRequest<unknown>('/api/me/calendar-feed', { method: 'DELETE', token });
 }
 
-export async function bulkPropertyVisibility(token: string, propertyIds: number[]): Promise<BulkResult> {
+export async function bulkPropertyVisibility(token: string, propertyIds: number[], activeProfileId?: string | null): Promise<BulkResult> {
   return apiRequest<BulkResult>('/api/properties/bulk-visibility', {
     method: 'POST',
     body: { property_ids: propertyIds, visibility: 'private' },
     token,
+    activeProfileId,
   });
 }
 
@@ -182,19 +190,20 @@ export async function bulkPropertyVisibility(token: string, propertyIds: number[
  * TCK-603 — changer l'agent responsable d'un lot : la cible devient le collaborateur `agent`
  * principal de chaque bien, jamais son propriétaire (ADR-0036). `unchanged` : la cible l'était déjà.
  */
-export async function bulkPropertyAssign(token: string, propertyIds: number[], userId: number): Promise<BulkResult> {
+export async function bulkPropertyAssign(token: string, propertyIds: number[], userId: number, activeProfileId?: string | null): Promise<BulkResult> {
   return apiRequest<BulkResult>('/api/properties/bulk-assign', {
     method: 'POST',
     body: { property_ids: propertyIds, user_id: userId },
     token,
+    activeProfileId,
   });
 }
 
 /** `bulk-archive` (TCK-074) rend `archived` / `archived_ids` : ramené ici à la forme commune. */
-export async function bulkPropertyArchive(token: string, propertyIds: number[]): Promise<BulkResult> {
+export async function bulkPropertyArchive(token: string, propertyIds: number[], activeProfileId?: string | null): Promise<BulkResult> {
   const res = await apiRequest<{ archived: number; archived_ids: number[]; failed: BulkResult['failed'] }>(
     '/api/properties/bulk-archive',
-    { method: 'POST', body: { property_ids: propertyIds }, token },
+    { method: 'POST', body: { property_ids: propertyIds }, token, activeProfileId },
   );
   return { updated: res.archived, updated_ids: res.archived_ids, failed: res.failed };
 }
@@ -216,6 +225,10 @@ export interface HandoverPayload {
   successors?: Partial<Record<PortfolioCategory, number>>;
   leave_unassigned?: boolean;
   remove_after?: boolean;
+  /** P275.06 (TCK-3339) — absent, ses invitations d'équipe restent bloquées. */
+  open_invitations?: OpenInvitationsChoice;
+  /** P275.07 (TCK-3341) — absent, ses liens de partage restent ouverts. */
+  revoke_share_links?: boolean;
 }
 
 /**
@@ -322,34 +335,6 @@ export async function fetchMyTasks(
   return apiRequest<PaginatedResponse<AgentTask>>(cheminApi`/api/tasks?${qs}`, { token });
 }
 
-/** Le modèle Laravel attendu par `StoreTaskRequest::TASKABLE_TYPES`. */
-const TASKABLE_CLASS = { customer: 'App\\Models\\Customer', property: 'App\\Models\\Property' } as const;
-
-export async function createTask(
-  token: string,
-  payload: { title: string; due_at?: string; taskable: { type: 'customer' | 'property'; id: number } },
-): Promise<AgentTask> {
-  const res = await apiRequest<ApiResponse<AgentTask>>('/api/tasks', {
-    method: 'POST',
-    body: {
-      title: payload.title,
-      ...(payload.due_at ? { due_at: payload.due_at } : {}),
-      taskable_type: TASKABLE_CLASS[payload.taskable.type],
-      taskable_id: payload.taskable.id,
-    },
-    token,
-  });
-  return res.data;
-}
-
-export async function setTaskDone(token: string, taskId: number, done: boolean): Promise<void> {
-  await apiRequest<unknown>(cheminApi`/api/tasks/${taskId}`, {
-    method: 'PATCH',
-    body: { status: done ? 'done' : 'open' },
-    token,
-  });
-}
-
 /** Recherche d'un client ou d'un bien à qui rattacher une tâche (huit résultats, colonnes minimales). */
 export async function searchTaskables(
   token: string,
@@ -381,11 +366,11 @@ export async function removeMember(
   token: string,
   agencyId: number,
   userId: number,
-  leaveUnassigned: boolean,
+  payload: Pick<HandoverPayload, 'leave_unassigned' | 'open_invitations' | 'revoke_share_links'>,
 ): Promise<void> {
   await apiRequest<unknown>(cheminApi`/api/agencies/${agencyId}/members/${userId}`, {
     method: 'DELETE',
-    body: leaveUnassigned ? { leave_unassigned: true } : undefined,
+    body: payload,
     token,
   });
 }

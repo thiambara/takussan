@@ -139,8 +139,9 @@ export function VoieEmail({ intention, redirect, action, ongletInitial, onTeleph
           )
         }
       />
-      {/* Sans la voie téléphone, la voie e-mail est la porte : le fournisseur reste joignable. */}
-      {onTelephone ? null : <AutresVoies redirect={redirect} className="mt-6" />}
+      {/* Sans la voie téléphone, la voie e-mail est la porte : le fournisseur reste joignable. Son bouton
+          crée un compte sous les deux onglets : la mention des conditions le suit. */}
+      {onTelephone ? null : <AutresVoies redirect={redirect} conditions className="mt-6" />}
     </div>
   );
 }
@@ -317,7 +318,7 @@ function FormulaireConnexionEmail({
         <label htmlFor="voie-email-mot-de-passe" className="text-sm font-medium">
           {t('motDePasse')}
         </label>
-        <Link href={cheminDEntree('/auth/forgot-password', origine)} className={cn(LIEN, 'text-[13px]')}>
+        <Link href={cheminDEntree('/auth/forgot-password', origine)} className={cn(LIEN, 'text-ui')}>
           {t('oublie')}
         </Link>
       </div>
@@ -430,7 +431,7 @@ function FormulaireCreationEmail({
         />
       </div>
       {/* La règle, PERMANENTE sous le champ (plus en `placeholder`, qui disparaît à la première lettre). */}
-      <p id="voie-email-regle" className="mt-1.5 text-[13px] leading-snug text-muted-foreground">
+      <p id="voie-email-regle" className="mt-1.5 text-ui leading-snug text-muted-foreground">
         {t('regle')}
       </p>
 
@@ -454,7 +455,7 @@ function FormulaireCreationEmail({
         />
       </div>
       {/* Deux phrases, comme la maquette : la plus courte tient sur une ligne au téléphone. */}
-      <p className="mt-3 text-[13px] leading-snug text-muted-foreground lg:mt-4">
+      <p className="mt-3 text-ui leading-snug text-muted-foreground lg:mt-4">
         <span className="lg:hidden">{t('prenomEnsuiteCourt')}</span>
         <span className="max-lg:hidden">{t('prenomEnsuite')}</span>
       </p>

@@ -79,7 +79,7 @@ export function LigneLien({
 }
 
 /** Le nom du locataire tel que l'API le rend ; `null` quand la projection le retire (TCK-2637). */
-export function nomDuLocataire(occupation: OccupationDuBien | null): string | null {
+export function nomDuLocataire(occupation: { readonly tenant?: OccupationDuBien['tenant'] } | null): string | null {
   const locataire = occupation?.tenant ?? null;
   return locataire ? nomAffichable(locataire) : null;
 }

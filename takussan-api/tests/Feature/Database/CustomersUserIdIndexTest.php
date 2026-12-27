@@ -41,7 +41,7 @@ class CustomersUserIdIndexTest extends TestCase
         DB::statement('ANALYZE customers');
 
         $sql = $user->tenantLeases()
-            ->whereIn('leases.status', User::ACTIVE_TENANT_LEASE_STATUSES)
+            ->locationsEnCours()
             ->toRawSql();
 
         // La table de test est minuscule : sans cela, le moteur la balaierait quel que soit l'index.

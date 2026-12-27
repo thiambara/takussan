@@ -3,6 +3,7 @@
 namespace App\Services\Notifications\Sms;
 
 use App\Models\NotificationDeliveryAttempt;
+use App\Services\Pont\Canaux\SuiviDesSms;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -15,7 +16,10 @@ use Illuminate\Support\Facades\Log;
  */
 class DeliveryAttemptUpdater
 {
-    public function __construct(private readonly OtpLateFailureMemory $otpFailures = new OtpLateFailureMemory) {}
+    public function __construct(
+        private readonly SuiviDesSms $pont,
+        private readonly OtpLateFailureMemory $otpFailures = new OtpLateFailureMemory,
+    ) {}
 
     /**
      * P36.02 (TCK-796) — la précédence des accusés SMS, poussés comme tirés : `failed` est le rang
@@ -111,6 +115,9 @@ class DeliveryAttemptUpdater
                 $onLateFailure($failed);
             }
         }
+
+        // TCK-3109 (P253.09) — le même accusé avance le relais du pont que ce SMS portait, s'il y en a un.
+        $this->pont->accuse($provider, $providerMessageId, $newStatus, $failureReason, $deliveredAt);
 
         return $matched;
     }

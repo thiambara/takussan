@@ -4,6 +4,8 @@ import { revalidatePath } from 'next/cache';
 import { getTranslations } from 'next-intl/server';
 
 import { ApiError, refusDAction } from '@/lib/api';
+import { espaceDEcriture } from '@/lib/espace-d-ecriture';
+import type { EspaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import { getActiveProfileId, getToken } from '@/lib/session';
 import { lireAgenceDuRendu } from '@/lib/access/server-guards';
 import {
@@ -98,11 +100,12 @@ export async function fetchAgencyAction(
 export async function updateAgencyAction(
   agencyId: number,
   payload: CorpsDeLaFiche,
+  espace: EspaceDeLOnglet,
 ): Promise<ActionResult<Agency>> {
   const auth = await requireToken();
   if (!auth.ok) return auth.result;
   try {
-    const data = await updateAgency(auth.token, agencyId, payload, await getActiveProfileId());
+    const data = await updateAgency(auth.token, agencyId, payload, await espaceDEcriture(espace));
     revalidatePath('/app/agency');
     return { ok: true, data };
   } catch (e) {
@@ -118,11 +121,12 @@ export async function updateAgencyAction(
 export async function updateAgencyVitrineAction(
   agencyId: number,
   payload: ChargeUtileVitrine,
+  espace: EspaceDeLOnglet,
 ): Promise<ActionResult<Agency>> {
   const auth = await requireToken();
   if (!auth.ok) return auth.result;
   try {
-    const data = await updateAgencyVitrine(auth.token, agencyId, payload, await getActiveProfileId());
+    const data = await updateAgencyVitrine(auth.token, agencyId, payload, await espaceDEcriture(espace));
     revalidatePath('/app/agency');
     return { ok: true, data };
   } catch (e) {
@@ -133,11 +137,12 @@ export async function updateAgencyVitrineAction(
 export async function confirmPayoutThresholdAction(
   agencyId: number,
   expectedThreshold: number | null,
+  espace: EspaceDeLOnglet,
 ): Promise<ActionResult<Agency>> {
   const auth = await requireToken();
   if (!auth.ok) return auth.result;
   try {
-    const data = await confirmAgencyPayoutThreshold(auth.token, agencyId, expectedThreshold, await getActiveProfileId());
+    const data = await confirmAgencyPayoutThreshold(auth.token, agencyId, expectedThreshold, await espaceDEcriture(espace));
     revalidatePath('/app/agency');
     return { ok: true, data };
   } catch (e) {
@@ -148,6 +153,7 @@ export async function confirmPayoutThresholdAction(
 export async function uploadAgencyLogoAction(
   agencyId: number,
   formData: FormData,
+  espace: EspaceDeLOnglet,
 ): Promise<ActionResult<Agency>> {
   const auth = await requireToken();
   if (!auth.ok) return auth.result;
@@ -170,7 +176,7 @@ export async function uploadAgencyLogoAction(
     };
   }
   try {
-    const data = await uploadAgencyLogo(auth.token, agencyId, file, await getActiveProfileId());
+    const data = await uploadAgencyLogo(auth.token, agencyId, file, await espaceDEcriture(espace));
     revalidatePath('/app/agency');
     return { ok: true, data };
   } catch (e) {
@@ -186,6 +192,7 @@ export async function uploadAgencyLogoAction(
  */
 export async function regenerateAgencyWatermarksAction(
   agencyId: number,
+  espace: EspaceDeLOnglet,
 ): Promise<ActionResult<RegenerateWatermarksResult>> {
   const auth = await requireToken();
   if (!auth.ok) return auth.result;
@@ -193,7 +200,7 @@ export async function regenerateAgencyWatermarksAction(
     const data = await regenerateAgencyWatermarks(
       auth.token,
       agencyId,
-      await getActiveProfileId(),
+      await espaceDEcriture(espace),
     );
     return { ok: true, data };
   } catch (e) {

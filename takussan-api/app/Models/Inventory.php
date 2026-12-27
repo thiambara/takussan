@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Http\Filters\TypedExactFilter;
 use App\Models\Bases\AbstractModel;
+use App\Models\Contracts\HasAuditAgency;
 use App\Models\Enums\InventoryCondition;
 use App\Models\Enums\InventoryStatus;
 use App\Models\Enums\InventoryType;
@@ -17,7 +18,7 @@ use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
-class Inventory extends AbstractModel implements HasMedia
+class Inventory extends AbstractModel implements HasAuditAgency, HasMedia
 {
     use HasFactory, InteractsWithMedia, SoftDeletes;
 
@@ -55,6 +56,18 @@ class Inventory extends AbstractModel implements HasMedia
     public const TENANT_METHOD_LINK_OTP = 'link_otp';
 
     public const OWNER_METHOD_LINK_OTP = 'link_otp';
+
+    /**
+     * TCK-3553 (ADR-0098, amendement du 2026-12-24 § 2) — tout ce qu'une signature écrit : effacé quand l'état des
+     * lieux revient en brouillon (`InventoryService::returnToDraft`). Une colonne neuve de signature s'ajoute ici.
+     */
+    public const COLONNES_DES_SIGNATURES = [
+        'tenant_signed', 'tenant_signed_at', 'tenant_signature_data', 'tenant_signature_hash', 'tenant_signature_method',
+        'tenant_signed_via_user_id', 'tenant_otp_channel', 'tenant_otp_destination', 'tenant_signed_ip',
+        'owner_signed', 'owner_signed_at', 'owner_signature_data', 'owner_signature_hash', 'owner_signature_method',
+        'owner_signed_by_user_id', 'owner_signed_on_behalf_of_user_id', 'owner_signed_via_user_id',
+        'owner_otp_channel', 'owner_otp_destination', 'owner_signed_ip',
+    ];
 
     /**
      * Raw signature payloads stay on the model for template rendering but are
@@ -133,6 +146,14 @@ class Inventory extends AbstractModel implements HasMedia
             ->quality(70)
             ->performOnCollections('room_photos')
             ->queued();
+    }
+
+    /** TCK-4024 (ADR-0044) — l'agence d'une activité sur cet état des lieux : celle du bail, sinon du bien, supprimés compris. */
+    public function auditAgencyId(): ?int
+    {
+        $agence = $this->lease()->withTrashed()->value('agency_id') ?? $this->property()->withTrashed()->value('agency_id');
+
+        return $agence !== null ? (int) $agence : null;
     }
 
     public function lease(): BelongsTo

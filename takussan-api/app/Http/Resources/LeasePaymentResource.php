@@ -62,6 +62,9 @@ class LeasePaymentResource extends BaseResource
             // P206.04 (ADR-0039, amendement du 2026-10-24, point 7) — la part de pénalité rendue : une
             // pénalité rendue en entier est remise, ni acquittée ni due.
             'late_fee_refund_amount' => $this->late_fee_refund_amount !== null ? (float) $this->late_fee_refund_amount : null,
+            // P351.01 (ADR-0159, point 1) — le bailleur a reçu lui-même la pièce, ou sa pénalité de retard.
+            'received_by_landlord' => (bool) $this->received_by_landlord,
+            'late_fee_received_by_landlord' => (bool) $this->late_fee_received_by_landlord,
             'late_fee_outstanding' => $this->resource->lateFeeOutstanding(),
             'late_fee_payable_online' => $gateway->lateFeeIncluded($this->resource),
             'amount_due' => $du,
@@ -79,10 +82,19 @@ class LeasePaymentResource extends BaseResource
             // TCK-608 — un encaissement en double (part pénalité comprise) reste à rendre au locataire :
             // le personnel le constate par « Doublon remboursé ».
             'duplicate_refund_pending' => DuplicatePayments::anyRefundPending($this->metadata),
+            // ADR-0159, points 7 et 9 — la plateforme a encaissé : l'agence n'a pas de geste ; et ce qui reste à rendre.
+            'duplicate_refund_by_platform' => DuplicatePayments::resteALaPlateformeSeule($this->metadata),
+            'duplicate_refund_amount' => DuplicatePayments::totalARendre($this->metadata),
             'notes' => $this->notes,
             'created_at' => $this->iso($this->created_at),
+            // TCK-3186 (P264.06) — « Ouvert le … » sur le lien de paiement en cours, pour qui relance : l'agence. `null` :
+            // aucun lien, ou jamais ouvert. L'échéancier seul charge la relation.
+            'payment_link_opened_at' => $this->when(
+                $this->lecteurDesGestes !== null && $this->resource->relationLoaded('activeLink') && $this->lecteurDesGestes->can('remind', $this->resource),
+                fn (): ?string => $this->iso($this->activeLink?->last_accessed_at),
+            ),
             // TCK-2958 — les gestes de CE lecteur, jugés comme leurs routes les jugent.
-            'abilities' => $this->when($this->lecteurDesGestes !== null && $this->resource instanceof LeasePayment, fn (): array => $this->gestes($this->lecteurDesGestes, $du)),
+            'abilities' => $this->when($this->lecteurDesGestes !== null && $this->resource instanceof LeasePayment, fn (): array => $this->droits($this->gestes($this->lecteurDesGestes, $du), lecteur: $this->lecteurDesGestes)),
         ];
     }
 
@@ -90,9 +102,10 @@ class LeasePaymentResource extends BaseResource
      * TCK-2958 — payer : le compte du locataire du bail (la carte le lui offre), que
      * `POST /api/payments/{paymentType}/{paymentId}/initiate` juge par `LeasePaymentPolicy::update`,
      * tant qu'un reste est dû ; relancer : `LeasePaymentPolicy::remind` ; encaisser : la porte de
-     * `POST lease-payments/{payment}/mark-paid`, `LeasePolicy::recordPayment` sur le bail.
+     * `POST lease-payments/{payment}/mark-paid`, `LeasePolicy::recordPayment` sur le bail ;
+     * abandonner (P345.04) : `LeasePolicy::writeOffPayment` ; annuler l'encaissement (P349.01) : `LeasePolicy::annulPayment`.
      *
-     * @return array{pay: bool, remind: bool, record_payment: bool}
+     * @return array{pay: bool, remind: bool, record_payment: bool, write_off: bool, annul_payment: bool, annul_late_fee: bool}
      */
     private function gestes(User $lecteur, float $du): array
     {
@@ -107,6 +120,10 @@ class LeasePaymentResource extends BaseResource
             // TCK-3011 (D2) — la règle de `markPaid`, pas le reste dû : une échéance en échec s'annonçait
             // encaissable et l'écriture la refusait (422).
             'record_payment' => GestesDuBail::echeanceEncaissable($payment) && $lease !== null && $lecteur->can('recordPayment', $lease),
+            'write_off' => GestesDuBail::echeanceAbandonnable($payment) && $lease !== null && $lecteur->can('writeOffPayment', $lease),
+            // Offert même si un rapprochement ou un reversement le refuse encore : le refus dit quoi défaire d'abord.
+            'annul_payment' => GestesDuBail::encaissementAnnulable($payment) && $lease !== null && $lecteur->can('annulPayment', $lease),
+            'annul_late_fee' => GestesDuBail::penaliteAnnulable($payment) && $lease !== null && $lecteur->can('annulPayment', $lease),
         ];
     }
 }

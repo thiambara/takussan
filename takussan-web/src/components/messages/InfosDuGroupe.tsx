@@ -20,6 +20,7 @@ import { Switch } from '@/components/ui/switch';
 import { initiales } from '@/lib/fiche-publique';
 import { useConversation, useConversationContext } from '@/lib/queries/conversations';
 import type { ConversationContext, ConversationParticipant, RelationAuFil } from '@/types/message';
+import { LienVersLeBien } from './LienVersLeBien';
 import { AlerteErreurs } from './erreursDeValidation';
 import { ID_COLONNE_DE_CONTEXTE } from './EnTeteDuFil';
 import { ParticipantPicker } from './ParticipantPicker';
@@ -266,7 +267,7 @@ function ObjetsLies({ contexte }: { readonly contexte: ConversationContext }) {
         </Link>
       ) : null}
       {bien ? (
-        <Link href={`/properties/${bien.slug}`} className="flex items-center gap-2.5 py-2.5 outline-none focus-visible:ring-3 focus-visible:ring-ring">
+        <LienVersLeBien bien={bien} className="flex items-center gap-2.5 py-2.5 outline-none focus-visible:ring-3 focus-visible:ring-ring">
           <span className="relative size-5 flex-none overflow-hidden rounded bg-muted">
             {bien.cover_url ? (
               <Image src={bien.cover_url} alt="" fill sizes="20px" className="object-cover" />
@@ -275,8 +276,10 @@ function ObjetsLies({ contexte }: { readonly contexte: ConversationContext }) {
             )}
           </span>
           <span className="min-w-0 flex-1 truncate">{bien.title}</span>
-          <ChevronRight className="size-4 flex-none text-muted-foreground" aria-hidden="true" />
-        </Link>
+          {bien.has_public_page === false ? null : (
+            <ChevronRight className="size-4 flex-none text-muted-foreground" aria-hidden="true" />
+          )}
+        </LienVersLeBien>
       ) : null}
     </div>
   );
@@ -333,8 +336,8 @@ function LigneDeParticipant({
         <DropdownMenu>
           <DropdownMenuTrigger
             aria-label={t('gerer', { nom })}
-            disabled={occupe}
-            className="inline-flex size-8 flex-none items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring disabled:opacity-60"
+            enAttente={occupe}
+            className="inline-flex size-8 flex-none items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring aria-disabled:opacity-60"
           >
             <MoreHorizontal className="size-4" aria-hidden="true" />
           </DropdownMenuTrigger>

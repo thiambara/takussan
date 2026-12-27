@@ -13,7 +13,10 @@ import { useCan } from '@/hooks/useCan';
 import fr from '@/messages/fr.json';
 import { withIntl } from '@/test/intl';
 
-vi.mock('@/hooks/useCan', () => ({ useCan: vi.fn(() => ({ can: true, isLoading: false })) }));
+vi.mock('@/hooks/useCan', () => {
+  const useCan = vi.fn(() => ({ can: true, isLoading: false }));
+  return { useCan, useCanRead: useCan };
+});
 vi.mock('@/app/actions/alerts', () => ({
   createThresholdAlertAction: vi.fn(async () => ({ ok: false, error: 'non' })),
   deleteThresholdAlertAction: vi.fn(),
@@ -65,6 +68,6 @@ describe('TCK-2801 — AC7 : la nouvelle alerte', () => {
     expect(delai.getAttribute('aria-describedby')?.split(' ').map((id) => document.getElementById(id)?.textContent)[0]).toBe('heures');
     fireEvent.change(screen.getByLabelText(fr.dashboard.alerts.threshold), { target: { value: '10' } });
     fireEvent.click(screen.getByRole('button', { name: fr.dashboard.alerts.create }));
-    await waitFor(() => expect(createThresholdAlertAction).toHaveBeenCalledWith(expect.objectContaining({ severity: 'critical', cooldown_hours: 24 })));
+    await waitFor(() => expect(createThresholdAlertAction).toHaveBeenCalledWith(expect.objectContaining({ severity: 'critical', cooldown_hours: 24 }), null));
   });
 });

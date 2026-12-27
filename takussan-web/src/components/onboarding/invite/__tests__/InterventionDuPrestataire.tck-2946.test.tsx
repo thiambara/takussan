@@ -64,7 +64,7 @@ function monter(props: Partial<React.ComponentProps<typeof InterventionDuPrestat
         categorie="Plomberie"
         reglages={REGLAGES}
         pieces={null}
-        finaliser={async () => true}
+        finaliser={async () => 'service_provider:31'}
         onAller={onAller}
         enCours={false}
         {...props}
@@ -92,6 +92,14 @@ describe('InterventionDuPrestataire — la carte complète et les réglages au b
     expect(carte.querySelector('[data-citation]')).toHaveTextContent('« L’eau coule sous le meuble dès qu’on ouvre le robinet. »');
     expect(within(carte).queryByRole('button', { name: P.carte.voirLeDetail })).toBeNull();
     expect(carte.querySelector('[data-detail-apres]')).toHaveTextContent(P.carte.detailApres);
+  });
+
+  it('TCK-3435 (P289.08) — une vignette qui ne se charge pas laisse place à l’original', () => {
+    monter();
+    const image = () => screen.getByRole('img', { name: P.carte.photo });
+    expect(image()).toHaveAttribute('src', 'https://api.test/m/1/v');
+    fireEvent.error(image());
+    expect(image()).toHaveAttribute('src', 'https://api.test/m/1');
   });
 
   it('AC1 — échéance dépassée, lointaine ou absente ; signalé par l’agence, sans citation : la note d’adresse reste', () => {

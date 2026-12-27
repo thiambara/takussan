@@ -6,13 +6,14 @@ import Link from 'next/link';
 import { fetchTagsAction } from '@/app/actions/admin-tags';
 import { fetchListingQuotaAction } from '@/app/actions/dashboard-properties';
 import { buttonVariants } from '@/components/ui/button';
+import { AssistantOuRefus } from '@/components/property-form/AssistantOuRefus';
 import { PropertyWizard } from '@/components/property-form/PropertyWizard';
 import { EnTetePublication } from '@/components/property-form/wizard/EnTetePublication';
 import { getTranslations } from 'next-intl/server';
 import { PageHeader } from '@/components/console';
 import { getMeAction } from '@/app/actions/auth';
 import { resolveAgencyOrNull } from '@/lib/access/server-guards';
-import { isAdmin } from '@/lib/roles';
+import { isAdmin, isOwner } from '@/lib/roles';
 import { modeDeCreationDeBien } from '@/lib/access/creation-de-bien';
 import { capacitesDuProfilActif } from '@/lib/access/pages-admin-server';
 import { getToken } from '@/lib/session';
@@ -85,7 +86,8 @@ export default async function Page({
   const depuisPublication = (await searchParams)?.[PARAMETRE_DE_REPRISE] === 'publication';
 
   const tagsResult = await fetchTagsAction({ filters: { type: 'amenity' } });
-  const tags = tagsResult.ok ? (tagsResult.data?.data ?? []) : [];
+  // TCK-3382 — `null` : illisible, à ne pas confondre avec un catalogue vide (`ChampEquipements`).
+  const tags = tagsResult.ok ? (tagsResult.data?.data ?? []) : null;
   // TCK-587 — même vocabulaire que la barre latérale : le bailleur propose. P152.03 — jugé comme
   // l'API (`properties.create`, sinon `createsProposal`), plus par le rôle : le layout du segment a
   // déjà écarté qui ne peut ni l'un ni l'autre.
@@ -110,18 +112,27 @@ export default async function Page({
   // `properties.update_any` : le bien désigné n'est plus le sien, et les écritures qui suivent la
   // création (équipements, photos, contacts) exigent `update` sur lui. Sans elle, l'agent du rôle
   // système verrait son parcours échouer après la création ; le choix ne lui est pas offert.
-  const capacites = !proposition && agence?.kind === 'standard' ? await capacitesDuProfilActif() : null;
-  const agenceDuChoixDuBailleur =
-    agencyId && capacites?.includes('properties.create') && capacites.includes('properties.update_any')
-      ? agencyId
-      : null;
+  // P286.08 (TCK-3394) — agence illisible : on ne sait pas si le choix s'offre. L'assistant le dit à sa place, à qui
+  // tient les deux droits, sans bloquer la saisie.
+  const agenceIllisible = Boolean(agencyId) && agence === null;
+  const capacites =
+    !proposition && (agence?.kind === 'standard' || agenceIllisible) ? await capacitesDuProfilActif() : null;
+  const peutDesignerUnBailleur = Boolean(
+    capacites?.includes('properties.create') && capacites.includes('properties.update_any'),
+  );
+  // TCK-3982 (P342.01 ; ADR-0036, amendement du 2026-12-26) — l'auteur aussi bailleur ACTIF de cette agence (`roles` :
+  // ses profils actifs) dit si le bien est à lui. Sans `update_any`, il ne désigne personne d'autre : le bien reste le
+  // sien ou celui de l'agence, qu'il a saisi, et la suite de la création lui est permise dans les deux cas.
+  const aMoiSeulement = !peutDesignerUnBailleur && isOwner(roles) && Boolean(capacites?.includes('properties.create'));
+  const offreLeChoix = peutDesignerUnBailleur || aMoiSeulement;
+  const agenceDuChoixDuBailleur = agencyId && !agenceIllisible && offreLeChoix ? agencyId : null;
   // TCK-1000 (P15.06, Q2) — « Inviter un nouveau bailleur » depuis ce choix : la règle de
   // `/app/owners` (l'admin, ou `team.invite`) ; l'API rejuge à l'invitation.
   const peutInviterUnBailleur =
-    agenceDuChoixDuBailleur !== null && (isAdmin(roles) || (capacites ?? []).includes('team.invite'));
+    agenceDuChoixDuBailleur !== null && peutDesignerUnBailleur && (isAdmin(roles) || (capacites ?? []).includes('team.invite'));
 
-  if (quota && !quota.can_create) {
-    return (
+  const refus =
+    quota && !quota.can_create ? (
       <div className="absolute inset-0 flex flex-col overflow-y-auto">
         {/* TCK-2638 — la route est plein écran : sans parcours, l'en-tête n'avait que le logo, et la seule
             issue était « Gérer mes annonces ». La flèche de la coque ramène à la liste. */}
@@ -156,26 +167,29 @@ export default async function Page({
           </section>
         </div>
       </div>
-    );
-  }
+    ) : null;
 
   return (
-    <div className="absolute inset-0">
-      <PropertyWizard
-        depuisPublication={depuisPublication}
-        tags={tags}
-        proposition={proposition}
-        // TCK-2602 — un espace particulier lu avec certitude : la publication mène à « en ligne ».
-        espaceParticulier={agence?.kind === 'individual'}
-        fraisDAgence={fraisDAgence}
-        agenceDuChoixDuBailleur={agenceDuChoixDuBailleur}
-        peutInviterUnBailleur={peutInviterUnBailleur}
-        quotaNote={
-          quota && quota.limit !== null
-            ? t('quota.note', { used: quota.used, limit: quota.limit })
-            : undefined
-        }
-      />
-    </div>
+    <AssistantOuRefus refus={refus}>
+      <div className="absolute inset-0">
+        <PropertyWizard
+          depuisPublication={depuisPublication}
+          tags={tags}
+          proposition={proposition}
+          // TCK-2602 — un espace particulier lu avec certitude : la publication mène à « en ligne ».
+          espaceParticulier={agence?.kind === 'individual'}
+          fraisDAgence={fraisDAgence}
+          agenceDuChoixDuBailleur={agenceDuChoixDuBailleur}
+          choixDuBailleurAMoiSeulement={aMoiSeulement}
+          choixDuBailleurIllisible={agenceIllisible && offreLeChoix}
+          peutInviterUnBailleur={peutInviterUnBailleur}
+          quotaNote={
+            quota && quota.limit !== null
+              ? t('quota.note', { used: quota.used, limit: quota.limit })
+              : undefined
+          }
+        />
+      </div>
+    </AssistantOuRefus>
   );
 }

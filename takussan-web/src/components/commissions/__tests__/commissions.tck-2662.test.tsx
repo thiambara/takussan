@@ -301,6 +301,37 @@ describe('TCK-2662 — « Marquer payée » : la preuve, plus jamais un clic', (
   });
 });
 
+describe('TCK-3710 — « Remettre à payer » une ligne payée ou annulée', () => {
+  it.each([false, true])('le motif est exigé, puis part à `…/reopen` (téléphone : %s)', async (telephone) => {
+    etat.telephone = telephone;
+    etat.query = 'vue=lignes&status=paid';
+    const appels = routeur(['reports.view_agency', 'payouts.approve']);
+    rendre();
+    await userEvent.click(await screen.findByRole('button', { name: 'Remettre à payer — Villa 5 ch. · Ngor' }));
+    expect(screen.queryByRole('menuitem', { name: /Marquer payée|Annuler/ })).toBeNull();
+    await userEvent.click(await screen.findByRole('menuitem', { name: /Remettre à payer/ }));
+
+    const confirmer = await screen.findByRole('button', { name: /^Remettre .+ à payer$/ });
+    expect(confirmer).toBeDisabled();
+    await userEvent.type(screen.getByRole('textbox', { name: /^Motif/ }), ' Payée au mauvais agent. ');
+    await userEvent.click(confirmer);
+    await waitFor(() => expect(envois(appels, '/api/commissions/4/reopen')).toHaveLength(1));
+    expect(envois(appels, '/reopen')[0]?.corps).toEqual({ reason: 'Payée au mauvais agent.' });
+  });
+
+  it('jamais sur sa propre ligne, ni sans `payouts.approve`', async () => {
+    etat.query = 'vue=lignes&status=toutes';
+    routeur(['reports.view_agency', 'payouts.approve'], { lignes: [{ ...MIENNE, status: 'paid', paid_at: `${ANNEE}-01-05T10:00:00Z` }, ANNULEE] });
+    const { unmount } = rendre();
+    expect(await screen.findAllByRole('button', { name: /^Remettre à payer — / })).toHaveLength(1);
+    unmount();
+    routeur(['reports.view_agency'], { lignes: [ANNULEE] });
+    rendre();
+    await screen.findByText('Maison 4 ch.');
+    expect(screen.queryByRole('button', { name: /^Remettre à payer/ })).toBeNull();
+  });
+});
+
 describe('TCK-2662 — la carte du téléphone (AC2)', () => {
   it('le bien en titre, jamais la référence du bail ; la part en clair ; le rôle et la date', async () => {
     etat.telephone = true;
@@ -522,5 +553,100 @@ describe('TCK-2922 — AC5 : « Relevé de l’agent » sur chaque rangée', () 
     expect(releve).toHaveAttribute('title', 'Relevé de l’agent');
     // Une par rangée d'agent.
     expect(within(table).getAllByRole('link', { name: /^Relevé de l’agent — / }).length).toBe(within(table).getAllByRole('row').length - 2);
+  });
+});
+
+// TCK-3244 (P268.07) — une commission en euros ne s'additionne pas à une commission en francs.
+describe('TCK-3244 — les commissions de deux devises', () => {
+  const EN_EUROS = ligne(20, { amount: 300, base_amount: 1000, currency: 'EUR', lease: bien('Villa Teranga', 'Saly') });
+
+  it('solder : le total dit chaque devise, et deux devises cochées ne se paient pas ensemble', async () => {
+    etat.query = 'solder=2';
+    routeur(['reports.view_agency', 'payouts.approve'], { lignes: [ligne(1), EN_EUROS] });
+    const user = userEvent.setup();
+    rendre();
+    const dialogue = await screen.findByRole('dialog', { name: 'Solder Sokhna Sène' });
+    expect(await within(dialogue).findByText(T.payer.devisesMelees)).toBeInTheDocument();
+    expect(dialogue.textContent?.replace(/\s/g, ' ')).toContain('290 000 F + 300,00 €');
+    expect(dialogue.textContent?.replace(/\s/g, ' ')).not.toContain('290 300');
+    const confirmer = () => within(dialogue).getByRole('button', { name: /^Confirmer le paiement/ });
+    await user.type(within(dialogue).getByLabelText(T.payer.reference), 'WV-7Q2MX41');
+    expect(confirmer()).toBeDisabled();
+
+    await user.click(within(dialogue).getByRole('checkbox', { name: /Villa Teranga/ }));
+    expect(within(dialogue).queryByText(T.payer.devisesMelees)).toBeNull();
+    expect(confirmer()).toBeEnabled();
+  });
+
+  it('le point par agent et son total gardent les euros à part', async () => {
+    routeur(['reports.view_agency', 'payouts.approve'], {
+      lignes: [ligne(1), EN_EUROS],
+      points: [{ ...POINTS[0], due_amount: 290000, currency: 'XOF', other_currencies: [{ currency: 'EUR', due_amount: 300, paid_month: 0, paid_year: 0 }] } as unknown as (typeof POINTS)[number]],
+    });
+    rendre();
+    const table = await screen.findByRole('table', { name: T.tableAgents });
+    for (const rangee of within(table).getAllByRole('row').slice(1)) {
+      expect(rangee.textContent?.replace(/\s/g, ' ')).toContain('290 000 F + 300,00 €');
+    }
+  });
+
+  it('le montant annulé garde les euros à part', async () => {
+    etat.moi = 2;
+    routeur([], { lignes: [ANNULEE, ligne(21, { status: 'cancelled', amount: 50, currency: 'EUR', cancelled_at: `${ANNEE}-01-03T10:00:00Z` })] });
+    rendre();
+    expect(await screen.findByText(/^Annulé : 360\s000\sF \+ 50,00\s€$/)).toBeInTheDocument();
+  });
+});
+
+// P269.05 (TCK-3273) — `/api/commissions*` en 500 : aucun montant, aucun « rien n'est dû », et « Réessayer ».
+describe('les commissions ne se lisent pas', () => {
+  /** Les capacités se lisent, les commissions non — jusqu'à `reparer()`. */
+  function enPanne(capacites: string[]) {
+    routeur(capacites);
+    const sain = globalThis.fetch;
+    let repare = false;
+    vi.stubGlobal('fetch', (entree: RequestInfo | URL, init?: RequestInit) => {
+      if (repare || !String(entree).includes('/api/commissions')) return sain(entree, init);
+      const corps = { message: 'Panne.' };
+      return Promise.resolve({ ok: false, status: 500, headers: new Headers(), json: async () => corps, text: async () => JSON.stringify(corps) });
+    });
+    return () => {
+      repare = true;
+    };
+  }
+  const AFFIRMATIONS = /\b0\s?(F|CFA)\b|rien n.est dû|0 agent|0 commission|Aucune commission|Aucun bail|Aucun paiement reçu/;
+
+  it.each([
+    ['admin, par agent, bureau', false, '', true],
+    ['admin, par agent, téléphone', true, '', true],
+    ['admin, par ligne, bureau', false, 'vue=lignes', true],
+    ['admin, par ligne, téléphone', true, 'vue=lignes', true],
+    ['admin, un agent, téléphone', true, 'agent=2', true],
+    ['admin, « Solder », bureau', false, 'solder=2', true],
+    ['admin, « Solder », téléphone', true, 'solder=2', true],
+    ['agent, bureau', false, '', false],
+    ['agent, téléphone', true, '', false],
+  ])('%s : l’échec, sans aucun montant', async (_nom, telephone, query, admin) => {
+    Object.assign(etat, { telephone, query, moi: admin ? 1 : 2 });
+    enPanne(admin ? ['reports.view_agency', 'payouts.approve'] : []);
+    rendre();
+
+    expect((await screen.findAllByRole('alert')).length).toBeGreaterThan(0);
+    // Toutes les lectures ont rendu leur échec : plus aucun squelette.
+    await waitFor(() => expect(document.querySelector('[data-slot="skeleton"]')).toBeNull());
+    expect(document.body.textContent).not.toMatch(AFFIRMATIONS);
+    expect(screen.queryByRole('button', { name: /Confirmer le paiement/ })).toBeNull();
+  });
+
+  it('« Réessayer » relit le dû de l’agent', async () => {
+    etat.moi = 2;
+    etat.telephone = true;
+    const reparer = enPanne([]);
+    rendre();
+    const boutons = await screen.findAllByRole('button', { name: 'Réessayer' });
+
+    reparer();
+    await userEvent.setup().click(boutons[0]);
+    expect((await screen.findByText(T.agent.onVousDoit)).parentElement).toHaveTextContent(/1\s204\s000/);
   });
 });

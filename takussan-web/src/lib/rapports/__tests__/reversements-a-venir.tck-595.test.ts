@@ -7,12 +7,13 @@ import { fetchUpcomingOwnerPayouts } from '../reversements-a-venir';
  * TCK-595 (AC4 bis), porté de `overview/__tests__/bailleur.tck-595.test.tsx` quand la vue du bailleur est
  * devenue un onglet de « Rapports » (TCK-2628) : les versements AU BAILLEUR encore à venir, selon l'API.
  */
-const appels = vi.hoisted(() => ({ urls: [] as string[], jeton: 'jeton' as string | null }));
+const appels = vi.hoisted(() => ({ urls: [] as string[], jeton: 'jeton' as string | null, panne: false }));
 vi.mock('@/lib/session', () => ({ getToken: vi.fn(async () => appels.jeton) }));
 vi.mock('@/lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api')>()),
   apiRequest: vi.fn(async (url: string) => {
     appels.urls.push(url);
+    if (appels.panne) throw new Error('réseau');
     return { data: [{ id: 1 }] };
   }),
 }));
@@ -20,6 +21,7 @@ vi.mock('@/lib/api', async (importOriginal) => ({
 beforeEach(() => {
   appels.urls = [];
   appels.jeton = 'jeton';
+  appels.panne = false;
 });
 
 describe('fetchUpcomingOwnerPayouts', () => {
@@ -33,6 +35,12 @@ describe('fetchUpcomingOwnerPayouts', () => {
     expect(params.get('filter[upcoming]')).toBe('1');
     expect(params.get('filter[status]')).toBeNull();
     expect(params.get('fields[payouts]')).toBe('id,reference_number,landlord_id,status,net_amount,currency,scheduled_at,created_at');
+  });
+
+  // TCK-3388 (P286.05)
+  it('une lecture en échec rend `null`, jamais la liste vide', async () => {
+    appels.panne = true;
+    expect(await fetchUpcomingOwnerPayouts(7)).toBeNull();
   });
 
   it('sans jeton, rien n’est lu', async () => {

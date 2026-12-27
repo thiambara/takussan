@@ -7,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { InvoicesTable } from '@/components/payments/InvoicesTable';
 import { OwnerStatementPanel } from '@/components/payments/OwnerStatementPanel';
 import { PayoutsTable } from '@/components/payments/PayoutsTable';
+import { ReprisesEnCours } from '@/components/payments/ReprisesEnCours';
 import { ServiceProviderBillsTable } from '@/components/payments/ServiceProviderBillsTable';
 import { useAuth } from '@/context/AuthContext';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
@@ -103,6 +104,8 @@ export function AdminFinancesTabs({ onglet, onChange, gestes, telephone, variant
 
       <TabsContent value="reversements" className="space-y-4 pt-4">
         {estBailleur ? <OwnerStatementPanel /> : null}
+        {/* `peutPayerLesPrestataires` est `payouts.create`, le droit de solder une reprise. */}
+        {gestes.peutPayerLesPrestataires ? <ReprisesEnCours /> : null}
         <PayoutsTable onSelect={gestes.ouvrirReversement} />
       </TabsContent>
 

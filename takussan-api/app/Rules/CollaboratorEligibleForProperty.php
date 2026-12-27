@@ -24,7 +24,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
  * | `co_owner`         | bailleur                                           |
  * | `viewer`           | l'un des trois                                     |
  *
- * Un bien sans agence n'a aucun éligible. Les profils supprimés ne comptent pas.
+ * Les profils supprimés ne comptent pas.
  * La règle vit ICI, une fois : les deux FormRequests de collaborateurs l'appellent.
  *
  * TCK-1152 (P86.01, ADR-0031 §2) — un BAILLEUR n'est éligible (`co_owner`, `viewer`) que si
@@ -63,10 +63,7 @@ class CollaboratorEligibleForProperty implements ValidationRule
 
     private function eligible(User $user, CollaboratorRole $role): bool
     {
-        $agencyId = $this->property->agency_id;
-        if ($agencyId === null) {
-            return false;
-        }
+        $agencyId = (int) $this->property->agency_id;
 
         // TCK-587 — le prédicat « personnel de l'agence » d'ADR-0031, avec la joignabilité du
         // compte (TCK-1097, `PersonnelDeLAgence::estPersonnel()`) : un compte bloqué ne collabore pas.

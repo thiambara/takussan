@@ -12,6 +12,7 @@ use App\Models\PlaceText;
 use App\Services\Places\CompteursDuLieu;
 use App\Services\Places\IndexationDuLieu;
 use App\Services\Places\SlugPublicDeLieu;
+use App\Services\Seo\IndexNow;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -70,7 +71,8 @@ class PublicPlaceController extends Controller
     /**
      * Les lieux indexables (texte publié OU ≥ 3 annonces) et, pour chacun, ses facettes indexables
      * (≥ 5 annonces), avec `lastmod` = max(`updated_at` des textes publiés, des annonces en ligne).
-     * Un lieu sous les deux seuils n'y figure pas ; une facette sous 5 non plus.
+     * Un lieu sous les deux seuils n'y figure pas ; une facette sous 5 non plus. `indexable_locales` (TCK-3124) :
+     * les langues où la page DU LIEU se déclare indexable ; un texte `en` seul ne sert que `/en`.
      */
     public function index(): JsonResponse
     {
@@ -128,7 +130,12 @@ class PublicPlaceController extends Controller
     /** @param  array{type: string, city: string, neighborhood: string|null}  $identite */
     private function entreeDuSitemap(array $compteurs, ?object $texte, array $identite): ?array
     {
-        if (! IndexationDuLieu::lieuIndexable($texte !== null, $compteurs)) {
+        $ecrites = $texte !== null ? json_decode((string) $texte->langues, true) : [];
+        $indexables = array_values(array_filter(
+            IndexNow::LANGUES,
+            fn (string $langue) => IndexationDuLieu::lieuIndexable(array_intersect(PlaceText::localesServant($langue), $ecrites) !== [], $compteurs),
+        ));
+        if ($indexables === []) {
             return null;
         }
 
@@ -138,7 +145,8 @@ class PublicPlaceController extends Controller
         ]);
 
         return $identite + [
-            'text_locales' => $texte !== null ? json_decode((string) $texte->langues, true) : [],
+            'text_locales' => $ecrites,
+            'indexable_locales' => $indexables,
             'listings_count' => $compteurs['total'],
             'lastmod' => $this->instant($dates === [] ? null : max($dates)),
             'indexable_facets' => IndexationDuLieu::facettes($compteurs),
@@ -189,6 +197,7 @@ class PublicPlaceController extends Controller
         $avecTexte = PlaceText::query()->publie()
             ->where('place_type', PlaceText::TYPE_NEIGHBORHOOD)
             ->whereIn('place_id', $ids)
+            ->whereIn('locale', PlaceText::localesServant(app()->getLocale()))
             ->distinct()
             ->pluck('place_id')
             ->map(fn ($id) => (int) $id)

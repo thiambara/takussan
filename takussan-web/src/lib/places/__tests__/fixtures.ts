@@ -21,6 +21,7 @@ export const TEXTE: TexteDuLieu = {
   intro: 'Mermoz est un quartier résidentiel calme, entre la corniche et la VDN.',
   body: '## Vivre à Mermoz\n\nDes rues **arborées** et des villas.\n\n- Écoles proches\n- [Voir Dakar](/places/dakar)',
   author_name: 'Équipe Takussan',
+  signed_by_editorial_team: false,
   reviewed_by: 'Awa Ndiaye',
   reviewed_at: '2026-11-20T10:00:00+00:00',
   published_at: '2026-11-20T10:00:00+00:00',

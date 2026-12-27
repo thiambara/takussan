@@ -8,6 +8,7 @@ import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 // TCK-2594 — la fiche lit le personnel actif (« Fiche » du client) : hors du sujet ici.
 // TCK-2963 — le bloc de la salle ouvre sa conversation (React Query) : hors du propos de ce test.
+vi.mock('next/navigation', async () => (await import('@/test/navigation-url')).moduleNavigation);
 vi.mock('@/components/messages/salle/BlocDeLaSalle', () => ({ BlocDeLaSalle: () => null }));
 vi.mock('@/hooks/usePersonnelActif', () => ({ usePersonnelActif: () => true, useAgenceDuPersonnelActif: () => 1 }));
 
@@ -49,7 +50,7 @@ function avecPaiement(status: string) {
             status,
             payment_type: 'deposit',
             payment_method: 'wave',
-            payment_date: '2026-09-01T10:00:00+00:00',
+            paid_at: status === 'paid' ? '2026-09-01T10:00:00+00:00' : null,
             created_at: '2026-09-01T10:00:00+00:00',
             transaction_id: null,
           },

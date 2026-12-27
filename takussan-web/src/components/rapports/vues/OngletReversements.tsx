@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
 import { getMeAction } from '@/app/actions/auth';
+import { EchecDuRendu } from '@/components/feedback';
 import { localeDeLaRequete } from '@/i18n/locale-serveur';
 import { formatCurrency, formatDate } from '@/lib/format';
 import { fetchUpcomingOwnerPayouts } from '@/lib/rapports/reversements-a-venir';
@@ -16,7 +17,9 @@ export async function OngletReversements() {
   return (
     <section className="rounded-2xl bg-card p-5">
       <h2 className="text-base font-semibold text-foreground">{t('nextPayouts')}</h2>
-      {pendingPayouts.length > 0 ? (
+      {pendingPayouts === null ? (
+        <EchecDuRendu className="mt-4" />
+      ) : pendingPayouts.length > 0 ? (
         <ul className="mt-4 space-y-2 text-sm">
           {pendingPayouts.map((payout) => (
             <li key={payout.id} className="rounded-lg bg-muted/60 p-3">

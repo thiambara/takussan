@@ -93,6 +93,12 @@ export class MoteurTempsReel {
       if (this.connexion !== connexion || etat === precedent) return;
       precedent = etat;
       this.poser({ connexion: etat, canaux: this.etat.canaux });
+      if (etat === 'perdue') {
+        // P252.08 (TCK-3110) — sans connexion, les départs n'arrivent plus : personne n'est dit présent. Le
+        // canal, réabonné au retour, rend la liste entière (`here`).
+        for (const presence of this.presences.values()) presence.ids = [];
+        this.publierPresences();
+      }
       if (etat !== 'tenue') return;
       // ADR-0129 § 4 — à la RECONNEXION, une relecture immédiate de chaque sujet abonné : ce qui a
       // changé pendant la coupure n'a produit aucun signal reçu. Pas à la première connexion : l'écran

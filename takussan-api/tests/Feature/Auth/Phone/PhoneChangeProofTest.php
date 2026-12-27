@@ -4,11 +4,15 @@ namespace Tests\Feature\Auth\Phone;
 
 use App\Models\User;
 use App\Services\Auth\PhoneChangeGuard;
+use App\Services\Auth\PhoneSendQuota;
+use App\Services\Auth\PhoneVerificationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\FakeSmsRouter;
 use Tests\TestCase;
 
@@ -124,6 +128,45 @@ class PhoneChangeProofTest extends TestCase
             ->assertJsonPath('code', 'phone.change_requires_proof');
         $this->assertSame(self::P, $u->fresh()->phone);
         $this->assertNotNull($u->fresh()->phone_verified_at);
+    }
+
+    /** TCK-3640 (P308.06) — délai, quota et adresse se jugent avant de consommer la preuve : le même code sert encore. */
+    #[DataProvider('refusAvantEcriture')]
+    public function test_un_refus_avant_l_ecriture_ne_consomme_pas_le_code(string $obstacle, int $statut, string $refus): void
+    {
+        $u = $this->compteAvecMotDePasse();
+        $this->en($u);
+        $this->postJson('/api/auth/phone/change-code')->assertOk();
+        $code = $this->sms->lastCodeFor(self::P);
+        $autre = '+221770009304';
+        $demander = match ($obstacle) {
+            'adresse' => fn (array $preuve): TestResponse => $this->putJson('/api/auth/profile', ['phone' => self::N, 'email' => 'neuve@example.sn', 'first_name' => 'X', 'last_name' => 'Y'] + $preuve),
+            default => fn (array $preuve): TestResponse => $this->postJson('/api/auth/phone/send-otp', ['phone' => self::N] + $preuve),
+        };
+        if ($obstacle === 'délai') {
+            app(PhoneVerificationService::class)->holdResendCooldown($u);
+        }
+        for ($i = 0; $obstacle === 'quota' && $i < PhoneSendQuota::PER_DAY; $i++) {
+            app(PhoneSendQuota::class)->hit(self::N);
+        }
+
+        // Sans preuve juste, l'obstacle ne se dit pas.
+        $demander(['phone_change_code' => $code === '000000' ? '111111' : '000000'])->assertForbidden()->assertJsonPath('code', 'phone.change_requires_proof');
+        $demander(['phone_change_code' => $code])->assertStatus($statut)->assertJsonPath('code', $refus);
+        $this->assertSame(self::P, $u->fresh()->phone);
+
+        $this->patchJson('/api/me', ['phone' => $autre, 'phone_change_code' => $code])->assertOk();
+        $this->assertSame($autre, $u->fresh()->phone);
+    }
+
+    /** @return array<string, array{string, int, string}> */
+    public static function refusAvantEcriture(): array
+    {
+        return [
+            'délai de renvoi du compte' => ['délai', 429, 'phone.resend_too_soon'],
+            'quota du numéro entrant' => ['quota', 429, 'phone.send_limit_day'],
+            'adresse vérifiée remplacée avec lui' => ['adresse', 403, 'email.change_requires_proof'],
+        ];
     }
 
     public function test_le_mot_de_passe_vaut_preuve_et_ses_echecs_sont_bornes(): void

@@ -37,7 +37,7 @@ const etat = vi.hoisted(() => ({
   /** Suivi du lot A : l'agent parti ou suspendu, dont `/slots` refuse l'`agent_id` en 422. */
   agentParti: null as number | null,
 }));
-const nav = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
+const nav = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }));
 const confirmer = vi.hoisted(() => ({ mutateAsync: vi.fn(), isPending: false }));
 const terminer = vi.hoisted(() => ({ mutateAsync: vi.fn(), isPending: false }));
 const absent = vi.hoisted(() => ({ mutateAsync: vi.fn(), isPending: false }));
@@ -114,9 +114,9 @@ const CLIENT_45 = {
   budget_max: '500000.00',
 };
 const BIENS_45 = [
-  { id: 81, title: 'Local d’angle', slug: 'local-d-angle', type: 'shop', contract_type: 'rent', price: '480000.00', bedrooms: null, visibility: 'public', status: 'available', city: 'Dakar', neighborhood: 'Plateau' },
-  { id: 82, title: 'Boutique 45 m²', slug: 'boutique-45', type: 'shop', contract_type: 'rent', price: '300000.00', bedrooms: null, visibility: 'public', status: 'available', city: 'Dakar', neighborhood: 'Yoff' },
-  { id: 83, title: 'Bureau privé', slug: null, type: 'office', contract_type: 'rent', price: '420000.00', bedrooms: null, visibility: 'private', status: 'available', city: 'Dakar', neighborhood: 'Point E' },
+  { id: 81, title: 'Local d’angle', slug: 'local-d-angle', type: 'shop', contract_type: 'rent', price: '480000.00', bedrooms: null, visibility: 'public', is_online: true, status: 'available', city: 'Dakar', neighborhood: 'Plateau', occupied: true, occupied_until: '2027-06-30' },
+  { id: 82, title: 'Boutique 45 m²', slug: 'boutique-45', type: 'shop', contract_type: 'rent', price: '300000.00', bedrooms: null, visibility: 'public', is_online: true, status: 'available', city: 'Dakar', neighborhood: 'Yoff' },
+  { id: 83, title: 'Bureau hors ligne', slug: 'bureau-hors-ligne', type: 'office', contract_type: 'rent', price: '420000.00', bedrooms: null, visibility: 'public', is_online: false, status: 'available', city: 'Dakar', neighborhood: 'Point E' },
 ];
 /** La fiche du client 45 et ses biens correspondants (TCK-3010 : doublés à `fetch`). */
 const api = doublerLApi()
@@ -201,7 +201,7 @@ describe('TCK-2587 lot B — à confirmer (téléphone)', () => {
     monter();
     fireEvent.click(screen.getByRole('button', { name: '15:30' }));
     fireEvent.click(screen.getByRole('button', { name: 'Confirmer pour mer. 11 à 15:30' }));
-    await waitFor(() => expect(confirmer.mutateAsync).toHaveBeenCalledWith({ scheduled_at: '2026-11-11T15:30:00Z' }));
+    await waitFor(() => expect(confirmer.mutateAsync).toHaveBeenCalledWith({ scheduled_at: '2026-11-11T15:30:00Z', expected_scheduled_at: '2026-11-11T14:00:00Z' }));
   });
 
   it('« Autre… » ouvre le choix du jour et de l’heure ; « Confirmer à 16:00 » poste cet instant et referme', async () => {
@@ -211,7 +211,7 @@ describe('TCK-2587 lot B — à confirmer (téléphone)', () => {
     expect(within(dialogue).getByLabelText(f.autreHeure.jour)).toHaveValue('2026-11-11');
     fireEvent.click(within(dialogue).getByRole('button', { name: '16:00' }));
     fireEvent.click(within(dialogue).getByRole('button', { name: 'Confirmer à 16:00' }));
-    await waitFor(() => expect(confirmer.mutateAsync).toHaveBeenCalledWith({ scheduled_at: '2026-11-11T16:00:00Z' }));
+    await waitFor(() => expect(confirmer.mutateAsync).toHaveBeenCalledWith({ scheduled_at: '2026-11-11T16:00:00Z', expected_scheduled_at: '2026-11-11T14:00:00Z' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
@@ -375,6 +375,17 @@ describe('TCK-2587 lot B — après l’heure (téléphone)', () => {
   });
 });
 
+// TCK-3781 (P327.07) — la page publique d'un bien archivé ou privé rend 404 : la fiche ne la lie pas.
+describe.each([['téléphone', true], ['bureau', false]] as const)('« Voir le bien » (%s)', (_, telephone) => {
+  it.each([[true, 1], [undefined, 1], [false, 0]] as const)('page publique ouverte : %s → %i lien', (ouverte, liens) => {
+    ecrans(telephone);
+    etat.visite = visite({ property_has_public_page: ouverte });
+    monter();
+    expect(screen.queryAllByRole('link', { name: f.lieu.voirLeBien })).toHaveLength(liens);
+    expect(screen.getAllByText(/Local commercial/).length).toBeGreaterThan(0);
+  });
+});
+
 describe('TCK-2587 lot B — bureau', () => {
   beforeEach(() => ecrans(false));
 
@@ -385,7 +396,7 @@ describe('TCK-2587 lot B — bureau', () => {
     expect(screen.getByText('Demandée il y a 3 h par Abdoulaye Cissé pour mercredi 11 novembre, l’après-midi')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: f.bureau.proposerAutreHeure })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Confirmer à 15:00' }));
-    await waitFor(() => expect(confirmer.mutateAsync).toHaveBeenCalledWith({ scheduled_at: '2026-11-11T15:00:00Z' }));
+    await waitFor(() => expect(confirmer.mutateAsync).toHaveBeenCalledWith({ scheduled_at: '2026-11-11T15:00:00Z', expected_scheduled_at: '2026-11-11T14:00:00Z' }));
   });
 
   it('jour J : « Visite de 10:57 », la barre du jour avec le message et « Commencer » ; un seul h1', () => {
@@ -551,7 +562,7 @@ describe('TCK-2587 lot B — réponses du team-lead', () => {
     expect(document.querySelector('[data-slot="biens-correspondants"]')).toBeNull();
   });
 
-  it('1b — biens correspondants : trois biens, « Partager (2) » envoie les deux publics, « Proposer » un seul ; le privé n’est pas proposé', async () => {
+  it('1b — biens correspondants : trois biens, « Partager (2) » envoie les deux en ligne, « Proposer » un seul ; le bien public hors ligne n’est pas proposé (TCK-4091)', async () => {
     ecrans(false);
     etat.agence = 3;
     monter();
@@ -561,13 +572,15 @@ describe('TCK-2587 lot B — réponses du team-lead', () => {
       return el as HTMLElement;
     });
     expect(within(carte).getByText('Local d’angle · Plateau')).toBeInTheDocument();
-    expect(within(carte).getByText('Bureau privé · Point E')).toBeInTheDocument();
+    // TCK-3544 (P300.10) — le bien sous bail reste proposé, son occupation écrite à côté.
+    expect(within(carte).getAllByText(/^Occupé/).map((e) => e.textContent)).toEqual([expect.stringMatching(/^Occupé jusqu’au 30 juin 2027$/)]);
+    expect(within(carte).getByText('Bureau hors ligne · Point E')).toBeInTheDocument();
     const partager = within(carte).getByRole('link', { name: 'Partager (2)' });
     const message = texteDe(partager.getAttribute('href'));
     expect(message).toContain('Bonjour Abdoulaye, voici des biens qui correspondent à votre recherche :');
     expect(message).toContain('/properties/local-d-angle');
     expect(message).toContain('/properties/boutique-45');
-    expect(message).not.toContain('Bureau privé');
+    expect(message).not.toContain('bureau-hors-ligne');
     expect(within(carte).getAllByRole('link', { name: /^Proposer « / })).toHaveLength(2);
     expect(texteDe(within(carte).getByRole('link', { name: 'Proposer « Boutique 45 m² » sur WhatsApp' }).getAttribute('href'))).not.toContain('local-d-angle');
   });
@@ -684,7 +697,7 @@ describe('TCK-2869 — le bailleur confirme à une autre heure (`abilities.confi
     expect(etat.creneaux.some(([bien, jour, agent]) => bien === 10 && jour === '2026-11-11' && agent === 7)).toBe(true);
     fireEvent.click(within(dialogue).getByRole('button', { name: '16:00' }));
     fireEvent.click(within(dialogue).getByRole('button', { name: 'Confirmer à 16:00' }));
-    await waitFor(() => expect(confirmer.mutateAsync).toHaveBeenCalledWith({ scheduled_at: '2026-11-11T16:00:00Z' }));
+    await waitFor(() => expect(confirmer.mutateAsync).toHaveBeenCalledWith({ scheduled_at: '2026-11-11T16:00:00Z', expected_scheduled_at: '2026-11-11T14:00:00Z' }));
     // Ce geste seul : ni « Terminer », ni « Absent », ni « Replanifier », ni « Annuler ».
     expect(screen.queryByRole('button', { name: f.barre.terminer })).toBeNull();
     expect(screen.queryByRole('button', { name: f.barre.absent })).toBeNull();
@@ -705,7 +718,7 @@ describe('TCK-2869 — le bailleur confirme à une autre heure (`abilities.confi
     const dialogue = await screen.findByRole('dialog');
     fireEvent.click(within(dialogue).getByRole('button', { name: '16:00' }));
     fireEvent.click(within(dialogue).getByRole('button', { name: 'Confirmer à 16:00' }));
-    await waitFor(() => expect(confirmer.mutateAsync).toHaveBeenCalledWith({ scheduled_at: '2026-11-11T16:00:00Z' }));
+    await waitFor(() => expect(confirmer.mutateAsync).toHaveBeenCalledWith({ scheduled_at: '2026-11-11T16:00:00Z', expected_scheduled_at: '2026-11-11T14:00:00Z' }));
   });
 
   it('au bureau, l’en-tête du bailleur porte « Proposer une autre heure » et « Confirmer », et aucun geste du personnel', async () => {
@@ -720,6 +733,17 @@ describe('TCK-2869 — le bailleur confirme à une autre heure (`abilities.confi
     expect(screen.queryByRole('button', { name: new RegExp(`^${f.autres.replanifier}`) })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: f.bureau.proposerAutreHeure }));
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
+  });
+
+  it.each([true, false])('TCK-3763 — l’heure passée (téléphone : %s) : « Autre créneau » ouvre le choix, rien ne confirme l’heure écoulée', async (telephone) => {
+    ecrans(telephone);
+    etat.recherche = '';
+    etat.visite = visite({ status: 'scheduled', scheduled_at: '2026-11-10T09:00:00Z', customer: null, customer_id: null, abilities: { manage: false, confirm: true } });
+    monter();
+    expect(screen.queryByRole('button', { name: f.autres.confirmer })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: f.autres.autreCreneau }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(confirmer.mutateAsync).not.toHaveBeenCalled();
   });
 
   it('au bureau, sans `abilities.confirm`, l’en-tête n’offre ni l’un ni l’autre', () => {
@@ -789,7 +813,7 @@ describe('TCK-2882 — la vignette de carte, « Absent » qui prévient, le chev
     const liste = menu.parentElement as HTMLElement;
     expect(within(liste).getAllByRole('button').map((b) => b.textContent)).toEqual(['Confirmer 10:00', 'Confirmer 15:30', 'Confirmer 16:00']);
     fireEvent.click(within(liste).getByRole('button', { name: 'Confirmer 15:30' }));
-    await waitFor(() => expect(confirmer.mutateAsync).toHaveBeenCalledWith({ scheduled_at: '2026-11-11T15:30:00Z' }));
+    await waitFor(() => expect(confirmer.mutateAsync).toHaveBeenCalledWith({ scheduled_at: '2026-11-11T15:30:00Z', expected_scheduled_at: '2026-11-11T14:00:00Z' }));
   });
 
   it('AC7 — une demande à heure fixée n’a qu’une heure : pas de chevron', () => {
@@ -811,5 +835,30 @@ describe('TCK-2882 — la vignette de carte, « Absent » qui prévient, le chev
     expect(bulle.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/221771234567\?text=/);
     expect(texteDe(bulle.getAttribute('href'))).toContain('je suis en route');
     expect(bulle).toHaveTextContent(texteDe(bulle.getAttribute('href')));
+  });
+});
+
+describe('P394.02 (TCK-4094) — la fiche d’une visite annulée dit qui l’a annulée', () => {
+  it.each([
+    ['visitor', 'Annulée par le visiteur'],
+    ['agency', 'Annulée par l’agence'],
+  ] as const)('%s', (cancelled_by, attendu) => {
+    etat.visite = visite({ status: 'cancelled', cancelled_by, cancellation_reason: 'Empêchement' });
+    monter();
+    expect(screen.getByText(attendu)).toBeInTheDocument();
+    expect(screen.getByText('Empêchement')).toBeInTheDocument();
+  });
+
+  it('le visiteur lit « par vous », même sans motif', () => {
+    etat.visite = visite({ status: 'cancelled', visitor_id: 7, cancelled_by: 'visitor', cancellation_reason: null, abilities: {} as PropertyVisit['abilities'] });
+    monter();
+    expect(screen.getByText('Annulée par vous')).toBeInTheDocument();
+  });
+
+  it('sans auteur connu, le motif seul', () => {
+    etat.visite = visite({ status: 'cancelled', cancelled_by: null, cancellation_reason: 'Empêchement' });
+    monter();
+    expect(screen.queryByText(/^Annulée par/)).toBeNull();
+    expect(screen.getByText('Empêchement')).toBeInTheDocument();
   });
 });

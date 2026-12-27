@@ -4,9 +4,13 @@ namespace App\Policies;
 
 use App\Models\Agency;
 use App\Models\Enums\Capability;
+use App\Models\Profiles\AgencyAdminProfile;
+use App\Models\Profiles\AgentProfile;
 use App\Models\User;
 use App\Providers\AppServiceProvider;
 use App\Rules\PersonnelDeLAgence;
+use App\Services\Profiles\ActiveProfileResolver;
+use App\Support\Security\DroitsSousSuspension;
 
 /**
  * TCK-290 — « Qui administre cette agence ». UNE définition, ici.
@@ -76,6 +80,16 @@ class AgencyPolicy
     }
 
     /**
+     * TCK-3867 — ce que l'écran lit avant de proposer de régler la commission de l'agence : {@see self::configure()},
+     * fermée sous une suspension comme l'écriture elle-même.
+     */
+    public static function regleLaCommission(?User $user, ?Agency $agency): bool
+    {
+        return $user !== null && $agency !== null
+            && app(DroitsSousSuspension::class)->renduDansLAgence($agency->id, $user->can('configure', $agency));
+    }
+
+    /**
      * TCK-2920 (ADR-0111 § 1) — LIRE les réglages de bail de l'agence (`GET /api/settings/lease`) :
      * le personnel ACTIF de l'agence, sous un profil actif de cette agence (admin ou agent, compte
      * joignable — {@see PersonnelDeLAgence::personnelActifDe()}, ADR-0031 § 1), et qui configure
@@ -122,17 +136,39 @@ class AgencyPolicy
     /**
      * TCK-595 (ADR-0049 §4) — les chiffres CONSOLIDÉS de l'agence (tableau de bord d'agence,
      * statistiques, performance d'équipe, balance âgée, vue agent `scope=agency`) : `reports.view_agency`
-     * à cette agence, sous un profil actif de cette agence (contrat TCK-146, comme `update`).
+     * à cette agence, dont l'appelant est PERSONNEL sous son profil actif (ADR-0031 § 2, TCK-3709) : un bailleur
+     * dont le rôle porte la capacité y lisait les locataires et les impayés des autres bailleurs.
      *
      * Ni `isAgentAt` (un agent lisait le chiffre d'affaires, les impayés et les commissions de toute
      * l'agence par appel direct), ni `primary_admin_id` seul (l'admin principal porte la capacité par
      * son rôle), ni `reports.view_global`, réservée à la plateforme et qu'aucun rôle d'agence ne
-     * peut porter. Le super-admin passe par `Gate::before`.
+     * peut porter. Le super-admin passe par `Gate::before`. Demandée en lecture : une agence suspendue
+     * lit encore ses chiffres (TCK-3503, ADR-0048).
      */
     public function viewReports(User $user, Agency $agency): bool
     {
-        return $user->activeProfile()?->agency_id === $agency->id
-            && $user->canActAt(Capability::ReportsViewAgency, $agency);
+        $profil = $user->activeProfile();
+        if ($profil === null || (int) $profil->agency_id !== (int) $agency->id) {
+            return false;
+        }
+
+        // Un profil actif d'agent ou d'admin fait déjà le personnel : la requête de `staffAgencyId()` ne sert
+        // qu'au bailleur, qui peut l'être par un second profil ou une délégation (plafond de DashboardQueryBudgetTest).
+        $personnel = ($profil instanceof AgentProfile || $profil instanceof AgencyAdminProfile)
+            && ActiveProfileResolver::isActiveProfile($profil);
+
+        return ($personnel || $user->staffAgencyId() === (int) $agency->id)
+            && $user->canReadAt(Capability::ReportsViewAgency, $agency);
+    }
+
+    /**
+     * TCK-3188 (P258.01) — lire les paiements de CETTE agence (`filter[agency_id]` de l'historique et de
+     * l'export du registre) : son personnel, sous un profil actif de cette agence (ADR-0031 § 1) — la
+     * règle qui ouvre déjà ces lignes sans le filtre. Aucune capacité nouvelle.
+     */
+    public function viewPayments(User $user, Agency $agency): bool
+    {
+        return $user->staffAgencyId() === (int) $agency->id;
     }
 
     /**
@@ -150,6 +186,22 @@ class AgencyPolicy
 
         return $user->activeProfile()?->agency_id === $agency->id
             && $user->canActAt(Capability::TeamRemove, $agency);
+    }
+
+    /**
+     * TCK-3476 (P290.03 ; ADR-0031, amendement du 2026-12-24, point 3) — suspendre ou réactiver un membre : la capacité
+     * `team.suspend` DANS l'agence de la route, dont l'appelant est PERSONNEL sous son profil actif (TCK-587), plus le
+     * court-circuit de l'administrateur principal, comme {@see self::removeMember()}. Les deux portes la jugent :
+     * `agencies/{a}/team/{u}/suspend` et `profiles/{p}/suspend`.
+     */
+    public function suspendMember(User $user, Agency $agency): bool
+    {
+        if ($user->agitEnConsole() || $agency->primary_admin_id === $user->id) {
+            return true;
+        }
+
+        return $user->staffAgencyId() === (int) $agency->id
+            && $user->canActAt(Capability::TeamSuspend, $agency);
     }
 
     /**
@@ -184,6 +236,21 @@ class AgencyPolicy
 
         return $user->activeProfile()?->agency_id === $agency->id
             && $user->canActAt(Capability::AgencyUpdateKyc, $agency);
+    }
+
+    /**
+     * TCK-3503 (P291.01 ; ADR-0048, amendement du 2026-12-24) — lire le dossier et ses pièces : la règle
+     * d'{@see self::updateKyc()}, sa capacité demandée en lecture. Une agence suspendue relit ce qu'elle a
+     * déposé, sans pouvoir y toucher.
+     */
+    public function viewKyc(User $user, Agency $agency): bool
+    {
+        if ($user->agitEnConsole() || $agency->primary_admin_id === $user->id) {
+            return true;
+        }
+
+        return $user->activeProfile()?->agency_id === $agency->id
+            && $user->canReadAt(Capability::AgencyUpdateKyc, $agency);
     }
 
     /**

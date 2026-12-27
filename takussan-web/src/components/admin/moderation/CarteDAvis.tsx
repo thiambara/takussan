@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 
 import { StatusBadge, type StatusTone } from '@/components/console';
 import { Checkbox } from '@/components/ui/checkbox';
+import { cibleDeLigne } from '@/lib/focus-de-ligne';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import type { ModerationReview } from '@/lib/queries/reviews-moderation';
 import type { ReviewStatus } from '@/lib/queries/reviews';
@@ -18,6 +19,9 @@ const TONS_DU_STATUT: Record<Exclude<ReviewStatus, 'pending'>, StatusTone> = {
   approved: 'success',
   rejected: 'neutral',
 };
+
+/** Le nom de la file, pour le focus (P306.06) : le contrôle d'une carte est le bouton qui l'ouvre. */
+export const FILE_DES_AVIS = 'avis';
 
 interface CarteDAvisProps {
   readonly avis: ModerationReview;
@@ -52,6 +56,7 @@ export function CarteDAvis({ avis, actif = false, coche, onCocher, onOuvrir }: C
         </label>
       ) : null}
       <button
+        {...cibleDeLigne(FILE_DES_AVIS, avis.id)}
         type="button"
         onClick={onOuvrir}
         aria-current={actif ? 'true' : undefined}

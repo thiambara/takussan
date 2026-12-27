@@ -6,11 +6,18 @@ import { getTranslations } from 'next-intl/server';
 import {
   cancelAccountDeletion,
   getAccountDeletionRequest,
+  getAgencesQuiFerment,
+  getSommesDuesAuCompte,
+  getVoieDuCodeDeSuppression,
   requestAccountDeletion,
   sendAccountDeletionStepUpCode,
   type AccountDeletionObligation,
   type AccountDeletionRequest,
+  type AgenceQuiFerme,
+  type NatureDObligation,
   type RequestAccountDeletionPayload,
+  type SommeDueAuCompte,
+  type VoieDuCode,
 } from '@/lib/account-deletion';
 import { journaliserErreurInattendue } from '@/lib/journal-erreur-action';
 
@@ -20,9 +27,16 @@ import { journaliserErreurInattendue } from '@/lib/journal-erreur-action';
  * without bubbling exceptions across the RSC boundary.
  */
 
+type Echec = {
+  ok: false;
+  obligations?: AccountDeletionObligation[];
+  natures?: NatureDObligation[];
+  errors?: Record<string, string[]>;
+} & RefusDAction;
+
 type ActionResult<T> =
   | { ok: true; data: T }
-  | ({ ok: false; obligations?: AccountDeletionObligation[]; errors?: Record<string, string[]> } & RefusDAction);
+  | Echec;
 
 /**
  * Le jeton manque. Le littéral d'origine était l'anglais « Not authenticated. », affiché tel quel
@@ -44,7 +58,7 @@ function requireToken(
 /** Clés de repli de `serverActions.accountDeletion`. */
 type CleRepli = 'loadFailed' | 'submitFailed' | 'sendCodeFailed' | 'cancelFailed';
 
-async function failure(err: unknown, cleRepli: CleRepli): Promise<{ ok: false; obligations?: AccountDeletionObligation[]; errors?: Record<string, string[]> } & RefusDAction> {
+async function failure(err: unknown, cleRepli: CleRepli): Promise<Echec> {
   journaliserErreurInattendue('account-deletion', err);
   const t = await getTranslations('serverActions.accountDeletion');
   const fallback = t(cleRepli);
@@ -52,6 +66,7 @@ async function failure(err: unknown, cleRepli: CleRepli): Promise<{ ok: false; o
     const data = err.data as
       | {
           obligations?: AccountDeletionObligation[];
+          natures?: NatureDObligation[];
           errors?: Record<string, string[]>;
         }
       | undefined;
@@ -61,6 +76,7 @@ async function failure(err: unknown, cleRepli: CleRepli): Promise<{ ok: false; o
       // `err.displayMessage` la CLÉ i18n : `messageErreurApi` écarte les deux.
       ...refusDAction(err, await getTranslations(), fallback),
       obligations: data?.obligations,
+      natures: data?.natures,
       errors: data?.errors,
     };
   }
@@ -74,6 +90,41 @@ export async function getAccountDeletionRequestAction(): Promise<
     const token = await getToken();
     requireToken(token, await jetonManquant());
     const data = await getAccountDeletionRequest(token);
+    return { ok: true, data };
+  } catch (err) {
+    return failure(err, 'loadFailed');
+  }
+}
+
+export async function getAgencesQuiFermentAction(): Promise<ActionResult<AgenceQuiFerme[]>> {
+  try {
+    const token = await getToken();
+    requireToken(token, await jetonManquant());
+    const data = await getAgencesQuiFerment(token);
+    return { ok: true, data };
+  } catch (err) {
+    return failure(err, 'loadFailed');
+  }
+}
+
+/** P352.06 — ce qui reste dû à la personne, lu à l'ouverture du parcours. */
+export async function getSommesDuesAuCompteAction(): Promise<ActionResult<SommeDueAuCompte[]>> {
+  try {
+    const token = await getToken();
+    requireToken(token, await jetonManquant());
+    const data = await getSommesDuesAuCompte(token);
+    return { ok: true, data };
+  } catch (err) {
+    return failure(err, 'loadFailed');
+  }
+}
+
+/** P339.07 (TCK-4013) — par où partira le code, lu avant l'envoi. */
+export async function getVoieDuCodeDeSuppressionAction(): Promise<ActionResult<VoieDuCode | null>> {
+  try {
+    const token = await getToken();
+    requireToken(token, await jetonManquant());
+    const data = await getVoieDuCodeDeSuppression(token);
     return { ok: true, data };
   } catch (err) {
     return failure(err, 'loadFailed');
@@ -94,11 +145,11 @@ export async function requestAccountDeletionAction(
 }
 
 /**
- * TCK-272 — émission du code de step-up par e-mail, pour les comptes sans
+ * TCK-272 — émission du code de step-up, pour les comptes sans
  * mot de passe utilisable.
  */
 export async function sendAccountDeletionStepUpCodeAction(): Promise<
-  ActionResult<{ codeApercu: string | null }>
+  ActionResult<{ codeApercu: string | null; voie: VoieDuCode | null }>
 > {
   try {
     const token = await getToken();

@@ -316,6 +316,9 @@ export function ModerationDetail({
               <p className="text-ui text-muted-foreground">
                 {[locataireDepuis ?? contexte, tFile('auteur.numero', { id: review.id }), jourMois(review.created_at)].filter(Boolean).join(' · ')}
               </p>
+              {review.decided_by && (review.status === 'approved' || review.status === 'rejected') ? (
+                <p className="text-ui text-muted-foreground">{tFile(`decidePar.${review.status}`, { nom: review.decided_by.name })}</p>
+              ) : null}
             </div>
           </div>
           <div className="mt-3 flex items-center gap-2">

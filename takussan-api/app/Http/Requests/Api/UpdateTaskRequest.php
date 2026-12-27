@@ -44,7 +44,9 @@ class UpdateTaskRequest extends BaseFormRequest
         return [
             'title' => ['sometimes', 'string', 'max:255'],
             'description' => ['sometimes', 'nullable', 'string'],
-            'assigned_to_id' => ['sometimes', 'nullable', 'exists:users,id'],
+            // TCK-3703 (P309.06) — sans `exists`, comme à la création (TCK-1069) : un compte absent reçoit
+            // `task.assignee_not_staff`, la réponse d'un compte étranger.
+            'assigned_to_id' => ['sometimes', 'nullable', 'integer'],
             'due_at' => ['sometimes', 'nullable', 'date', new InstantIso],
             'status' => ['sometimes', Rule::enum(TaskStatus::class)],
             'priority' => ['sometimes', Rule::enum(TaskPriority::class)],

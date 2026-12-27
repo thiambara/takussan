@@ -74,6 +74,11 @@ describe('<PropertyReviews> — la note de chaque avis', () => {
     expect(screen.getByRole('img', { name: '4 stars out of 5' })).toBeInTheDocument();
   });
 
+  it.each([['fr', '4,0'], ['en', '4.0']] as const)('TCK-3850 — les deux moyennes se lisent dans la langue (%s : %s)', (locale, moyenne) => {
+    rendre(locale);
+    expect(screen.getAllByText(moyenne)).toHaveLength(2);
+  });
+
   for (const [theme, jetons] of [
     ['clair', JETONS_CLAIR],
     ['sombre', JETONS_SOMBRE],

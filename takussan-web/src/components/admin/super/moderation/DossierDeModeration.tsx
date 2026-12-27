@@ -71,9 +71,12 @@ export interface DecisionRendue {
 
 interface DossierDeModerationProps {
   readonly dossier: Dossier;
-  /** Le motif codé, gardé d'un dossier à l'autre (la précision, elle, ne voyage pas). */
+  /** Le motif codé, gardé d'un dossier à l'autre. */
   readonly code: ModerationReasonCode | '';
   readonly onCode: (code: ModerationReasonCode | '') => void;
+  /** La précision de CE dossier (P331.10) : elle ne va jamais à un autre, et se retrouve quand on revient. */
+  readonly precision: string;
+  readonly onPrecision: (precision: string) => void;
   /** « 7 sur 410 » et ses flèches (téléphone, panneau superposé). */
   readonly position: { readonly n: number; readonly total: number };
   readonly onPrecedent?: () => void;
@@ -108,6 +111,8 @@ export function DossierDeModeration({
   dossier,
   code,
   onCode,
+  precision,
+  onPrecision,
   position,
   onPrecedent,
   onSuivant,
@@ -128,7 +133,6 @@ export function DossierDeModeration({
     tables: [{ t: useTranslations('superAdmin.moderation.erreurs'), codes: ERREURS_DE_MODERATION }],
   });
 
-  const [precision, setPrecision] = useState('');
   const [precisionOuverte, setPrecisionOuverte] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [paire, setPaire] = useState(0);
@@ -137,6 +141,8 @@ export function DossierDeModeration({
   const principale = sourcePrincipale(dossier);
   const decisions = principale?.decisions ?? [];
   const nature = natureDuDossier(dossier);
+  // TCK-3674 — un avis masqué n'attend personne : ni prise en charge, ni motif codé, le seul geste « Republier ».
+  const masque = nature === 'review_hidden';
   const prise = priseActive(dossier.claim) ? dossier.claim : null;
   const mienne = prise !== null && prise.by?.id === user?.id;
   const tenuParUnAutre = prise !== null && !mienne;
@@ -279,7 +285,7 @@ export function DossierDeModeration({
               <span>{[dossier.agency?.name ?? t('liste.sansAgence'), dossier.property?.reference].filter(Boolean).join(' · ')}</span>
             )}
             <span aria-hidden="true">·</span>
-            <span className={cn((dossier.age_minutes ?? 0) > 7 * 1440 && 'font-medium text-warning')}>{t('dossier.depuis', { age: ageLong })}</span>
+            <span className={cn(!masque && (dossier.age_minutes ?? 0) > 7 * 1440 && 'font-medium text-warning')}>{t(masque ? 'dossier.masqueDepuis' : 'dossier.depuis', { age: ageLong })}</span>
           </div>
         </div>
         <div className="space-y-4 px-5 py-4">
@@ -293,25 +299,31 @@ export function DossierDeModeration({
       <div className="sticky bottom-0 z-10 flex-none border-t border-border bg-card px-5 pb-3 pt-3" data-testid="moderation-pied">
         {peutDecider ? (
           <div className="space-y-2.5">
-            <LigneDePrise
-              prise={prise}
-              mienne={mienne}
-              enCours={prendre.isPending}
-              onPrendre={() => prendre.mutate(mienne ? 'rendre' : 'prendre')}
-            />
-            <div className={cn('space-y-2 max-md:hidden', tenuParUnAutre && 'opacity-45')}>
-              <ChampsDuMotif
-                idMotif={idMotif}
-                idPrecision={idPrecision}
-                code={code}
-                onCode={onCode}
-                precision={precision}
-                onPrecision={setPrecision}
-                ouverte={precisionOuverte}
-                onOuvrir={() => setPrecisionOuverte(true)}
-                desactive={tenuParUnAutre}
-                invite={dossier.type === 'review' ? 'placeholderAvis' : nature === 'pending_review' ? 'placeholderRefus' : 'placeholder'}
+            {masque ? null : (
+              <LigneDePrise
+                prise={prise}
+                mienne={mienne}
+                enCours={prendre.isPending}
+                onPrendre={() => prendre.mutate(mienne ? 'rendre' : 'prendre')}
               />
+            )}
+            <div className={cn('space-y-2 max-md:hidden', tenuParUnAutre && 'opacity-45')}>
+              {masque ? (
+                <MotifDeRepublication id={idPrecision} valeur={precision} onChange={onPrecision} />
+              ) : (
+                <ChampsDuMotif
+                  idMotif={idMotif}
+                  idPrecision={idPrecision}
+                  code={code}
+                  onCode={onCode}
+                  precision={precision}
+                  onPrecision={onPrecision}
+                  ouverte={precisionOuverte}
+                  onOuvrir={() => setPrecisionOuverte(true)}
+                  desactive={tenuParUnAutre}
+                  invite={dossier.type === 'review' ? 'placeholderAvis' : nature === 'pending_review' ? 'placeholderRefus' : 'placeholder'}
+                />
+              )}
             </div>
             {erreur ? (
               <p role="alert" className="text-ui text-muted-foreground" data-testid="moderation-erreur">
@@ -380,14 +392,18 @@ export function DossierDeModeration({
             }
           >
             <div className="space-y-4">
-              <MotifEnListe
-                id={`${idMotif}-feuille`}
-                idPrecision={`${idPrecision}-feuille`}
-                code={code}
-                onCode={onCode}
-                precision={precision}
-                onPrecision={setPrecision}
-              />
+              {masque ? (
+                <MotifDeRepublication id={`${idPrecision}-feuille`} valeur={precision} onChange={onPrecision} />
+              ) : (
+                <MotifEnListe
+                  id={`${idMotif}-feuille`}
+                  idPrecision={`${idPrecision}-feuille`}
+                  code={code}
+                  onCode={onCode}
+                  precision={precision}
+                  onPrecision={onPrecision}
+                />
+              )}
               {feuille === 'hide' && dossier.type === 'property' ? <RappelDuVerrou agence={dossier.agency?.name ?? null} /> : null}
               {erreur ? <p role="alert" className="text-ui text-muted-foreground">{erreur}</p> : null}
             </div>
@@ -569,6 +585,27 @@ function MotifEnListe({
   );
 }
 
+/** TCK-3674 — republier se motive en toutes lettres : les codes de motif nomment des fautes, pas une réparation. */
+function MotifDeRepublication({ id, valeur, onChange }: { readonly id: string; readonly valeur: string; readonly onChange: (texte: string) => void }) {
+  const t = useTranslations('superAdmin.moderation.dossier.motif');
+  return (
+    <div className="space-y-1">
+      <label htmlFor={id} className="block text-detail font-medium">
+        {t('republication')}
+      </label>
+      <Textarea
+        profil="texte-long"
+        id={id}
+        value={valeur}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={t('republicationPlaceholder')}
+        rows={2}
+        maxLength={1000}
+      />
+    </div>
+  );
+}
+
 /** Le rappel du verrou et de l'agence prévenue, le même qu'au retrait du catalogue (TCK-3053). */
 function RappelDuVerrou({ agence }: { readonly agence: string | null }) {
   const t = useTranslations('superAdmin.biens.retrait');
@@ -674,7 +711,7 @@ function FicheBien({ bien }: { readonly bien: BienDuDossier }) {
     <>
       <Photos bien={bien} />
       <div data-testid="moderation-bien">
-        <p className="font-display text-[1.0625rem] font-semibold tabular-nums">{bien.price !== null ? f.montantCourt(bien.price) : '—'}</p>
+        <p className="font-display text-[1.0625rem] font-semibold tabular-nums">{bien.price !== null ? f.montantCourt(bien.price, bien.currency) : '—'}</p>
         <p className="text-[0.8125rem] text-muted-foreground">
           {[adresseDuBien(bien), bien.surface !== null ? t('surface', { surface: f.nombre(bien.surface) }) : null].filter(Boolean).join(' · ')}
         </p>
@@ -709,7 +746,7 @@ function CarteComparee({ bien, agence, etiquette, communs }: { readonly bien: Bi
         <p className="line-clamp-2 text-[0.8125rem] font-semibold">{bien.title}</p>
         <p className="text-muted-foreground">{[agence, bien.reference].filter(Boolean).join(' · ')}</p>
         <p className="tabular-nums">
-          <span className={surligneDe.prix}>{bien.price !== null ? f.montantCourt(bien.price) : '—'}</span>
+          <span className={surligneDe.prix}>{bien.price !== null ? f.montantCourt(bien.price, bien.currency) : '—'}</span>
         </p>
         {bien.surface !== null ? (
           <p>

@@ -5,11 +5,13 @@ namespace Tests\Feature\Ai;
 use App\Models\AiModel;
 use App\Models\AiRoleAssignment;
 use App\Models\AiUsageSetting;
+use App\Models\Enums\AiModelKind;
 use App\Services\Ai\AiModelCatalogue;
 use App\Services\Ai\AiProviderCatalogue;
 use App\Services\Ai\ModelLink;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\Ai\SocleIaDEssai;
+use Tests\Support\Ai\UsageDEssai;
 use Tests\TestCase;
 
 /** TCK-2448 (ADR-0085 §1) — le catalogue est l'union de la base et de la configuration, la base l'emporte. */
@@ -63,7 +65,7 @@ class AiModelCatalogueTest extends TestCase
         AiModel::factory()->create(['model' => 'modele-gratuit', 'input' => '0', 'output' => '0', 'cache_read' => '0', 'cache_write' => '0']);
 
         $this->assertTrue((new ModelLink('anthropic', 'modele-gratuit'))->isPriced());
-        $this->assertSame('modele-gratuit', $this->catalogue->cheapestModel('anthropic'));
+        $this->assertSame('modele-gratuit', $this->catalogue->cheapestModel('anthropic', AiModelKind::Text));
     }
 
     public function test_the_cheapest_model_is_judged_on_every_digit_and_never_a_withdrawn_one(): void
@@ -73,7 +75,7 @@ class AiModelCatalogueTest extends TestCase
         AiModel::factory()->create(['model' => 'modele-d', 'input' => '0.1', 'active' => false]);
         AiModel::factory()->create(['model' => 'modele-e', 'input' => '0.30000000000000000001']);
 
-        $this->assertSame('modele-e', app(AiProviderCatalogue::class)->cheapestModel('anthropic'));
+        $this->assertSame('modele-e', app(AiProviderCatalogue::class)->modelToTest('anthropic'));
     }
 
     public function test_the_identifier_is_compared_exactly(): void
@@ -95,10 +97,10 @@ class AiModelCatalogueTest extends TestCase
     public function test_the_uses_of_a_model_name_chains_forced_models_and_fallbacks(): void
     {
         AiRoleAssignment::query()->create(['role' => 'redaction', 'chain' => [['provider' => 'anthropic', 'model' => 'modele-b', 'max_tokens' => null]]]);
-        AiUsageSetting::query()->create(['usage_key' => 'essai.usage', 'forced_provider' => 'anthropic', 'forced_model' => 'modele-b']);
+        AiUsageSetting::query()->create(['usage_key' => UsageDEssai::KEY, 'forced_provider' => 'anthropic', 'forced_model' => 'modele-b']);
 
         $this->assertSame(
-            ['roles' => ['redaction'], 'usages' => ['essai.usage'], 'fallback_roles' => ['extraction']],
+            ['roles' => ['redaction'], 'usages' => [UsageDEssai::KEY], 'fallback_roles' => ['extraction']],
             $this->catalogue->usesOf('anthropic', 'modele-b'),
         );
         $this->assertSame(['roles' => [], 'usages' => [], 'fallback_roles' => []], $this->catalogue->usesOf('anthropic', 'modele-inemploye'));

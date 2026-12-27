@@ -1,5 +1,5 @@
 'use client';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { LienLocalise } from '@/components/shared/LienLocalise';
 import { hrefConnexionPour, type ActionDEntree } from '@/components/auth/lien-connexion';
 import {
@@ -29,6 +29,7 @@ import {
   lireIndiceInvitation,
   type IntentionReservation,
 } from '@/lib/property/intention-reservation';
+import { garderLaSaisie, lireLaSaisie, oublierLaSaisie, texteGarde } from '@/lib/saisie-gardee';
 import { useTranslations } from 'next-intl';
 
 import type { PropertyDetail } from '@/types/property';
@@ -73,9 +74,8 @@ export function PropertyReservationDialog({
     // visiteur n'avait qu'une porte, et l'inscription le perdait en route.
     // TCK-2874 — l'indice d'invitation (`via=invitation`) survit à la connexion.
     const via = typeof window !== 'undefined' ? lireIndiceInvitation(window.location.search) : undefined;
-    const retour = isOfferFlow
-      ? `/properties/${property.slug}${via ? `?via=${via}` : ''}`
-      : cheminIntentionReservation(property.slug, intention ?? {}, via);
+    // TCK-4083 — l'offre d'achat aussi : elle ramenait à une fiche fermée, le geste à refaire.
+    const retour = cheminIntentionReservation(property.slug, intention ?? {}, via);
     // TCK-2604 — une seule porte : la connexion par numéro crée le compte au premier code. Les deux
     // liens y mènent, avec l'action interrompue — la connexion montre ce bien et dit ce geste.
     const href = hrefConnexionPour(retour, ACTION_D_ENTREE[action]);
@@ -134,6 +134,25 @@ export function PropertyReservationDialog({
   );
 }
 
+/**
+ * TCK-4083 (P383.03) — la session s'est fermée pendant la saisie : l'API refuse l'envoi (401), et rien n'offrait
+ * de se reconnecter. La saisie est gardée dès le refus — si l'écran devient celui du visiteur, elle y est déjà.
+ */
+function LienDeReconnexion({ property, dates }: { readonly property: PropertyDetail; readonly dates?: Partial<IntentionReservation> }) {
+  const t = useTranslations('propertyReservation');
+  const retour = cheminIntentionReservation(property.slug, dates ?? {}, lireIndiceInvitation(window.location.search));
+  return (
+    <LienLocalise
+      href={hrefConnexionPour(retour, ACTION_D_ENTREE[getPrimaryCtaForProperty(property).action])}
+      className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-2 sm:min-h-8"
+    >
+      {t('signIn')}
+    </LienLocalise>
+  );
+}
+
+const estUnRefusDeSession = (erreur: unknown): boolean => (erreur as { status?: unknown } | null)?.status === 401;
+
 // ─── Reservation form (rent) — preserves the previous behaviour ─────────────
 interface InnerFormProps {
   property: PropertyDetail;
@@ -163,8 +182,13 @@ function ReservationForm({
   const [endDate, setEndDate] = useState(() =>
     intention && intention.debut >= aujourdhui ? intention.fin : '',
   );
-  const [guests, setGuests] = useState(1);
-  const [message, setMessage] = useState('');
+  // TCK-4083 — la saisie gardée avant un détour par la connexion ; les dates, elles, sont dans l'adresse.
+  const cle = `reservation:${property.id}`;
+  const [gardee] = useState(() => lireLaSaisie(cle));
+  useEffect(() => oublierLaSaisie(cle), [cle]);
+  const [sessionFermee, setSessionFermee] = useState(false);
+  const [guests, setGuests] = useState(() => (typeof gardee?.guests === 'number' ? gardee.guests : 1));
+  const [message, setMessage] = useState(() => texteGarde(gardee, 'message'));
 
   const nights = useMemo(() => {
     if (!startDate || !endDate) return 0;
@@ -191,6 +215,7 @@ function ReservationForm({
 
   async function handleSubmit(e: React.FormEvent): Promise<void> {
     e.preventDefault();
+    setSessionFermee(false);
     try {
       await submit({
         start_date: startDate,
@@ -204,8 +229,11 @@ function ReservationForm({
       });
       onClose();
       onSuccess?.();
-    } catch {
-      // already tracked
+    } catch (erreur) {
+      // Le message est déjà tenu par `useBookingRequest`.
+      if (!estUnRefusDeSession(erreur)) return;
+      garderLaSaisie(cle, { guests, message });
+      setSessionFermee(true);
     }
   }
 
@@ -314,6 +342,7 @@ function ReservationForm({
             {error}
           </p>
         )}
+        {sessionFermee && <LienDeReconnexion property={property} dates={{ debut: startDate, fin: endDate }} />}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={onClose}>
             {t('cancel')}
@@ -332,10 +361,15 @@ function OfferForm({ property, onClose, onSuccess, submitLabel, title }: InnerFo
   const t = useTranslations('propertyReservation');
   // TCK-347 — le montant dans la langue de l'écran (il passait par la locale de la devise).
   const fmt = useFormatteurs();
-  const [offerAmount, setOfferAmount] = useState('');
-  const [offerExpiresAt, setOfferExpiresAt] = useState('');
+  // TCK-4083 — la saisie gardée avant un détour par la connexion ; la case des conditions reste à cocher.
+  const cle = `offre:${property.id}`;
+  const [gardee] = useState(() => lireLaSaisie(cle));
+  useEffect(() => oublierLaSaisie(cle), [cle]);
+  const [sessionFermee, setSessionFermee] = useState(false);
+  const [offerAmount, setOfferAmount] = useState(() => texteGarde(gardee, 'montant'));
+  const [offerExpiresAt, setOfferExpiresAt] = useState(() => texteGarde(gardee, 'validite'));
   const [termsAccepted, setTermsAccepted] = useState(false);
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState(() => texteGarde(gardee, 'message'));
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // TCK-1406 (ADR-0072) — la même clé d'un essai à l'autre : une offre renvoyée après une
@@ -350,6 +384,7 @@ function OfferForm({ property, onClose, onSuccess, submitLabel, title }: InnerFo
     e.preventDefault();
     setSubmitting(true);
     setError(null);
+    setSessionFermee(false);
     try {
       const amount = Number(offerAmount.replace(/\s+/g, ''));
       if (!Number.isFinite(amount) || amount <= 0) {
@@ -371,6 +406,10 @@ function OfferForm({ property, onClose, onSuccess, submitLabel, title }: InnerFo
       idempotence.apres(res);
       if (!res.ok) {
         setError(res.message);
+        if (estUnRefusDeSession(res)) {
+          garderLaSaisie(cle, { montant: offerAmount, validite: offerExpiresAt, message });
+          setSessionFermee(true);
+        }
         return;
       }
       onClose();
@@ -448,6 +487,7 @@ function OfferForm({ property, onClose, onSuccess, submitLabel, title }: InnerFo
           </span>
         </label>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {sessionFermee && <LienDeReconnexion property={property} />}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={onClose}>
             {t('cancel')}

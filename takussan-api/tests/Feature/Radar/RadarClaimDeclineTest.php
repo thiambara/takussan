@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Radar;
 
+use App\Jobs\Radar\PurgeRadarAdvertiser;
 use App\Models\Enums\PlatformProfileLevel;
 use App\Models\Enums\PropertyVisibility;
 use App\Models\Enums\RadarListingStage;
@@ -18,9 +19,11 @@ use App\Models\User;
 use App\Services\Radar\AdvertiserRevocation;
 use App\Services\Radar\ClaimDecline;
 use App\Services\Radar\ClaimLinks;
+use App\Services\Radar\RadarPurger;
 use App\Support\RadarPhone;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -227,6 +230,54 @@ class RadarClaimDeclineTest extends TestCase
         $this->refuser()->assertOk();
 
         $this->assertNotNull($this->annonceur->fresh()->do_not_contact_at);
+    }
+
+    // --- TCK-3185 (P255.01, ADR-0143 amendé) : le refus après la purge de 90 jours ---------------------------------------------
+
+    /** L'annonce échue est purgée, le numéro effacé avec elle ; le lien, lui, est encore dans ses 30 jours. */
+    private function purgerParLEcheance(): void
+    {
+        $this->annonce()->forceFill(['purge_at' => now()->subMinute()])->save();
+        app(RadarPurger::class)->run();
+        $this->assertNull($this->annonceur->fresh()->phone);
+        $this->assertNull($this->annonceur->fresh()->do_not_contact_at);
+    }
+
+    public function test_apres_la_purge_le_lien_accepte_encore_le_refus_et_une_annonce_neuve_nait_refusee(): void
+    {
+        $this->purgerParLEcheance();
+
+        $this->refuser('stop_contact')->assertOk()->assertExactJson(['data' => ['status' => 'declined']]);
+
+        $annonceur = $this->annonceur->fresh();
+        $this->assertNotNull($annonceur->do_not_contact_at);
+        $this->assertSame([null, RadarPhone::hmac(self::NUMERO)], [$annonceur->phone, $annonceur->phone_hmac]);
+        $this->assertSame(1, Activity::query()->where('event', 'radar_claim_declined')->count());
+        // Le refus enregistré, le lien est mort pour tout.
+        $this->refuser()->assertStatus(410)->assertJsonPath('code', 'radar.claim.revoked');
+
+        // La prochaine annonce de ce numéro naît refusée, et le numéro ne revient pas sur la ligne.
+        Bus::fake([PurgeRadarAdvertiser::class]);
+        $this->agirEnOperateur(PlatformProfileLevel::SuperAdmin);
+        $this->postJson('/api/admin/radar/listings', ['text' => "Villa à vendre à Almadies, 85 000 000 FCFA, 4 chambres. Contact : 77 123 45 67\nVisite sur rendez-vous."])
+            ->assertCreated();
+        $neuve = RadarListing::query()->latest('id')->firstOrFail();
+        $this->assertSame([$annonceur->id, RadarListingStage::DoNotContact], [$neuve->radar_advertiser_id, $neuve->stage]);
+        $this->assertNull($this->annonceur->fresh()->phone);
+    }
+
+    public function test_apres_la_purge_le_lien_ne_sert_qu_au_refus(): void
+    {
+        $this->purgerParLEcheance();
+
+        $this->lire()->assertStatus(410)->assertJsonPath('code', 'radar.claim.purged');
+        $this->postJson('/api/radar/claims/'.$this->jeton().'/otp')->assertStatus(410)->assertJsonPath('code', 'radar.claim.purged');
+        $this->assertSame([], $this->sms->sent);
+        // Un lien échu reste échu, purge ou non : la page ne propose pas un refus que l'envoi rejetterait.
+        $echu = $this->jeton(now()->subDays(31));
+        $this->getJson("/api/radar/claims/{$echu}")->assertStatus(410)->assertJsonPath('code', 'radar.claim.expired');
+        $this->refuser('not_me', $echu)->assertStatus(410)->assertJsonPath('code', 'radar.claim.expired');
+        $this->assertNull($this->annonceur->fresh()->do_not_contact_at);
     }
 
     // --- AC4 : aucun SMS ------------------------------------------------------------------------------------------------------

@@ -50,6 +50,9 @@ trait HasPaymentAttributes
      */
     protected static array $allowedPaymentTransitions = [];
 
+    /** Posé par les services d'annulation d'un encaissement (ADR-0158), le temps d'une écriture. */
+    public bool $annulationDEncaissement = false;
+
     protected static function paymentTransitionMatrix(): array
     {
         if (self::$allowedPaymentTransitions !== []) {
@@ -163,6 +166,15 @@ trait HasPaymentAttributes
 
             $matrix = self::paymentTransitionMatrix();
             $allowed = $matrix[$originalEnum->value] ?? [];
+
+            // ADR-0158 — un encaissement saisi par erreur s'annule : la seule sortie de `paid` qui ne soit pas un
+            // remboursement, ouverte par les services d'annulation et par eux seuls.
+            if ($payment->annulationDEncaissement && $originalEnum === PaymentStatus::Paid
+                && in_array($newEnum, [PaymentStatus::Pending, PaymentStatus::Late, PaymentStatus::Cancelled], true)) {
+                $payment->annulationDEncaissement = false;
+
+                return;
+            }
 
             if (! in_array($newEnum, $allowed, true)) {
                 abort_code(422, 'payment.status_transition_invalid', [

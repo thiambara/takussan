@@ -576,8 +576,23 @@ const FICHIERS_HORS_JETONS = 1;
  * même mesure a trouvés sont CORRIGÉS dans le code, pas comptés : le compteur de la puce « Tous » de l'index
  * des guides (fond choisi par `cn`, invisible à la mesure → deux branches aux classes littérales) et l'encart
  * de licence de l'indice (`bg-muted/50` sur un fond inconnu → `bg-muted` opaque).
+ *
+ * 479 → 477 (2026-12-23, TCK-3206) : la fiche publique d'un bien perd sa section de documents, et son composant
+ * `PropertyDocuments.tsx` est supprimé : −2, l'icône et la taille du fichier (`text-muted-foreground` OPAQUE sur la
+ * page). Une vraie disparition, pas un couple devenu lisible. Relevé par `couplesDesFichiers` sur le fichier de
+ * `origin/pre-dev` : ces deux entrées, et elles seules.
+ *
+ * 477 → 476 (2026-12-26, TCK-3850) : l'en-tête de la fiche d'un bien perd deux encres `text-muted-foreground`
+ * (les vues et la référence, réunies dans `PropertyReferenceEtVues`), et `PropertyDetailContent` en gagne une, la
+ * même rangée au pied des caractéristiques au téléphone, sur le fond de la page. Relevé par `couplesDesFichiers`
+ * sur l'arbre de HEAD puis sur le nouveau : les autres entrées ne changent que de numéro de ligne.
+ *
+ * 476 → 478 (2026-12-26, TCK-3994) : le tunnel de réservation demande les conditions du compte et le second facteur
+ * sur place, chacun avec sa phrase d'explication : +2, `text-muted-foreground` OPAQUE sur le fond de la page, comme
+ * les autres textes du même écran. Relevé par `couplesDesFichiers` sur `origin/pre-dev` puis sur le nouvel arbre :
+ * ces deux entrées de `BookingTunnel.tsx`, et elles seules.
  */
-const ENCRES_INVERSES = 479;
+const ENCRES_INVERSES = 478;
 
 function sousLeSeuil(couples: readonly CoupleMesure[]): CoupleMesure[] {
   return couples.filter((c) => c.ratio < c.seuil);

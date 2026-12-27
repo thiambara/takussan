@@ -7,6 +7,7 @@ import { CalendarPlus, FilePlus2, Phone } from 'lucide-react';
 
 import { IconeWhatsApp } from '@/components/crm/IconeWhatsApp';
 import { isReachable, telHref, whatsappHref } from '@/components/crm/contact';
+import { useDeclarationDEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { PlanifierDialog } from '@/components/visits/PlanifierUneVisite';
 import { BarreDAction } from '@/components/ui/barre-d-action';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -29,9 +30,11 @@ type Geste = 'signaler' | 'contacter' | 'voirLeBail' | 'planifier' | 'creerUnBai
  * visite » + « Créer un bail ») ; les autres cas suivent la même règle — le geste qui fait avancer
  * le bien en principal, ce que l'appelant ne peut pas faire n'est pas rendu :
  *  · occupé, locataire injoignable ou bail illisible : « Voir le bail » remplace « Contacter » ;
- *  · vacant, hors personnel (le bailleur) : « Publier l'annonce » (s'il n'est pas en ligne) remplace
- *    « Planifier une visite », réservée au personnel actif de l'agence du bien ;
- *  · à vendre (sans bail) : « Planifier une visite » (personnel) + « Modifier l'annonce ».
+ *  · vacant, hors personnel (le bailleur) : « Publier l'annonce » (s'il n'est pas en ligne et que l'API la lui
+ *    accorde) remplace « Planifier une visite », réservée au personnel actif de l'agence du bien ;
+ *  · à vendre (sans bail) : « Planifier une visite » (personnel) + « Modifier l'annonce » (si l'API l'accorde).
+ *  · vacant, prochain bail signé (TCK-3538) : ni « Publier », ni geste mis en avant — « Créer un bail » reste possible.
+ * P257.04 (ADR-0139) — les deux derniers gestes se lisent dans `abilities`.
  */
 export function gestesDeLaBarre(property: PropertyDetail, personnelActif: boolean): readonly Geste[] {
   const occupation = property.occupancy ?? null;
@@ -42,15 +45,17 @@ export function gestesDeLaBarre(property: PropertyDetail, personnelActif: boolea
     return occupation?.lease ? ['signaler', 'voirLeBail'] : ['signaler'];
   }
   if (!occupation || occupation.state === 'not_rental') {
-    return personnelActif ? ['planifier', 'modifierLAnnonce'] : ['modifierLAnnonce'];
+    return [...(personnelActif ? (['planifier'] as const) : []), ...(property.abilities?.update === true ? (['modifierLAnnonce'] as const) : [])];
   }
   if (personnelActif) return ['planifier', 'creerUnBail'];
-  return property.is_online === false ? ['publier', 'creerUnBail'] : ['creerUnBail'];
+  if (occupation.next_lease) return ['creerUnBail'];
+  return property.is_online === false && property.abilities?.publish === true ? ['publier', 'creerUnBail'] : ['creerUnBail'];
 }
 
 /**
  * TCK-2639 — la barre collée du bas, au téléphone (`BarreDAction`, rendue sous `md` seulement) : deux
  * gestes au plus, le reste dans « ⋯ » (la feuille de l'en-tête du téléphone, `DeclarerEnTete actions`).
+ * TCK-3145 — tant que l'édition du bien a des modifications (`formulaire` déclaré), « Enregistrer » prend sa place.
  */
 export function BarreDuBien({
   property,
@@ -64,10 +69,13 @@ export function BarreDuBien({
   const tGestion = useTranslations('propertyDashboard.gestion');
   const agence = agenceDuBien(property);
   const personnelActif = usePersonnelActif(agence);
+  const { formulaire: aEnregistrer } = useDeclarationDEnTete();
   const [contacter, setContacter] = useState(false);
   const [planifier, setPlanifier] = useState(false);
   const gestes = gestesDeLaBarre(property, personnelActif);
   const occupation = property.occupancy ?? null;
+  const dejaReloue = occupation?.state === 'vacant' && Boolean(occupation.next_lease);
+  if (gestes.length === 0) return null;
   const nom = nomDuLocataire(occupation);
   const telephone = occupation?.tenant?.phone ?? null;
 
@@ -123,7 +131,9 @@ export function BarreDuBien({
 
   return (
     <>
-      <BarreDAction data-testid="barre-du-bien">{gestes.map((geste, i) => rendre(geste, i === gestes.length - 1))}</BarreDAction>
+      {aEnregistrer ? null : (
+        <BarreDAction data-testid="barre-du-bien">{gestes.map((geste, i) => rendre(geste, !dejaReloue && i === gestes.length - 1))}</BarreDAction>
+      )}
       {gestes.includes('contacter') && nom && isReachable(telephone) ? (
         <FeuilleDuBas open={contacter} onOpenChange={setContacter} titre={t('contacter.titre', { nom })}>
           <div className="-mx-4 border-t border-border">

@@ -13,8 +13,9 @@ use Tests\ApiTestCase;
 use Tests\Concerns\CreatesAgencyMembers;
 
 /**
- * TCK-1496 (P116.06) — supprimer (et signer) le média d'un bien par `/api/media/{m}` se juge par la
- * règle d'écriture du bien, `PropertyPolicy::update`, et non plus par « être admin de l'agence ».
+ * TCK-1496 (P116.06) — supprimer le média d'un bien se juge par la règle d'écriture du bien,
+ * `PropertyPolicy::update`, et non par « être admin de l'agence ». Depuis le retrait de `DELETE /api/media/{m}`
+ * (TCK-3696), par la seule route du bien.
  *
  * Avant : un admin dont le rôle retire `properties.update_any` supprimait la photo d'un bien qu'il
  * ne peut pas modifier (204), un agent qui porte la capacité recevait 403.
@@ -50,7 +51,7 @@ class PropertyMediaDeleteFollowsPropertyWriteRuleTest extends ApiTestCase
         $admin = $this->adminWithout($this->agency, Capability::PropertiesUpdateAny);
         $this->assertFalse($admin->can('update', $this->property));
 
-        $this->actingAsApi($admin)->deleteJson("/api/media/{$this->mediaId}")->assertForbidden();
+        $this->actingAsApi($admin)->deleteJson("/api/properties/{$this->property->id}/media/{$this->mediaId}")->assertForbidden();
 
         $this->assertDatabaseHas('media', ['id' => $this->mediaId]);
     }
@@ -60,7 +61,7 @@ class PropertyMediaDeleteFollowsPropertyWriteRuleTest extends ApiTestCase
         $agent = $this->agentWith($this->agency, Capability::PropertiesUpdateAny);
         $this->assertTrue($agent->can('update', $this->property));
 
-        $this->actingAsApi($agent)->deleteJson("/api/media/{$this->mediaId}")->assertNoContent();
+        $this->actingAsApi($agent)->deleteJson("/api/properties/{$this->property->id}/media/{$this->mediaId}")->assertNoContent();
 
         $this->assertDatabaseMissing('media', ['id' => $this->mediaId]);
     }
@@ -68,14 +69,14 @@ class PropertyMediaDeleteFollowsPropertyWriteRuleTest extends ApiTestCase
     public function test_l_admin_du_role_systeme_garde_le_geste(): void
     {
         $this->actingAsApi($this->agencyAdmin($this->agency))
-            ->deleteJson("/api/media/{$this->mediaId}")
+            ->deleteJson("/api/properties/{$this->property->id}/media/{$this->mediaId}")
             ->assertNoContent();
     }
 
     public function test_le_personnel_d_une_autre_agence_est_refuse(): void
     {
         $this->actingAsApi($this->agencyAdmin(Agency::factory()->create()))
-            ->deleteJson("/api/media/{$this->mediaId}")
+            ->deleteJson("/api/properties/{$this->property->id}/media/{$this->mediaId}")
             ->assertForbidden();
     }
 }

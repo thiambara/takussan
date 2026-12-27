@@ -43,7 +43,10 @@ export function jsonLdLieu(lieu: LieuDto, chemin: string, locale: Locale): Noeud
     url,
     inLanguage: texte.locale,
     about: place,
-    author: texte.author_name ? { '@type': 'Person', name: texte.author_name } : undefined,
+    // TCK-3132 — la rédaction est une organisation, comme l'auteur d'un guide ; toute autre signature, une personne.
+    author: texte.author_name
+      ? { '@type': texte.signed_by_editorial_team ? 'Organization' : 'Person', name: texte.author_name }
+      : undefined,
     reviewedBy: texte.reviewed_by ? { '@type': 'Person', name: texte.reviewed_by } : undefined,
     datePublished: texte.published_at ?? undefined,
     dateModified: texte.updated_at ?? undefined,

@@ -59,6 +59,58 @@ class LeasePaymentLinkTest extends TestCase
         }
     }
 
+    /**
+     * TCK-3186 (P264.06) — l'agence lit quand le lien EN COURS a été ouvert, dans l'échéancier du bail ; le locataire
+     * et le bailleur n'ont pas cette clé. Une seule requête pour la page, quel que soit le nombre d'échéances.
+     */
+    public function test_l_agence_lit_quand_le_lien_en_cours_a_ete_ouvert(): void
+    {
+        $this->freezeSecond();
+        $ctx = $this->leaseDue();
+        $path = '/api/lease-payments/'.$ctx['payment']->id.'/payment-link';
+        $echeancier = "/api/leases/{$ctx['lease']->id}/payments";
+        $this->actingAs($ctx['agent'], 'sanctum');
+
+        $this->getJson($echeancier)->assertOk()->assertJsonPath('data.0.payment_link_opened_at', null);
+        $url = $this->postJson($path)->assertOk()->json('data.url');
+        $this->getJson($echeancier)->assertOk()->assertJsonPath('data.0.payment_link_opened_at', null);
+
+        $this->getJson('/api/pay/'.substr($url, strlen('https://front.test/pay/')))->assertOk();
+        $lectures = 0;
+        DB::listen(function (QueryExecuted $q) use (&$lectures): void {
+            $lectures += str_contains($q->sql, 'from "lease_payment_links"') ? 1 : 0;
+        });
+        $this->getJson($echeancier)->assertOk()
+            ->assertJsonPath('data.0.payment_link_opened_at', now()->format('Y-m-d\TH:i:sP'));
+        $this->assertSame(1, $lectures);
+
+        // Un lien régénéré n'a pas encore été ouvert.
+        $this->postJson($path, ['regenerate' => true])->assertOk();
+        $this->getJson($echeancier)->assertOk()->assertJsonPath('data.0.payment_link_opened_at', null);
+
+        $this->actingAs($ctx['tenant'], 'sanctum')->getJson($echeancier)->assertOk()
+            ->assertJsonMissingPath('data.0.payment_link_opened_at');
+    }
+
+    /** P325.07 (TCK-3767, décision du porteur) — à moins de sept jours de sa fin, une relance porte un lien neuf ; avant, le même. */
+    public function test_a_reminder_near_the_end_of_the_link_carries_a_new_one(): void
+    {
+        $ctx = $this->leaseDue(payment: ['due_date' => now()->toDateString()]);
+        $this->actingAs($ctx['agent'], 'sanctum');
+        $path = '/api/lease-payments/'.$ctx['payment']->id.'/payment-link';
+        $premier = $this->postJson($path)->assertOk()->json('data.url');
+
+        $this->travel(50)->days();
+        $this->assertSame($premier, $this->postJson($path)->assertOk()->json('data.url'), 'dix jours restants');
+
+        $this->travel(5)->days();
+        $neuf = $this->postJson($path)->assertOk()->json('data.url');
+        $this->assertNotSame($premier, $neuf, 'cinq jours restants');
+        $this->getJson('/api/pay/'.substr($premier, -43))->assertStatus(410);
+        $this->getJson('/api/pay/'.substr($neuf, -43))->assertOk();
+        $this->assertSame($neuf, $this->postJson($path)->assertOk()->json('data.url'), 'la relance suivante rend le même');
+    }
+
     public function test_another_agency_and_a_guest_cannot_issue_it(): void
     {
         $ctx = $this->leaseDue();

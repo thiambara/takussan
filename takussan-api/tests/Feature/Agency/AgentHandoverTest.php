@@ -6,6 +6,7 @@ use App\Models\Agency;
 use App\Models\Customer;
 use App\Models\Enums\CollaborationStatus;
 use App\Models\Enums\CollaboratorRole;
+use App\Models\Enums\ContactLeadChannel;
 use App\Models\Enums\MaintenanceStatus;
 use App\Models\Enums\RelationshipStatus;
 use App\Models\Enums\RelationshipType;
@@ -13,16 +14,20 @@ use App\Models\Enums\TaskStatus;
 use App\Models\Enums\UserStatus;
 use App\Models\Enums\VisitStatus;
 use App\Models\MaintenanceRequest;
+use App\Models\Profiles\OwnerProfile;
 use App\Models\Profiles\ServiceProviderAgencyCollaboration;
 use App\Models\Profiles\ServiceProviderProfile;
 use App\Models\Property;
 use App\Models\PropertyCollaborator;
+use App\Models\PropertyContactLead;
 use App\Models\PropertyVisit;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\UserCustomerRelationship;
+use App\Services\Account\ErasedMemberPortfolio;
 use App\Services\Agency\AgencyMemberRemovalService;
 use App\Services\Agency\AgentHandoverService;
+use App\Services\Agency\AgentPortfolio;
 use App\Services\Messaging\ConversationAccess;
 use App\Services\Model\MaintenanceRequestService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -137,6 +142,7 @@ class AgentHandoverTest extends ApiTestCase
             ->assertJsonPath('data.portfolio', [
                 'tasks' => 3, 'visits' => 2, 'maintenance' => 1, 'responsible_properties' => 0, 'held_properties' => 0,
                 'collaborations' => 2, 'customers' => 2, 'contact_leads' => 0,
+                'owner_referents' => 0,
             ]);
 
         $this->actingAsApi($this->leaver)->apiGet($this->url('portfolio'))->assertForbidden();
@@ -325,7 +331,7 @@ class AgentHandoverTest extends ApiTestCase
         $property = Property::factory()->create(['agency_id' => $this->agency->id]);
         $coOwned = PropertyCollaborator::query()->create([
             'property_id' => $property->id, 'user_id' => $landlord->id, 'role' => CollaboratorRole::CoOwner,
-            'invited_at' => now(), 'accepted_at' => now(),
+            'invited_at' => now(),
         ]);
         $base = "/api/agencies/{$this->agency->id}/members/{$landlord->id}";
 
@@ -406,5 +412,95 @@ class AgentHandoverTest extends ApiTestCase
         $this->assertTrue($access->allows($this->successor->fresh(), $conversation->fresh()));
         $this->assertFalse($access->allows($this->leaver->fresh(), $conversation->fresh()));
         $this->actingAsApi($this->successor)->apiGet("/api/conversations/{$conversation->id}/messages")->assertOk();
+    }
+
+    /**
+     * TCK-3301 (P275.08) — trois bailleurs de l'agence dont `$agent` est le référent (actif, invité,
+     * suspendu), et trois qui ne comptent pas : d'une autre agence, parti, supprimé.
+     *
+     * @return array{0: list<int>, 1: list<int>} [comptés, écartés]
+     */
+    private function bailleursSuivisPar(User $agent): array
+    {
+        $ici = ['agency_id' => $this->agency->id, 'referent_agent_id' => $agent->id];
+        $comptes = [
+            OwnerProfile::factory()->create($ici)->id,
+            OwnerProfile::factory()->draft()->create($ici)->id,
+            OwnerProfile::factory()->blocked()->create($ici)->id,
+        ];
+        $supprime = OwnerProfile::factory()->create($ici);
+        $supprime->delete();
+        $ecartes = [
+            OwnerProfile::factory()->create(['referent_agent_id' => $agent->id])->id,
+            OwnerProfile::factory()->inactive()->create($ici)->id,
+            $supprime->id,
+        ];
+
+        return [$comptes, $ecartes];
+    }
+
+    /** @param list<int> $ids */
+    private function referentsDe(array $ids): array
+    {
+        return OwnerProfile::withTrashed()->whereIn('id', $ids)->pluck('referent_agent_id')->unique()->values()->all();
+    }
+
+    public function test_les_bailleurs_dont_le_partant_est_le_referent_se_comptent_et_se_passent(): void
+    {
+        $partant = $this->member('agent');
+        [$comptes, $ecartes] = $this->bailleursSuivisPar($partant);
+        $base = "/api/agencies/{$this->agency->id}/members/{$partant->id}";
+
+        $this->actingAsApi($this->admin)->apiGet("{$base}/portfolio")->assertOk()
+            ->assertJsonPath('data.portfolio.owner_referents', 3);
+
+        $this->actingAsApi($this->admin)->apiPost("{$base}/handover", [
+            'successors' => ['owner_referents' => $this->successor->id],
+            'remove_after' => true,
+        ])->assertOk()
+            ->assertJsonPath('data.removed', true)
+            ->assertJsonPath('data.moved.owner_referents', 3)
+            ->assertJsonPath('data.portfolio.owner_referents', 0);
+
+        $this->assertSame([$this->successor->id], $this->referentsDe($comptes));
+        $this->assertSame([$partant->id], $this->referentsDe($ecartes));
+        $journal = Activity::query()->where('log_name', 'AgentHandover')->sole();
+        $this->assertSame('owner_referents', $journal->event);
+        $this->assertEqualsCanonicalizing($comptes, $journal->properties['ids']);
+    }
+
+    public function test_un_referent_de_bailleurs_ne_se_retire_pas_sans_choix(): void
+    {
+        $partant = $this->member('agent');
+        [$comptes] = $this->bailleursSuivisPar($partant);
+        $membre = "/api/agencies/{$this->agency->id}/members/{$partant->id}";
+
+        $this->actingAsApi($this->admin)->apiDelete($membre)
+            ->assertStatus(422)
+            ->assertJsonPath('code', 'agency_member.portfolio_not_empty')
+            ->assertJsonPath('portfolio.owner_referents', 3);
+        $this->assertNotSoftDeleted('agent_profiles', ['user_id' => $partant->id]);
+
+        $this->actingAsApi($this->admin)->apiDelete($membre, ['leave_unassigned' => true])->assertOk();
+        $this->assertSoftDeleted('agent_profiles', ['user_id' => $partant->id]);
+        $this->assertSame([$partant->id], $this->referentsDe($comptes));
+    }
+
+    /** P370.04 (TCK-4070) — un prospect venu par WhatsApp, confié à un membre, suit son portefeuille comme une demande du formulaire. */
+    public function test_un_prospect_whatsapp_suit_la_passation_et_l_effacement(): void
+    {
+        $creer = fn (ContactLeadChannel $canal) => PropertyContactLead::factory()->create([
+            'property_id' => null, 'agency_id' => $this->agency->id, 'recipient_user_id' => $this->leaver->id,
+            'channel' => $canal, 'handled_at' => null,
+        ]);
+        $prospect = $creer(ContactLeadChannel::WhatsappInbound);
+        $clic = $creer(ContactLeadChannel::Whatsapp);
+
+        $enAttente = app(AgentPortfolio::class)->query('contact_leads', $this->agency, $this->leaver)->pluck('id')->all();
+        $this->assertSame([$prospect->id], $enAttente);
+
+        app(ErasedMemberPortfolio::class)->release($this->leaver);
+        $this->assertNull($prospect->fresh()->recipient_user_id);
+        $this->assertSame($this->leaver->id, $clic->fresh()->recipient_user_id);
     }
 }

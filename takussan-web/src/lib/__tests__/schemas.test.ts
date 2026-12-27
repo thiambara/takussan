@@ -70,6 +70,13 @@ describe('createLeaseSchema', () => {
     });
     expect(r.success).toBe(false);
   });
+
+  // P392.01 (TCK-4092) — « saisonnière » et « fin indéterminée » se contredisent sur la pièce signée.
+  it('refuse une location saisonnière sans date de fin, sur le champ de la fin', () => {
+    const saison = { ...rentBase, type: 'seasonal_rent' as const };
+    expect(createLeaseSchema.safeParse(saison).error?.issues.map((i) => i.path)).toEqual([['end_date']]);
+    expect(createLeaseSchema.safeParse({ ...saison, end_date: '2026-08-31' }).success).toBe(true);
+  });
 });
 
 describe('guarantorSchema', () => {
@@ -98,6 +105,13 @@ describe('guarantorSchema', () => {
     });
     expect(r.success).toBe(true);
     expect(r.success && r.data.phone).toBeUndefined();
+  });
+
+  // P343.07 — les bornes de `BorneLesChampsDuGarant` (API).
+  it.each(['first_name', 'last_name', 'occupation', 'employer', 'relationship_to_tenant'])('%s : 255 caractères passent, 256 non', (champ) => {
+    const juger = (n: number) => guarantorSchema.safeParse({ first_name: 'Aminata', last_name: 'Diop', [champ]: 'a'.repeat(n) });
+    expect(juger(255).success).toBe(true);
+    expect(juger(256).error?.issues.map((i) => i.path[0])).toEqual([champ]);
   });
 
   it('still rejects a phone that is present and malformed', () => {
@@ -143,8 +157,13 @@ describe('leasePaymentSchema', () => {
     const r = leasePaymentSchema.safeParse({
       payment_id: '',
       payment_method: 'cash',
+      paid_at: '2026-05-03',
     });
     expect(r.success).toBe(false);
+  });
+
+  it('exige la date de l’encaissement (P324.05)', () => {
+    expect(leasePaymentSchema.safeParse({ payment_id: '13', payment_method: 'cash', paid_at: '' }).success).toBe(false);
   });
 });
 

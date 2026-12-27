@@ -8,7 +8,7 @@
  * tests de TCK-590 sont PORTÉS sur la nouvelle structure : ils sont la liste de non-régression.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import type { ReactNode } from 'react';
 import userEvent from '@testing-library/user-event';
@@ -20,9 +20,12 @@ import fr from '@/messages/fr.json';
 
 const etat = vi.hoisted(() => ({
   leads: [] as ContactLead[],
+  pagePublique: true,
   filtres: [] as string[],
   affinages: [] as unknown[],
   roles: ['agent'] as string[],
+  // P341.02 — l'agence où le profil actif est du personnel actif ; `null` pour un bailleur.
+  agenceDuPersonnel: 3 as number | null,
   capacites: ['crm.assign'] as string[],
   recherche: '',
   large: true,
@@ -84,7 +87,7 @@ vi.mock('@/lib/queries/contact-leads', () => ({
     return { data: enabled && etat.delais ? { data: etat.delais } : undefined };
   },
   useBienDeLaDemande: (id: number | null) => ({
-    data: id === null ? undefined : { data: { id, title: 'Villa à Almadies', price: 85000, currency: 'XOF', contract_type: 'rent', main_photo_url: null } },
+    data: id === null ? undefined : { data: { id, title: 'Villa à Almadies', price: 85000, currency: 'XOF', contract_type: 'rent', main_photo_url: null, has_public_page: etat.pagePublique } },
     isPending: false,
   }),
 }));
@@ -119,6 +122,8 @@ vi.mock('@/hooks/useCan', () => ({
     isLoading: false,
   }),
 }));
+
+vi.mock('@/hooks/usePersonnelActif', () => ({ useAgenceDuPersonnelActif: () => etat.agenceDuPersonnel }));
 
 vi.mock('@/context/AuthContext', () => ({
   useAuth: () => ({ user: { id: 7, roles: etat.roles, agency_id: 3, ...etat.moi } }),
@@ -190,9 +195,11 @@ describe('<ContactLeadsInbox> — TCK-590, TCK-2584', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(MAINTENANT);
     etat.leads = [lead()];
+    etat.pagePublique = true;
     etat.filtres = [];
     etat.affinages = [];
     etat.roles = ['agent'];
+    etat.agenceDuPersonnel = 3;
     etat.capacites = ['crm.assign'];
     etat.recherche = '';
     etat.large = true;
@@ -250,6 +257,12 @@ describe('<ContactLeadsInbox> — TCK-590, TCK-2584', () => {
       etat.leads = [lead({ property_id: null, property: null })];
       rendre();
       expect(within(panneau()).getByText('Aucune annonce citée : la visite demandera de choisir un bien.')).toBeInTheDocument();
+    });
+
+    it('TCK-4064 — sans page publique (bien privé ou archivé), le bien mène à sa fiche de gestion', () => {
+      etat.pagePublique = false;
+      rendre();
+      expect(within(panneau()).getByRole('link', { name: /^Villa à Almadies/ }).getAttribute('href')).toMatch(/^\/app\/properties\/\d+$/);
     });
 
     it('répondre : WhatsApp pré-rempli (aide commune `whatsappHref`), appel, e-mail', () => {
@@ -351,7 +364,7 @@ describe('<ContactLeadsInbox> — TCK-590, TCK-2584', () => {
 
     it('vérification adverse de TCK-2584 (B12) — « Attribuer » en échec garde le dialogue et le dit', async () => {
       etat.roles = ['agency_admin'];
-      assign.mutateAsync.mockRejectedValueOnce(new Error('refus'));
+      assign.mutateAsync.mockRejectedValueOnce(new ApiError(409, {}));
       const user = userEvent.setup();
       rendre();
 
@@ -360,9 +373,10 @@ describe('<ContactLeadsInbox> — TCK-590, TCK-2584', () => {
       await user.click(await screen.findByRole('option', { name: 'Moussa Fall' }));
       await user.click(screen.getAllByRole('button', { name: 'Attribuer' }).at(-1)!);
 
-      await waitFor(() => expect(toastAdd).toHaveBeenCalledWith({ title: 'L’action n’a pas abouti.', type: 'error' }));
-      expect(screen.getByRole('dialog', { name: 'Attribuer la demande' })).toBeInTheDocument();
-      expect(toastAdd).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'success' }));
+      // TCK-3403 (ADR-0133 § 14) — dans le dialogue, et non plus dans un toast.
+      const dialogue = screen.getByRole('dialog', { name: 'Attribuer la demande' });
+      expect(await within(dialogue).findByRole('alert')).toHaveTextContent('L’action n’a pas abouti.');
+      expect(toastAdd).not.toHaveBeenCalled();
     });
 
     it('TCK-2584 — la liste des collègues est celle de l’agence de la demande, pas celle de l’utilisateur', async () => {
@@ -394,6 +408,7 @@ describe('<ContactLeadsInbox> — TCK-590, TCK-2584', () => {
   describe('le bailleur destinataire — ses demandes, sans ce qui n’est pas à lui', () => {
     beforeEach(() => {
       etat.roles = ['owner'];
+      etat.agenceDuPersonnel = null;
       etat.capacites = [];
       // Le bailleur lit la demande sans `known_customer` (TCK-2582) : la clé est absente.
       etat.leads = [{ ...lead(), known_customer: undefined }];
@@ -410,6 +425,55 @@ describe('<ContactLeadsInbox> — TCK-590, TCK-2584', () => {
       expect(etat.delaisActives.every((a) => a === false)).toBe(true);
       expect(document.querySelector('[data-slot="deja-connu"]')).toBeNull();
     });
+
+    // P341.02 (TCK-3947) — planifier pour un tiers est réservé au personnel (TCK-590) : l'API refusait toujours.
+    it('au bureau : aucun geste de visite, ni « V », ni lecture des créneaux ; répondre et traiter restent', () => {
+      rendre();
+
+      expect(document.querySelector('[data-slot="geste-visite"]')).toBeNull();
+      expect(document.querySelector('[data-slot="raccourcis-de-la-demande"]')).toHaveTextContent(/^T/);
+      expect(document.querySelector('[data-slot="pied-des-raccourcis"]')).not.toHaveTextContent('visite');
+      fireEvent.keyDown(document.body, { key: 'v' });
+      expect(screen.queryByTestId('planifier')).not.toBeInTheDocument();
+      expect(etat.lecturesDesCreneaux.length).toBeGreaterThan(0);
+      expect(etat.lecturesDesCreneaux.every(([, options]) => options?.enabled === false)).toBe(true);
+      expect(within(panneau()).getByRole('link', { name: 'Répondre à Awa Diop par WhatsApp' })).toBeInTheDocument();
+      expect(within(panneau()).getByRole('link', { name: 'Appeler Awa Diop' })).toBeInTheDocument();
+      expect(within(panneau()).getByRole('link', { name: 'Écrire un e-mail à Awa Diop' })).toBeInTheDocument();
+      expect(within(panneau()).getByRole('button', { name: 'Marquer traitée' })).toBeInTheDocument();
+    });
+
+    it('au téléphone : la ligne et la demande ouverte gardent WhatsApp et Appeler, sans visite', () => {
+      etat.large = false;
+      const { unmount } = rendre();
+      expect(screen.getByRole('link', { name: 'Appeler Awa Diop' })).toBeInTheDocument();
+      expect(document.querySelector('[data-slot="geste-visite"]')).toBeNull();
+      unmount();
+
+      etat.recherche = 'ouverte=1';
+      rendre();
+      expect(within(panneau()).getByRole('link', { name: 'Appeler Awa Diop' })).toBeInTheDocument();
+      expect(document.querySelector('[data-slot="geste-visite"]')).toBeNull();
+    });
+
+    it('au téléphone, sans numéro ni visite, la ligne et la demande ne gardent aucune barre vide', () => {
+      etat.large = false;
+      etat.leads = [{ ...lead({ phone: null }), known_customer: undefined }];
+      const { unmount } = rendre();
+      expect(document.querySelector('[data-slot="trois-gestes"]')).toBeNull();
+      unmount();
+
+      etat.recherche = 'ouverte=1';
+      rendre();
+      expect(document.querySelector('[data-slot="barre-de-la-demande"]')).toBeNull();
+      expect(document.querySelector('[data-slot="barre-d-action"]')).toBeNull();
+    });
+  });
+
+  it('P341.02 — la demande d’une AUTRE agence que celle du profil actif n’a pas de geste de visite', () => {
+    etat.leads = [lead({ agency_id: 4 })];
+    rendre();
+    expect(document.querySelector('[data-slot="geste-visite"]')).toBeNull();
   });
 
   describe('les vues — dans l’URL (TCK-2479)', () => {
@@ -876,7 +940,7 @@ describe('<ContactLeadsInbox> — TCK-590, TCK-2584', () => {
       const action = render(withIntl(<>{toast.data.action}</>));
       await userEvent.setup().click(within(action.container).getByRole('button', { name: 'Annuler' }));
 
-      expect(toastClose).toHaveBeenCalledWith('toast-1');
+      expect(toastClose).toHaveBeenCalledWith(expect.stringContaining('demande-traitee:2'));
       await waitFor(() => expect(unhandle.mutateAsync).toHaveBeenCalledWith({ id: 2 }));
       await waitFor(() => expect(remplacer).toHaveBeenLastCalledWith('?ouverte=2', { scroll: false }));
       const lignes = within(screen.getByRole('list', { name: 'Demandes' })).getAllByRole('listitem');
@@ -884,6 +948,41 @@ describe('<ContactLeadsInbox> — TCK-590, TCK-2584', () => {
         'Ouvrir la demande de Mouhamed Ba',
         'Ouvrir la demande de Awa Diop',
       ]);
+    });
+
+    const dernierToast = () => toastAdd.mock.calls.at(-1)![0] as { title: string; type: string; data?: { action: ReactNode } };
+    const annulerDepuisLeToast = async () => {
+      const action = render(withIntl(<>{dernierToast().data!.action}</>));
+      await userEvent.setup().click(within(action.container).getByRole('button', { name: 'Annuler' }));
+      action.unmount();
+    };
+
+    it('P396.01 — « Annuler » coupé par le réseau se rejoue depuis l’erreur ; déjà remise à traiter vaut réussi', async () => {
+      unhandle.mutateAsync
+        .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+        .mockRejectedValueOnce(new ApiError(422, { code: 'lead.not_handled', message: 'non traitée' }));
+      etat.leads = [B(), A()];
+      rendre();
+      touche('t');
+      await waitFor(() => expect(toastAdd).toHaveBeenCalled());
+
+      await annulerDepuisLeToast();
+      await waitFor(() => expect(dernierToast().type).toBe('error'));
+      const essais = toastAdd.mock.calls.length;
+      await annulerDepuisLeToast();
+
+      await waitFor(() => expect(remplacer).toHaveBeenLastCalledWith('?ouverte=2', { scroll: false }));
+      expect(unhandle.mutateAsync).toHaveBeenCalledTimes(2);
+      expect(toastAdd).toHaveBeenCalledTimes(essais);
+    });
+
+    it('P396.02 — un collègue l’avait déjà traitée : c’est dit, et son geste ne s’annule pas d’ici', async () => {
+      handle.mutateAsync.mockResolvedValueOnce({ data: { id: 2, handled_at: '2026-12-27T09:00:00Z', handled_by_id: 21 } });
+      etat.leads = [B(), A()];
+      rendre();
+      touche('t');
+      await waitFor(() => expect(toastAdd).toHaveBeenCalled());
+      expect(dernierToast()).toEqual({ title: 'Un collègue avait déjà traité cette demande.', type: 'info' });
     });
 
     it('« Marquer traitée » et « Oui, c’est traité » offrent eux aussi « Annuler »', async () => {

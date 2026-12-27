@@ -13,7 +13,7 @@ use Symfony\Component\HttpFoundation\Cookie;
 /**
  * TCK-261 — exposes `POST /api/service-provider/onboard/complete`.
  *
- * Auth-gated (sanctum). Body : `{sp_profile_id, phone_otp:{code}}`.
+ * Auth-gated (sanctum). Body : `{sp_profile_id, maintenance_request_id?, phone_otp:{code}}`.
  *
  * Side-effects:
  *  - SP profile flipped to `active` (if not already) + paused

@@ -31,7 +31,6 @@ const { BIENS, CLIENTS, AUTH, ROUTEUR, CREATION, SIGNATURE, DEFAUTS, LOCATAIRES,
     deposit_amount: { value: 1_340_000, source: 'property' },
     advance_months: { value: 1, source: 'property' },
     agency_fee_months: null,
-    entry_cost: { total: 2_035_000 },
     payment_day: { value: 1, source: 'platform' },
     late_fee_percent: { value: 5, source: 'agency' },
     late_fee_grace_days: { value: 5, source: 'agency' },
@@ -76,7 +75,6 @@ const { BIENS, CLIENTS, AUTH, ROUTEUR, CREATION, SIGNATURE, DEFAUTS, LOCATAIRES,
             deposit_months: null,
             deposit_amount: null,
             advance_months: null,
-            entry_cost: null,
             open_applications: [],
           }),
         },
@@ -110,7 +108,7 @@ const { BIENS, CLIENTS, AUTH, ROUTEUR, CREATION, SIGNATURE, DEFAUTS, LOCATAIRES,
 vi.mock('next/navigation', () => ({ useRouter: () => ROUTEUR }));
 // TCK-2912 — la largeur : l'aperçu n'est demandé qu'au bureau.
 const ECRAN = vi.hoisted(() => ({ bureau: false }));
-vi.mock('@/hooks/useMatchesMedia', () => ({ useMatchesMedia: () => ECRAN.bureau, useMatchesMaxWidth: () => false }));
+vi.mock('@/hooks/useMatchesMedia', () => ({ useMatchesMedia: () => ECRAN.bureau }));
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => AUTH }));
 vi.mock('@/lib/queries/leases', () => ({
   useCreateLease: () => CREATION,

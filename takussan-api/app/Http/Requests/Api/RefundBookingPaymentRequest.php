@@ -4,6 +4,8 @@ namespace App\Http\Requests\Api;
 
 use App\Http\Requests\BaseFormRequest;
 use App\Services\Booking\BookingMoneyAccess;
+use App\Services\Payout\EncaissementDuBailleur;
+use Illuminate\Validation\Rule;
 
 /**
  * TCK-305 — extrait de BookingPaymentController::refund(), où les règles étaient écrites en ligne.
@@ -42,6 +44,15 @@ class RefundBookingPaymentRequest extends BaseFormRequest
         return [
             'refund_amount' => ['required', 'numeric', 'gt:0'],
             'refund_reason' => ['nullable', 'string'],
+            // P351.03 (ADR-0159, point 5) — le bailleur dit qui rend l'argent, lui ou l'agence. Le personnel rend pour l'agence.
+            'returned_by' => $this->parLeBailleur() ? ['required', Rule::in(['landlord', 'agency'])] : ['exclude'],
         ];
+    }
+
+    private function parLeBailleur(): bool
+    {
+        $booking = $this->route('payment')?->booking;
+
+        return $booking !== null && EncaissementDuBailleur::recuPar($this->user(), $booking);
     }
 }

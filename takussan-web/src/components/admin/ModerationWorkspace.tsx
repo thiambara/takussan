@@ -33,13 +33,15 @@ import {
   type ModerationReview,
   type ReviewRiskLevel,
 } from '@/lib/queries/reviews-moderation';
+import { lignesAffichees, premiereAjoutee } from '@/lib/focus-de-ligne';
+import { useFocusDemande } from '@/hooks/useFocusDemande';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useEtatUrl } from '@/hooks/useEtatUrl';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { cn } from '@/lib/utils';
 
 import { ModerationDetail } from './ModerationDetail';
-import { CarteDAvis } from './moderation/CarteDAvis';
+import { CarteDAvis, FILE_DES_AVIS } from './moderation/CarteDAvis';
 import { P_STATUT, statutDeLaFile } from './statut-de-la-file';
 
 /**
@@ -153,6 +155,7 @@ export function ModerationWorkspace({ agencyName = null }: ModerationWorkspacePr
   });
   const aRisque = useInfiniteQuery(lecture('high'));
   const sansRisque = useInfiniteQuery(lecture('low'));
+  const demanderLeFocus = useFocusDemande();
   const biens = useQuery(propertyModerationCountQueryOptions(token, true));
 
   const avisARisque = aRisque.data?.pages.flatMap((p) => p.data) ?? [];
@@ -391,13 +394,23 @@ export function ModerationWorkspace({ agencyName = null }: ModerationWorkspacePr
     </ul>
   );
 
+  // P306.06 — le bouton garde le focus ; quand il épuise la file, il le donne au premier avis ajouté.
+  const lireLaSuite = (q: typeof aRisque, bouton: HTMLElement) => {
+    if (q.isFetchingNextPage) return;
+    const avant = lignesAffichees(FILE_DES_AVIS);
+    const auClavier = document.activeElement === bouton;
+    void q.fetchNextPage().then((r) => {
+      if (auClavier && !r.hasNextPage) demanderLeFocus(() => premiereAjoutee(FILE_DES_AVIS, avant), bouton);
+    });
+  };
+
   const voirLesSuivants = (q: typeof aRisque, total: number, lus: number) =>
     q.hasNextPage ? (
       <button
         type="button"
-        onClick={() => void q.fetchNextPage()}
-        disabled={q.isFetchingNextPage}
-        className="block min-h-11 w-full px-4 text-center text-sm font-medium text-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
+        onClick={(e) => lireLaSuite(q, e.currentTarget)}
+        aria-disabled={q.isFetchingNextPage || undefined}
+        className="block min-h-11 w-full px-4 text-center text-sm font-medium text-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-disabled:pointer-events-none aria-disabled:opacity-50"
       >
         {tFile('voirSuivants', { n: Math.min(PAR_PAGE, total - lus) })}
       </button>

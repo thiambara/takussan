@@ -10,11 +10,12 @@ use App\Models\PropertyVisit;
 use App\Models\User;
 use App\Policies\CustomerPolicy;
 use App\Policies\DocumentPolicy;
-use App\Policies\PropertyVisitPolicy;
 use App\Rules\PersonnelDeLAgence;
 use App\Services\Crm\CustomerCommercialAttributes;
 use App\Services\Documents\DocumentVisibility;
+use App\Services\Lecture\ClientsLisibles;
 use App\Services\Membership\MembershipCapabilityResolver;
+use App\Services\Visit\GestesDeLaVisite;
 use App\Support\Http\ParametreUnique;
 use App\Support\Masking;
 use Illuminate\Database\Eloquent\Collection;
@@ -228,9 +229,10 @@ class CustomerResource extends BaseResource
                     'scheduled_at' => $this->iso($v->scheduled_at),
                     // TCK-2589 — « Confirmer » de la fiche : la tranche demandée (une demande par
                     // tranche se confirme sur sa page, où l'heure se choisit), et la règle même
-                    // d'`abilities.manage` du show de visite. Rien du visiteur ni de la fiche.
+                    // d'`abilities.confirm` du show de visite, état compris (P257.12, TCK-3135,
+                    // ADR-0139). Rien du visiteur ni de la fiche.
                     'preferred_window' => $this->enumValue($v->preferred_window),
-                    'manage' => PropertyVisitPolicy::gere($request->user(), $v),
+                    'abilities' => $this->droits(['confirm' => GestesDeLaVisite::peutConfirmer($request->user(), $v)], $v),
                     // TCK-2761 — l'adresse du bien (« Rue OU-48 », « Itinéraire ») : demandée
                     // (`fields[customers]=visit_places`, chargée pour la page par
                     // `avecVisitesAmorcees`), et au seul lecteur de l'adresse AU TITRE DU BIEN.
@@ -277,7 +279,7 @@ class CustomerResource extends BaseResource
                     DocumentVisibility::completerLesColonnes($this->documents);
 
                     return $this->documents
-                        ->filter(fn ($d) => $litLesInternes || ! $d->is_internal)
+                        ->filter(fn ($d) => ($litLesInternes || ! $d->is_internal) && ! DocumentPolicy::pieceFermeeParLaSession($d))
                         ->map(fn ($d) => [
                             'id' => $d->id,
                             'name' => $d->name,
@@ -285,7 +287,7 @@ class CustomerResource extends BaseResource
                             'is_internal' => (bool) $d->is_internal,
                             'created_at' => $this->iso($d->created_at),
                             // TCK-2759 r1 — ni sur une pièce visible du sujet ({@see DocumentVisibility::basculeOfferte()}).
-                            'abilities' => ['set_visibility' => $litLesInternes && DocumentVisibility::basculeOfferte($d, $fiche)],
+                            'abilities' => $this->droits(['set_visibility' => $litLesInternes && DocumentVisibility::basculeOfferte($d, $fiche)], $fiche),
                         ])->values();
                 },
             ),
@@ -360,7 +362,8 @@ class CustomerResource extends BaseResource
         // la sienne ne partagent pas un verdict.
         $key = 'tck808.reads_customer.'.$user->id.'.'.($fiche->agency_id ?? 'aucune')
             .'.'.($fiche->added_by_id === $user->id ? 'auteur' : 'tiers')
-            .((int) $fiche->user_id === (int) $user->id ? '.sujet' : '');
+            .((int) $fiche->user_id === (int) $user->id ? '.sujet' : '')
+            .self::traitDuReferent($request, $user, $fiche);
         if (! $request->attributes->has($key)) {
             $request->attributes->set($key, $user->can('view', $fiche));
         }
@@ -397,19 +400,23 @@ class CustomerResource extends BaseResource
                 $ids[] = $customer->getKey();
             }
         }
-        if ($ids === []) {
-            return;
+        $relues = $ids === [] ? new Collection : Customer::query()->select(self::TRAITS_JUGES)->whereKey($ids)->get();
+        foreach ($relues as $fiche) {
+            $request->attributes->set('tck808.fiche.'.$fiche->getKey(), $fiche);
         }
 
-        foreach (Customer::query()->select(self::TRAITS_JUGES)->whereKey($ids)->get() as $fiche) {
-            $request->attributes->set('tck808.fiche.'.$fiche->getKey(), $fiche);
+        // TCK-3701 — les référents de la page en une requête, pour le seul lecteur dont la lecture en dépend.
+        $user = $request->user();
+        $jugeables = (new Collection($customers))->filter(self::porteLesTraitsJuges(...))->merge($relues);
+        if ($user !== null) {
+            $jugeables->filter(fn (Customer $fiche): bool => self::dependDuReferent($request, $user, $fiche))->loadMissing('referentsEnTitre');
         }
     }
 
     /**
      * TCK-2589 (lot C2) — rend `$render` sous une amorce des profils de l'appelant dans les agences
      * des biens des visites à venir chargées ({@see MembershipCapabilityResolver::primed()}) :
-     * `upcoming_visits[].manage` ({@see PropertyVisitPolicy::gere()}) jugeait sinon le personnel et le
+     * `upcoming_visits[].abilities` ({@see GestesDeLaVisite::peutConfirmer()}) jugeait sinon le personnel et le
      * bailleur de chaque visite par ses propres requêtes. Sans visite à venir chargée, rien.
      *
      * @template T
@@ -451,16 +458,34 @@ class CustomerResource extends BaseResource
     }
 
     /**
-     * TCK-2759 (r3) — `readsInternalOf` ne lit de la fiche que son agence et son sujet : le verdict se
-     * garde pour la requête par (agence, l'appelant en est-il le sujet), et une page de fiches d'une
-     * même agence ne rejuge pas le personnel une fois par ligne.
+     * TCK-2759 (r3) — `readsInternalOf` ne lit de la fiche que son agence, son sujet et son auteur
+     * (TCK-3693), et son référent (TCK-3701) : le verdict se garde pour la requête par (agence, sujet, auteur, référent),
+     * et une page de fiches d'une même agence ne rejuge pas le personnel une fois par ligne.
      */
     private static function litLesInternesDe(Request $request, User $user, Customer $fiche): bool
     {
         $sujet = $fiche->user_id !== null && (int) $fiche->user_id === (int) $user->id;
-        $key = 'tck2759.lit_internes.'.$user->id.'.'.($fiche->agency_id ?? 'aucune').'.'.($sujet ? 'sujet' : 'tiers');
+        $key = 'tck2759.lit_internes.'.$user->id.'.'.($fiche->agency_id ?? 'aucune').'.'.($sujet ? 'sujet' : 'tiers')
+            .'.'.((int) $fiche->added_by_id === (int) $user->id ? 'auteur' : 'autre')
+            .self::traitDuReferent($request, $user, $fiche);
         if (! $request->attributes->has($key)) {
             $request->attributes->set($key, app(DocumentPolicy::class)->readsInternalOf($user, $fiche));
+        }
+
+        return $request->attributes->get($key);
+    }
+
+    /** TCK-3701 — le référent entre dans la clé d'un verdict de lecture, quand la lecture peut en dépendre. */
+    private static function traitDuReferent(Request $request, User $user, Customer $fiche): string
+    {
+        return self::dependDuReferent($request, $user, $fiche) && ClientsLisibles::estLeReferent($user, $fiche) ? '.referent' : '';
+    }
+
+    private static function dependDuReferent(Request $request, User $user, Customer $fiche): bool
+    {
+        $key = 'tck3701.depend_du_referent.'.$user->id.'.'.($fiche->agency_id ?? 'aucune');
+        if (! $request->attributes->has($key)) {
+            $request->attributes->set($key, ClientsLisibles::dependDuReferent($user, $fiche));
         }
 
         return $request->attributes->get($key);

@@ -126,6 +126,31 @@ describe('<ShareReception> (TCK-587, AC15)', () => {
     expect(screen.getByLabelText(T.passwordLabel)).toBeInTheDocument();
   });
 
+  // TCK-3182 (P264.03) — le verrou des mots de passe disait « Réessayez dans un instant », et « Réessayer »
+  // consommait un essai de plus.
+  it.each([
+    ['à l’ouverture', false],
+    ['après un mot de passe', true],
+  ])('un lien verrouillé (429) dit l’heure où revenir, sans rien relancer — %s', async (_cas, parLeFormulaire) => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-23T10:00:20Z') });
+    const verrou = reponse(429, { code: 'share_link.too_many_attempts', retry_after: 600 });
+    bouchonner(...(parLeFormulaire ? [reponse(401, {}), verrou] : [verrou]));
+    render(withIntl(<ShareReception token="jeton-abc" />));
+    if (parLeFormulaire) {
+      const user = userEvent.setup();
+      await user.type(await screen.findByLabelText(T.passwordLabel), 'faux');
+      await user.click(screen.getByRole('button', { name: T.submit }));
+    }
+
+    const ecran = await screen.findByTestId('share-locked');
+    expect(within(ecran).getByRole('heading', { level: 1 })).toHaveTextContent('Trop d’essais');
+    expect(ecran).toHaveTextContent('10:11');
+    expect(screen.queryByRole('button', { name: T.retry })).toBeNull();
+    expect(screen.queryByLabelText(T.passwordLabel)).toBeNull();
+    expect(appels).toHaveLength(parLeFormulaire ? 2 : 1);
+    vi.useRealTimers();
+  });
+
   it('nomme le lien expiré, révoqué ou épuisé (410)', async () => {
     bouchonner(reponse(410, { message: 'This share link has expired.' }));
     render(withIntl(<ShareReception token="jeton-abc" />));
@@ -184,6 +209,22 @@ describe('<ShareReception> (TCK-587, AC15)', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(T.downloadError);
     expect(screen.getByRole('button', { name: T.download })).toBeEnabled();
+  });
+
+  // TCK-3425 (P289.03) — le lien existe, c'est le fichier qui manque : « Lien introuvable » était faux.
+  it('un fichier perdu se dit par son code, pas « Lien introuvable »', async () => {
+    bouchonner(reponse(200, DOCUMENT), reponse(404, { code: 'document.file_missing' }));
+    const user = userEvent.setup();
+    render(withIntl(<ShareReception token="jeton-abc" />));
+
+    await user.click(await screen.findByRole('button', { name: T.download }));
+
+    const ecran = await screen.findByTestId('share-file-missing');
+    expect(within(ecran).getByRole('heading', { level: 1 })).toHaveTextContent('Fichier indisponible');
+    expect(ecran).toHaveTextContent(
+      "Le fichier de ce document n'est plus disponible. Écrivez à l'expéditeur pour qu'il vous l'envoie à nouveau.",
+    );
+    expect(screen.queryByText(T.notFoundTitle)).toBeNull();
   });
 
   it('le mot de passe faux est relié au champ (aria-describedby → ErrorState)', async () => {

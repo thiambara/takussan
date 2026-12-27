@@ -107,6 +107,22 @@ class PropertyPortfolioSummaryTest extends ApiTestCase
         $this->assertEquals(500000, $summary['rent_late_amount']);
     }
 
+    /** P268.10 (TCK-3248) — un loyer en retard en euros se dit à part, il ne grossit pas celui en francs. */
+    public function test_les_loyers_en_retard_se_rendent_par_devise(): void
+    {
+        $avant = $this->summary($this->admin);
+        $this->assertSame('XOF', $avant['currency']);
+        $this->assertArrayNotHasKey('other_currencies', $avant);
+
+        $bail = $this->bail($this->bienLoue($this->agency, $this->owner, 'Retard en euros'), 'Nora Lô', ['currency' => 'EUR']);
+        $this->loyer($bail, '2026-11-05', PaymentStatus::Late, ['amount' => 700, 'currency' => 'EUR']);
+        $apres = $this->summary($this->admin);
+
+        $this->assertSame(3, $apres['rent_late'], 'le compte couvre toutes les devises');
+        $this->assertEquals(500_000, $apres['rent_late_amount']);
+        $this->assertEquals([['currency' => 'EUR', 'rent_late_amount' => 700]], $apres['other_currencies']);
+    }
+
     public function test_ac3_agent_sous_mes_biens(): void
     {
         $summary = $this->assertTuilesEgalesAuxListes($this->agent, '&filter[user_id]='.$this->agent->id);

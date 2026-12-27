@@ -92,6 +92,42 @@ class BookingRecordedOnBehalfNotificationTest extends TestCase
         $this->assertCount(0, self::envoisALaDemande(NotificationCode::BookingRecordedOnBehalf), 'téléphone vérifié : pas de relais');
     }
 
+    /** Le séjour que l'agence saisit (ADR-0102 § 2) : au nom du client, prévenu, et ses nuits sont prises une fois confirmé. */
+    public function test_a_stay_recorded_by_the_agency_is_the_customers_notifies_him_and_takes_the_nights(): void
+    {
+        $client = User::factory()->create(['phone_verified_at' => now()]);
+        $customer = Customer::factory()->create(['agency_id' => $this->agency->id, 'user_id' => $client->id]);
+        $nightly = Property::factory()->published()->create([
+            'user_id' => $this->landlord->id,
+            'agency_id' => $this->agency->id,
+            'contract_type' => ContractType::Rent,
+            'rent_period' => RentPeriod::Daily,
+            'price' => '20000',
+            'currency' => Currency::XOF,
+        ]);
+        $stay = [
+            'property_id' => $nightly->id,
+            'customer_id' => $customer->id,
+            'start_date' => '2026-12-01',
+            'end_date' => '2026-12-04',
+            'guests' => 3,
+        ];
+        Sanctum::actingAs($this->agent);
+
+        $id = $this->postJson('/api/bookings', $stay)->assertCreated()->json('data.id');
+
+        $booking = Booking::query()->findOrFail($id);
+        $this->assertSame($customer->id, $booking->customer_id);
+        $this->assertSame(3, $booking->guests);
+        $this->assertSame('60000.00', (string) $booking->total_amount);
+        $this->assertSame('18000.00', (string) $booking->deposit_amount);
+        $this->assertSame(1, self::nombreDEnvois($client, NotificationCode::BookingRecordedOnBehalf));
+
+        $this->postJson("/api/bookings/{$id}/confirm")->assertOk();
+        $this->postJson('/api/bookings', ['start_date' => '2026-12-03', 'end_date' => '2026-12-05'] + $stay)
+            ->assertStatus(422)->assertJsonPath('code', 'booking.dates_overlap');
+    }
+
     public function test_a_customer_without_an_account_gets_an_sms_on_the_phone_of_the_record(): void
     {
         $customer = Customer::factory()->create([
@@ -133,7 +169,7 @@ class BookingRecordedOnBehalfNotificationTest extends TestCase
     public function test_a_collaborating_agent_of_the_property_is_still_told_of_the_request(): void
     {
         $collaborator = User::factory()->withAgentProfile($this->agency)->create();
-        $this->monthly->collaborators()->create(['user_id' => $collaborator->id, 'role' => CollaboratorRole::Agent->value, 'accepted_at' => now()]);
+        $this->monthly->collaborators()->create(['user_id' => $collaborator->id, 'role' => CollaboratorRole::Agent->value]);
         $customer = Customer::factory()->create(['agency_id' => $this->agency->id, 'user_id' => null, 'phone' => '+221 77 123 45 67']);
 
         $this->recordFor($customer);

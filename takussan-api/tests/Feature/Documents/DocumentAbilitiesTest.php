@@ -5,9 +5,13 @@ namespace Tests\Feature\Documents;
 use App\Models\Agency;
 use App\Models\Document;
 use App\Models\Enums\OwnerProfileStatus;
+use App\Models\Inventory;
+use App\Models\Profiles\AgencyAdminProfile;
+use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
 use App\Models\User;
+use App\Services\Model\DocumentShareLinkService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
@@ -66,6 +70,35 @@ class DocumentAbilitiesTest extends TestCase
         // Le verdict servi est celui que l'API applique au geste.
         $this->postJson("/api/documents/{$document->id}/share", [])
             ->assertStatus($attendu ? 201 : 403);
+    }
+
+    /**
+     * TCK-3206 (P260.09) — qui lit la pièce d'un état des lieux ne la publie pas : ni le personnel, ni le bailleur,
+     * ni celui qui l'a déposée. Un lien créé avant cette règle, lui, se révoque encore.
+     */
+    public function test_le_partage_d_une_piece_d_etat_des_lieux_est_ferme_a_tous(): void
+    {
+        $agency = Agency::factory()->create();
+        $owner = User::factory()->withOwnerProfile($agency)->create();
+        $admin = User::factory()->create();
+        AgencyAdminProfile::query()->create(['user_id' => $admin->id, 'agency_id' => $agency->id]);
+        $agent = User::factory()->create();
+        AgentProfile::factory()->create(['user_id' => $agent->id, 'agency_id' => $agency->id]);
+        $property = Property::factory()->create(['user_id' => $owner->id, 'agency_id' => $agency->id]);
+        $document = Document::factory()->create([
+            'documentable_type' => Inventory::class,
+            'documentable_id' => Inventory::factory()->create(['property_id' => $property->id])->id,
+            'uploaded_by' => $agent->id,
+        ]);
+        $lien = app(DocumentShareLinkService::class)->create($document, $agent);
+
+        foreach ([$admin, $owner, $agent] as $user) {
+            Sanctum::actingAs($user);
+            $this->getJson("/api/documents/{$document->id}")->assertOk()->assertJsonPath('data.abilities.share', false);
+            $this->postJson("/api/documents/{$document->id}/share", [])->assertForbidden();
+        }
+
+        $this->deleteJson("/api/documents/{$document->id}/share/{$lien->id}")->assertNoContent();
     }
 
     /**

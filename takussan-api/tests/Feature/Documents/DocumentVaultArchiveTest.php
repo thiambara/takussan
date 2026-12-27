@@ -15,11 +15,13 @@ use App\Models\Profiles\ServiceProviderProfile;
 use App\Models\ServiceProviderBill;
 use App\Services\Documents\ArchiveDuCoffre;
 use App\Services\Media\PdfImageEmbedder;
+use App\Services\Media\PrivateMediaAccess;
 use App\Services\Payout\OwnerStatementSnapshots;
 use App\Services\Pdf\DocumentPdfService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use RuntimeException;
 use Spatie\LaravelPdf\Exceptions\CouldNotGeneratePdf;
@@ -224,6 +226,56 @@ class DocumentVaultArchiveTest extends TestCase
         $files = $this->contenu($this->archive('pieces'));
 
         $this->assertSame('VERSION-2', $files['Assurance habitation.pdf']);
+    }
+
+    /** TCK-3270 (P272.04) — une pièce dont le fichier a disparu ne prive plus des autres : l'archive la nomme. */
+    public function test_a_piece_whose_file_is_gone_is_listed_and_the_others_are_delivered(): void
+    {
+        Exceptions::fake();
+        $this->avecFichier($this->insurance, 'assurance.pdf', 'SAINE');
+        $this->avecFichier($this->idCard, 'cni.jpg', 'PERDUE');
+        $this->connecter($this->tenant);
+        $this->assertEqualsCanonicalizing(['Assurance habitation.pdf', 'CNI.jpg'], array_keys($this->contenu($this->archive('pieces'))), 'toutes saines : aucun fichier ajouté');
+
+        $this->perdre($this->idCard);
+        $files = $this->contenu($this->archive('pieces'));
+
+        $this->assertEqualsCanonicalizing(['Assurance habitation.pdf', 'Pièces manquantes.txt'], array_keys($files));
+        $this->assertSame('SAINE', $files['Assurance habitation.pdf']);
+        $this->assertSame("Ces pièces n'ont pas pu être jointes. Déposez-les à nouveau :\n\n- CNI.jpg\n", $files['Pièces manquantes.txt']);
+        Exceptions::assertReportedCount(1);
+
+        $en = $this->contenu($this->getJson('/api/me/document-vault/archive?folder=pieces', ['Accept-Language' => 'en']));
+        $this->assertStringStartsWith('These documents could not be included. Please upload them again:', $en['Missing documents.txt']);
+    }
+
+    /** TCK-3270 — aucune pièce lisible : un refus nommé, pas une archive qui ne contient qu'une liste. */
+    public function test_a_folder_without_a_single_readable_piece_is_refused(): void
+    {
+        Exceptions::fake();
+        $this->perdre($this->avecFichier($this->idCard, 'cni.jpg', 'PERDUE'));
+        $this->connecter($this->tenant);
+
+        $this->archive('pieces')->assertStatus(422)->assertJsonPath('code', 'document.archive_no_readable_file');
+    }
+
+    /** TCK-3270 — un disque qui ne répond pas n'est pas un fichier perdu : on ne demande pas de tout redéposer. */
+    public function test_a_disk_outage_is_not_a_missing_file(): void
+    {
+        $this->avecFichier($this->insurance, 'assurance.pdf', 'SAINE');
+        $this->mock(PrivateMediaAccess::class, function ($mock): void {
+            $mock->shouldReceive('readStream')->andThrow(new RuntimeException('disque injoignable'));
+            $mock->shouldReceive('fichierPresent')->andThrow(new RuntimeException('disque injoignable'));
+        });
+        $this->connecter($this->tenant);
+
+        $this->archive('pieces')->assertStatus(500);
+    }
+
+    private function perdre(Document $document): void
+    {
+        $media = $document->refresh()->getFirstMedia('file');
+        Storage::disk($media->disk)->delete($media->getPathRelativeToRoot());
     }
 
     /** Les noms ne portent ni chemin, ni « ../ », ni identifiant ; deux noms égaux sont départagés. */

@@ -29,6 +29,10 @@ const APP = path.join(RACINE, 'app/(dashboard)/app');
  */
 const EXCEPTIONS: ReadonlyMap<string, string> = new Map([
   [
+    '/app/profile/security/linked-accounts',
+    "retour de Google ou Facebook quand on est parti lier un compte (TCK-3602) : seul le proxy y mène (`pageDeLiaison`), avec le `code` et le `state` du fournisseur ; ouverte depuis un menu, elle n'aurait rien à finir",
+  ],
+  [
     '/app/crm',
     "redirection permanente vers /app/customers : elle n'existe que pour les signets déjà pris (TCK-042), la citer dans un menu serait le défaut inverse",
   ],

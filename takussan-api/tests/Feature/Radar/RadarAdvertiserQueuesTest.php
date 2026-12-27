@@ -116,6 +116,8 @@ class RadarAdvertiserQueuesTest extends TestCase
         $silencieux = $this->contacte(5);
 
         $repondu->forceFill(['outcome' => 'question', 'outcome_at' => now()])->save();
+        // TCK-3191 — l'issue tranche les réponses déjà reçues ; la file les juge sur elles-mêmes.
+        $repondu->settleReplies(User::factory()->create());
 
         $this->assertSame([], $this->file('replied'));
         $this->assertSame([$silencieux->radar_advertiser_id], $this->file('follow_up'));

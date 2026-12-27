@@ -11,6 +11,7 @@ process.env.TZ = 'America/New_York';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { PropertyVisitDialog } from '../PropertyVisitDialog';
 import type { BienDeLaVisite } from '../visite/RecapDuBien';
 import { withIntl } from '@/test/intl';
@@ -31,6 +32,12 @@ const BIEN = {
   rent_period: 'monthly',
   location: { quarter: 'Almadies', city: 'Dakar' },
 } as unknown as BienDeLaVisite;
+
+const BOITE = (
+  <QueryClientProvider client={new QueryClient()}>
+    {withIntl(<PropertyVisitDialog property={BIEN} open onOpenChange={() => {}} />)}
+  </QueryClientProvider>
+);
 
 /**
  * Le dialogue pose son focus initial APRÈS son montage : un calendrier ouvert avant lui perdrait le
@@ -58,13 +65,13 @@ describe('<PropertyVisitDialog> — fenêtre de l’API (P212.01, TCK-2503)', ()
   });
 
   it('les jours proposés sont ceux de Dakar, pas ceux du navigateur', () => {
-    render(withIntl(<PropertyVisitDialog property={BIEN} open onOpenChange={() => {}} />));
+    render(BOITE);
     expect(screen.getByRole('radio', { name: /aujourd’hui.*25 oct/i })).toBeInTheDocument();
   });
 
   it('le jour local d’avant le jour de Dakar est grisé, le jour de Dakar est offert', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    render(withIntl(<PropertyVisitDialog property={BIEN} open onOpenChange={() => {}} />));
+    render(BOITE);
 
     await ouvrirLeCalendrier(user);
 
@@ -74,7 +81,7 @@ describe('<PropertyVisitDialog> — fenêtre de l’API (P212.01, TCK-2503)', ()
 
   it('J+30 est offert, J+31 est grisé', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    render(withIntl(<PropertyVisitDialog property={BIEN} open onOpenChange={() => {}} />));
+    render(BOITE);
 
     await ouvrirLeCalendrier(user);
     await screen.findByRole('button', { name: /25 octobre 2026/i });
@@ -87,7 +94,7 @@ describe('<PropertyVisitDialog> — fenêtre de l’API (P212.01, TCK-2503)', ()
 
   it('une date choisie au calendrier devient le jour retenu', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    render(withIntl(<PropertyVisitDialog property={BIEN} open onOpenChange={() => {}} />));
+    render(BOITE);
 
     await ouvrirLeCalendrier(user);
     await user.click(await screen.findByRole('button', { name: /30 octobre 2026/i }));

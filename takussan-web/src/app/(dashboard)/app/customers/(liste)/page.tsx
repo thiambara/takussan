@@ -60,7 +60,8 @@ export default async function Page({
   // Toutes les lectures partent ENSEMBLE, aucune n'attend une autre (épinglé par le test).
   const [response, crmTags, capacites, ...comptes] = await Promise.all([
     fetchDashboardCustomers(token, { page: etat.page, perPage: etat.parPage, sort: etat.tri, filters: etat.filtres }),
-    fetchCrmTags(token).catch(() => []),
+    // TCK-3392 — `null` : illisibles, à ne pas confondre avec « l'agence n'a aucune étiquette ».
+    fetchCrmTags(token).catch(() => null),
     personnel ? capacitesDuProfilActif() : Promise.resolve([] as readonly string[]),
     ...vues.map((v) => fetchCustomerCount(token, filtresDeLaVue(v))),
   ]);

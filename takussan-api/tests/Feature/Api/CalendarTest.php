@@ -11,16 +11,16 @@ use App\Models\Enums\VisitStatus;
 use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
-use App\Models\PropertyCollaborator;
 use App\Models\PropertyVisit;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
+use Tests\Concerns\DesignatesPropertyCollaborators;
 use Tests\TestCase;
 
 class CalendarTest extends TestCase
 {
-    use RefreshDatabase;
+    use DesignatesPropertyCollaborators, RefreshDatabase;
 
     public function test_calendar_returns_bookings_and_visits(): void
     {
@@ -165,25 +165,20 @@ class CalendarTest extends TestCase
     }
 
     /**
-     * TCK-1154 (P86.04) — la branche « collaborateur accepté » de l'agenda ne vaut que pour un
+     * TCK-1154 (P86.04) — la branche « collaborateur » de l'agenda ne vaut que pour un
      * collaborateur `agent` ou `manager` encore personnel de l'agence du bien, comme
      * `BookingStakeholders::collaboratorsOf`. Jusque-là, ce test y faisait entrer un compte sans
      * aucun profil. Le collaborateur tient ici des profils d'agent dans deux agences : sans profil
      * actif, l'agenda ne le borne à aucune, et seule la branche collaborateur lui ouvre le bien.
      */
-    public function test_calendar_includes_properties_for_accepted_collaborators(): void
+    public function test_calendar_includes_the_property_of_an_agent_designated_through_the_route(): void
     {
         [$property, $agency] = $this->bienDAgence();
         $collaborator = User::factory()->create();
         AgentProfile::factory()->create(['user_id' => $collaborator->id, 'agency_id' => $agency->id]);
         AgentProfile::factory()->create(['user_id' => $collaborator->id, 'agency_id' => Agency::factory()->create()->id]);
 
-        PropertyCollaborator::create([
-            'property_id' => $property->id,
-            'user_id' => $collaborator->id,
-            'role' => CollaboratorRole::Agent,
-            'accepted_at' => now(),
-        ]);
+        $this->parLaRoute($property, $collaborator);
 
         Sanctum::actingAs($collaborator);
 
@@ -193,22 +188,26 @@ class CalendarTest extends TestCase
     }
 
     /**
-     * TCK-1154 (P86.04) — un `viewer` ou un `co_owner` accepté (bailleur de l'agence), ou un agent
+     * TCK-1154 (P86.04) — un `viewer` ou un `co_owner` (bailleurs de l'agence), ou un agent
      * qui n'est plus du personnel de l'agence, ne voit pas l'agenda du bien qui le nomme :
      * `PropertyPolicy` lui refuse le bien.
      */
-    public function test_calendar_excludes_accepted_collaborators_outside_the_staff(): void
+    public function test_calendar_excludes_collaborators_outside_the_staff_or_without_the_role(): void
     {
         [$property, $agency] = $this->bienDAgence();
-        $viewer = User::factory()->create();
-        OwnerProfile::factory()->create(['user_id' => $viewer->id, 'agency_id' => $agency->id]);
-        $ancienAgent = User::factory()->create();
-
-        foreach ([[$viewer, CollaboratorRole::Viewer], [$ancienAgent, CollaboratorRole::Agent]] as [$user, $role]) {
-            PropertyCollaborator::create(['property_id' => $property->id, 'user_id' => $user->id, 'role' => $role, 'accepted_at' => now()]);
+        [$viewer, $coOwner, $parti, $suspendu] = User::factory()->count(4)->create()->all();
+        foreach ([[$viewer, CollaboratorRole::Viewer], [$coOwner, CollaboratorRole::CoOwner]] as [$user, $role]) {
+            OwnerProfile::factory()->create(['user_id' => $user->id, 'agency_id' => $agency->id]);
+            $this->parLaRoute($property, $user, $role);
         }
+        foreach ([$parti, $suspendu] as $user) {
+            AgentProfile::factory()->create(['user_id' => $user->id, 'agency_id' => $agency->id]);
+            $this->parLaRoute($property, $user, CollaboratorRole::Manager);
+        }
+        AgentProfile::query()->where('user_id', $parti->id)->delete();
+        AgentProfile::query()->where('user_id', $suspendu->id)->update(['status' => 'suspended']);
 
-        foreach ([$viewer, $ancienAgent] as $user) {
+        foreach ([$viewer, $coOwner, $parti, $suspendu] as $user) {
             Sanctum::actingAs($user);
             $this->getJson('/api/calendar?types[]=booking&start_date='.now()->toDateString().'&end_date='.now()->addWeek()->toDateString())
                 ->assertOk()
@@ -232,38 +231,10 @@ class CalendarTest extends TestCase
         return [$property, $agency];
     }
 
-    public function test_calendar_excludes_non_accepted_collaborators(): void
-    {
-        $owner = User::factory()->create();
-        $pendingCollaborator = User::factory()->create();
-        $property = Property::factory()->create(['user_id' => $owner->id]);
-
-        PropertyCollaborator::create([
-            'property_id' => $property->id,
-            'user_id' => $pendingCollaborator->id,
-            'role' => CollaboratorRole::Agent,
-            'invited_at' => now(),
-            'accepted_at' => null,
-        ]);
-
-        Booking::factory()->create([
-            'property_id' => $property->id,
-            'status' => BookingStatus::Confirmed,
-            'start_date' => now()->addDay()->toDateString(),
-            'end_date' => now()->addDays(3)->toDateString(),
-        ]);
-
-        Sanctum::actingAs($pendingCollaborator);
-
-        $this->getJson('/api/calendar?start_date='.now()->toDateString().'&end_date='.now()->addWeek()->toDateString())
-            ->assertOk()
-            ->assertJsonCount(0, 'data');
-    }
-
     /**
      * TCK-072 — le calendrier est un agrégateur "agenda des biens", il
      * scope par ownership/collaboration (pas par `bookings.customer_id`).
-     * Un customer qui n'est ni owner, ni collaborateur accepté, ni membre
+     * Un customer qui n'est ni owner, ni collaborateur, ni membre
      * de l'agence ne doit donc rien voir — même si des bookings lui
      * appartiennent côté CRM. Le front ajoute en complément un gate rôle
      * sur `/app/calendar` pour ne pas exposer la page vide.

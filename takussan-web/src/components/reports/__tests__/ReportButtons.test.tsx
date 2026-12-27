@@ -63,6 +63,21 @@ describe('signaler sans compte', () => {
     await waitFor(() => expect(submitReviewReport).toHaveBeenCalledWith(42, { reason: 'fraud', details: undefined, company: undefined }));
   });
 
+  // TCK-3523 (P297.01) — aucune décision sur un avis n'écrit au signaleur : rien ne le promet.
+  it.each([
+    ['connecté', { id: 7 }],
+    ['sans compte', null],
+  ])('un avis signalé ne promet aucun suivi (%s)', async (_cas, compte) => {
+    session.user = compte;
+    const user = userEvent.setup();
+    render(withIntl(<ReviewReportButton reviewId={42} />));
+
+    await user.click(screen.getByRole('button', { name: /signaler cet avis/i }));
+    await user.click(screen.getByRole('button', { name: /^signaler$/i }));
+
+    expect((await screen.findByRole('status')).textContent?.trim()).toBe('Merci, nous allons examiner ce signalement.');
+  });
+
   it('une erreur de l’API s’affiche, le formulaire reste ouvert', async () => {
     vi.mocked(submitReviewReport).mockResolvedValue({ ok: false, message: 'Trop de signalements.' });
     const user = userEvent.setup();

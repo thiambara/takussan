@@ -147,6 +147,20 @@ describe('AC1 — renouveler la pièce du dirigeant d’un dossier vérifié', (
     chaqueBoutonDesactiveDitPourquoi();
   });
 
+  it('TCK-3924 — la pièce acceptée, le bouton se rend sans attendre la relecture du dossier', async () => {
+    const user = userEvent.setup();
+    monter(VERIFIE_20_JOURS);
+    const remplacer = await screen.findByRole('button', { name: V.actions.remplacerPieceIdentite });
+    kyc.fetchAgencyKyc.mockReturnValue(new Promise(() => {}));
+    fireEvent.change(champFichier(screen.getByRole('button', { name: /Choisir un fichier : Pièce du dirigeant/ })), { target: { files: [fichier()] } });
+    fireEvent.change(screen.getByLabelText(/^Date d.expiration : Pièce du dirigeant$/), { target: { value: '2031-05-01' } });
+    await user.click(remplacer);
+
+    await waitFor(() => expect(toast.add).toHaveBeenCalledWith(expect.objectContaining({ title: V.envoi.reussiExamen })));
+    expect(await screen.findByRole('button', { name: V.actions.remplacerPieceIdentite })).not.toHaveAttribute('aria-busy');
+    expect(kyc.fetchAgencyKyc).toHaveBeenCalledTimes(2);
+  });
+
   it('loin de l’échéance, le dossier vérifié n’offre aucun remplacement (verrou de l’API)', async () => {
     monter(
       dossier({
@@ -235,6 +249,11 @@ describe('les états du dossier', () => {
     await waitFor(() => expect(kyc.submitAgencyKyc).toHaveBeenCalledWith(1));
   });
 
+  it('TCK-3714 — rouvert par la plateforme (`pending` avec un motif) : le motif se lit', async () => {
+    monter(dossier({ rejection_reason: 'RCCM d’une autre société', documents: TROIS }));
+    expect(await screen.findByText('« RCCM d’une autre société »')).toBeInTheDocument();
+  });
+
   it('refusée : le motif d’abord ; « Corriger » ouvre l’envoi de chaque pièce', async () => {
     const user = userEvent.setup();
     Element.prototype.scrollIntoView = vi.fn();
@@ -245,6 +264,25 @@ describe('les états du dossier', () => {
     await user.click(screen.getByRole('button', { name: V.actions.corriger }));
     expect(screen.getAllByRole('button', { name: V.actions.envoyerPiece })).toHaveLength(3);
     expect(screen.getByRole('button', { name: V.actions.renvoyer })).toBeEnabled();
+  });
+
+  it('P369.02 — un fichier choisi et pas encore envoyé retient « Renvoyer », qui nomme la pièce ; « Retirer » le libère', async () => {
+    const user = userEvent.setup();
+    Element.prototype.scrollIntoView = vi.fn();
+    monter(dossier({ status: 'rejected', rejection_reason: 'RCCM illisible', documents: TROIS }));
+    await user.click(await screen.findByRole('button', { name: V.actions.corriger }));
+    fireEvent.change(champFichier(screen.getByRole('button', { name: /Choisir un fichier : RCCM/ })), { target: { files: [fichier('rccm-lisible.jpg')] } });
+
+    await user.click(screen.getByRole('button', { name: V.actions.renvoyer }));
+
+    expect(kyc.submitAgencyKyc).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent(/RCCM/);
+    expect(screen.getByText('rccm-lisible.jpg')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /^Retirer le fichier choisi : RCCM/ }));
+    expect(screen.queryByRole('alert')).toBeNull();
+    await user.click(screen.getByRole('button', { name: V.actions.renvoyer }));
+    await waitFor(() => expect(kyc.submitAgencyKyc).toHaveBeenCalledTimes(1));
   });
 
   it('en examen : la date d’envoi, et aucune pièce à remplacer', async () => {

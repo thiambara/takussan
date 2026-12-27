@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Base\Controller;
+use App\Http\Requests\Api\MarkInvoicePaidRequest;
+use App\Http\Requests\Api\ReopenInvoiceRequest;
+use App\Http\Requests\Api\SendInvoiceRequest;
 use App\Http\Requests\Api\StoreInvoiceRequest;
 use App\Http\Resources\InvoiceResource;
 use App\Models\Customer;
@@ -34,7 +37,9 @@ class InvoiceController extends Controller
     {
         $data = $request->validated();
 
-        $customer = Customer::findOrFail($data['customer_id']);
+        // TCK-3703 (P309.06) — un client inconnu reçoit le 403 d'un client illisible (`InvoiceService::create`).
+        $customer = Customer::query()->find($data['customer_id']);
+        abort_if($customer === null, 403);
         $invoice = $this->invoices->create($request->user(), $customer, $data);
 
         return $this->json(['data' => $this->presenter($request, $invoice)], 201);
@@ -47,20 +52,26 @@ class InvoiceController extends Controller
         return $this->json(['data' => $this->presenter($request, $invoice)]);
     }
 
-    public function send(Request $request, Invoice $invoice): JsonResponse
+    public function send(SendInvoiceRequest $request, Invoice $invoice): JsonResponse
     {
         // TCK-587 — une ability par geste, chacune adossée à sa capacité (`InvoicePolicy`).
         $this->authorize('send', $invoice);
-        $invoice = $this->invoices->send($invoice);
+        $invoice = $this->invoices->send($invoice, $request->validated('due_date'));
 
         return $this->json(['data' => $this->presenter($request, $invoice)]);
     }
 
-    public function markPaid(Request $request, Invoice $invoice): JsonResponse
+    public function markPaid(MarkInvoicePaidRequest $request, Invoice $invoice): JsonResponse
     {
-        // TCK-587 — une ability par geste, chacune adossée à sa capacité (`InvoicePolicy`).
-        $this->authorize('markPaid', $invoice);
-        $invoice = $this->invoices->markPaid($invoice);
+        $invoice = $this->invoices->markPaid($invoice, $request->validatedAvecInstants(), $request->user());
+
+        return $this->json(['data' => $this->presenter($request, $invoice)]);
+    }
+
+    /** P349.05 (ADR-0158, point 6) — une facture notée payée par erreur redevient due, sous son numéro. */
+    public function reopen(ReopenInvoiceRequest $request, Invoice $invoice): JsonResponse
+    {
+        $invoice = $this->invoices->reopen($invoice, $request->user(), $request->validated('reason'));
 
         return $this->json(['data' => $this->presenter($request, $invoice)]);
     }
@@ -70,6 +81,15 @@ class InvoiceController extends Controller
         // TCK-587 — une ability par geste, chacune adossée à sa capacité (`InvoicePolicy`).
         $this->authorize('cancel', $invoice);
         $invoice = $this->invoices->cancel($invoice, $request->user());
+
+        return $this->json(['data' => $this->presenter($request, $invoice)]);
+    }
+
+    /** TCK-3748 (P320.04) — l'avoir d'une facture payée puis entièrement remboursée. */
+    public function credit(Request $request, Invoice $invoice): JsonResponse
+    {
+        $this->authorize('cancel', $invoice);
+        $invoice = $this->invoices->credit($invoice, $request->user());
 
         return $this->json(['data' => $this->presenter($request, $invoice)]);
     }

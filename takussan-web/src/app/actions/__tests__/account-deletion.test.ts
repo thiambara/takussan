@@ -18,6 +18,9 @@ const client = vi.hoisted(() => ({
   requestAccountDeletion: vi.fn(),
   sendAccountDeletionStepUpCode: vi.fn(),
   cancelAccountDeletion: vi.fn(),
+  getAgencesQuiFerment: vi.fn(),
+  getSommesDuesAuCompte: vi.fn(),
+  getVoieDuCodeDeSuppression: vi.fn(),
 }));
 
 vi.mock('next-intl/server', async () => (await import('@/test/intl')).mockTraductionsServeur());
@@ -54,6 +57,24 @@ const CAS = [
     appel: client.cancelAccountDeletion,
     repli: REPLIS.cancelFailed,
   },
+  {
+    nom: 'getAgencesQuiFermentAction',
+    lancer: () => actions.getAgencesQuiFermentAction(),
+    appel: client.getAgencesQuiFerment,
+    repli: REPLIS.loadFailed,
+  },
+  {
+    nom: 'getSommesDuesAuCompteAction',
+    lancer: () => actions.getSommesDuesAuCompteAction(),
+    appel: client.getSommesDuesAuCompte,
+    repli: REPLIS.loadFailed,
+  },
+  {
+    nom: 'getVoieDuCodeDeSuppressionAction',
+    lancer: () => actions.getVoieDuCodeDeSuppressionAction(),
+    appel: client.getVoieDuCodeDeSuppression,
+    repli: REPLIS.loadFailed,
+  },
 ] as const;
 
 beforeEach(() => {
@@ -80,12 +101,20 @@ describe('actions de suppression de compte — chemin nominal', () => {
   });
 
   it('rend l\'aperçu du code de step-up', async () => {
-    client.sendAccountDeletionStepUpCode.mockResolvedValue({ codeApercu: '654321' });
+    client.sendAccountDeletionStepUpCode.mockResolvedValue({ codeApercu: '654321', voie: { channel: 'sms', destination: '••02' } });
 
     expect(await actions.sendAccountDeletionStepUpCodeAction()).toEqual({
       ok: true,
-      data: { codeApercu: '654321' },
+      data: { codeApercu: '654321', voie: { channel: 'sms', destination: '••02' } },
     });
+  });
+
+  it('lit les agences que la suppression fermerait', async () => {
+    const agences = [{ id: 1, name: 'Teranga Immo', kind: 'standard' }];
+    client.getAgencesQuiFerment.mockResolvedValue(agences);
+
+    expect(await actions.getAgencesQuiFermentAction()).toEqual({ ok: true, data: agences });
+    expect(client.getAgencesQuiFerment).toHaveBeenCalledWith('jeton-A');
   });
 
   it('annule, et rend `data: null`', async () => {
@@ -109,13 +138,14 @@ describe.each(CAS)('$nom — échecs', ({ lancer, appel, repli }) => {
     const obligations = [{ type: 'lease', id: 9, reference: 'BAIL-9', label: 'Bail en cours' }];
     const errors = { password: ['Mot de passe incorrect.'] };
     appel.mockRejectedValue(
-      new ApiError(422, { message: 'Des obligations bloquent la suppression.', obligations, errors }),
+      new ApiError(422, { message: 'Des obligations bloquent la suppression.', obligations, natures: ['lease'], errors }),
     );
 
     expect(await lancer()).toEqual({
       ok: false,
       message: 'Des obligations bloquent la suppression.',
       obligations,
+      natures: ['lease'],
       errors,
     });
   });

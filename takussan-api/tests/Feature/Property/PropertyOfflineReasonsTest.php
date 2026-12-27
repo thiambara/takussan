@@ -41,7 +41,6 @@ class PropertyOfflineReasonsTest extends ApiTestCase
     private const MOTIFS = [
         'En ligne' => [],
         'Statut validé' => [],
-        'Sans agence' => [],
         'Privé' => ['private'],
         'Jamais publié' => ['not_published'],
         'Loué' => ['status_rented'],
@@ -62,7 +61,6 @@ class PropertyOfflineReasonsTest extends ApiTestCase
 
         $this->bien('En ligne');
         $this->bien('Statut validé', ['status' => 'published']);
-        $this->bien('Sans agence', ['agency_id' => null]);
         $this->bien('Privé', ['visibility' => 'private']);
         $this->bien('Jamais publié', ['published_at' => null]);
         $this->bien('Loué', ['status' => 'rented']);
@@ -85,8 +83,8 @@ class PropertyOfflineReasonsTest extends ApiTestCase
     }
 
     /**
-     * Le bailleur de tout le jeu : il lit chacun de ses biens, avec son motif, où qu'il soit (sans agence,
-     * agence suspendue). ADR-0144 — le super-admin n'est plus le lecteur universel dans `/app`.
+     * Le bailleur de tout le jeu : il lit chacun de ses biens, avec son motif, agence suspendue
+     * comprise. ADR-0144 — le super-admin n'est plus le lecteur universel dans `/app`.
      */
     private function bailleur(): User
     {

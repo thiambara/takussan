@@ -53,6 +53,8 @@ class NotificationParamTypesTest extends TestCase
             'rent' => NotificationCode::PARAM_MONEY,
             'charges' => NotificationCode::PARAM_MONEY,
             'charges_url' => NotificationCode::PARAM_URL,
+            // TCK-4058 — ce qu'est l'échéance quand elle n'est pas un loyer.
+            'kind' => NotificationCode::PARAM_PAYMENT_KIND,
         ], $types);
     }
 

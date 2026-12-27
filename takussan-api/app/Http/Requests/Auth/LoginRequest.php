@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Auth;
 
 use App\Http\Requests\BaseFormRequest;
+use App\Rules\MotDePasseSansOctetNul;
 use App\Support\CaseInsensitive;
 
 class LoginRequest extends BaseFormRequest
@@ -23,7 +24,7 @@ class LoginRequest extends BaseFormRequest
     {
         return [
             'email' => ['required', 'email'],
-            'password' => ['required', 'string'],
+            'password' => ['required', 'string', new MotDePasseSansOctetNul],
             'two_factor_code' => ['sometimes', 'nullable', 'string', 'size:6'],
             'recovery_code' => ['sometimes', 'nullable', 'string'],
             'device_name' => ['sometimes', 'nullable', 'string', 'max:255'],

@@ -58,7 +58,7 @@ class CreateurDuBienDestinataireTest extends TestCase
         $this->assertSame($active->id, PrimaryPropertyContact::createurDestinataire($this->propertyOf($active))?->id);
         $this->assertSame($landlord->id, PrimaryPropertyContact::createurDestinataire($this->propertyOf($landlord))?->id);
         $this->assertSame($private->id, PrimaryPropertyContact::createurDestinataire(
-            Property::factory()->create(['user_id' => $private->id, 'agency_id' => null])
+            Property::factory()->create(['user_id' => $private->id])
         )?->id);
     }
 

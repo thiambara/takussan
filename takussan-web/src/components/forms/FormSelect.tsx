@@ -16,6 +16,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
+import { ConflitDuChampRelu } from './ConflitDuChampRelu';
 import { FormError } from './FormError';
 
 export interface FormSelectOption {
@@ -95,6 +96,11 @@ export function FormSelect<TFieldValues extends FieldValues>({
               </SelectContent>
             </Select>
             <FormError id={errorId}>{fieldState.error?.message}</FormError>
+            <ConflitDuChampRelu
+              name={name}
+              champId={triggerId}
+              lisible={(lues) => options.find((o) => o.value === (lues[name] ?? ''))?.label ?? String(lues[name] ?? '')}
+            />
           </div>
         );
       }}

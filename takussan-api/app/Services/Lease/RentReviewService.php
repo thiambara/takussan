@@ -9,6 +9,7 @@ use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Lease;
 use App\Models\LeasePayment;
+use App\Models\LeaseRentReview;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\Admin\PlatformSettingService;
@@ -21,8 +22,8 @@ use Illuminate\Validation\ValidationException;
 /**
  * TCK-091 — Rent review on an active lease.
  *
- * The new rent is applied immediately to the lease row, and effective_date is recorded in the
- * activity log. TCK-668 (P04.02) — the schedule is generated whole at activation, so the review
+ * The new rent is applied immediately to the lease row, and effective_date is recorded in
+ * `lease_rent_reviews`. TCK-668 (P04.02) — the schedule is generated whole at activation, so the review
  * also rewrites the rent payments already generated whose period starts on or after
  * effective_date, while they are still `pending` and not being paid (no open checkout, no
  * recorded part-payment): {@see self::rewriteUpcomingRentPayments()}. A paid, part-paid or
@@ -124,6 +125,18 @@ class RentReviewService
 
             $lease->forceFill(['monthly_rent' => $newRent])->save();
             $this->rewriteUpcomingRentPayments($lease, $newRent, $effectiveDate);
+
+            // TCK-4093 (P393.01, ADR-0175) — la révision que relisent l'échéancier et l'historique ; le journal, lui, est purgé.
+            LeaseRentReview::query()->create([
+                'lease_id' => $lease->id,
+                'reviewed_by_id' => $actor->id,
+                'old_rent' => $oldRent,
+                'new_rent' => $newRent,
+                'effective_date' => $effectiveDate,
+                'reason' => $reason,
+                'variation_pct' => round($variationPct, 2),
+                'forced' => (bool) $force,
+            ]);
 
             activity('Lease')
                 ->performedOn($lease)

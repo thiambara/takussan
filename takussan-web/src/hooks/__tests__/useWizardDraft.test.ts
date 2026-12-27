@@ -285,6 +285,34 @@ describe('useWizardDraft', () => {
     expect(result.current.draft).toBeNull();
   });
 
+  // TCK-3976 (P344.08) — arrivé après le DELETE, un PUT parti avant lui recréait le brouillon effacé.
+  it('clear() attend l’écriture en vol avant d’effacer', async () => {
+    let finirLEcriture = () => {};
+    const ordre: string[] = [];
+    globalThis.fetch = vi.fn(async (_url: string, init: RequestInit = {}) => {
+      const methode = init.method ?? 'GET';
+      if (methode === 'GET') return new Response('{}', { status: 404 });
+      if (methode === 'PUT') await new Promise<void>((r) => (finirLEcriture = r));
+      ordre.push(methode);
+      return new Response(JSON.stringify({ data: { id: 1, key: 'k', step: 1, data: { y: 2 }, updated_at: 'now' } }), { status: 200 });
+    }) as unknown as typeof fetch;
+    const { result } = renderHook(() => useWizardDraft<{ y: number }>('k', { debounceMs: 10 }));
+    await tick();
+    act(() => result.current.save(1, { y: 2 }));
+    await tick();
+
+    let efface: Promise<boolean> | undefined;
+    act(() => {
+      efface = result.current.clear();
+    });
+    await tick();
+    finirLEcriture();
+    await act(async () => void (await efface));
+
+    expect(ordre).toEqual(['PUT', 'DELETE']);
+    expect(result.current.draft).toBeNull();
+  });
+
   // P237.04 (TCK-2371) — `clear()` ne lève pas : il RENDAIT `undefined` sur un DELETE refusé, et
   // l'appelant annonçait la démarche close pendant que le bandeau la reproposait. Il rend son sort.
   it.each([

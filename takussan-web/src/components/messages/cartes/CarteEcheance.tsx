@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
 import { buttonVariants } from '@/components/ui/button';
+import { useMesPaiements } from '@/lib/navigation/mes-paiements';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import type { ProjectionEcheance } from '@/types/message';
 
@@ -27,7 +28,7 @@ interface CarteEcheanceProps {
  *   `POST /api/lease-payments/{id}/initiate` et la page du fournisseur). La feuille `PayerUneEcheance`
  *   n'est pas montée dans le fil : elle lit l'espace `payments`, que la racine (le widget) ne sert pas ;
  * · « Encaisser à la main » sur `abilities.record_payment` : `POST /api/lease-payments/{id}/mark-paid`,
- *   réglée aujourd'hui avec son moyen (`EncaisserALaMain`).
+ *   avec son moyen et sa date (`EncaisserALaMain`).
  *
  * `abilities.remind` n'ouvre RIEN ici : `POST …/reminders` NOTE une relance faite par WhatsApp ou par
  * appel sur le téléphone du locataire, que la projection ne porte pas (aucun téléphone dans une carte).
@@ -35,6 +36,7 @@ interface CarteEcheanceProps {
 export function CarteEcheance({ objet, conversationId }: CarteEcheanceProps) {
   const t = useTranslations('messaging.cartes.echeance');
   const f = useFormatteurs();
+  const mesPaiements = useMesPaiements();
   const [encaisser, setEncaisser] = useState(false);
 
   const paye = objet.status === 'paid';
@@ -53,7 +55,7 @@ export function CarteEcheance({ objet, conversationId }: CarteEcheanceProps) {
 
   const payer =
     gestes.pay === true && du !== null ? (
-      <Link href="/app/payments" className={cn(buttonVariants(), CLASSE_DU_GESTE)}>
+      <Link href={mesPaiements.href} className={cn(buttonVariants(), CLASSE_DU_GESTE)}>
         {t('payer')}
       </Link>
     ) : undefined;
@@ -67,6 +69,7 @@ export function CarteEcheance({ objet, conversationId }: CarteEcheanceProps) {
             conversationId={conversationId}
             paiementId={objet.id}
             bailId={objet.lease_id}
+            dueLe={objet.due_date}
             montant={f.montantCourt(du ?? objet.amount ?? null, devise)}
             open={encaisser}
             onOpenChange={setEncaisser}

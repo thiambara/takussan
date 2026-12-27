@@ -62,6 +62,9 @@ final class RadarActivationReminders
 
     public const TOO_SOON = 'radar.activation.too_soon';
 
+    /** TCK-3191 (ADR-0143 amendé) — une réponse non tranchée arrête tout envoi ({@see RadarOutreachWorkflow::replyPending()}). */
+    public const REPLY_PENDING = 'radar.outreach.reply_pending';
+
     public const UNDER_MANDATE = 'radar.activation.under_mandate';
 
     /** Un second marquage à moins d'une minute du premier : un double envoi, que l'intervalle à 0 jour laisserait compter deux fois. */
@@ -75,6 +78,7 @@ final class RadarActivationReminders
         private readonly ClaimLinks $claimLinks,
         private readonly BoostSettings $boost,
         private readonly AdvertiserClaim $claim,
+        private readonly RadarOutreachWorkflow $outreaches,
     ) {}
 
     /**
@@ -175,6 +179,9 @@ final class RadarActivationReminders
         } elseif (ClaimLinks::revoked($advertiser)) {
             // Un accord retiré ou un numéro purgé : le lien d'activation rendrait 410, et il n'y a personne à qui écrire.
             $blocking[] = self::REVOKED;
+        }
+        if ($this->outreaches->replyPending($advertiser)) {
+            $blocking[] = self::REPLY_PENDING;
         }
         if ($advertiser->underMandate()) {
             // ADR-0079 — sous mandat, ses biens ne sont pas dans un compte ; repris (TCK-2421), ils le sont.

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Exceptions\ApiError;
 use App\Http\Controllers\Base\Controller;
 use App\Http\Requests\Pont\GesteParLienRequest;
 use App\Http\Resources\InventoryResource;
@@ -14,11 +15,14 @@ use App\Models\PropertyVisit;
 use App\Models\User;
 use App\Notifications\LeaseSignatureCodeNotification;
 use App\Services\Auth\OtpPreview;
+use App\Services\Inventory\PhotosDeLEtatDesLieux;
 use App\Services\Lease\LeaseSignatureService;
 use App\Services\Messaging\SujetsDuFil;
 use App\Services\Pont\GestesParLien;
 use App\Services\Pont\LiensDAction;
 use App\Services\Signature\SignatureOtpService;
+use App\Support\Http\ParametreUnique;
+use App\Support\VersionLue;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -31,11 +35,16 @@ use Throwable;
  * TCK-2982 (ADR-0132 § 5) — le lien d'action, public et SANS session : le jeton est l'autorisation.
  *
  *  - `GET /api/a/{token}` : `{gesture, state, object}`, `object` étant la projection minimale du registre
- *    (`GestesParLien::projection`) ; pose `opened_at` à la première lecture ;
+ *    (`GestesParLien::projection`) ; pose `opened_at` à la première lecture. `state` vaut `open`, ou `not_expected` quand
+ *    ce compte garde son droit mais que le geste n'est plus attendu (TCK-3289), ou `time_passed` quand l'heure de la visite
+ *    est passée (TCK-3763) : le lien n'est pas consommé. Un compte
+ *    qui a perdu le droit sur l'objet, ou dont le bien est supprimé, reçoit 410 `action_link.revoked` et ne lit rien de
+ *    l'objet (TCK-3311) : le lien n'est pas révoqué, et se rouvre si le droit revient ;
  *  - `POST /api/a/{token}` : le geste, par le service de sa route, la politique rejugée MAINTENANT pour le
  *    compte du lien ; `used_at` est posé dans la MÊME transaction, sous verrou de la ligne du lien, après le
  *    geste réussi : un geste refusé (politique, machine d'état, validation) ne consomme pas le lien. La
  *    réponse porte ce que ce compte lit de l'objet APRÈS le geste, par la ressource de l'objet ;
+ *  - l'agence de l'objet suspendue : 423 `agency.suspended` aux trois routes, le lien intact (TCK-3607) ;
  *  - un lien mort (utilisé, révoqué, expiré) : 410 et son seul code ; un jeton inconnu : 404. Un lien mort
  *    ne dit rien de l'objet, du geste ni de la personne.
  *
@@ -50,12 +59,20 @@ class ActionLinkController extends Controller
     public function __construct(
         private readonly LiensDAction $liens,
         private readonly SignatureOtpService $otp,
+        private readonly PhotosDeLEtatDesLieux $photos,
     ) {}
 
     public function show(Request $request, string $token): JsonResponse
     {
         $lien = $this->vivant($this->liens->trouver($token));
         $objet = $this->objetVivant($lien);
+        // TCK-3311 — le droit perdu : le 410 d'un lien révoqué, sans le révoquer (il se rouvre si le droit revient).
+        $compte = $lien->user;
+        abort_code_unless(
+            $compte instanceof User && GestesParLien::aLeDroit($lien->gesture, $objet, $compte),
+            410,
+            'action_link.'.ActionLink::ETAT_REVOQUE,
+        );
 
         if ($lien->opened_at === null) {
             $lien->forceFill(['opened_at' => now()])->save();
@@ -63,7 +80,11 @@ class ActionLinkController extends Controller
 
         return $this->json(['data' => [
             'gesture' => $lien->gesture,
-            'state' => ActionLink::ETAT_OUVERT,
+            'state' => match (true) {
+                GestesParLien::plusAttendu($lien->gesture, $objet, $compte) => ActionLink::ETAT_PLUS_ATTENDU,
+                GestesParLien::heurePassee($lien->gesture, $objet) => ActionLink::ETAT_HEURE_PASSEE,
+                default => ActionLink::ETAT_OUVERT,
+            },
             'object' => GestesParLien::projection($lien->gesture, $objet),
         ]]);
     }
@@ -95,14 +116,30 @@ class ActionLinkController extends Controller
         return $this->json(['data' => [
             'state' => ActionLink::ETAT_FAIT,
             'object' => $this->luApresLeGeste($acteur, $objet, $request),
+            'sign_in' => self::voieDeConnexion($acteur),
         ]]);
+    }
+
+    /**
+     * TCK-3177 — la voie que la page offre après le geste : `password` (créer son mot de passe, qui exige une adresse
+     * électronique), `phone` si la connexion par numéro est ouverte, sinon rien.
+     */
+    private static function voieDeConnexion(User $acteur): ?string
+    {
+        return match (true) {
+            (string) $acteur->email !== '' => 'password',
+            (bool) config('auth.phone_login.enabled') => 'phone',
+            default => null,
+        };
     }
 
     /**
      * `POST /api/a/{token}/code` — le code de signature, envoyé par SMS au numéro du lien (ADR-0098 : une
      * signature hors de la session du signataire). Seulement pour un lien `inventory.sign` vivant, à une
-     * partie qui doit encore signer. 423 sous verrou, 429 avant le délai de renvoi, 503 si le SMS n'est
-     * pas parti.
+     * partie qui doit encore signer. 423 sous verrou, 429 avant le délai de renvoi ou au-delà de la borne horaire des SMS
+     * (`sms_limit_reached`, P339.07), 503 si le SMS n'est
+     * pas parti. P339.04 (TCK-4011) — les photos se lisent avant : 422 `inventory.photo_missing`, sans nommer la pièce, ou
+     * 503 `inventory.photos_unavailable`, et aucun code ne part. Le succès, le 423 et le 429 portent `retry_after`, les secondes à attendre (TCK-3785).
      */
     public function sendCode(Request $request, string $token): JsonResponse
     {
@@ -114,13 +151,20 @@ class ActionLinkController extends Controller
 
         $role = GestesParLien::roleASigner($inventaire, $signataire);
         abort_code_if($role === null, 409, 'action_link.nothing_to_sign');
+        // P367.01 — le code atteste le contenu de l'instant : il ne part pas si l'état des lieux a changé depuis la page.
+        VersionLue::exiger(ParametreUnique::chaine($request, 'expected_version'), $this->otp->fingerprint($inventaire));
         $portee = GestesParLien::PORTEE_DU_CODE.$role;
-        abort_code_if($this->otp->isLocked($inventaire, $signataire, $portee), 423, 'action_link.code_locked');
-        abort_code_unless($this->otp->canResend($inventaire, $signataire, $portee), 429, 'action_link.resend_too_soon');
+        GestesParLien::refuserSousVerrou($this->otp, $inventaire, $signataire, $portee);
+        $attente = $this->otp->resendableIn($inventaire, $signataire, $portee);
+        if ($attente > 0) {
+            throw (new ApiError(429, 'action_link.resend_too_soon', [], ['Retry-After' => (string) $attente]))->with(['retry_after' => $attente]);
+        }
 
         $numero = is_string($lien->phone) && $lien->phone !== '' ? $lien->phone : null;
         abort_code_if($numero === null && ($signataire->phone_verified_at === null || ! is_string($signataire->phone) || $signataire->phone === ''), 422, 'action_link.no_phone');
+        LeaseSignatureService::refuserAuDelaDeLaBorneSms($numero ?? $signataire, 'action_link.sms_limit_reached');
         $destination = LeaseSignatureService::maskPhone((string) ($numero ?? $signataire->phone));
+        $this->photos->exigerSansNommerLaPiece($inventaire);
         $code = $this->otp->issue($inventaire, $signataire, $portee, LeaseSignatureCodeNotification::CHANNEL_SMS, $destination);
         app(OtpPreview::class)->record($code);
 
@@ -143,10 +187,15 @@ class ActionLinkController extends Controller
         }
         if ($notification->smsLeft() === false) {
             $this->otp->releaseResend($inventaire, $signataire, $portee);
+            LeaseSignatureService::refuserAuDelaDeLaBorneSms($numero ?? $signataire, 'action_link.sms_limit_reached');
             abort_code(503, 'action_link.sms_not_sent');
         }
 
-        return $this->json(['data' => ['channel' => LeaseSignatureCodeNotification::CHANNEL_SMS, 'destination' => $destination]]);
+        return $this->json(['data' => [
+            'channel' => LeaseSignatureCodeNotification::CHANNEL_SMS,
+            'destination' => $destination,
+            'retry_after' => SignatureOtpService::RESEND_COOLDOWN_SECONDS,
+        ]]);
     }
 
     /** Le lien vivant, ou 404 (inconnu) / 410 avec son seul code (mort). */

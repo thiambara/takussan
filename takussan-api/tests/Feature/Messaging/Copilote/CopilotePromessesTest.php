@@ -2,10 +2,14 @@
 
 namespace Tests\Feature\Messaging\Copilote;
 
+use App\Ai\Agents\FilPromesses;
+use App\Models\AiCall;
 use App\Models\AiSuggestion;
 use App\Models\Commitment;
+use App\Models\Enums\AiCallOutcome;
 use App\Models\Message;
 use App\Models\User;
+use App\Services\Messaging\Copilote\PromessesDuFil;
 use App\Support\TempsReel\TempsReel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
@@ -74,11 +78,10 @@ final class CopilotePromessesTest extends TestCase
     public function test_aucun_appel_sans_rien_de_neuf_puis_un_appel_au_message_suivant(): void
     {
         $this->ecrireUnMessage('Je passe demain.', $this->locataire);
-        // `created_at` est à la seconde, et `premierNouveau()` relit (`>=`) une fois le message de la même seconde que
-        // l'extraction : sans ce pas, le message et l'appel tombent ou non dans la même seconde selon l'horloge, et la
-        // deuxième demande rend 202 au lieu de 200 (rouge intermittent de la CI de #1700). Le cas de la même seconde
-        // est épinglé à part, ci-dessous.
-        $this->travel(1)->seconds();
+        // `created_at` est à la seconde, et la borne est le DÉPART de l'appel, tronqué : elle recule d'une seconde au
+        // plus sous la vraie. Deux secondes plus tard, le message est derrière elle quelle que soit l'horloge ; le cas de
+        // la même seconde est épinglé à part, ci-dessous.
+        $this->travel(2)->seconds();
         $this->demander()->assertStatus(202);
         $this->assertCount(1, $this->entreesRecues);
 
@@ -94,7 +97,7 @@ final class CopilotePromessesTest extends TestCase
 
     /**
      * `created_at` est à la seconde : un message de la même seconde que l'extraction est relu (`>=` de
-     * `premierNouveau()`), jamais manqué — jusqu'à une extraction d'une seconde postérieure, qui le laisse derrière elle.
+     * `premierNouveau()`), jamais manqué — jusqu'à une extraction partie deux secondes après, qui le laisse derrière elle.
      */
     public function test_un_message_de_la_meme_seconde_que_l_extraction_est_relu_puis_laisse(): void
     {
@@ -102,13 +105,60 @@ final class CopilotePromessesTest extends TestCase
         $this->ecrireUnMessage('Je passe demain.', $this->locataire);
         $this->demander()->assertStatus(202);
 
-        $this->travel(1)->seconds();
+        $this->travel(2)->seconds();
         $this->demander()->assertStatus(202);
         $this->assertCount(2, $this->entreesRecues);
 
         $this->travel(1)->minutes();
         $this->demander()->assertOk();
         $this->assertCount(2, $this->entreesRecues);
+    }
+
+    /**
+     * TCK-3151 (P261.01) — la ligne `ai_calls` s'écrit à la FIN de l'appel. Un message arrivé pendant l'appel n'a pas été
+     * lu : il ouvre la fenêtre du suivant. Vraie seconde d'horloge : `duration_ms` vient de `hrtime()`, que `travel()`
+     * ne déplace pas.
+     */
+    public function test_un_message_ecrit_pendant_l_appel_est_dans_la_fenetre_du_suivant(): void
+    {
+        $this->ecrireUnMessage('Je passe demain.', $this->locataire);
+        FilPromesses::fake(function ($prompt) {
+            $this->entreesRecues[] = is_string($prompt) ? $prompt : (string) ($prompt->prompt ?? '');
+            if (count($this->entreesRecues) === 1) {
+                $this->ecrireUnMessage('ECRIT_PENDANT_L_APPEL', $this->locataire);
+                usleep(2_100_000);
+            }
+
+            return ['promesses' => []];
+        });
+        $this->demander()->assertStatus(202);
+
+        $this->travel(5)->minutes();
+        $this->demander()->assertStatus(202);
+        $this->assertCount(2, $this->entreesRecues);
+        $this->assertStringContainsString('ECRIT_PENDANT_L_APPEL', $this->fenetreDe($this->entreesRecues[1]));
+
+        // Lu une fois : rien de neuf ensuite.
+        $this->travel(5)->minutes();
+        $this->demander()->assertOk();
+        $this->assertCount(2, $this->entreesRecues);
+    }
+
+    /** Le fil est lu avant le PREMIER maillon : un maillon échoué recule la borne de sa durée, un passage d'avant non. */
+    public function test_la_borne_remonte_au_depart_de_la_chaine_et_pas_au_dela(): void
+    {
+        $this->travelTo(now()->startOfDay()->addHours(10));
+        $this->ecrireUnMessage('AVANT_LA_CHAINE', $this->locataire);
+        $this->journaliser(AiCallOutcome::FailedOver, 30_000);
+
+        $this->travel(10)->minutes();
+        $pendant = $this->ecrireUnMessage('PENDANT_LE_PREMIER_MAILLON', $this->locataire);
+        $this->travel(28)->seconds();
+        $this->journaliser(AiCallOutcome::FailedOver, 30_000);
+        $this->travel(5)->seconds();
+        $this->journaliser(AiCallOutcome::Success, 5_000);
+
+        $this->assertSame((int) $pendant->id, app(PromessesDuFil::class)->premierNouveau($this->auteur, $this->fil));
     }
 
     public function test_un_message_deja_source_est_exclu_et_une_promesse_notee_par_un_collegue_masquee(): void
@@ -152,6 +202,21 @@ final class CopilotePromessesTest extends TestCase
         Sanctum::actingAs($this->auteur);
 
         return $this->postJson('/api/conversations/'.$this->fil->id.'/copilote/promesses');
+    }
+
+    /** La seule `fenetre` de l'entrée : le `contexte` qui la précède n'est pas à relever. */
+    private function fenetreDe(string $entree): string
+    {
+        return substr($entree, (int) strpos($entree, '"fenetre":'));
+    }
+
+    private function journaliser(AiCallOutcome $issue, int $duree): void
+    {
+        AiCall::query()->create([
+            'usage_key' => 'fil.promesses', 'role' => 'extraction', 'provider' => 'anthropic', 'model' => 'modele-a',
+            'prompt_version' => 1, 'outcome' => $issue, 'duration_ms' => $duree, 'agency_id' => $this->agence->id,
+            'actor_id' => $this->auteur->id, 'subject_type' => $this->fil->getMorphClass(), 'subject_id' => $this->fil->id,
+        ]);
     }
 
     /** @param  array<string, mixed>  $attributs */

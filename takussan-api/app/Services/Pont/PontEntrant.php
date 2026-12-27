@@ -2,6 +2,7 @@
 
 namespace App\Services\Pont;
 
+use App\Jobs\EmettreLesLiensALaJonction;
 use App\Models\Conversation;
 use App\Models\Enums\MessageType;
 use App\Models\MessageRelay;
@@ -23,8 +24,10 @@ use Illuminate\Support\Facades\DB;
  *  - **la fenêtre** du canal s'ouvre ({@see CanalDuPont::noterEntrant()}) ;
  *  - **STOP / ARRET / START exacts** ({@see MotsDuConsentement}) : l'opposition ou l'accord, un avis `team` dans les
  *    fils où ce numéro a un relais rattaché, ni message ni prospect ;
+ *  - **un compte bloqué** : écarté, une trace sans le texte (TCK-3173) ;
  *  - **un numéro connu** ({@see RoutageEntrant}) écrit dans son fil, par `ConversationWriter::post`, au nom de son
- *    compte, `channel` = le canal ; un média n'est pas téléchargé : l'avis `pont.media_non_relaye` le dit ;
+ *    compte, `channel` = le canal ; un média n'est pas téléchargé : l'avis `pont.media_non_relaye` le dit, en plus
+ *    de sa légende, écrite comme un texte (TCK-3111) ;
  *  - **sinon un prospect** (`property_contact_leads`, au canal que déclare le pilote) : un seul non traité par
  *    numéro et par agence, le message suivant s'ajoute à son texte.
  */
@@ -40,6 +43,7 @@ final class PontEntrant
         private readonly SystemMessageFactory $avis,
         // TCK-2981
         private readonly AccordDuPont $accord,
+        private readonly JointsParLePont $joints,
     ) {}
 
     /**
@@ -83,8 +87,9 @@ final class PontEntrant
             $canal->noterEntrant($message);
 
             // TCK-2981 (ADR-0132 § 3) — la réponse au bouton d'une invitation : l'accord, puis l'attente vidée.
-            if ($message->reponseBouton !== null && $this->accord->lire($canal, $message)) {
-                $this->tracer($canal, $message, $agence, []);
+            $liens = $message->reponseBouton === null ? null : $this->accord->lire($canal, $message);
+            if ($liens !== null) {
+                $this->tracer($canal, $message, $agence, $liens);
 
                 return true;
             }
@@ -94,6 +99,13 @@ final class PontEntrant
             $effet = MotsDuConsentement::effet($message->texte);
             if ($effet !== null) {
                 $this->consentement($canal, $message, $agence, $compte, $effet);
+
+                return true;
+            }
+
+            if ($compte !== null && PersonneDuPont::coupee($compte)) {
+                // TCK-3173 — un compte bloqué : ni fil, ni prospect. La trace, sans le texte, l'écarte aussi d'un rejeu.
+                $this->tracer($canal, $message, $agence, ['user_id' => $compte->id]);
 
                 return true;
             }
@@ -116,12 +128,18 @@ final class PontEntrant
     {
         $ecrit = null;
         if ($message->texte !== null) {
+            $dejaJointe = $this->joints->etat($fil, (int) $compte->id) === JointsParLePont::JOINT;
             $ecrit = $this->writer->post($compte, $fil, [
                 'content' => $message->texte,
                 'type' => MessageType::Text->value,
                 'channel' => $canal->nom(),
             ]);
-        } else {
+            if (! $dejaJointe) {
+                // TCK-3107 (ADR-0132 § 4, § 5) — ce message la joint : les gestes que ce fil attend d'elle émettent leur lien.
+                EmettreLesLiensALaJonction::dispatch((int) $fil->id, (int) $compte->id)->afterCommit();
+            }
+        }
+        if ($message->media !== null || $ecrit === null) {
             // Un média n'est pas téléchargé (ADR-0132, « Ce que ça ne règle pas ») : l'équipe sait qu'il est arrivé.
             $this->avis->avisDuPont($fil, SystemMessageFactory::AVIS_PONT_MEDIA_NON_RELAYE, [
                 'user_id' => (int) $compte->id,
@@ -148,7 +166,9 @@ final class PontEntrant
 
         $fils = MessageRelay::query()
             ->where('channel', $canal->nom())
-            ->where('phone', $message->telephone)
+            // TCK-3171 — un STOP vaut pour la personne : l'avis va aussi aux fils relayés à un autre de ses numéros.
+            ->where(fn ($q) => $q->where('phone', $message->telephone)
+                ->when($compte !== null, fn ($w) => $w->orWhere(fn ($x) => $x->where('user_id', $compte->id)->where('direction', MessageRelay::DIRECTION_OUT))))
             ->whereNotNull('conversation_id')
             ->distinct()
             ->pluck('conversation_id');
@@ -159,7 +179,10 @@ final class PontEntrant
             ]);
         }
 
-        $this->tracer($canal, $message, $agence, ['user_id' => $compte?->id]);
+        $this->tracer($canal, $message, $agence, [
+            'purpose' => $effet === MotsDuConsentement::STOP ? MessageRelay::PURPOSE_STOP : MessageRelay::PURPOSE_START,
+            'user_id' => $compte?->id,
+        ]);
     }
 
     private function prospect(CanalDuPont $canal, MessageEntrant $message, ?int $agence, ?User $compte): bool
@@ -204,7 +227,7 @@ final class PontEntrant
         return true;
     }
 
-    /** @param  array<string, int|null>  $liens */
+    /** @param  array<string, int|string|null>  $liens */
     private function tracer(CanalDuPont $canal, MessageEntrant $message, ?int $agence, array $liens): void
     {
         MessageRelay::query()->create([
@@ -216,6 +239,8 @@ final class PontEntrant
             'business_number_id' => $message->numeroDEntreprise,
             'provider_message_id' => $message->identifiant,
             'status' => MessageRelay::STATUS_RECU,
+            // TCK-3113 — l'heure du fournisseur : la fenêtre du canal se lit sur elle (`COALESCE(sent_at, created_at)`).
+            'sent_at' => $message->envoyeLe(),
             ...$liens,
         ]);
     }

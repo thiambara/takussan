@@ -13,10 +13,11 @@ import { cn } from '@/lib/utils';
  * Le point d'entrée du comparateur SUR LA FICHE D'UN BIEN.
  *
  * La pastille des cartes (`CompareToggleButton`) ne convient pas ici : elle se pose sur une
- * photo, ne porte aucun libellé, et la fiche n'a pas de photo sur laquelle la poser — son
- * en-tête est une rangée d'actions libellées (Partager, Favori). Celle-ci prend donc la même
- * forme qu'elles, et passe par le même hook que la pastille pour que le plafond, le toast
- * de rejet et le nom accessible restent uniques.
+ * photo et ne porte aucun libellé, quand l'en-tête de la fiche est, à partir de `md`, une
+ * rangée d'actions libellées (Partager, Favori) ; au téléphone, la pastille reprend sur la
+ * photo (`GestesSurPhoto`, TCK-3850). Celle-ci prend donc la même forme qu'elles, et passe
+ * par le même hook que la pastille pour que le plafond, le toast de rejet et le nom
+ * accessible restent uniques.
  *
  * ⚠ Le libellé écrit à l'écran est COURT (« Comparer » / « Comparé ») là où le nom
  * accessible est complet (« Ajouter au comparateur ») : la rangée d'actions est étroite sur

@@ -503,6 +503,12 @@ function verifierArchivage(baseEns, teteEns, touche) {
   return erreurs;
 }
 
+/**
+ * Les angles que l'explorateur peut ajouter par passage. 0 : le porteur a mis la proposition d'angles en pause le
+ * 2026-12-26 (ADR-0066, dernier amendement) ; c'était 3 avant.
+ */
+const ANGLES_NEUFS_MAX = 0;
+
 /** Le périmètre d'un rôle : fichiers touchés et transitions, contre la version de base. */
 export function verifierRole(role, baseEns, teteEns, fichiers, { racine = ROOT } = {}) {
   const erreurs = [];
@@ -546,7 +552,7 @@ export function verifierRole(role, baseEns, teteEns, fichiers, { racine = ROOT }
     }
     if (bascules.length > 1) erreurs.push(`un passage explore UN angle ; ${bascules.length} ont basculé (${bascules.join(', ')})`);
     const neufs = [...tete.tableau.values()].filter((a) => !base.tableau.has(a.num));
-    if (neufs.length > 3) erreurs.push(`au plus 3 angles proposés par passage ; ${neufs.length} ajoutés`);
+    if (neufs.length > ANGLES_NEUFS_MAX) erreurs.push(`au plus ${ANGLES_NEUFS_MAX} angle(s) proposé(s) par passage ; ${neufs.length} ajouté(s)`);
     for (const a of neufs) if (a.etat !== 'à faire') erreurs.push(`tableau : l'angle neuf ${a.num} doit être « à faire »`);
     for (const [num, s] of base.sections) {
       if (tete.sections.get(num)?.texte !== s.texte) erreurs.push(`la section « Angle ${num} » existante a changé`);

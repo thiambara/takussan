@@ -16,9 +16,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { DATE_COURTE, useFormatteurs } from '@/lib/format/useFormatteurs';
-import { joursAvant, type InterventionEnFile } from '@/lib/maintenance/files';
+import { joursAvant, passageAConfirmer, type InterventionEnFile } from '@/lib/maintenance/files';
 import { jourRelatif, repartirDemandes } from '@/lib/maintenance/mes-demandes';
 import { estTuileDuLocataire } from '@/lib/maintenance/signalement';
+import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import { useConfirmMaintenanceResolution, useContestMaintenanceResolution, useMaintenanceRequest } from '@/lib/queries/maintenance';
 import { DEMANDES_DU_LOCATAIRE_PAR_PAGE, useDemandesDuLocataire } from '@/lib/queries/maintenance-signalement';
 import { reduirePhotos } from '@/lib/reduire-photo';
@@ -111,14 +112,14 @@ export function MesDemandesDuLocataire() {
             <Skeleton className="h-48 rounded-2xl" />
             <Skeleton className="h-40 rounded-xl" />
           </div>
-        ) : lu.isError ? (
+        ) : erreurRemplaceLEcran(lu) ? (
           <ErrorState message={t('erreur')} onRetry={() => void lu.refetch()} retryLabel={tCommon('actions.retry')} />
         ) : demandes.length === 0 ? (
           <EmptyState icon={<Wrench aria-hidden="true" />} title={t('vide.titre')} description={t('vide.texte')} action={signaler} />
         ) : (
           <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
             <div className="min-w-0 space-y-6 xl:flex-[640_1_0%]">
-              {peutRepondre && detail ? <CarteAConfirmer demande={{ ...enTete, ...detail }} /> : null}
+              {peutRepondre && detail ? <CarteAConfirmer key={detail.id} demande={{ ...enTete, ...detail }} /> : null}
               {enCoursRendues.length > 0 ? (
                 <section aria-labelledby="demandes-en-cours" className="space-y-3">
                   <h2 id="demandes-en-cours" className="font-display text-lg font-semibold tracking-titre">
@@ -311,7 +312,7 @@ function CarteEnCours({ demande }: { readonly demande: InterventionEnFile }) {
       {nom ? (
         <p className="mt-0.5 text-corps leading-snug">
           {demande.scheduled_at
-            ? t.rich('passe', { nom, ...quand(demande.scheduled_at), fort: (c) => <span className="font-medium">{c}</span> })
+            ? t.rich(passageAConfirmer(demande) ? 'passageAConfirmer' : 'passe', { nom, ...quand(demande.scheduled_at), fort: (c) => <span className="font-medium">{c}</span> })
             : t.rich('sOccupe', { nom, fort: (c) => <span className="font-medium">{c}</span> })}
         </p>
       ) : null}

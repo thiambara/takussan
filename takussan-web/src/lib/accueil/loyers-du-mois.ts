@@ -13,23 +13,34 @@
  * à venir + remboursés = attendus. Absentes (API d'avant), les deux clés valent 0.
  */
 
+import { montantsLus, type MontantEnDevise } from '@/lib/format/par-devise';
+
+/** TCK-3246 (P268.09) — `montants` : `montant` par devise, quand l'API dit la sienne. */
+interface SegmentDesLoyers {
+  readonly n: number;
+  readonly montant: number | null;
+  readonly montants?: readonly MontantEnDevise[];
+}
+
 export interface LoyersDuMois {
   readonly recus: number;
   readonly attendus: number;
   readonly montantRecu: number;
+  readonly montantsRecus?: readonly MontantEnDevise[];
   /** TCK-2774 : `null` si l'API ne sert pas le segment, ou s'il ne boucle pas sur les attendus. */
-  readonly enRetard: { readonly n: number; readonly montant: number | null } | null;
-  readonly aVenir: { readonly n: number; readonly montant: number | null } | null;
+  readonly enRetard: SegmentDesLoyers | null;
+  readonly aVenir: SegmentDesLoyers | null;
   /** TCK-2820 : « 1 reçu puis remboursé » ; `null` si aucun, ou si les segments ne sont pas rendus. */
-  readonly rembourses: { readonly n: number; readonly montant: number | null } | null;
+  readonly rembourses: SegmentDesLoyers | null;
 }
 
 const entier = (v: unknown): number | null => (typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : null);
 const montant = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null);
 
-function segment(bloc: Record<string, unknown>, prefixe: 'overdue' | 'upcoming' | 'refunded') {
+function segment(bloc: Record<string, unknown>, prefixe: 'overdue' | 'upcoming' | 'refunded'): SegmentDesLoyers | null {
   const n = entier(bloc[`${prefixe}_count`]);
-  return n === null ? null : { n, montant: montant(bloc[`${prefixe}_amount`]) };
+  const montants = montantsLus(bloc, `${prefixe}_amount`);
+  return n === null ? null : { n, montant: montant(bloc[`${prefixe}_amount`]), ...(montants ? { montants } : {}) };
 }
 
 /**
@@ -45,10 +56,11 @@ export function lireLoyersDuMois(metrics: Record<string, unknown> | null | undef
   const attendus = entier(b.expected_count);
   const montantRecu = montant(b.received_amount);
   if (recus === null || attendus === null || montantRecu === null || attendus === 0 || recus > attendus) return null;
+  const montantsRecus = montantsLus(b, 'received_amount');
   const enRetard = segment(b, 'overdue');
   const aVenir = segment(b, 'upcoming');
   // TCK-2820 — absente, la clé vaut 0 (API d'avant) ; présente mais illisible, rien ne boucle.
-  const rembourses = b.refunded_count === undefined ? { n: 0, montant: 0 } : segment(b, 'refunded');
+  const rembourses: SegmentDesLoyers | null = b.refunded_count === undefined ? { n: 0, montant: 0 } : segment(b, 'refunded');
   // Les segments vont ensemble, et leur somme avec les reçus doit faire les attendus (l'invariant
   // de TCK-2774, remboursés compris depuis TCK-2820) : sinon la barre mentirait, et ils ne sont pas rendus.
   const coherents =
@@ -57,6 +69,7 @@ export function lireLoyersDuMois(metrics: Record<string, unknown> | null | undef
     recus,
     attendus,
     montantRecu,
+    ...(montantsRecus ? { montantsRecus } : {}),
     enRetard: coherents ? enRetard : null,
     aVenir: coherents ? aVenir : null,
     rembourses: coherents && rembourses.n > 0 ? rembourses : null,

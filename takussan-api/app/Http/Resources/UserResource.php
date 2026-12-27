@@ -4,7 +4,9 @@ namespace App\Http\Resources;
 
 use App\Http\Resources\Bases\BaseResource;
 use App\Models\User;
+use App\Services\Auth\PhoneVerificationService;
 use App\Services\Profiles\ActiveProfileResolver;
+use App\Support\Security\TwoFactorRequirement;
 use Illuminate\Http\Request;
 
 class UserResource extends BaseResource
@@ -100,9 +102,12 @@ class UserResource extends BaseResource
             ...($this->pourSoi || $request->user()?->getKey() === $this->resource->getKey() ? [
                 // `null` = jamais répondu (l'écran de publication pose la question), `false` = non.
                 'phone_whatsapp' => $this->phone_whatsapp === null ? null : (bool) $this->phone_whatsapp,
+                // P366.03 (TCK-4066) — faux : aucun code ne part vers l'indicatif de ce numéro, « à vérifier » ne se règle pas.
+                'phone_code_available' => (string) $this->phone === '' ? null : PhoneVerificationService::countryAllowed((string) $this->phone),
                 'secondary_phone' => $this->secondary_phone,
                 'secondary_phone_verified_at' => $this->iso($this->secondary_phone_verified_at),
                 'secondary_phone_whatsapp' => (bool) $this->secondary_phone_whatsapp,
+                'secondary_phone_on_listings' => (bool) $this->secondary_phone_on_listings,
                 'terms_accepted_at' => $this->iso($this->terms_accepted_at),
                 // TCK-1497 (P107.03) — le fuseau du compte, réglé au profil (`PATCH /api/me`).
                 'timezone' => $this->timezone,
@@ -113,6 +118,9 @@ class UserResource extends BaseResource
                 // front aligne la persona sur lui au lieu de la deviner (`TYPE_DOMINANT`). Hors requête
                 // authentifiée (réponse d'un ouvreur de session), rien n'est lié : `null`.
                 'active_profile_id' => $this->profilLie(),
+                // TCK-3677 (P317.05) — la règle même du refus de `TwoFactorController::disable` : le
+                // profil n'offre pas de couper un second facteur imposé.
+                'two_factor_mandatory' => TwoFactorRequirement::isMandatory($this->resource),
             ] : []),
             'agency_id' => $this->agency_id,
             // TCK-2002 (P176.02, P176.03 ; ADR-0005, amendement du 2026-10-23) — les profils ACTIFS de

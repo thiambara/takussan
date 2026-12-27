@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Bases\AbstractModel;
 use App\Models\Enums\CreditMovementType;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
 
@@ -44,10 +45,21 @@ class CreditMovement extends AbstractModel
         return array_values(array_filter(parent::getDates(), 'is_string'));
     }
 
-    /** @param  array<string, mixed>  $attributes */
-    public static function record(array $attributes): self
+    /**
+     * `$at` : l'instant de l'OPÉRATION, le même pour toutes ses lignes. Sans lui, chaque ligne lit l'horloge, et une
+     * opération sur deux lots se coupe quand la seconde change entre les deux.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    public static function record(array $attributes, ?CarbonInterface $at = null): self
     {
-        return static::query()->create($attributes);
+        $movement = new static($attributes);
+        if ($at !== null) {
+            $movement->setCreatedAt($at);
+        }
+        $movement->save();
+
+        return $movement;
     }
 
     public function lot(): BelongsTo

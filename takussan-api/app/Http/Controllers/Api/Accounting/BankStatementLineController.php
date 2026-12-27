@@ -15,6 +15,7 @@ use App\Models\Invoice;
 use App\Models\LeasePayment;
 use App\Models\Payout;
 use App\Models\PlatformPayout;
+use App\Services\Accounting\DoublonsARapprocher;
 use App\Services\Accounting\ReconciliationManager;
 use App\Services\Accounting\ReconciliationOverviewService;
 use Illuminate\Database\Eloquent\Builder;
@@ -33,6 +34,8 @@ class BankStatementLineController extends Controller
         // TCK-2793 (ADR-0039, amendement du 2026-11-14, point 5) — la pénalité payée seule d'une
         // échéance : la même ligne, sa seconde part.
         'lease_payment_late_fee' => LeasePayment::class,
+        // ADR-0159, point 10 — la même pièce, l'un de ses doublons (`part`).
+        ...DoublonsARapprocher::TYPES,
     ];
 
     /**
@@ -104,7 +107,11 @@ class BankStatementLineController extends Controller
         $type = $request->validated('payment_type');
         $paymentClass = self::PAYMENT_TYPE_MAP[$type];
         $payment = $paymentClass::findOrFail($request->validated('payment_id'));
-        $part = $type === 'lease_payment_late_fee' ? LeasePayment::PART_LATE_FEE : null;
+        $part = match (true) {
+            $type === 'lease_payment_late_fee' => LeasePayment::PART_LATE_FEE,
+            isset(DoublonsARapprocher::TYPES[$type]) => $request->validated('part'),
+            default => null,
+        };
 
         $updated = $manager->confirmMatch($line, $payment, $request->user(), $part);
 

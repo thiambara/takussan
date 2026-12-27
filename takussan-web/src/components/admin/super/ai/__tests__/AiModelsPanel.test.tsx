@@ -180,8 +180,30 @@ describe('modèles IA (TCK-2448)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
     expect(postAdminAiModel).toHaveBeenCalledWith({
-      provider: 'anthropic', model: 'editeur/modele:gratuit', input: '0.00000000004', output: '0', cache_read: '0', cache_write: '0',
+      provider: 'anthropic', model: 'editeur/modele:gratuit', input: '0.00000000004', output: '0', cache_read: '0', cache_write: '0', kind: 'text',
     });
+  });
+
+  it('la nature d’un modèle se lit dans la liste et se corrige (P274.08)', async () => {
+    vi.mocked(fetchAdminAiModels).mockResolvedValue(reponse({ ...ajoute, kind: 'text' }));
+    renderPanel();
+    const modele = await ligne('modele-neuf');
+    expect(modele).toHaveTextContent('Texte');
+    await userEvent.click(within(modele).getByRole('button', { name: 'Corriger le tarif de modele-neuf' }));
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Nature' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Transcription' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+    expect(patchAdminAiModel).toHaveBeenCalledWith(7, expect.objectContaining({ kind: 'transcription' }));
+  });
+
+  it('chez un fournisseur de vecteurs, un modèle ajouté est proposé comme tel (P274.08)', async () => {
+    vi.mocked(fetchAdminAiProviders).mockResolvedValue({ data: [{ key: 'voyageai', legal_name: 'Voyage AI', key_present: true, selectable: true, reason: null, host: null, models: ['modele-v'], model_kinds: { 'modele-v': 'embedding' } }] });
+    renderPanel();
+    await userEvent.click(await screen.findByRole('button', { name: 'Ajouter un modèle' }));
+
+    expect(screen.getByRole('combobox', { name: 'Nature' })).toHaveTextContent('Représentation sémantique');
   });
 
   it('corriger un tarif d’une ligne de la console la modifie', async () => {

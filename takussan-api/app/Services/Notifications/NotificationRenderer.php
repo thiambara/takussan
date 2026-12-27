@@ -110,6 +110,10 @@ class NotificationRenderer
                 NotificationCode::PARAM_COUNTER_OFFER_ANSWER => $this->counterOfferAnswer($value, $locale),
                 // TCK-2874
                 NotificationCode::PARAM_BOOKING_REJECTION_REASON => $this->bookingRejectionReason($value, $params['message'] ?? null, $locale, $textMax),
+                // TCK-4074
+                NotificationCode::PARAM_PARTY => $this->party($value, $locale),
+                // TCK-4058
+                NotificationCode::PARAM_PAYMENT_KIND => $this->paymentKind($value, $locale, $textMax !== null),
                 default => is_scalar($value) && (string) $value !== '' ? $this->text((string) $value, $textMax) : '—',
             };
         }
@@ -161,6 +165,26 @@ class NotificationRenderer
             'amount' => number_format((float) $amount, 2, '.', ''),
             'currency' => $currency instanceof Currency ? $currency->value : ($currency ?: Currency::XOF->value),
         ];
+    }
+
+    /**
+     * TCK-3240 (P268.08) — plusieurs montants dans UN paramètre `money` : `$first` d'abord, puis les autres
+     * devises par code, sans conversion ni somme (« 100 000 F et 1 000 € ») ; un montant nul se tait, sauf à
+     * n'avoir que lui.
+     *
+     * @param  array<string, float>  $byCurrency  devise → montant
+     * @return array{amount: string, currency: string, others?: list<array{amount: string, currency: string}>}
+     */
+    public static function moneyByCurrency(array $byCurrency, string $first): array
+    {
+        ksort($byCurrency);
+        $amounts = array_filter([$first => $byCurrency[$first] ?? 0.0] + $byCurrency, fn (float $amount): bool => round($amount, 2) !== 0.0);
+        if ($amounts === []) {
+            return self::money(0, $first);
+        }
+        $money = array_map(fn (string $currency): array => self::money($amounts[$currency], $currency), array_keys($amounts));
+
+        return array_shift($money) + ($money === [] ? [] : ['others' => $money]);
     }
 
     private function key(NotificationCode $code, array $params, string $locale, string $surface): string
@@ -220,7 +244,8 @@ class NotificationRenderer
     private function hasOptional(NotificationCode $code, array $params): bool
     {
         foreach (array_keys($code->optionalParams()) as $name) {
-            if (is_string($params[$name] ?? null) && $params[$name] !== '') {
+            // TCK-4074, TCK-4058 — l'auteur et la nature choisissent leur variante, pas le suffixe `_link`.
+            if (! in_array($name, [NotificationCode::AUTEUR, NotificationCode::NATURE], true) && is_string($params[$name] ?? null) && $params[$name] !== '') {
                 return true;
             }
         }
@@ -261,6 +286,23 @@ class NotificationRenderer
         $key = 'bookings.dossier_pieces.'.$code;
 
         return trans()->has($key, $locale) ? __($key, [], $locale) : $code;
+    }
+
+    /** TCK-4074 — la partie qui a fait le geste (« l'agence »), jamais son code. */
+    private function party(mixed $code, string $locale): string
+    {
+        return in_array($code, NotificationCode::PARTIES, true) ? __('notifications.parties.'.$code, [], $locale) : '—';
+    }
+
+    /** TCK-4058 — ce qu'est l'échéance (« régularisation de charges »), jamais son code ; au SMS, son nom court s'il en a un. */
+    private function paymentKind(mixed $code, string $locale, bool $sms): string
+    {
+        if (! in_array($code, NotificationCode::NATURES, true)) {
+            return '—';
+        }
+        $court = 'notifications.payment_kinds_sms.'.$code;
+
+        return $sms && trans()->has($court, $locale) ? __($court, [], $locale) : __('notifications.payment_kinds.'.$code, [], $locale);
     }
 
     /** TCK-2873 — la réponse du client à une contre-offre, jamais son code quand il est connu. */
@@ -346,7 +388,12 @@ class NotificationRenderer
         }
         $currency = Currency::tryFrom((string) ($value['currency'] ?? '')) ?? Currency::XOF;
 
-        return $this->currency->format((float) $value['amount'], $currency, $locale);
+        $amount = $this->currency->format((float) $value['amount'], $currency, $locale);
+        foreach ($value['others'] ?? [] as $other) {
+            $amount = __('notifications.amounts_and', ['first' => $amount, 'second' => $this->formatMoney($other, $locale)], $locale);
+        }
+
+        return $amount;
     }
 
     /**

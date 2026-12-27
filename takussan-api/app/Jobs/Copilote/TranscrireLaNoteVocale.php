@@ -27,6 +27,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Http\Request;
 use Illuminate\Queue\InteractsWithQueue;
 use Laravel\Ai\Files\StoredAudio;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 /**
  * TCK-2976 (ADR-0131 § 7) — la transcription d'une note vocale, sur la file `ai`.
@@ -45,6 +46,9 @@ final class TranscrireLaNoteVocale implements ShouldQueue
 
     /** Sous le `retry_after` de 90 s de la connexion `database` (ADR-0078), et sous 85 s. */
     public const TIMEOUT_SECONDS = 80;
+
+    /** Le temps laissé à l'appel, tous maillons compris : le reste du passage (lecture, écriture) en a 10. */
+    public const AI_CALL_BUDGET_SECONDS = self::TIMEOUT_SECONDS - 10;
 
     /** ADR-0038 — une note vocale fait 2 Mo au plus : au-delà, rien ne part. */
     public const TAILLE_MAX_OCTETS = 2 * 1024 * 1024;
@@ -77,7 +81,7 @@ final class TranscrireLaNoteVocale implements ShouldQueue
                     return;
                 }
                 $media = $message->getFirstMedia('attachments');
-                if ($media === null || (int) $media->size > self::TAILLE_MAX_OCTETS) {
+                if (! self::transcriptible($media)) {
                     return;
                 }
 
@@ -106,6 +110,12 @@ final class TranscrireLaNoteVocale implements ShouldQueue
                 TempsReel::signalerA(EquipeDuFil::idsDesLecteursDesNotes((int) $fil->id), CodeDeSignal::MessageUpdated, $fil);
             }
         }
+    }
+
+    /** Sans fichier, ou au-delà de {@see self::TAILLE_MAX_OCTETS} : rien ne part ({@see TranscriptionsDuFil} le dit). */
+    public static function transcriptible(?Media $media): bool
+    {
+        return $media !== null && (int) $media->size <= self::TAILLE_MAX_OCTETS;
     }
 
     /** @param  callable(): void  $travail */

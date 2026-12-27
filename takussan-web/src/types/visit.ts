@@ -1,3 +1,4 @@
+import type { AgencySuspension } from '@/types/agency-suspension';
 import type { CompteRendu } from '@/lib/visites/compte-rendu';
 
 export type VisitType = 'in_person' | 'virtual' | 'self_guided' | 'hybrid';
@@ -88,6 +89,10 @@ export interface PropertyVisit {
       longitude: number | null;
     } | null;
   } | null;
+  /** TCK-3781 — `false` : la page publique du bien rend 404, la fiche ne la lie pas. Détail seulement ; absent, rien ne change. */
+  readonly property_has_public_page?: boolean;
+  /** TCK-3855 — bien vendu ou archivé : le visiteur ne reporte plus sa visite, il l'annule. Détail seulement. */
+  readonly property_no_longer_available?: boolean;
   visitor?: {
     id: number;
     first_name?: string | null;
@@ -121,14 +126,18 @@ export interface PropertyVisit {
    * visite au nom de ceux qui gèrent le bien (`PropertyVisitPolicy::gere`) — qui la fiche sert, jamais
    * un geste (TCK-3005 : chaque geste a sa clé). Absent, rien n'est offert.
    */
+  /** TCK-3617 — l'agence du bien est suspendue, dit au visiteur. Détail seulement. */
+  readonly agency_suspension?: AgencySuspension | null;
   /**
    * `feedback_customer` (TCK-2581, AC6 ; API 627ecd6e6) : le lecteur est le DEMANDEUR de la visite (le
    * visiteur, ou le client de la fiche) — celui dont l'API accepte l'avis visiteur et un autre créneau.
    * Il ne reçoit ni `customer` ni `visitor` (fiche masquée, TCK-2585) : sans ce drapeau, le front ne
    * peut pas le reconnaître. Détail seulement, comme `manage`.
+   *
+   * TCK-3135 — une liste n'en sert que `cancel` et `propose`, quand `fields[property_visits]` nomme `abilities`.
    */
   abilities?: {
-    readonly manage: boolean;
+    readonly manage?: boolean;
     readonly feedback_customer?: boolean;
     /**
      * TCK-2716 — « Créer sa fiche » : vrai exactement quand `POST /api/customers` avec
@@ -169,6 +178,11 @@ export interface PropertyVisit {
    * `null` : lisible, pas encore écrit.
    */
   report?: CompteRendu | null;
+  /**
+   * TCK-4040 — la relance encore ouverte née de cette visite, au lecteur du compte rendu, au détail seulement ; `null` :
+   * aucune. `due_at` nul : elle existe, et ce lecteur ne lit pas la tâche.
+   */
+  readonly follow_up_task?: { readonly due_at: string | null } | null;
   /**
    * TCK-2585 — la carte du visiteur, pour le personnel de l'agence du bien (et le propriétaire d'un
    * bien sans agence) ; `null` pour tout autre lecteur. `visits_on_property` compte celle-ci.

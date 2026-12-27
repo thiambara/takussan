@@ -47,12 +47,12 @@ class PrivacyRequestResource extends BaseResource
                 'expires_at' => $this->iso($entry->dataExport->expires_at),
             ],
             'erasure' => $entry->accountDeletionRequest === null ? null : [
-                'scheduled_for' => $this->iso($entry->accountDeletionRequest->scheduled_for),
+                'scheduled_for' => $this->iso($entry->accountDeletionRequest->terme()),
                 // L'effacement s'annule jusqu'à son exécution, à l'instant prévu.
                 'cancellable_until' => $entry->accountDeletionRequest->executed_at === null
-                    ? $this->iso($entry->accountDeletionRequest->scheduled_for)
+                    ? $this->iso($entry->accountDeletionRequest->terme())
                     : null,
-                'obligations' => $entry->getAttribute('admin_obligations') ?? ['open_leases' => 0, 'pending_payments' => 0],
+                'obligations' => $entry->getAttribute('admin_obligations') ?? ['open_leases' => 0, 'payments_due' => 0, 'payouts_due' => 0, 'open_bookings' => 0],
             ],
             'proof' => $proof !== null ? ['file_name' => $proof->file_name, 'size' => (int) $proof->size] : null,
             'created_at' => $this->iso($entry->created_at),

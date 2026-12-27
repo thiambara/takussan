@@ -90,9 +90,11 @@ interface PaletteDeConsoleProps {
   readonly onOuverteChange: (ouverte: boolean) => void;
   readonly comptes: ReadonlyMap<string, number>;
   readonly retourDuFocus?: RefObject<HTMLElement | null>;
+  /** Une page est choisie : la coque lui donnera le focus (ADR-0156 § 2). */
+  readonly onChoisirUnePage?: () => void;
 }
 
-export function PaletteDeConsole({ ouverte, onOuverteChange, comptes, retourDuFocus }: PaletteDeConsoleProps) {
+export function PaletteDeConsole({ ouverte, onOuverteChange, comptes, retourDuFocus, onChoisirUnePage }: PaletteDeConsoleProps) {
   const t = useTranslations('nav.superAdmin.coque.palette');
   const champ = useRef<HTMLInputElement>(null);
   const fermeeParUnChoix = useRef(false);
@@ -106,7 +108,7 @@ export function PaletteDeConsole({ ouverte, onOuverteChange, comptes, retourDuFo
         // T3 : sous `md`, plein écran ; K9 : dès `md`, 640 px à 96 px du haut, sur le voile.
         className={cn(
           'inset-0 flex h-dvh max-h-none w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none bg-card p-0 ring-0 sm:max-w-none',
-          'max-md:saisie:top-[var(--vue-top,0px)] max-md:saisie:bottom-auto max-md:saisie:h-[var(--vue-h,100dvh)]',
+          'max-md:saisie:top-[var(--vue-top,0px)] max-md:saisie:bottom-auto max-md:saisie:translate-y-0 max-md:saisie:h-[var(--vue-h,100dvh)]',
           'md:inset-auto md:top-[6rem] md:left-1/2 md:h-auto md:max-h-[calc(100dvh-8rem)] md:w-[40rem] md:max-w-[calc(100%-2rem)] md:-translate-x-1/2 md:rounded-xl md:border md:border-border md:shadow-2xl',
         )}
       >
@@ -116,6 +118,7 @@ export function PaletteDeConsole({ ouverte, onOuverteChange, comptes, retourDuFo
           <ContenuDeLaPalette
             champ={champ}
             comptes={comptes}
+            onChoisirUnePage={onChoisirUnePage}
             fermer={() => {
               fermeeParUnChoix.current = true;
               onOuverteChange(false);
@@ -130,10 +133,12 @@ export function PaletteDeConsole({ ouverte, onOuverteChange, comptes, retourDuFo
 function ContenuDeLaPalette({
   champ,
   comptes,
+  onChoisirUnePage,
   fermer,
 }: {
   readonly champ: RefObject<HTMLInputElement | null>;
   readonly comptes: ReadonlyMap<string, number>;
+  readonly onChoisirUnePage?: () => void;
   readonly fermer: () => void;
 }) {
   const t = useTranslations('nav.superAdmin.coque.palette');
@@ -258,6 +263,7 @@ function ContenuDeLaPalette({
 
   const choisir = (option: OptionDeConsole | undefined) => {
     if (!option?.href) return;
+    onChoisirUnePage?.();
     router.push(option.href);
     fermer();
   };
@@ -295,7 +301,7 @@ function ContenuDeLaPalette({
       <p role="status" className="sr-only">
         {t('resultats', { count: resultats.length })}
       </p>
-      <div className="min-h-0 flex-1 overflow-y-auto pb-4 md:max-h-[min(60dvh,32rem)] md:flex-none md:pb-2">
+      <div className="min-h-0 flex-1 overflow-y-auto pb-4 md:max-h-[min(60dvh,32rem)] md:flex-initial md:pb-2">
         {requete.length > 0 && requete.length < MIN ? <p className="px-4 pt-3 text-ui text-muted-foreground">{t('minimum')}</p> : null}
         {pret && erreur ? (
           <p role="alert" className="px-4 pt-3 text-ui text-destructive">

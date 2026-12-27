@@ -5,6 +5,7 @@ namespace Tests\Feature\Ai;
 use App\Ai\Usages\ConnectionTestUsage;
 use App\Models\AiCall;
 use App\Models\AiModel;
+use App\Models\AiUsageSetting;
 use App\Models\Enums\AiModelRole;
 use App\Services\Ai\AiGateway;
 use App\Services\Ai\AiUsageRegistry;
@@ -173,6 +174,15 @@ class AiEvalCommandTest extends TestCase
         $this->artisan('ai:eval', ['usage' => UsageDEssai::KEY])
             ->expectsOutputToContain('LogicException')
             ->assertFailed();
+    }
+
+    /** P274.01 — un usage coupé se nomme « non évalué » : ce n'est pas un échec du cliquet. */
+    public function test_a_cut_usage_is_named_and_does_not_fail_all(): void
+    {
+        AiUsageSetting::query()->create(['usage_key' => UsageDEssai::KEY, 'enabled' => false]);
+
+        $this->artisan('ai:eval', ['--all' => true])->expectsOutputToContain('usage coupé, non évalué')->assertExitCode(0);
+        $this->assertSame(0, AiCall::query()->count());
     }
 
     public function test_without_any_provider_key_it_does_nothing(): void

@@ -14,6 +14,7 @@ use App\Models\AgencyRole;
 use App\Models\Enums\Capability;
 use App\Services\Membership\AffectationsDeRole;
 use App\Services\Membership\AgencyRoleService;
+use App\Services\Membership\OctroiDeRole;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -99,16 +100,17 @@ class RoleController extends Controller
 
     public function store(Agency $agency, StoreAgencyRoleRequest $request): JsonResponse
     {
-        $role = $this->service->create($agency, $request->validated());
+        $role = $this->service->create($agency, $request->validated(), $request->user());
 
         return $this->json([
             'data' => AgencyRoleResource::make($role->load('capabilities'))->resolve($request),
         ], 201);
     }
 
-    public function update(Agency $agency, AgencyRole $role, UpdateAgencyRoleRequest $request): JsonResponse
+    public function update(Agency $agency, AgencyRole $role, UpdateAgencyRoleRequest $request, OctroiDeRole $octroi): JsonResponse
     {
         abort_unless((int) $role->agency_id === (int) $agency->id, 404);
+        $octroi->refuserSonPropreRole($request->user(), $role);
 
         $role->fill($request->validated())->save();
 
@@ -138,18 +140,21 @@ class RoleController extends Controller
     }
 
     /**
-     * AC6 — `PUT .../capabilities` remplace l'ensemble des capacités.
+     * AC6 — `PUT .../capabilities` remplace l'ensemble des capacités, ou n'écrit que les gestes (P330.07) :
+     * {@see SyncCapabilitiesRequest}.
      */
     public function syncCapabilities(Agency $agency, AgencyRole $role, SyncCapabilitiesRequest $request): JsonResponse
     {
         abort_unless((int) $role->agency_id === (int) $agency->id, 404);
 
-        $capabilities = array_map(
+        $capacites = static fn (string $cle): array => array_map(
             static fn (string $value): Capability => Capability::from($value),
-            $request->validated()['capabilities'],
+            array_values($request->validated($cle) ?? []),
         );
 
-        $role = $this->service->replaceCapabilities($role, $capabilities);
+        $role = $request->parGestes()
+            ? $this->service->changeCapabilities($role, $capacites('add_capabilities'), $capacites('remove_capabilities'), $request->user())
+            : $this->service->replaceCapabilities($role, $capacites('capabilities'), $request->user());
 
         return $this->json([
             'data' => AgencyRoleResource::make($role->load('capabilities'))->resolve($request),

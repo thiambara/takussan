@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Api;
 
 use App\Http\Requests\BaseFormRequest;
+use App\Http\Requests\Concerns\CiteUnObjet;
 use App\Http\Requests\Public\ContactLeadPublicRequest;
 use App\Models\Enums\VisitType;
 use App\Models\Property;
@@ -12,6 +13,7 @@ use App\Rules\CreneauDeVisite;
 use App\Rules\InstantIso;
 use App\Rules\PersonnelDeLAgence;
 use App\Rules\TelephoneJoignable;
+use App\Services\Lecture\ClientCite;
 use App\Support\InstantRecu;
 use App\Support\TelephoneSaisi;
 use Carbon\CarbonImmutable;
@@ -28,7 +30,7 @@ use Illuminate\Validation\Rule;
  * TCK-590 — les règles dépendent de QUI planifie :
  *
  *   · **le personnel de l'agence du bien** (ou un super-admin) planifie pour un client : `customer_id` est une fiche DE L'AGENCE DU BIEN
- *     (`ClientDeLAgence`), `agent_id` un membre de son personnel (`PersonnelDeLAgence`), et sans
+ *     qu'il lit (`ClientDeLAgence`), `agent_id` un membre de son personnel (`PersonnelDeLAgence`), et sans
  *     fiche le prospect se donne par nom + téléphone ;
  *   · **tout autre** réserve pour lui-même : `customer_id`, `agent_id` et `visitor_*` sont
  *     IGNORÉS — dérivés de lui par le contrôleur (contrainte 3) —, et l'heure tombe sur la grille.
@@ -37,6 +39,8 @@ use Illuminate\Validation\Rule;
  */
 class StorePropertyVisitRequest extends BaseFormRequest
 {
+    use CiteUnObjet;
+
     /**
      * Plafond de durée d'une visite, à la création comme à la modification (TCK-1836) : une
      * visite de 100 000 minutes, une fois confirmée, bloquait le bien.
@@ -168,7 +172,8 @@ class StorePropertyVisitRequest extends BaseFormRequest
             // refus d'un bien fermé aux visites.
             'property_id' => ['required', 'integer'],
             'customer_id' => $manager
-                ? ['nullable', 'integer', new ClientDeLAgence($agencyId)]
+                // TCK-3472 (P290.01) — la réponse rend les coordonnées de la fiche : l'appelant la lit, ou la demande la porte.
+                ? ['nullable', 'integer', new ClientDeLAgence($agencyId, $this->user(), $lead?->customer_id, $this->only(ClientCite::CHAMPS))]
                 : ['nullable'],
             'agent_id' => $manager
                 ? ['nullable', 'integer', new PersonnelDeLAgence($agencyId)]
@@ -192,6 +197,7 @@ class StorePropertyVisitRequest extends BaseFormRequest
             'medium' => ContactLeadPublicRequest::ATTRIBUTION,
             // TCK-2582 — la visite qui naît d'une demande (jugée dans `authorize()`).
             'contact_lead_id' => ['nullable', 'integer'],
+            ...self::reglesDeLObjetCite(),
             'create_customer' => ['sometimes', 'boolean'],
             'allow_duplicate' => ['sometimes', 'boolean'],
         ];

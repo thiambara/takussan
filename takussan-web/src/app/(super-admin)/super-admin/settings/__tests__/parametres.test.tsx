@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
@@ -182,6 +182,69 @@ describe('AC1 — deux modifications, une barre, un récapitulatif, un seul PATC
   });
 });
 
+describe('TCK-3567 (P303.01) — un réglage changé par un collègue pendant que la page est ouverte', () => {
+  const avecPenalite = (value: number): PlatformSettingsGrouped => ({
+    ...GROUPES,
+    rentals: GROUPES.rentals?.map((s) => (s.key === 'lease.late_fee_percent' ? { ...s, value } : s)),
+  });
+  const PENALITE = 'Pénalité de retard d’un bail neuf';
+  const DUREE = 'Durée maximale d’une session opérateur';
+
+  async function ouvrirPuisRelire(avant: () => Promise<void> = async () => {}) {
+    let groupes = avecPenalite(5);
+    api.sur('GET', '/api/admin/settings', () => ({ data: groupes }));
+    const { client } = monter();
+    await screen.findByText(PENALITE);
+    await avant();
+    groupes = avecPenalite(7);
+    await act(() => client.refetchQueries({ queryKey: ['super-admin', 'platform-settings'] }));
+  }
+
+  it('sans saisie : le champ suit la relecture, aucune barre', async () => {
+    await ouvrirPuisRelire();
+    await waitFor(() => expect(champ(PENALITE)).toHaveValue('7'));
+    expect(screen.queryByTestId('barre-d-enregistrement')).toBeNull();
+  });
+
+  it('avec une saisie sur un autre champ, faite avant la relecture : une seule clé part', async () => {
+    const u = userEvent.setup();
+    api.sur('PATCH', '/api/admin/settings', { data: avecPenalite(7) });
+    await ouvrirPuisRelire(async () => {
+      await u.clear(champ(DUREE));
+      await u.type(champ(DUREE), '600');
+    });
+    await waitFor(() => expect(champ(PENALITE)).toHaveValue('7'));
+    expect(champ(DUREE)).toHaveValue('600');
+    expect(screen.getByTestId('barre-d-enregistrement')).toHaveTextContent('1 modification');
+    await u.click(screen.getByRole('button', { name: 'Vérifier et enregistrer…' }));
+    await u.click(await screen.findByRole('button', { name: 'Enregistrer 1 modification' }));
+    await waitFor(() => expect(patchs()).toHaveLength(1));
+    expect(patchs()[0].corps).toEqual({ 'platform.session_max_minutes': 600 });
+  });
+
+  it('un champ touché garde la saisie, comparée à la nouvelle valeur', async () => {
+    const u = userEvent.setup();
+    await ouvrirPuisRelire(async () => {
+      await u.clear(champ(PENALITE));
+      await u.type(champ(PENALITE), '3');
+    });
+    await waitFor(() => expect(screen.getByTestId('reglage-lease.late_fee_percent')).toHaveTextContent('7'));
+    expect(champ(PENALITE)).toHaveValue('3');
+    expect(screen.getByTestId('barre-d-enregistrement')).toHaveTextContent('1 modification');
+  });
+
+  it('une saisie remise à sa valeur de départ n’est plus une saisie : le champ suit la relecture', async () => {
+    const u = userEvent.setup();
+    await ouvrirPuisRelire(async () => {
+      await u.clear(champ(PENALITE));
+      await u.type(champ(PENALITE), '5.0');
+      expect(champ(PENALITE)).toHaveValue('5.0');
+    });
+    await waitFor(() => expect(champ(PENALITE)).toHaveValue('7'));
+    expect(screen.queryByTestId('barre-d-enregistrement')).toBeNull();
+  });
+});
+
 describe('AC2 — par défaut et « Revenir au défaut »', () => {
   it('une clé hors défaut dit « Par défaut : aucun plafond », et y revenir compte une modification envoyée à null', async () => {
     const u = userEvent.setup();
@@ -257,6 +320,12 @@ describe('AC3 — la garde de sortie', () => {
     await u.click(within(dialogue).getByRole('button', { name: 'Rester' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Quitter sans enregistrer ?' })).toBeNull());
     expect(champ('Durée maximale d’une session opérateur')).toHaveValue('600');
+
+    // « Abandonner » remet la valeur enregistrée, puis rejoue le clic : la garde ne le retient plus.
+    fireEvent.click(screen.getByRole('link', { name: 'Agences' }));
+    await u.click(await screen.findByRole('button', { name: 'Abandonner les modifications' }));
+    await waitFor(() => expect(champ('Durée maximale d’une session opérateur')).not.toHaveValue('600'));
+    expect(screen.queryByRole('dialog', { name: 'Quitter sans enregistrer ?' })).toBeNull();
   });
 
   it('sans modification, le lien passe', async () => {
@@ -287,5 +356,27 @@ describe('AC8, AC9 — le téléphone se lit ; viewer : « Réservé », rien de
 
   it('titre de l’onglet', async () => {
     expect((await generateMetadata()).title).toBe('Paramètres · Console Takussan');
+  });
+});
+
+describe('P284.04 (TCK-3372) — une relecture en panne garde le brouillon', () => {
+  it('la modification non enregistrée reste en 503, un refus remplace la page', async () => {
+    const { client } = monter();
+    const relire = () =>
+      act(async () => {
+        await client.refetchQueries({ type: 'active' });
+        await api.auRepos();
+      });
+    const libelle = 'Durée maximale d’une session opérateur';
+    await userEvent.clear(await screen.findByLabelText(libelle));
+    await userEvent.type(champ(libelle), '123');
+
+    api.refuser('GET', '/api/admin/settings', 503, { message: 'Erreur' });
+    await relire();
+    expect(champ(libelle)).toHaveValue('123');
+
+    api.refuser('GET', '/api/admin/settings', 403, { code: 'auth.super_admin_required', message: 'Erreur' });
+    await relire();
+    expect(screen.queryByLabelText(libelle)).toBeNull();
   });
 });

@@ -31,7 +31,9 @@ use App\Services\Crm\CustomerDuplicateDetector;
 use App\Services\Crm\CustomerSuggestedStageQuery;
 use App\Services\Crm\CustomerTimeline;
 use App\Services\Crm\PipelineStatsService;
+use App\Services\Invitation\InvitationService;
 use App\Services\Membership\MembershipCapabilityResolver;
+use App\Services\Model\CustomerService;
 use App\Services\Privacy\PersonalDataAccessLogger;
 use App\Services\Visit\VisitReportService;
 use App\Support\CaseInsensitive;
@@ -66,7 +68,7 @@ class CustomerController extends Controller
         // page quand `fields[customers]` ne l'a pas lue (règle des visites et de l'origine).
         CustomerResource::primeFiches($request, $paginator->getCollection());
 
-        // TCK-2589 (lot C2) — `upcoming_visits[].manage` jugé pour la page entière.
+        // TCK-2589 (lot C2) — `upcoming_visits[].abilities` jugé pour la page entière.
         return $this->paginated($paginator, CustomerResource::avecVisitesAmorcees(
             $request,
             $paginator->getCollection(),
@@ -83,7 +85,7 @@ class CustomerController extends Controller
 
         $user = $request->user();
         // TCK-591 — la fiche entre dans le CRM de l'agence où l'appelant est PERSONNEL
-        // (`CustomerPolicy::create` l'a établi ; `null` pour le super-admin hors agence).
+        // (`CustomerPolicy::create` l'a établi).
         $agencyId = $user->staffAgencyId();
 
         // TCK-2716 — la visite d'origine : refusée AVANT toute écriture (403/422), puis rejugée sous
@@ -119,6 +121,9 @@ class CustomerController extends Controller
                 'status' => CustomerStatus::Active->value,
                 'pipeline_stage' => $data['pipeline_stage'] ?? CustomerPipelineStage::Lead->value,
             ]));
+
+            // P370.01 (TCK-4070) — qui crée la fiche la suit, jusqu'à ce que l'agence la confie à quelqu'un d'autre.
+            app(CustomerService::class)->confier($customer, $user);
 
             // Le seul `customer_id` : ni le nom, ni le téléphone, ni l'e-mail du visiteur ne sont réécrits.
             $locked?->forceFill(['customer_id' => $customer->id])->save();
@@ -157,7 +162,7 @@ class CustomerController extends Controller
     ): void {
         // TCK-591 (verif-591 m1) — la détection sonde tout le CRM de l'agence : réservée à son
         // personnel. Un bailleur auteur d'une fiche s'en servait d'oracle (409 sur un numéro présent).
-        if ($agencyId !== null && ! $user->agitEnConsole()
+        if ($agencyId !== null
             && ! app(MembershipCapabilityResolver::class)->isStaffAt($user, $agencyId)) {
             return;
         }
@@ -267,16 +272,19 @@ class CustomerController extends Controller
         // courir sans locataire — relances vers personne, pénalités qui s'appliquent — et le
         // locataire à compte perdait l'accès à son bail, ses quittances et ses factures.
         abort_code_if(
-            // P162.03 (TCK-1716) — préavis compris.
-            $customer->leases()->whereIn('status', Lease::OPEN_STATUSES)->exists(),
+            // P162.03 (TCK-1716) — préavis compris. TCK-3782 — hors vente conclue.
+            $customer->leases()->whereIn('status', Lease::OPEN_STATUSES)->saufVentesConclues()->exists(),
             422,
             'customer.attached_to_open_lease',
         );
 
         // TCK-2578 (ADR-0101 § 7) — la note libre des comptes rendus de ses visites est vidée ;
         // verdict, objections et suite restent aux statistiques de l'agence.
-        DB::transaction(function () use ($customer): void {
+        // P271.01 (TCK-3259) — et son invitation ouverte est révoquée.
+        DB::transaction(function () use ($customer, $request): void {
             VisitReportService::forgetNotesOfCustomer((int) $customer->id);
+            Customer::query()->whereKey($customer->getKey())->lockForUpdate()->first();
+            app(InvitationService::class)->revokeOpenForInvitable($customer, $request->user());
             $customer->delete();
         });
 

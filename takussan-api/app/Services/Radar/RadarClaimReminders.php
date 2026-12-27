@@ -3,10 +3,12 @@
 namespace App\Services\Radar;
 
 use App\Http\Resources\Bases\BaseResource;
+use App\Models\Enums\RadarListingStage;
 use App\Models\Enums\RadarOutreachChannel;
 use App\Models\RadarAdvertiser;
 use App\Models\RadarClaimReminder;
 use App\Models\RadarConsent;
+use App\Models\RadarListing;
 use App\Models\RadarOutreach;
 use App\Models\User;
 use App\Services\Notifications\Whatsapp\WhatsappTemplateRef;
@@ -18,14 +20,20 @@ use App\Support\RadarWaMe;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * TCK-3063 (ADR-0143) — « Relancer la réclamation » : un accord confirmé dont l'annonceur n'a pas réclamé ses annonces
  * reçoit le texte fixe `reclamation.v1` ({@see ConsentMessageComposer::claimReminder()}), qui renvoie le MÊME lien que son
- * message d'accord et dit son échéance. **Le lien n'est pas renouvelé, l'échéance ne bouge pas.**
+ * message d'accord et dit jusqu'à quand il sert. **Le lien n'est pas renouvelé, l'échéance ne bouge pas.**
+ *
+ * **La date annoncée** (ADR-0143 amendé le 2026-12-23, TCK-3187) est la plus proche de l'échéance du lien et de la première
+ * purge à venir des annonces consenties : une annonce purgée ne se réclame plus, et la conservation ne s'allonge pas
+ * ({@see self::usableUntil()}, la seule définition : texte, gabarit, aperçu, refus et prochaine relance).
  *
  * **L'accord** dont il s'agit est le message porteur d'un accord valide le plus récent — la définition de
  * {@see RadarAdvertiserQueues::claimLinkIssuedAt()} : son `created_at` signe le lien, sa langue est celle du lien et du
@@ -33,14 +41,16 @@ use Illuminate\Support\Facades\Log;
  * d'écart ; la première n'attend pas) : un nouvel accord repart de zéro avec son propre lien.
  *
  * **Permise seulement si** (ADR-0143 §3) : ni STOP ni révocation, annonceur dans la file « Accord reçu » (accord valide et
- * annonce consentie non publiée), lien non expiré, aucune réponse API non tranchée (verrou d'ADR-0081, la règle de
+ * annonce consentie non publiée) dont une annonce au moins n'est pas encore réclamée par code (TCK-3121), lien encore utile
+ * à cette date, aucune réponse API non tranchée (verrou d'ADR-0081, la règle de
  * {@see RadarOutreachWorkflow::replyPending()}), sous la limite et l'écart — et, pour l'envoyer, prise en charge par
  * l'opérateur. L'aperçu dit ce qui bloque et ne rend alors ni texte ni lien `wa.me` ; l'envoi rejuge tout sous le verrou
  * de l'annonceur, et recompose lui-même le texte : celui du client n'est jamais lu.
  *
  * **Deux canaux, ceux du message d'accord** (§5) : « Ouvrir WhatsApp » puis « J'ai envoyé » (`manual`), ou l'API du numéro
  * du Radar (`api`) — seulement si le gabarit `reclamation.v1` est approuvé et configuré (`radar_whatsapp.templates`). Un
- * refus franc de Meta n'écrit rien ; un envoi ambigu vaut envoyé.
+ * refus franc de Meta n'écrit rien ; un envoi ambigu vaut envoyé, et une écriture défaite après l'envoi aussi
+ * ({@see self::keepSent()}).
  */
 final class RadarClaimReminders
 {
@@ -79,6 +89,7 @@ final class RadarClaimReminders
         private readonly ConsentMessageComposer $composer,
         private readonly ClaimLinks $claimLinks,
         private readonly RadarAdvertiserQueues $queues,
+        private readonly RadarConsentCoverage $coverage,
         private readonly RadarOutreachWorkflow $outreaches,
         private readonly AdvertiserClaim $claim,
         private readonly RadarWhatsappNumber $number,
@@ -92,7 +103,7 @@ final class RadarClaimReminders
     {
         $accord = $this->accord($advertiser);
         $blocking = $this->blocking($advertiser, $accord);
-        $expiresAt = $accord === null ? null : $this->claimLinks->expiresAt($accord->created_at);
+        $expiresAt = $this->deadline($advertiser, $accord);
         $text = $blocking === [] && $accord !== null ? $this->text($advertiser, $accord) : null;
 
         return [
@@ -100,7 +111,7 @@ final class RadarClaimReminders
             'locale' => $accord?->locale,
             'blocking' => $blocking,
             'claim_expires_at' => BaseResource::instantOnWire($expiresAt),
-            'reminders' => $this->reminders($accord),
+            'reminders' => $this->reminders($advertiser, $accord),
             'text' => $text,
             // Le numéro de l'ANNONCEUR seul (ADR-0077 §5) : sans blocage, il en a un (sinon `revoked`).
             'wa_me' => $text === null ? null : RadarWaMe::url((string) $advertiser->phone, $text),
@@ -123,58 +134,105 @@ final class RadarClaimReminders
             $this->number->assertUsable();
         }
 
-        $reminder = DB::transaction(function () use ($advertiser, $channel, $by, $templateName): RadarClaimReminder {
-            $locked = RadarAdvertiser::query()->whereKey($advertiser->getKey())->lockForUpdate()->firstOrFail();
-            abort_code_unless(
-                $locked->claimed_by_id === $by->id && $locked->claim_expires_at?->isFuture() === true,
-                409,
-                self::NOT_CLAIMED_BY_YOU,
-            );
-            $this->claim->assertHeld($locked, $by);
+        /** @var array{accord: RadarOutreach, text: string, columns: array<string, mixed>}|null $sent ce qui est parti par l'API */
+        $sent = null;
+        /** @var RadarClaimReminder|null $written la relance écrite, que sa transaction a pu défaire */
+        $written = null;
+        try {
+            $reminder = DB::transaction(function () use ($advertiser, $channel, $by, $templateName, &$sent, &$written): RadarClaimReminder {
+                $locked = RadarAdvertiser::query()->whereKey($advertiser->getKey())->lockForUpdate()->firstOrFail();
+                abort_code_unless(
+                    $locked->claimed_by_id === $by->id && $locked->claim_expires_at?->isFuture() === true,
+                    409,
+                    self::NOT_CLAIMED_BY_YOU,
+                );
+                $this->claim->assertHeld($locked, $by);
 
-            $accord = $this->accord($locked);
-            $blocking = $this->blocking($locked, $accord);
-            if ($blocking !== []) {
-                $code = $blocking[0];
-                abort_code(self::STATUS[$code] ?? 422, $code, $code === self::TOO_SOON ? ['next_possible_at' => $this->reminders($accord)['next_possible_at']] : []);
+                $accord = $this->accord($locked);
+                $blocking = $this->blocking($locked, $accord);
+                if ($blocking !== []) {
+                    $code = $blocking[0];
+                    abort_code(self::STATUS[$code] ?? 422, $code, $code === self::TOO_SOON ? ['next_possible_at' => $this->reminders($locked, $accord)['next_possible_at']] : []);
+                }
+                /** @var RadarOutreach $accord une relance sans blocage a son accord */
+                $text = $this->text($locked, $accord);
+
+                $columns = ['channel' => RadarOutreachChannel::WhatsappManual];
+                if ($channel === self::CHANNEL_API) {
+                    $columns = $this->dispatch($locked, $accord, (string) $templateName);
+                    $sent = ['accord' => $accord, 'text' => $text, 'columns' => $columns];
+                }
+
+                return $written = $this->record($locked, $accord, $text, $by, $columns);
+            });
+        } catch (Throwable $error) {
+            if ($sent === null) {
+                throw $error;
             }
-            /** @var RadarOutreach $accord une relance sans blocage a son accord */
-            $text = $this->text($locked, $accord);
-
-            $columns = ['channel' => RadarOutreachChannel::WhatsappManual];
-            if ($channel === self::CHANNEL_API) {
-                $columns = $this->dispatch($locked, $accord, (string) $templateName);
-            }
-
-            $reminder = RadarClaimReminder::query()->create([
-                'radar_advertiser_id' => $locked->id,
-                'radar_outreach_id' => $accord->id,
-                'version' => self::VERSION,
-                'locale' => $accord->locale,
-                'message' => $text,
-                'sent_at' => now(),
-                'sent_by_id' => $by->id,
-            ] + $columns);
-
-            // Le journal nomme le geste et les identifiants, jamais le texte ni le numéro.
-            activity('Admin')
-                ->causedBy($by)
-                ->performedOn($locked)
-                ->withProperties([
-                    'advertiser_id' => $locked->id,
-                    'outreach_id' => $accord->id,
-                    'reminder_id' => $reminder->id,
-                    'version' => self::VERSION,
-                    'channel' => $reminder->channel->value,
-                    'provider_status' => $reminder->provider_status,
-                ])
-                ->event('radar_claim_reminder_sent')
-                ->log('Relance de réclamation envoyée à l\'annonceur du Radar');
-
-            return $reminder;
-        });
+            $reminder = $this->keepSent($advertiser, $by, $sent, $written, $error);
+        }
 
         return ['reminder' => $reminder, 'preview' => $this->preview($advertiser->refresh())];
+    }
+
+    /**
+     * TCK-3115 (ADR-0081 §3, ADR-0143 §5) — Meta a la relance, mais une erreur a suivi : sans ceci, un second clic
+     * l'enverrait de nouveau. Elle est gardée, envoyée et ambiguë, avec l'identifiant de Meta s'il y en a un, sans rappeler
+     * Meta. Rien n'est rejugé : le message est parti, et le taire le ferait partir encore. Une erreur venue APRÈS la
+     * validation (un effet `afterCommit`) laisse la relance en base : elle est rendue telle quelle. Si cette écriture
+     * échoue à son tour, l'erreur remonte et le journal reste.
+     *
+     * @param  array{accord: RadarOutreach, text: string, columns: array<string, mixed>}  $sent
+     */
+    private function keepSent(RadarAdvertiser $advertiser, User $by, array $sent, ?RadarClaimReminder $written, Throwable $error): RadarClaimReminder
+    {
+        Log::error('[radar.whatsapp] erreur après l\'envoi d\'une relance de réclamation, gardée envoyée', [
+            'advertiser_id' => $advertiser->id,
+            'provider_message_id' => $sent['columns']['provider_message_id'],
+            'error' => class_basename($error),
+        ]);
+
+        return DB::transaction(function () use ($advertiser, $by, $sent, $written): RadarClaimReminder {
+            $locked = RadarAdvertiser::query()->whereKey($advertiser->getKey())->lockForUpdate()->firstOrFail();
+            $kept = $written === null ? null : RadarClaimReminder::query()->find($written->getKey());
+
+            return $kept ?? $this->record($locked, $sent['accord'], $sent['text'], $by, ['provider_status' => RadarWhatsappOutreach::STATUS_AMBIGUOUS] + $sent['columns']);
+        });
+    }
+
+    /**
+     * La relance et sa ligne de journal, dans la transaction et sous le verrou de l'appelant.
+     *
+     * @param  array<string, mixed>  $columns  les colonnes du canal
+     */
+    private function record(RadarAdvertiser $locked, RadarOutreach $accord, string $text, User $by, array $columns): RadarClaimReminder
+    {
+        $reminder = RadarClaimReminder::query()->create([
+            'radar_advertiser_id' => $locked->id,
+            'radar_outreach_id' => $accord->id,
+            'version' => self::VERSION,
+            'locale' => $accord->locale,
+            'message' => $text,
+            'sent_at' => now(),
+            'sent_by_id' => $by->id,
+        ] + $columns);
+
+        // Le journal nomme le geste et les identifiants, jamais le texte ni le numéro.
+        activity('Admin')
+            ->causedBy($by)
+            ->performedOn($locked)
+            ->withProperties([
+                'advertiser_id' => $locked->id,
+                'outreach_id' => $accord->id,
+                'reminder_id' => $reminder->id,
+                'version' => self::VERSION,
+                'channel' => $reminder->channel->value,
+                'provider_status' => $reminder->provider_status,
+            ])
+            ->event('radar_claim_reminder_sent')
+            ->log('Relance de réclamation envoyée à l\'annonceur du Radar');
+
+        return $reminder;
     }
 
     /**
@@ -203,11 +261,11 @@ final class RadarClaimReminders
         if (ClaimLinks::revoked($advertiser)) {
             return [self::REVOKED];
         }
-        if ($accord === null || ! $this->queues->contains($advertiser, RadarAdvertiserQueues::CONSENTED)) {
+        if ($accord === null || ! $this->queues->contains($advertiser, RadarAdvertiserQueues::CONSENTED) || ! $this->unclaimedLeft($advertiser)) {
             return [self::NOTHING_TO_CLAIM];
         }
         $blocking = [];
-        if (now()->greaterThanOrEqualTo($this->claimLinks->expiresAt($accord->created_at))) {
+        if (now()->greaterThanOrEqualTo($this->deadline($advertiser, $accord))) {
             $blocking[] = self::EXPIRED;
         }
         if ($this->outreaches->replyPending($advertiser)) {
@@ -224,28 +282,42 @@ final class RadarClaimReminders
     }
 
     /**
+     * TCK-3121 — reste-t-il une annonce de la file « Accord reçu » (consentie, sans motif) que l'annonceur n'a pas réclamée par
+     * code ? Une annonce réclamée garde cette étape jusqu'à sa publication ({@see RadarConsentCoverage::coveredByOtpOf()}).
+     */
+    private function unclaimedLeft(RadarAdvertiser $advertiser): bool
+    {
+        return $advertiser->listings()
+            ->where('stage', RadarListingStage::Consented->value)
+            ->whereNull('stage_reason')
+            ->whereNotIn('id', $this->coverage->coveredByOtpOf($advertiser))
+            ->exists();
+    }
+
+    /**
      * @return array{sent: int, max: int, last_sent_at: ?string, next_possible_at: ?string}
      */
-    private function reminders(?RadarOutreach $accord): array
+    private function reminders(RadarAdvertiser $advertiser, ?RadarOutreach $accord): array
     {
         $sent = $accord === null ? collect() : $this->sentFor($accord);
 
-        return $this->summary($sent->count(), $sent->last()?->sent_at, $accord?->created_at);
+        return $this->summary($sent->count(), $sent->last()?->sent_at, $this->deadline($advertiser, $accord));
     }
 
     /**
      * Les relances d'un accord telles que la console les lit : combien, la dernière, la prochaine possible (`null` à la
-     * limite, avant la première — elle n'attend pas —, ou quand elle tomberait à l'échéance du lien ou après). Une seule
+     * limite, avant la première — elle n'attend pas —, ou quand elle tomberait à la date annoncée ou après). Une seule
      * règle pour l'aperçu, la fiche et la file « Accord reçu » ({@see self::listColumns()}).
      *
+     * @param  CarbonInterface|null  $usableUntil  {@see self::usableUntil()}
      * @return array{sent: int, max: int, last_sent_at: ?string, next_possible_at: ?string}
      */
-    public function summary(int $sent, ?CarbonInterface $lastSentAt, ?CarbonInterface $linkIssuedAt): array
+    public function summary(int $sent, ?CarbonInterface $lastSentAt, ?CarbonInterface $usableUntil): array
     {
         $next = null;
-        if ($linkIssuedAt !== null && $lastSentAt !== null && $sent < self::max()) {
+        if ($usableUntil !== null && $lastSentAt !== null && $sent < self::max()) {
             $candidate = self::after($lastSentAt);
-            $next = $candidate->lessThan($this->claimLinks->expiresAt($linkIssuedAt)) ? $candidate : null;
+            $next = $candidate->lessThan($usableUntil) ? $candidate : null;
         }
 
         return [
@@ -256,11 +328,41 @@ final class RadarClaimReminders
         ];
     }
 
+    /** La date jusqu'à laquelle le lien sert : son échéance, ou la purge des annonces si elle vient avant ; null sans lien. */
+    public function usableUntil(?CarbonInterface $linkIssuedAt, ?CarbonInterface $purgeAt): ?CarbonInterface
+    {
+        if ($linkIssuedAt === null) {
+            return null;
+        }
+        $expiresAt = $this->claimLinks->expiresAt($linkIssuedAt);
+
+        return $purgeAt !== null && $purgeAt->lessThan($expiresAt) ? $purgeAt : $expiresAt;
+    }
+
+    private function deadline(RadarAdvertiser $advertiser, ?RadarOutreach $accord): ?CarbonInterface
+    {
+        $purgeAt = self::purgeAt()->where('radar_listings.radar_advertiser_id', $advertiser->getKey())->value('purge_at');
+
+        return $this->usableUntil($accord?->created_at, $purgeAt === null ? null : CarbonImmutable::parse($purgeAt));
+    }
+
     /**
-     * Deux sous-requêtes corrélées à `radar_advertisers`, pour la file « Accord reçu » : le nombre de relances de l'accord dont
-     * le lien court, et la date de la dernière. Pas de N+1, quelle que soit la page.
+     * La première purge à venir des annonces de la file « Accord reçu » (consenties, sans motif) ; si toutes sont échues — la
+     * purge passe une fois par jour —, la dernière, déjà passée.
+     */
+    private static function purgeAt(): QueryBuilder
+    {
+        return RadarListing::query()->toBase()
+            ->where('radar_listings.stage', RadarListingStage::Consented->value)
+            ->whereNull('radar_listings.stage_reason')
+            ->selectRaw('coalesce(min(radar_listings.purge_at) filter (where radar_listings.purge_at > ?), max(radar_listings.purge_at)) as purge_at', [now()->toDateTimeString()]);
+    }
+
+    /**
+     * Trois sous-requêtes corrélées à `radar_advertisers`, pour la file « Accord reçu » : le nombre de relances de l'accord dont
+     * le lien court, la date de la dernière, et la purge de ses annonces. Pas de N+1, quelle que soit la page.
      *
-     * @return array<string, Builder<RadarClaimReminder>>
+     * @return array<string, Builder<RadarClaimReminder>|QueryBuilder>
      */
     public static function listColumns(): array
     {
@@ -278,6 +380,7 @@ final class RadarClaimReminders
         return [
             'claim_reminders_sent' => $ofCurrentAccord()->selectRaw('count(*)'),
             'claim_reminders_last_at' => $ofCurrentAccord()->selectRaw('max(radar_claim_reminders.sent_at)'),
+            'claim_reminders_purge_at' => self::purgeAt()->whereColumn('radar_listings.radar_advertiser_id', 'radar_advertisers.id'),
         ];
     }
 
@@ -289,7 +392,7 @@ final class RadarClaimReminders
 
     private function text(RadarAdvertiser $advertiser, RadarOutreach $accord): string
     {
-        return $this->composer->claimReminder($accord->locale, $this->claimUrl($advertiser, $accord), $this->claimLinks->expiresAt($accord->created_at));
+        return $this->composer->claimReminder($accord->locale, $this->claimUrl($advertiser, $accord), $this->deadline($advertiser, $accord));
     }
 
     /** Le lien du message d'accord, à l'identique : même émission (`created_at`), même langue. */
@@ -308,7 +411,7 @@ final class RadarClaimReminders
     {
         $language = ((array) config('radar_whatsapp.template_languages', []))[$accord->locale] ?? null;
         abort_code_if(! is_string($language) || $language === '', 422, 'radar.whatsapp.template_missing');
-        $params = $this->composer->claimReminderParams($accord->locale, $this->claimUrl($advertiser, $accord), $this->claimLinks->expiresAt($accord->created_at));
+        $params = $this->composer->claimReminderParams($accord->locale, $this->claimUrl($advertiser, $accord), $this->deadline($advertiser, $accord));
         $result = $this->driver->sendTemplate((string) $advertiser->phone, new WhatsappTemplateRef($templateName, $language, $params), bin2hex(random_bytes(20)));
 
         if ($result->isTerminalSuccess()) {

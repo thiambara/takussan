@@ -72,8 +72,51 @@ describe('<ProfileServiceProviderSection> — un seul « Enregistrer » (TCK-263
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => expect(ecritures()).toHaveLength(1));
     expect(ecritures()).toEqual([
-      ['/api/me/profiles/5/trades', { intervention_zones: ['Dakar', 'Thiès'], hourly_rate: 6000, visit_fee: null }],
+      ['/api/me/profiles/5/trades', { intervention_zones: ['Dakar', 'Thiès'], hourly_rate: 6000 }],
     ]);
+  });
+
+  it('TCK-3635 — tarifs changés ailleurs : le non touché suit et ne repart pas, le touché garde la saisie et le dit', async () => {
+    const user = userEvent.setup();
+    let lus: typeof REGLAGES | object = { ...REGLAGES, visit_fee: 2000 };
+    API.apiRequest.mockImplementation(async () => ({ data: lus }));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+    const { container } = render(<QueryClientProvider client={client}>{withIntl(<ProfileServiceProviderSection />)}</QueryClientProvider>);
+    await screen.findByRole('button', { name: 'Enregistrer' });
+    const horaire = container.querySelector<HTMLInputElement>('#sp-profile-hourly')!;
+    const visite = container.querySelector<HTMLInputElement>('#sp-profile-visit')!;
+    await user.clear(horaire);
+    await user.type(horaire, '6000');
+
+    lus = { ...REGLAGES, trades: ['plumbing', 'electrical'], hourly_rate: 7000, visit_fee: 3000 };
+    await client.refetchQueries();
+    await waitFor(() => expect(visite).toHaveValue('3000'));
+    expect(screen.getByText('La valeur enregistrée a changé entre-temps : 7000')).toBeInTheDocument();
+    expect(screen.getByText('1 modification non enregistrée')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(ecritures()).toEqual([['/api/me/profiles/5/trades', { hourly_rate: 6000 }]]));
+  });
+
+  it('TCK-3635 — métiers et disponibilités touchés puis changés ailleurs : la ligne les nomme, le geste les reprend', async () => {
+    const user = userEvent.setup();
+    let lus: object = REGLAGES;
+    API.apiRequest.mockImplementation(async () => ({ data: lus }));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+    render(<QueryClientProvider client={client}>{withIntl(<ProfileServiceProviderSection />)}</QueryClientProvider>);
+    await screen.findByRole('button', { name: 'Enregistrer' });
+    await user.click(screen.getByTestId('trade-painting'));
+    await user.click(screen.getByTestId('availability-monday-morning'));
+
+    lus = { ...REGLAGES, trades: ['electrical'], available_slots: [{ day: 'tuesday', from: '17:00', to: '21:00' }] };
+    await client.refetchQueries();
+    expect(await screen.findByText('La valeur enregistrée a changé entre-temps : Électricité')).toBeInTheDocument();
+    expect(screen.getByText('La valeur enregistrée a changé entre-temps : Mardi Soir')).toBeInTheDocument();
+    for (const bouton of screen.getAllByRole('button', { name: 'Reprendre cette valeur' })) await user.click(bouton);
+    expect(screen.getByTestId('availability-tuesday-evening')).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByTestId('availability-monday-morning')).toHaveAttribute('aria-checked', 'false');
+    expect(screen.getByTestId('availability-monday-morning')).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
   });
 
   it('une disponibilité cochée : seul PATCH …/availability part', async () => {

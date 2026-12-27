@@ -3,6 +3,7 @@
 namespace Tests\Feature\Pont;
 
 use App\Models\Customer;
+use App\Models\Enums\InventoryStatus;
 use App\Models\Inventory;
 use App\Models\Lease;
 use App\Models\Property;
@@ -12,7 +13,9 @@ use App\Services\Lease\LeaseSignatureService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\ChannelManager;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Notification;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\ApiTestCase;
 use Tests\Support\FakeSmsRouter;
 use Tests\Support\SceneDuLienDAction;
@@ -158,6 +161,160 @@ class SignatureParLienTest extends ApiTestCase
         Notification::assertNothingSent();
     }
 
+    /** TCK-3289 (P271.02) — plus rien à signer pour cette partie : la lecture le dit, sans consommer le lien ni envoyer de code. */
+    #[DataProvider('etatsDesLieuxSansSignatureAttendue')]
+    public function test_un_etat_des_lieux_qui_n_attend_plus_la_signature_le_dit_a_la_lecture(array $attributs): void
+    {
+        [$jeton, $lien] = $this->lien($this->locataire, 'inventory.sign', $this->inventaire, self::NUMERO_DU_LIEN);
+        // L'autre partie a signé : le geste reste attendu de celle-ci.
+        $this->inventaire->forceFill(['owner_signed' => true])->save();
+        $this->getJson("/api/a/{$jeton}")->assertOk()->assertJsonPath('data.state', 'open');
+
+        $this->inventaire->forceFill(['owner_signed' => false, ...$attributs])->save();
+
+        $this->getJson("/api/a/{$jeton}")->assertOk()
+            ->assertJsonPath('data.gesture', 'inventory.sign')
+            ->assertJsonPath('data.state', 'not_expected');
+        $this->assertNull($lien->fresh()->used_at);
+        Notification::assertNothingSent();
+    }
+
+    /** @return array<string, array{0: array<string, mixed>}> */
+    public static function etatsDesLieuxSansSignatureAttendue(): array
+    {
+        return [
+            'déjà signé par cette partie' => [['tenant_signed' => true]],
+            'signé par tous' => [['tenant_signed' => true, 'owner_signed' => true, 'status' => InventoryStatus::Signed]],
+            'contesté : il ne se signe plus' => [['status' => InventoryStatus::Disputed]],
+        ];
+    }
+
+    /** TCK-3311 (P271.02) — plus partie au bail, ou bien supprimé : rien de l'état des lieux ne se lit plus. */
+    #[DataProvider('droitsPerdusSurUnEtatDesLieux')]
+    public function test_une_partie_qui_a_perdu_le_droit_ne_lit_plus_rien_de_l_etat_des_lieux(string $perte, bool $signe): void
+    {
+        $this->inventaire->forceFill(['tenant_signed' => $signe])->save();
+        [$jeton, $lien] = $this->lien($this->locataire, 'inventory.sign', $this->inventaire, self::NUMERO_DU_LIEN);
+        $bail = $this->inventaire->lease;
+        $bien = $this->inventaire->property;
+        $fiche = $bail->tenant;
+
+        match ($perte) {
+            'autre locataire' => $fiche->forceFill(['user_id' => User::factory()->create()->id])->save(),
+            'bail supprimé' => $bail->delete(),
+            'bien supprimé' => $bien->delete(),
+        };
+        $this->assertLienSansProjection($jeton, $lien);
+        Notification::assertNotSentTo($this->locataire, LeaseSignatureCodeNotification::class);
+
+        match ($perte) {
+            'autre locataire' => $fiche->forceFill(['user_id' => $this->locataire->id])->save(),
+            'bail supprimé' => $bail->restore(),
+            'bien supprimé' => $bien->restore(),
+        };
+        $this->getJson("/api/a/{$jeton}")->assertOk()->assertJsonPath('data.state', $signe ? 'not_expected' : 'open');
+    }
+
+    /** @return array<string, array{0: string, 1: bool}> */
+    public static function droitsPerdusSurUnEtatDesLieux(): array
+    {
+        return [
+            'la fiche du bail passe à un autre compte' => ['autre locataire', false],
+            'bail supprimé' => ['bail supprimé', false],
+            'bien supprimé' => ['bien supprimé', false],
+            'bien supprimé, déjà signé' => ['bien supprimé', true],
+        ];
+    }
+
+    /** TCK-3785 (P329.03) — l'envoi du code et le refus d'un renvoi trop tôt disent tous deux les secondes à attendre. */
+    public function test_l_envoi_du_code_et_le_renvoi_trop_tot_rendent_le_delai(): void
+    {
+        $this->freezeSecond();
+        [$jeton] = $this->lien($this->locataire, 'inventory.sign', $this->inventaire, self::NUMERO_DU_LIEN);
+
+        $this->postJson("/api/a/{$jeton}/code")->assertOk()->assertJsonPath('data.retry_after', 60);
+
+        $this->travel(20)->seconds();
+        $this->postJson("/api/a/{$jeton}/code")
+            ->assertTooManyRequests()
+            ->assertJsonPath('code', 'action_link.resend_too_soon')
+            ->assertJsonPath('retry_after', 40);
+
+        $this->travel(40)->seconds();
+        $this->postJson("/api/a/{$jeton}/code")->assertOk()->assertJsonPath('data.retry_after', 60);
+    }
+
+    /**
+     * TCK-3785 (P329.03) — l'essai qui pose le verrou le dit tout de suite (423), comme pour le bail et la signature sur
+     * place ; chaque 423 porte les secondes restantes, à la signature comme à la demande d'un code.
+     */
+    public function test_le_cinquieme_code_faux_rend_le_verrou_et_son_delai(): void
+    {
+        $this->freezeSecond();
+        [$jeton, $lien] = $this->lien($this->locataire, 'inventory.sign', $this->inventaire, self::NUMERO_DU_LIEN);
+        $code = $this->demanderLeCode($jeton);
+        $faux = ['signature' => self::SIGNATURE, 'code' => $code === '000000' ? '111111' : '000000'];
+
+        foreach (range(1, 4) as $essai) {
+            $this->postJson("/api/a/{$jeton}", $faux)->assertUnprocessable()->assertJsonPath('code', 'action_link.code_invalid');
+        }
+        $this->postJson("/api/a/{$jeton}", $faux)
+            ->assertStatus(423)->assertJsonPath('code', 'action_link.code_locked')->assertJsonPath('retry_after', 900);
+
+        $this->travel(5)->minutes();
+        $this->postJson("/api/a/{$jeton}", ['signature' => self::SIGNATURE, 'code' => $code])
+            ->assertStatus(423)->assertJsonPath('code', 'action_link.code_locked')->assertJsonPath('retry_after', 600);
+        $this->postJson("/api/a/{$jeton}/code")
+            ->assertStatus(423)->assertJsonPath('code', 'action_link.code_locked')->assertJsonPath('retry_after', 600);
+
+        $this->travel(10)->minutes();
+        $this->postJson("/api/a/{$jeton}/code")->assertOk();
+        $this->assertFalse((bool) $this->inventaire->fresh()->tenant_signed);
+        $this->assertNull($lien->fresh()->used_at);
+    }
+
+    /** TCK-3785 (P329.03) — un code juste mais expiré est refusé comme un code faux : la réponse ne distingue pas les deux. */
+    public function test_un_code_expire_est_refuse_comme_un_code_faux(): void
+    {
+        [$jeton] = $this->lien($this->locataire, 'inventory.sign', $this->inventaire, self::NUMERO_DU_LIEN);
+        $code = $this->demanderLeCode($jeton);
+        $faux = $this->postJson("/api/a/{$jeton}", ['signature' => self::SIGNATURE, 'code' => $code === '000000' ? '111111' : '000000']);
+
+        $this->travel(11)->minutes();
+        $expire = $this->postJson("/api/a/{$jeton}", ['signature' => self::SIGNATURE, 'code' => $code])->assertUnprocessable();
+
+        $this->assertSame($faux->json(), $expire->json());
+        $this->assertSame('action_link.code_invalid', $expire->json('code'));
+    }
+
+    /**
+     * P339.07 (TCK-4013) — la borne horaire des SMS se compte au numéro du lien : atteinte, elle se dit avec son délai avant
+     * d'émettre un code. Le dernier code parti reste donc le bon.
+     */
+    public function test_la_borne_des_sms_du_numero_du_lien_se_dit_sans_emettre_de_code(): void
+    {
+        $this->withoutMiddleware(ThrottleRequests::class);
+        $this->freezeSecond();
+        config()->set('sms.rate_limit.per_user_per_hour', 5);
+        Notification::swap(new ChannelManager($this->app));
+        $sms = FakeSmsRouter::install();
+        [$jeton] = $this->lien($this->locataire, 'inventory.sign', $this->inventaire, self::NUMERO_DU_LIEN);
+        foreach (range(1, 5) as $envoi) {
+            $this->postJson("/api/a/{$jeton}/code")->assertOk();
+            $this->travel(1)->minutes();
+        }
+
+        $this->postJson("/api/a/{$jeton}/code")
+            ->assertTooManyRequests()
+            ->assertJsonPath('code', 'action_link.sms_limit_reached')
+            ->assertJsonPath('retry_after', 3300)
+            ->assertJsonPath('params.minutes', 55)
+            ->assertHeader('Retry-After', '3300');
+
+        $this->assertCount(5, $sms->sentTo(self::NUMERO_DU_LIEN));
+        $this->postJson("/api/a/{$jeton}", ['signature' => self::SIGNATURE, 'code' => $sms->lastCodeFor(self::NUMERO_DU_LIEN)])->assertOk();
+    }
+
     private function demanderLeCode(string $jeton): string
     {
         $this->postJson("/api/a/{$jeton}/code")->assertOk();
@@ -169,5 +326,23 @@ class SignatureParLienTest extends ApiTestCase
         });
 
         return (string) $code;
+    }
+
+    /** P367.01 — la page donne la version et la fiche où relire ; un contenu changé refuse le code, puis la signature. */
+    public function test_un_etat_des_lieux_change_depuis_la_page_ne_se_signe_pas_par_lien(): void
+    {
+        [$jeton, $lien] = $this->lien($this->locataire, 'inventory.sign', $this->inventaire, self::NUMERO_DU_LIEN);
+        $page = $this->getJson("/api/a/{$jeton}")->assertOk()->assertJsonPath('data.object.id', $this->inventaire->id);
+        $lue = $page->json('data.object.content_version');
+        $this->inventaire->update(['notes' => 'Retenue de 150 000 F pour la porte']);
+
+        $this->postJson("/api/a/{$jeton}/code", ['expected_version' => $lue])
+            ->assertStatus(409)->assertJsonPath('code', 'common.changed_since_read');
+        $code = $this->demanderLeCode($jeton);
+        $this->postJson("/api/a/{$jeton}", ['signature' => self::SIGNATURE, 'code' => $code, 'expected_version' => $lue])->assertStatus(409);
+        $this->assertNull($lien->fresh()->used_at);
+
+        $relue = $this->getJson("/api/a/{$jeton}")->json('data.object.content_version');
+        $this->postJson("/api/a/{$jeton}", ['signature' => self::SIGNATURE, 'code' => $code, 'expected_version' => $relue])->assertOk();
     }
 }

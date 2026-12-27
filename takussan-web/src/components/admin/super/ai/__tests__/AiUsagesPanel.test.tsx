@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '@/lib/api';
 import { fetchAdminAiProviders, fetchAdminAiUsages, patchAdminAiUsage } from '@/lib/queries/super-admin';
 import { SUPER_ADMIN } from '@/test/habilitations';
 import { rendre } from '@/test/rendu';
@@ -48,6 +49,17 @@ describe('usages IA (TCK-2385)', () => {
     expect(screen.queryByRole('option', { name: 'OpenAI · modele-o' })).not.toBeInTheDocument();
   });
 
+  it('ne propose de forcer que les modèles de la nature du rôle (P274.08)', async () => {
+    vi.mocked(fetchAdminAiProviders).mockResolvedValue({ data: [{ ...providers[0], model_kinds: { 'modele-a': 'text', 'modele-b': 'transcription' } }] });
+    renderPanel();
+    await ouvrirLesReglages();
+
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Modèle forcé' }));
+
+    expect(await screen.findByRole('option', { name: 'Anthropic · modele-a' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Anthropic · modele-b' })).not.toBeInTheDocument();
+  });
+
   it('un changement de modèle seul n’épingle pas le plafond par défaut', async () => {
     renderPanel();
     await ouvrirLesReglages();
@@ -72,6 +84,23 @@ describe('usages IA (TCK-2385)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
     expect(vi.mocked(patchAdminAiUsage).mock.calls[0][1]).toEqual({ daily_budget_usd: '0.01' });
+  });
+
+  it('forcer un modèle sous la référence ouvre le motif, et le rejeu le porte (P274.04)', async () => {
+    vi.mocked(patchAdminAiUsage).mockRejectedValueOnce(new ApiError(422, { code: 'ai.evaluation_below_baseline', message: 'Ce modèle a été évalué sous la référence : indiquez un motif.' }));
+    renderPanel();
+    await ouvrirLesReglages();
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Modèle forcé' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Anthropic · modele-b' }));
+    expect(screen.queryByLabelText('Motif de la dérogation')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+    const motif = await screen.findByLabelText('Motif de la dérogation');
+    expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
+    await userEvent.type(motif, 'Panne prolongée');
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+    expect(vi.mocked(patchAdminAiUsage).mock.lastCall?.[1]).toEqual({ forced_provider: 'anthropic', forced_model: 'modele-b', override_reason: 'Panne prolongée' });
   });
 
   it('retirer le forçage l’envoie', async () => {

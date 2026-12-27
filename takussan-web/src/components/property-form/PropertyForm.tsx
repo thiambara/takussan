@@ -6,13 +6,18 @@
 // ne change jamais le titulaire (ADR-0036, amendement du 2026-10-19), et n'a pas de choix du bailleur.
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { useTranslations } from 'next-intl';
 import { Loader2 } from 'lucide-react';
 import { useFormState, useWatch } from 'react-hook-form';
 
+import type { ContactsAEnregistrer } from '@/components/contact/ContactsSurPlaceDuBien';
 import { useFloatingDockSlot } from '@/components/floating-dock';
+import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
+import { REQUETE_DE_LA_BARRE } from '@/components/layout/plein-ecran';
+import { BarreDAction } from '@/components/ui/barre-d-action';
 import { Button } from '@/components/ui/button';
+import { useToast } from '@/components/ui/toast';
 import { fieldDensityScope } from '@/components/ui/field-density';
 import {
   FormAmountInput,
@@ -21,11 +26,17 @@ import {
   FormInput,
   FormSelect,
   FormTextarea,
+  RelectureDuFormulaireContext,
 } from '@/components/forms';
 import { FormDatePicker } from '@/components/forms/FormDatePicker';
 import { useApiForm } from '@/hooks/useApiForm';
+import { useFormulaireRelu } from '@/hooks/useFormulaireRelu';
 import { useAvertissementDepart } from '@/hooks/useAvertissementDepart';
-import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
+import { useEcriture } from '@/hooks/useEcriture';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
+import { useDeclarerLEdition } from '@/lib/biens/edition-en-cours';
+import { espaceDeLOnglet, type EspaceDeLOnglet } from '@/lib/espace-de-l-onglet';
+import { retapesPendantLEnvoi } from '@/lib/saisie-relue';
 import { ApiError } from '@/lib/api';
 import {
   conditionValues,
@@ -35,7 +46,7 @@ import {
   type PropertyFormValues,
 } from '@/lib/schemas/property';
 import {
-  setPropertyTagsAction,
+  changePropertyTagsAction,
   updatePropertyAction,
 } from '@/app/actions/dashboard-properties';
 import type { PropertyDetail } from '@/types/property';
@@ -49,7 +60,7 @@ import {
   rentPeriodOptions as fabriqueRentPeriodOptions,
 } from './options';
 import {
-  toUpdatePayload,
+  corpsDesChampsModifies,
   withClearedFields,
   type PropertyAddressBlock,
   type PropertyUpdatePayload,
@@ -64,7 +75,14 @@ import { ChampsPosition } from './ChampsPosition';
 interface PropertyFormProps {
   readonly mode: 'edit';
   readonly property: PropertyDetail;
-  readonly tags?: Tag[];
+  /** Le catalogue d'équipements ; `null` : il n'a pas pu être lu (TCK-3382). */
+  readonly tags?: Tag[] | null;
+  /** Faux : la section qui le porte est montée mais cachée (TCK-3799). Sa barre d'enregistrement s'efface, sa saisie reste. */
+  readonly affiche?: boolean;
+  /** Rouvre la section qui le porte : un enregistrement lancé d'ailleurs a été refusé (TCK-3801). */
+  readonly onMontrer?: () => void;
+  /** Les contacts sur place de la même section : modifiés, ils partent après le bien (P331.04). */
+  readonly contactsSurPlace?: RefObject<ContactsAEnregistrer | null>;
 }
 
 function toDefaults(property: PropertyDetail): PropertyFormValues {
@@ -147,7 +165,7 @@ const CHAMPS_ADRESSE_EFFACABLES = [
 }[];
 
 /**
- * `toUpdatePayload` (payload.ts) OMET toute clé d'adresse vide — juste pour un champ jamais
+ * `corpsDesChampsModifies` (payload.ts) OMET toute clé d'adresse vide — juste pour un champ jamais
  * rempli, faux pour un champ qu'on vient de VIDER : la clé omise ne dit rien au backend, qui
  * laisse alors l'ancienne valeur en base (charge héritée de TCK-464, reportée deux fois).
  *
@@ -189,12 +207,18 @@ function equipementsDuBien(property: PropertyDetail): Tag[] {
     }));
 }
 
-const SM_BREAKPOINT_PX = 640;
+/** Un lieu et son identifiant, une position : gardés ou suivis ensemble quand le bien se relit (TCK-3633). */
+const CHAMPS_SOLIDAIRES = [
+  ['region', 'geo_region_id'],
+  ['city', 'geo_city_id'],
+  ['quarter', 'geo_neighborhood_id'],
+  ['latitude', 'longitude'],
+] as const satisfies readonly (readonly (keyof PropertyFormValues)[])[];
+
 /** Hauteur de la barre d'enregistrement (bordure + `pt-4` + bouton `lg` + `pb-4`), mesurée. */
 const SAVE_BAR_HEIGHT_PX = 73;
-const SAVE_BAR_HEIGHT_TWO_ROWS_PX = 105;
 
-export function PropertyForm({ property, tags = [] }: PropertyFormProps) {
+export function PropertyForm({ property, tags = [], affiche = true, onMontrer, contactsSurPlace }: PropertyFormProps) {
   const t = useTranslations('property.form');
   // TCK-292 — les six vocabulaires d'enum viennent du dictionnaire ; `./options` ne porte plus que
   // l'espace de noms et la fabrique. Les hooks sont posés AVANT toute sortie anticipée.
@@ -204,6 +228,8 @@ export function PropertyForm({ property, tags = [] }: PropertyFormProps) {
   const tTitleType = useTranslations(PROPERTY_ENUM_NAMESPACES.titleType);
   const tCondition = useTranslations(PROPERTY_ENUM_NAMESPACES.condition);
   const router = useRouter();
+  const ecrire = useEcriture('bien');
+  const toast = useToast();
   const propertyTypeOptions = fabriquePropertyTypeOptions(tType);
   const contractTypeOptions = fabriqueContractTypeOptions(tContractType);
   const rentPeriodOptions = fabriqueRentPeriodOptions(tRentPeriod);
@@ -213,27 +239,38 @@ export function PropertyForm({ property, tags = [] }: PropertyFormProps) {
     ...conditionValues.map((v) => ({ value: v, label: tCondition(v) })),
   ];
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
-  const [tagsWarning, setTagsWarning] = useState<string | null>(null);
+  // Le bien est enregistré, et ce qui devait le suivre a été refusé : ses équipements, ou ses contacts sur place.
+  const [resteARefaire, setResteARefaire] = useState<string | null>(null);
   // La barre d'enregistrement colle au bas de l'écran : elle revendique le bord bas auprès du
   // dock, sans quoi la bulle de messagerie recouvrait « Enregistrer les modifications » à 390
-  // comme à 1366 px (mesuré le 2026-09-16). Sous `sm`, la barre tient sur deux lignes.
-  const barreSurDeuxLignes = useMatchesMaxWidth(SM_BREAKPOINT_PX - 1);
+  // comme à 1366 px (mesuré le 2026-09-16). Sous `md`, rien ne colle ici (TCK-3145) : le bord bas est à la coque.
+  const telephone = useMatchesMedia(REQUETE_DE_LA_BARRE);
   const saveBar = useFloatingDockSlot({
     id: 'property-form-save-bar',
     corner: 'bottom-full',
-    height: barreSurDeuxLignes ? SAVE_BAR_HEIGHT_TWO_ROWS_PX : SAVE_BAR_HEIGHT_PX,
+    height: SAVE_BAR_HEIGHT_PX,
+    enabled: !telephone && affiche,
     safeAreaInset: 'calc(var(--spacing) * 4 + env(safe-area-inset-bottom))',
   });
 
+  // TCK-3724 — l'espace de l'enregistrement en cours : le bien et ses équipements partent sous le même, reprise comprise.
+  const espaceDeLEnvoi = useRef<EspaceDeLOnglet>(null);
+  // TCK-3801 (P331.05) — un enregistrement demandé par un geste de l'en-tête (« Enregistrer et publier ») reste sur la page.
+  const surPlace = useRef({ demande: false, abouti: false });
+  const lues = toDefaults(property);
+  const departDesEquipements = useRef<readonly number[]>(lues.tag_ids ?? []);
+  // P378.01 (TCK-4078) — la saisie telle qu'elle est partie : ce qui a été tapé depuis n'est pas enregistré.
+  const partie = useRef<PropertyFormValues>(lues);
   const { form, isSubmitting, globalError, handleSubmit, clearGlobalError } =
     useApiForm<PropertyFormValues, PropertyDetail>({
       schema: propertyFormSchema,
-      defaultValues: toDefaults(property),
+      defaultValues: lues,
       onSubmit: async (values) => {
         setSuccessMessage(null);
-        setTagsWarning(null);
+        setResteARefaire(null);
+        partie.current = structuredClone(form.getValues());
         const payload = values as unknown as PropertyFormPayload;
-        const basePayload = toUpdatePayload(payload);
+        const basePayload = corpsDesChampsModifies(payload, form.formState.dirtyFields);
         const address = withAddressErasures(
           basePayload.address,
           payload,
@@ -244,18 +281,21 @@ export function PropertyForm({ property, tags = [] }: PropertyFormProps) {
           payload,
           form.formState.dirtyFields as Partial<Record<string, unknown>>,
         );
-        const result = await updatePropertyAction(property.id, finalPayload);
+        const espace = espaceDeLEnvoi.current ?? espaceDeLOnglet();
+        const result = await ecrire(() => updatePropertyAction(property.id, finalPayload, espace), { ids: [property.id], relirePage: false });
         if (!result.ok) {
           throw new ApiError(result.status ?? 500, {
             message: result.message,
             errors: result.errors,
           });
         }
+        espaceDeLEnvoi.current = espace;
         return result.data as PropertyDetail;
       },
       onSuccess: async (result) => {
         if (!result?.id) {
-          router.push('/app/properties');
+          if (!surPlace.current.demande) router.push('/app/properties');
+          surPlace.current.abouti = true;
           router.refresh();
           return;
         }
@@ -276,28 +316,83 @@ export function PropertyForm({ property, tags = [] }: PropertyFormProps) {
           type: values.type,
           contract: values.contract_type,
         };
-        if (isFieldRelevant('tag_ids', contexteCourant)) {
-          const resultatTags = await setPropertyTagsAction(pid, values.tag_ids ?? [], values.tag_names ?? []);
+        let statutRendu = result.status;
+        // P330.05 — les ajouts et les retraits, comptés depuis la liste d'où la personne est partie, même si le bien a été
+        // relu depuis : ce qu'un collègue a ajouté ou retiré entre-temps reste.
+        const depart = departDesEquipements.current;
+        const choisis = values.tag_ids ?? [];
+        const gestes = {
+          ajoutes: choisis.filter((x) => !depart.includes(x)),
+          retires: depart.filter((x) => !choisis.includes(x)),
+          noms: values.tag_names ?? [],
+        };
+        const equipementsModifies = gestes.ajoutes.length + gestes.retires.length + gestes.noms.length > 0;
+        if (equipementsModifies && isFieldRelevant('tag_ids', contexteCourant)) {
+          const resultatTags = await ecrire(() => changePropertyTagsAction(pid, gestes, espaceDeLEnvoi.current), { ids: [pid], relirePage: false });
           if (!resultatTags.ok) {
             // Le bien EST enregistré : quitter la page ou parler d'échec enverrait ressaisir des
             // modifications déjà en base. On reste ici, c'est d'ici qu'on réessaie.
-            setTagsWarning(t('amenities.saveFailed'));
+            setResteARefaire(t('amenities.saveFailed'));
             return;
           }
+          statutRendu = resultatTags.data?.status ?? statutRendu;
         }
+        const contactsEnregistres = (await contactsSurPlace?.current?.enregistrer(espaceDeLEnvoi.current)) ?? true;
+        espaceDeLEnvoi.current = null;
 
-        setSuccessMessage(t('updated'));
-        router.push('/app/properties');
+        if (property.status !== 'pending_review' && statutRendu === 'pending_review') {
+          // TCK-3361 (P279.07) — l'agence modère : la retouche a retiré l'annonce du site (ADR-0043). Dit par un toast, que
+          // porte la coque : le message sur place partirait avec la page.
+          toast.add({ title: t('updatedOffline'), type: 'success', timeout: 10000 });
+        } else if (contactsEnregistres) {
+          setSuccessMessage(t('updated'));
+        }
+        // Sur place, ce qui vient de partir n'est plus une modification : la base des champs suit.
+        // P330.05 — le départ des équipements aussi, sans attendre que le bien soit relu.
+        // P378.01 — un champ retapé pendant l'envoi reste une modification, et la page reste pour lui.
+        const envoyee = { ...partie.current, tag_ids: values.tag_ids, tag_names: values.tag_names } as PropertyFormValues;
+        const retapes = retapesPendantLEnvoi(form.getValues(), envoyee);
+        if (surPlace.current.demande || !contactsEnregistres || Object.keys(retapes).length > 0) {
+          form.reset(envoyee, { keepFieldsRef: true });
+          for (const [cle, valeur] of Object.entries(retapes)) {
+            form.setValue(cle as keyof PropertyFormValues, valeur as never, { shouldDirty: true });
+          }
+          departDesEquipements.current = choisis;
+        } else router.push('/app/properties');
+        // P331.04 — contacts refusés : la page reste, leur saisie aussi, et leur bloc en dit la raison.
+        if (!contactsEnregistres) setResteARefaire(t('contactsSaveFailed'));
+        surPlace.current.abouti = contactsEnregistres;
         router.refresh();
       },
     });
 
   const { control, formState } = form;
+  // TCK-3633 (P303.04) — un champ non touché suit le bien relu ; touché et changé ailleurs, il le dit sous lui.
+  const relecture = useFormulaireRelu({ form, lues, identite: property.id, solidaires: CHAMPS_SOLIDAIRES });
+  // Par son contenu : un simple rendu ne doit pas ramener le départ d'avant un enregistrement sur place.
+  const departRelu = JSON.stringify(relecture.departDe('tag_ids') ?? []);
+  useEffect(() => {
+    departDesEquipements.current = JSON.parse(departRelu) as readonly number[];
+  }, [departRelu]);
   const dirtyCount = Object.keys(formState.dirtyFields).length;
   // P08.06 (TCK-755) — avertir avant de quitter la page, seulement quand le formulaire est modifié.
   // `useFormState` et non `form.formState` lu au rendu : compilé, la lecture resterait figée (TCK-571).
   const { isDirty } = useFormState({ control: form.control });
   useAvertissementDepart(isDirty);
+  useDeclarerLEdition(property.id, isDirty, {
+    enregistrer: async () => {
+      surPlace.current = { demande: true, abouti: false };
+      await handleSubmit();
+      const { abouti } = surPlace.current;
+      surPlace.current = { demande: false, abouti: false };
+      return abouti;
+    },
+    montrer: () => onMontrer?.(),
+  });
+  // TCK-3145 (P259.01) — la règle de `PiedDEnregistrement` (TCK-2635) : au téléphone, tant qu'il y a des modifications,
+  // « Enregistrer » est dans la barre d'action de la coque, à la place des onglets et des gestes du bien.
+  const idFormulaire = useId();
+  const enBarre = telephone && isDirty && affiche;
   // TCK-564 — `useWatch`, jamais `watch()` lu pendant le rendu (cf. `wizard/steps/StepBien.tsx`).
   // Dans les étapes du parcours, une lecture `watch()` restait figée une fois compilée. Ici, dans
   // l'HÔTE du formulaire, elle ne l'est pas aujourd'hui — mais seulement parce que la sortie du
@@ -313,10 +408,25 @@ export function PropertyForm({ property, tags = [] }: PropertyFormProps) {
   const description = descriptionSaisie ?? '';
   const ctx: RelevanceContext = { type: typeDuBien, contract: contractType, rentPeriod: periode };
 
+  // En portail dans la coque, la barre est hors du `<form>` : le bouton le nomme.
+  const enregistrer = (
+    <Button type="submit" form={idFormulaire} disabled={isSubmitting} size={enBarre ? 'default' : 'lg'}>
+      {isSubmitting ? (
+        <>
+          <Loader2 className="animate-spin" aria-hidden="true" />
+          <span>{t('footer.saving')}</span>
+        </>
+      ) : (
+        <span>{t('footer.saveChanges')}</span>
+      )}
+    </Button>
+  );
+
   return (
     /* TCK-468 — même portée de densité que le parcours de publication : les deux écrans qui
        portent des champs ET des pastilles répondent au même régime (44 px). */
-    <form onSubmit={handleSubmit} className="space-y-8" noValidate {...fieldDensityScope()}>
+    <RelectureDuFormulaireContext.Provider value={relecture}>
+    <form id={idFormulaire} onSubmit={handleSubmit} className="space-y-8" noValidate {...fieldDensityScope()}>
       <FormGlobalError>
         {globalError ? (
           <span className="flex items-center justify-between gap-4">
@@ -339,12 +449,12 @@ export function PropertyForm({ property, tags = [] }: PropertyFormProps) {
           {successMessage}
         </p>
       ) : null}
-      {tagsWarning ? (
+      {resteARefaire ? (
         <p
           role="status"
           className="rounded-md border border-warning/30 bg-warning/10 px-4 py-3 text-sm font-medium text-warning-foreground"
         >
-          {tagsWarning}
+          {resteARefaire}
         </p>
       ) : null}
 
@@ -361,7 +471,7 @@ export function PropertyForm({ property, tags = [] }: PropertyFormProps) {
           required
           profil="phrase"
           placeholder={t('fields.titlePlaceholder')}
-          maxLength={200}
+          maxLength={255}
         />
         <div className="grid gap-4 md:grid-cols-2">
           <FormSelect
@@ -573,8 +683,9 @@ export function PropertyForm({ property, tags = [] }: PropertyFormProps) {
       ) : null}
 
       <div
-        style={{ paddingBottom: saveBar.paddingBottom }}
-        className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-background/95 pt-4 backdrop-blur supports-[backdrop-filter]:bg-background/80"
+        data-slot="pied-du-formulaire"
+        style={telephone ? undefined : { paddingBottom: saveBar.paddingBottom }}
+        className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 md:sticky md:bottom-0 md:z-10 md:bg-background/95 md:backdrop-blur md:supports-[backdrop-filter]:bg-background/80"
       >
         <p className="text-xs text-muted-foreground" aria-live="polite">
           {dirtyCount > 0 ? t('footer.dirty', { count: dirtyCount }) : t('footer.noChanges')}
@@ -589,18 +700,16 @@ export function PropertyForm({ property, tags = [] }: PropertyFormProps) {
           >
             {t('footer.cancel')}
           </Button>
-          <Button type="submit" disabled={isSubmitting} size="lg">
-            {isSubmitting ? (
-              <>
-                <Loader2 className="animate-spin" aria-hidden="true" />
-                <span>{t('footer.saving')}</span>
-              </>
-            ) : (
-              <span>{t('footer.saveChanges')}</span>
-            )}
-          </Button>
+          {enBarre ? null : enregistrer}
         </div>
       </div>
+      {enBarre ? (
+        <>
+          <DeclarerEnTete formulaire />
+          <BarreDAction>{enregistrer}</BarreDAction>
+        </>
+      ) : null}
     </form>
+    </RelectureDuFormulaireContext.Provider>
   );
 }

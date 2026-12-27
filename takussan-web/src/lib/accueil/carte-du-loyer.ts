@@ -1,4 +1,5 @@
-import { joursJusquA } from '@/components/payments/locataire/resume';
+import { joursJusquA, montantsDuResume } from '@/components/payments/locataire/resume';
+import type { MontantEnDevise } from '@/lib/format/par-devise';
 import type { LigneDuDu, ProchainLoyer, ResumeDuLoyer } from '@/types/invoice';
 
 /**
@@ -6,7 +7,7 @@ import type { LigneDuDu, ProchainLoyer, ResumeDuLoyer } from '@/types/invoice';
  * l'API (`GET /api/me/rent-summary`, TCK-2649) : aucune addition ici, le total vient de l'API.
  *
  * La caution et sa restitution n'y entrent jamais : le résumé ne lit que les termes périodiques
- * (loyer, charges) et les pénalités, et `next_rent` que le loyer (`TenantRentSummary`).
+ * (loyer, charges), les régularisations et les pénalités (TCK-4058), et `next_rent` que le loyer (`TenantRentSummary`).
  *
  *  - `du` : il reste quelque chose d'échu. La carte dit le TOTAL, le retard (le plus long des lignes
  *    qui en portent un ; aucun quand aucune n'en porte), et « Payer » vise l'échéance de loyer ou de
@@ -19,7 +20,8 @@ import type { LigneDuDu, ProchainLoyer, ResumeDuLoyer } from '@/types/invoice';
 export type CarteDuLoyer =
   | {
       readonly genre: 'du';
-      readonly total: number;
+      /** Le total dû, devise par devise (TCK-4065). */
+      readonly total: readonly MontantEnDevise[];
       readonly devise: string | null;
       /** Le plus grand `days_late` servi, `null` quand aucune ligne n'en porte (pénalités seules). */
       readonly joursDeRetard: number | null;
@@ -27,7 +29,7 @@ export type CarteDuLoyer =
       readonly aPayer: LigneDuDu | null;
       /** Le nombre de lignes du dû : au-delà d'une, « Voir le détail ». */
       readonly lignes: number;
-      readonly aLAgence: number;
+      readonly aLAgence: readonly MontantEnDevise[];
     }
   | {
       readonly genre: 'aJour';
@@ -35,11 +37,11 @@ export type CarteDuLoyer =
       readonly prochain: ProchainLoyer | null;
       /** Les jours jusqu'au prochain loyer, `null` sans prochain loyer. */
       readonly dans: number | null;
-      readonly aLAgence: number;
+      readonly aLAgence: readonly MontantEnDevise[];
     }
   | { readonly genre: 'sansEcheance' };
 
-const PAYABLES: readonly string[] = ['rent', 'charges'];
+const PAYABLES: readonly string[] = ['rent', 'charges', 'regularization', 'penalty'];
 
 export function carteDuLoyer(resume: ResumeDuLoyer | null | undefined, aujourdHui: string): CarteDuLoyer | null {
   if (!resume) return null;
@@ -52,12 +54,12 @@ export function carteDuLoyer(resume: ResumeDuLoyer | null | undefined, aujourdHu
           .sort((a, b) => (a.due_date ?? '').localeCompare(b.due_date ?? '') || a.lease_payment_id - b.lease_payment_id)[0] ?? null;
       return {
         genre: 'du',
-        total: resume.total_due,
+        total: montantsDuResume(resume, 'total_due'),
         devise: resume.currency,
         joursDeRetard: retards.length > 0 ? Math.max(...retards) : null,
         aPayer,
         lignes: resume.items.length,
-        aLAgence: resume.parts.payable_at_agency,
+        aLAgence: montantsDuResume(resume, 'payable_at_agency'),
       };
     }
     case 'up_to_date': {
@@ -67,7 +69,7 @@ export function carteDuLoyer(resume: ResumeDuLoyer | null | undefined, aujourdHu
         devise: prochain?.currency ?? resume.currency,
         prochain,
         dans: prochain ? joursJusquA(prochain.due_date, aujourdHui) : null,
-        aLAgence: resume.parts.payable_at_agency,
+        aLAgence: montantsDuResume(resume, 'payable_at_agency'),
       };
     }
     case 'none':

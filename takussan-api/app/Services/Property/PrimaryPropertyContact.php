@@ -41,8 +41,8 @@ use App\Services\Membership\MembershipCapabilityResolver;
  *
  * ⚠️ **La règle « le plus ancien ACCEPTÉ », que le ticket suggérait, est inutilisable en l'état :
  * rien dans le code ne renseigne `accepted_at`.** `PropertyCollaboratorController::store()` ne
- * pose que `invited_at`, il n'existe aucun parcours d'acceptation, et seul le *seeder* remplit la
- * colonne. Adoptée telle quelle, elle aurait renvoyé au propriétaire **tout** collaborateur créé
+ * pose que `invited_at`, il n'existe aucun parcours d'acceptation, et seul le *seeder* remplissait la
+ * colonne (il ne le fait plus, TCK-4033). Adoptée telle quelle, elle aurait renvoyé au propriétaire **tout** collaborateur créé
  * par l'application — c'est-à-dire tous, en production. *Une règle qui n'est vraie que sur les
  * données de démonstration est une régression déguisée en rigueur.*
  *
@@ -151,16 +151,18 @@ class PrimaryPropertyContact
      * numéro affiché au public, les demandes reçues), la boîte des demandes et le droit de
      * prévenir le visiteur.
      *
-     * Il ne vaut donc propriétaire que joignable, et si le bien n'a pas d'agence, ou s'il détient
+     * Il ne vaut donc propriétaire que joignable, et s'il détient
      * un profil propriétaire ACTIF dans l'agence du bien. Le personnel actif, lui, est jugé à
-     * part, par {@see PersonnelDeLAgence::estPersonnel()}.
+     * part, par {@see PersonnelDeLAgence::estPersonnel()}. TCK-3982 — un bien gardé par l'agence n'a pas
+     * de propriétaire, même quand son titulaire est aussi bailleur.
      */
     public static function estProprietaire(?User $user, Property $property): bool
     {
         return $user !== null
             && (int) $property->user_id === (int) $user->id
             && self::joignable($user)
-            && ($property->agency_id === null || PersonnelDeLAgence::estBailleur($user, $property->agency_id));
+            && PersonnelDeLAgence::estBailleur($user, $property->agency_id)
+            && ! BailleurDuBien::gardeParLAgence($property);
     }
 
     /**
@@ -180,10 +182,7 @@ class PrimaryPropertyContact
             return $createur;
         }
 
-        return $property->agency_id !== null
-            && app(MembershipCapabilityResolver::class)->isStaffAt($createur, (int) $property->agency_id)
-            ? $createur
-            : null;
+        return app(MembershipCapabilityResolver::class)->isStaffAt($createur, (int) $property->agency_id) ? $createur : null;
     }
 
     /**
@@ -215,7 +214,7 @@ class PrimaryPropertyContact
     }
 
     /**
-     * Joignable et, pour un bien d'agence, personnel ACTIF de cette agence — la définition unique
+     * Joignable et personnel ACTIF de l'agence du bien — la définition unique
      * de `PersonnelDeLAgence::estPersonnel()`.
      *
      * Publique depuis TCK-504 : {@see PrimaryAgentDesignator} refuse de marquer qui n'est pas
@@ -223,11 +222,7 @@ class PrimaryPropertyContact
      */
     public static function eligible(?User $user, Property $property): bool
     {
-        if (! self::joignable($user)) {
-            return false;
-        }
-
-        return $property->agency_id === null || PersonnelDeLAgence::estPersonnel($user, $property->agency_id);
+        return self::joignable($user) && PersonnelDeLAgence::estPersonnel($user, $property->agency_id);
     }
 
     /**

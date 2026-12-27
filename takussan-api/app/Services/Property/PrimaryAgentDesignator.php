@@ -104,7 +104,8 @@ final class PrimaryAgentDesignator
                 ->log(self::EVENT);
 
             if (filled($property->slug)) {
-                RevalidatePublicPropertyPage::dispatch([(string) $property->slug]);
+                $slugs = [(string) $property->slug];
+                RevalidatePublicPropertyPage::dispatch($slugs, $property->isOnline() ? $slugs : []);
             }
 
             return new PrimaryAgentDesignation(

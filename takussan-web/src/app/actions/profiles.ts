@@ -9,7 +9,8 @@ import { journaliserErreurInattendue } from '@/lib/journal-erreur-action';
 
 export type ProfilesActionResult =
   | { ok: true; data: MyProfilesResponse }
-  | ({ ok: false } & RefusDAction);
+  /** `status` : le statut HTTP du refus, absent si l'API n'a pas répondu (TCK-3380). */
+  | ({ ok: false; status?: number } & RefusDAction);
 
 export async function getMyProfilesAction(): Promise<ProfilesActionResult> {
   const token = await getToken();
@@ -36,7 +37,7 @@ export async function getMyProfilesAction(): Promise<ProfilesActionResult> {
     const repli = t('loadFailed');
     if (err instanceof ApiError) {
       // Module `'use server'` : `err.displayMessage` seul rendait ici la CLÉ `errors.api.*`.
-      return { ok: false, ...refusDAction(err, tRacine, repli) };
+      return { ok: false, status: err.status, ...refusDAction(err, tRacine, repli) };
     }
     return { ok: false, message: repli };
   }

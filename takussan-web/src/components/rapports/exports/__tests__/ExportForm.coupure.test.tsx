@@ -16,7 +16,10 @@ function avecClient(ui: ReactElement) {
  * TCK-1308 (piste P112.03) — un export coupé au plafond le dit à l'écran. Le formulaire télécharge
  * par le relais et lit `X-Export-Truncated` ; il ouvrait un onglet, d'où aucun en-tête ne se lit.
  */
-vi.mock('@/hooks/useCan', () => ({ useCan: () => ({ can: true, isLoading: false }) }));
+vi.mock('@/hooks/useCan', () => ({
+  useCan: () => ({ can: true, isLoading: false }),
+  useCanRead: () => ({ can: true, isLoading: false }),
+}));
 
 const T = fr.dashboard.exports;
 

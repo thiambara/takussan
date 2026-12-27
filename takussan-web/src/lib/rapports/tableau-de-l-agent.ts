@@ -1,4 +1,4 @@
-import { capacitesDuProfilActif } from '@/lib/access/pages-admin-server';
+import { capacitesDeLectureDuProfilActif } from '@/lib/access/pages-admin-server';
 import { porteeTransmise } from '@/lib/navigation/rapports';
 import { fetchAgentDashboard, type AgentDashboardScope } from '@/lib/queries/dashboard';
 import { periodeALire, type PeriodeDesRapports } from '@/lib/rapports/periode';
@@ -21,14 +21,14 @@ export interface TableauDeLAgent {
 /**
  * TCK-2628 — la lecture des trois onglets de l'agent qui lisent `GET /api/dashboard/agent` (vue
  * d'ensemble, commissions, pipeline), sortie de `overview/agent/page.tsx`. TCK-1376 (P138.07) — les
- * capacités du profil actif, la lecture du layout ; une panne (`null`) vaut l'absence de la capacité.
+ * capacités du profil actif, la lecture du layout, en lecture (TCK-3503, ADR-0048) ; une panne (`null`) vaut l'absence de la capacité.
  */
 export async function lireLeTableauDeLAgent(
   scope: string | string[] | undefined,
   /** TCK-2791 — la vue d'ensemble seule la passe ; les onglets Commissions et Pipeline lisent le mois en cours. */
   periode: PeriodeDesRapports = 'current_month',
 ): Promise<TableauDeLAgent> {
-  const capacites = await capacitesDuProfilActif();
+  const capacites = await capacitesDeLectureDuProfilActif();
   const peutVoirAgence = (capacites ?? []).includes(CAPACITE_AGENCE);
   const portee: AgentDashboardScope = porteeTransmise(scope) && peutVoirAgence ? 'agency' : 'mine';
   const payload = await fetchAgentDashboard({ scope: portee, ...periodeALire(periode) });

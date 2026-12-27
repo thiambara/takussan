@@ -62,7 +62,7 @@ export function useListeDeLaPalette<O extends { readonly cle: string }>(
 
 /**
  * Le `finalFocus` d'une palette (revue I5 de TCK-2482) : fermée par un CHOIX, rien n'est forcé (la page choisie prend
- * la main) ; sinon le focus revient à l'élément d'avant s'il est encore dans le DOM, au défaut de Base UI sinon.
+ * le focus une fois rendue, par la coque : `useFocusDeLaPage`) ; sinon le focus revient à l'élément d'avant s'il est encore dans le DOM, au défaut de Base UI sinon.
  * `fermeeParUnChoix` est consommé : la fermeture suivante (Échap) rend de nouveau le focus.
  */
 export function focusFinalDeLaPalette(

@@ -57,6 +57,31 @@ describe('NotificationRow', () => {
     expect(screen.queryByText('Titre écrit par l’API')).not.toBeInTheDocument();
   });
 
+  /**
+   * TCK-3301 — un avis stocké avant l'ajout d'un compte à son code ne le porte pas : il se lit `0`,
+   * comme `NotificationRenderer::format()` côté API, jamais la clé brute d'une erreur de format.
+   */
+  it.each([
+    [{}, /0 bailleur dont il est le référent/],
+    [{ owner_referents: 3 }, /3 bailleurs dont il est le référent/],
+  ])('rend l’avis d’effacement d’un membre, compte ajouté absent ou présent (%o)', (ajout, attendu) => {
+    const comptes = {
+      tasks: 2, visits: 0, maintenance: 0, responsible_properties: 0, held_properties: 0, collaborations: 0,
+      customers: 0, contact_leads: 0,
+    };
+    renderRow(notification({
+      type: 'system',
+      code: 'agency.member_deletion_requested',
+      params: { member: 'Awa Diop', scheduled_for: '2027-01-20', url: 'https://exemple.test/equipe', ...comptes, ...ajout },
+      param_types: {
+        member: 'text', scheduled_for: 'date', url: 'url', owner_referents: 'count',
+        ...Object.fromEntries(Object.keys(comptes).map((nom) => [nom, 'count'])),
+      },
+    }));
+
+    expect(screen.getByText(attendu)).toHaveTextContent(/2 tâches/);
+  });
+
   // TCK-597 (verif-597 m5) — un motif de modération arrive CODÉ : il se lit par son libellé
   // traduit, jamais « personal_data » en clair ; le complément libre le suit entre parenthèses.
   it.each([
@@ -152,6 +177,7 @@ describe('NotificationRow', () => {
     ['en', 'bank_statement.imported', { bank: '', lines: 1 }, 'Your statement (1 line) is ready for reconciliation.'],
     ['fr', 'governance.role_capabilities_changed', { role: '', actor: 'Awa Diop' }, "Les droits d'un rôle ont été modifiés par Awa Diop."],
     ['en', 'governance.role_capabilities_changed', { role: null, actor: 'Awa Diop' }, 'The permissions of a role were changed by Awa Diop.'],
+    ['fr', 'governance.role_assigned', { role: 'Comptable', member: '', actor: 'Awa Diop' }, 'Le rôle Comptable a été attribué à un membre par Awa Diop.'],
   ] as const)('rend la variante sans le nom (%s, %s)', (locale, code, params, corps) => {
     renderRow(notification({ type: 'system', code, params: { ...params }, target: null }), locale);
 

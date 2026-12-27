@@ -10,6 +10,7 @@ use App\Rules\ProfilGoogleBusiness;
 use App\Rules\TelephoneJoignable;
 use App\Services\Admin\PlatformSettingService;
 use App\Support\TelephoneSaisi;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Validation\Rule;
 
 /**
@@ -98,7 +99,9 @@ class AgencyUpdateRequest extends BaseFormRequest
                 'required', 'integer', 'distinct',
                 Rule::exists('properties', 'id')
                     ->where('agency_id', $this->route('agency') instanceof Agency ? $this->route('agency')->getKey() : 0)
-                    ->whereNull('deleted_at'),
+                    // P343.06 (TCK-3971) — ou supprimé, s'il est DÉJÀ dans la sélection : refusé, il empêchait
+                    // d'en ajouter un autre et de réordonner.
+                    ->where(fn (Builder $query) => $query->whereNull('deleted_at')->orWhereIn('id', $this->selectionEnregistree())),
             ],
             'email' => ['sometimes', 'nullable', 'email', 'max:255'],
             'phone' => ['sometimes', 'nullable', 'string', 'max:30'],
@@ -110,8 +113,14 @@ class AgencyUpdateRequest extends BaseFormRequest
             // fermée d'hôtes Google (`ProfilGoogleBusiness`), rien d'autre ; mêmes droits que `website`.
             'google_business_url' => ['sometimes', 'nullable', 'string', 'url:https', 'max:255', new ProfilGoogleBusiness],
             'commission_rate' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:100'],
-            // TCK-600 — les devises que la plateforme accepte (`currency.supported`), pas tout l'enum.
-            'currency' => ['sometimes', Rule::enum(Currency::class), Rule::in(self::supportedCurrencies())],
+            // TCK-600 — les devises que la plateforme accepte (`currency.supported`), pas tout l'enum ;
+            // celle de l'agence passe toujours, et toute autre est refusée ensuite par
+            // `AgencyController::update` (P268.04, TCK-3232).
+            'currency' => ['sometimes', Rule::enum(Currency::class), Rule::in([
+                ...self::supportedCurrencies(),
+                // Les gardes du dépôt lisent ces règles sans route.
+                ...array_filter([$this->route('agency')?->currency?->value]),
+            ])],
             // TCK-597 — l'agence choisit de modérer ses annonces. TCK-686 — pas une agence
             // `individual` : sa file de modération n'existe pas (la page exige `standard`), et ses
             // biens resteraient en attente pour toujours. `false` reste accepté.
@@ -140,6 +149,14 @@ class AgencyUpdateRequest extends BaseFormRequest
             ...$this->legalRules(),
             'slug' => $this->slugRules(),
         ];
+    }
+
+    /** @return list<int> les biens que la vitrine de l'agence porte déjà */
+    private function selectionEnregistree(): array
+    {
+        $agency = $this->route('agency');
+
+        return array_values(array_map('intval', $agency instanceof Agency ? ($agency->showcase_property_ids ?? []) : []));
     }
 
     /**

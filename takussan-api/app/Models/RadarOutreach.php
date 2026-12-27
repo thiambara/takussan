@@ -58,6 +58,12 @@ class RadarOutreach extends AbstractModel
         return $this->hasMany(RadarConsent::class, 'radar_outreach_id');
     }
 
+    /** TCK-3191 — l'issue d'un message tranche les réponses déjà reçues ; appelée avec elle, sous le verrou du message. */
+    public function settleReplies(User $by): void
+    {
+        $this->consents()->whereNull('settled_at')->update(['settled_at' => now(), 'settled_by_id' => $by->id]);
+    }
+
     /** Le message dont celui-ci est la relance. */
     public function followUpOf(): BelongsTo
     {

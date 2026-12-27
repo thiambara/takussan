@@ -16,6 +16,16 @@ export function isE164(value: string): boolean {
 }
 
 /**
+ * TCK-3547 (P301.01) — un numéro COPIÉ peut porter des caractères qui ne se voient pas : les marques de sens
+ * d'écriture et de largeur nulle (`\p{Cf}`) sont retirées, et tout tiret (`\p{Pd}`, dont l'insécable U+2011)
+ * devient un tiret ordinaire. À appliquer AVANT toute autre lecture de la saisie : une marque en tête cachait
+ * le « + ». L'API fait de même (`TelephoneSaisi::sansMarques`).
+ */
+export function sansMarquesInvisibles(saisie: string): string {
+  return saisie.replace(/\p{Cf}+/gu, '').replace(/\p{Pd}/gu, '-');
+}
+
+/**
  * Normalises a user-typed phone string by stripping spaces, parens and dashes,
  * leaving only the leading `+` and digits. Does NOT validate — pair with
  * `isE164` after normalisation if you need both.
@@ -27,7 +37,7 @@ export function isE164(value: string): boolean {
  * API stored and « Vérifier » then sent to the SMS gateway.
  */
 export function normalizePhoneInput(value: string): string {
-  const trimmed = value.trim();
+  const trimmed = sansMarquesInvisibles(value).trim();
   if (trimmed.length === 0) return '';
   const compact = trimmed.replace(/[\s()\-.]/g, '');
   return compact.startsWith('+') ? sansPrefixeNational(compact) : compact;
@@ -71,7 +81,7 @@ export function normaliserIndicatif(brut: string | null | undefined): string {
  * un indicatif seul n'est pas un numéro.
  */
 export function composerTelephone(saisie: string, indicatif: string): string {
-  const brut = saisie.trim();
+  const brut = sansMarquesInvisibles(saisie).trim();
   if (brut === '') return '';
 
   if (brut.startsWith('+') || brut.startsWith('00')) {

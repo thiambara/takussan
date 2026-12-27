@@ -2,7 +2,7 @@
 
 import { createContext, useContext } from 'react';
 
-import type { Completude, ElementDeLaCompletude, NumerosDuDossier } from '@/lib/agence/fiche';
+import type { Completude, ElementDeLaCompletude, NumerosDuDossier, ValeursDeLaFiche } from '@/lib/agence/fiche';
 import { OU_SE_REMPLIT } from '@/lib/agence/fiche';
 import type { Agency } from '@/types/agency';
 
@@ -20,6 +20,11 @@ export interface ContexteDeLaFiche {
   /** Le chemin de la fiche publique, pour « Voir ma fiche publique ». */
   readonly cheminPublic: string;
   readonly modifies: ReadonlySet<string>;
+  /** TCK-3579 — les champs touchés dont la valeur enregistrée a changé pendant la saisie. */
+  readonly changees: ReadonlySet<string>;
+  readonly valeursEnregistrees: ValeursDeLaFiche;
+  /** « Reprendre cette valeur » : le champ revient à la valeur enregistrée. */
+  readonly reprendre: (champ: keyof ValeursDeLaFiche) => void;
   readonly manquants: readonly ElementDeLaCompletude[];
   /** La complétude de la fiche enregistrée ; `null` tant qu'elle ne se calcule pas (dossier en lecture). */
   readonly completude: Completude | null;

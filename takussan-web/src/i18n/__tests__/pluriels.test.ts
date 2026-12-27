@@ -60,7 +60,7 @@ describe('pluriels ICU (TCK-752)', () => {
     expect(rendre('fr', 'superAdmin.moderation.batchResult', { ok: 2, failed: 0 }))
       .toBe('2 traités, 0 en échec.');
     expect(rendre('en', 'notifications.codes.prospect_match.digest.body', { properties: 1, prospects: 3 }))
-      .toBe('1 new or repriced property matches 3 of your prospects.');
+      .toBe('1 new, newly available or repriced property matches 3 of your prospects.');
   });
 
   it('formate le nombre selon la langue, au lieu de le recevoir déjà formaté', () => {

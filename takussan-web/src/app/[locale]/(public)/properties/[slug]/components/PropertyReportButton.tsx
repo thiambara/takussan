@@ -45,6 +45,7 @@ export function PropertyReportButton({ slug }: PropertyReportButtonProps) {
         description={t('dialogBodyFull')}
         reasons={reasons}
         onSubmit={(payload) => submitPropertyReport(slug, payload)}
+        issueAnnoncee
       />
     </>
   );

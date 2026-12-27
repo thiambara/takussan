@@ -94,8 +94,27 @@ describe('AC1 — /fr/price-index rend les cases publiées de la dernière péri
     expect(texte).toContain('novembre 2026');
     // Chaque case rendue porte sa taille d'échantillon, à côté de sa médiane.
     for (const cellule of d.querySelectorAll('[data-case]')) expect(lisible(cellule.textContent)).toMatch(/\d+ annonces?$/u);
+    // Une case vide l'est faute d'annonces OU d'annonceurs (méthode v2, TCK-3218).
+    expect(texte).toContain('case vide : moins de 10 annonces, ou trop peu d’annonceurs, non publiée');
     sansCaseNonPubliee(texte);
     expect(d.querySelector(`a[href="${urlApiPublique('/public/market-index.csv')}"]`)).not.toBeNull();
+  });
+
+  /** TCK-3224 (P266.06) — le dernier mois figé n'a rien publié : la page garde le mois servi, et le dit. */
+  it('un dernier instantané sans chiffre se dit à la suite de la période ; sinon, aucune phrase', async () => {
+    const avec = (dernier: string | null | undefined, period: string | null = '2026-07') => trouve({ ...REPONSE, meta: { ...REPONSE.meta, period, latest_snapshot_period: dernier } });
+    etat.resultat = avec('2026-10');
+    expect(lisible(doc(await PageDeLIndice({ locale: 'fr' })).querySelector('header')!.textContent)).toContain(
+      'la fin du mois. Le dernier instantané (octobre 2026) n’a publié aucun chiffre : cette page garde le dernier mois publié (juillet 2026).',
+    );
+    expect(lisible(doc(await PageDeLIndice({ locale: 'en' })).querySelector('header')!.textContent)).toContain(
+      'The latest snapshot (October 2026) published no figures: this page keeps the last published month (July 2026).',
+    );
+    // Dernier mois publié, ou API antérieure au champ : rien à dire.
+    for (const dernier of ['2026-07', null, undefined]) {
+      etat.resultat = avec(dernier);
+      expect(lisible(doc(await PageDeLIndice({ locale: 'fr' })).body.textContent)).not.toContain('Le dernier instantané');
+    }
   });
 
   it('rien de publié : le message de seuil, aucun chiffre ni période, pas de citation', async () => {
@@ -307,6 +326,59 @@ describe('La méthode', () => {
     const entete = /fputcsv\(\$flux, \[('period'[^\]]+)\]/u.exec(controleur)![1]!;
     expect([...entete.matchAll(/'([a-z_0-9]+)'/gu)].map((m) => m[1])).toEqual([...COLONNES_DU_CSV]);
     for (const col of COLONNES_DU_CSV) expect(d.querySelector('main')!.textContent).toContain(col);
+  });
+
+  /** TCK-3222 (P266.04) — les limites que le calcul accepte (`IndiceDesPrix::annonces()`) se disent au lecteur, au lieu de « toutes ». */
+  it('dit quelles annonces manquent au calcul : dépubliée, archivée, supprimée, modérée, republiée, agence suspendue', async () => {
+    const attendus = {
+      fr: 'Une annonce louée ou vendue pendant ces 90 jours compte encore. En revanche, une annonce qui, au moment du calcul, est dépubliée, archivée, supprimée, retirée par la modération, republiée depuis la fin du mois ou dont l’agence est suspendue ne compte pas',
+      en: 'A listing rented or sold during those 90 days still counts. However, a listing that, when the index is computed, is unpublished, archived, deleted, removed by moderation, republished since the end of the month or held by a suspended agency does not count',
+    };
+    for (const locale of ['fr', 'en'] as const) {
+      const texte = lisible(doc(await PageDeLaMethode({ locale })).querySelector('main')!.textContent);
+      expect(texte).toContain(attendus[locale]);
+      expect(texte).not.toMatch(/Toutes les annonces en ligne|Every listing online/u);
+    }
+  });
+
+  /** TCK-3226 (P266.07) — le nombre d'annonces d'une case cachée se déduit de ses voisines : la page ne promet plus le contraire. */
+  it('une case sous le seuil n’apparaît pas et n’a pas de prix ; rien n’est promis de son nombre d’annonces', async () => {
+    const seuil = async (locale: 'fr' | 'en') => lisible(doc(await PageDeLaMethode({ locale })).querySelectorAll('ol[data-points] > li')[4]!.textContent);
+    const [enFr, enEn] = [await seuil('fr'), await seuil('en')];
+    expect(enFr).toContain('En dessous du seuil, elle n’apparaît pas, et aucun prix n’en est donné ; la ville publie la sienne si elle atteint le seuil.');
+    expect(enEn).toContain('Below the threshold, it does not appear, and no price is given for it; the city publishes its own if it reaches the threshold.');
+    expect(enFr).not.toContain('ni son nombre d’annonces');
+    expect(enEn).not.toContain('nor its number of listings');
+  });
+
+  /** TCK-3228 (P266.08) — le type `apartment` réunit appartements et studios (`CompteursDuLieu`) : le tableau et la méthode le disent. */
+  it('nomme les studios dans la colonne des appartements et dans la méthode', async () => {
+    const attendus = {
+      fr: ['Appartement ou studio, 2 chambres', 'Les appartements comprennent les studios.'],
+      en: ['Apartment or studio, 2 bedrooms', 'Apartments include studios.'],
+    };
+    for (const locale of ['fr', 'en'] as const) {
+      const entetes = [...doc(await PageDeLIndice({ locale })).querySelectorAll('th[scope="col"]')].map((th) => lisible(th.textContent));
+      expect(entetes).toContain(attendus[locale][0]);
+      expect(lisible(doc(await PageDeLaMethode({ locale })).querySelectorAll('ol[data-points] > li')[2]!.textContent)).toContain(attendus[locale][1]);
+    }
+  });
+
+  /** TCK-3218 — la version annoncée est celle du calcul (`IndiceDesPrix`), et chaque version y a sa ligne. */
+  it('annonce la version en vigueur dans l’API, ses trois annonceurs, et l’écart des contrats changés', async () => {
+    const calcul = readFileSync(join(process.cwd(), '../takussan-api/app/Services/Market/IndiceDesPrix.php'), 'utf8');
+    const version = Number(/METHOD_VERSION = (\d+);/u.exec(calcul)![1]);
+    const attendus = {
+      fr: [`Version de la méthode en vigueur : v${version}.`, 'au moins trois annonceurs différents', 'dont le contrat (location ou vente) ou la période de loyer a changé'],
+      en: [`Method in force: v${version}.`, 'at least three different advertisers', 'whose contract (rent or sale) or rent period has changed'],
+    };
+    for (const locale of ['fr', 'en'] as const) {
+      const d = doc(await PageDeLaMethode({ locale }));
+      const texte = lisible(d.querySelector('main')!.textContent);
+      for (const attendu of attendus[locale]) expect(texte).toContain(attendu);
+      const versions = [...d.querySelectorAll('section[aria-labelledby="versions"] li > span:first-child')].map((v) => v.textContent);
+      expect(versions).toEqual(Array.from({ length: version }, (_, i) => `v${version - i}`));
+    }
   });
 });
 

@@ -2,10 +2,11 @@
 
 import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ContactsSurPlaceDuBien } from '@/components/contact/ContactsSurPlaceDuBien';
+import { ContactsSurPlaceDuBien, type ContactsAEnregistrer } from '@/components/contact/ContactsSurPlaceDuBien';
+import { RelireAuRefus } from '@/components/layout/RelireAuRefus';
 import { PropertyCollaboratorsPanel } from '@/components/property-dashboard/PropertyCollaboratorsPanel';
 import { PropertyOverviewPanel } from '@/components/property-dashboard/PropertyOverviewPanel';
 import { PropertyPriceHistoryList } from '@/components/property-dashboard/PropertyPriceHistoryList';
@@ -13,6 +14,7 @@ import { OngletLocation } from '@/components/property-dashboard/fiche/OngletLoca
 import { OngletDocuments, useDocumentsDuBien } from '@/components/property-dashboard/fiche/OngletDocuments';
 import { BarreDuBien } from '@/components/property-dashboard/fiche/BarreDuBien';
 import { MotifsHorsLigne } from '@/components/property-dashboard/fiche/MotifsHorsLigne';
+import { ToutesLesPhotos } from '@/components/property-dashboard/fiche/PhotosDuBien';
 import { phrasesDesMotifs } from '@/lib/biens/motifs-hors-ligne';
 import { useMaintenanceHistoryForProperty } from '@/lib/queries/maintenance';
 import type { PropertyDetail } from '@/types/property';
@@ -81,10 +83,11 @@ export function positionDeLUrl(tab: string | null, section: string | null, parDe
 
 interface Props {
   readonly property: PropertyDetail;
-  readonly tags: Tag[];
+  /** Le catalogue d'équipements ; `null` : il n'a pas pu être lu (TCK-3382). */
+  readonly tags: Tag[] | null;
   /** Le personnel de l'agence : « Encaisser », « Relancer » et les gestes réservés lui reviennent. */
   readonly personnel?: boolean;
-  /** L'admin de l'agence : le nom du bailleur mène à sa fiche (`/app/owners/{id}`, TCK-2641). */
+  /** Qui ouvre la fiche du bailleur (`ouvreLaFicheDuBailleur`) : son nom mène à sa fiche (`/app/owners/{id}`, TCK-2641). */
   readonly lienVersLeBailleur?: boolean;
 }
 
@@ -114,7 +117,21 @@ export function PropertyDetailTabs({ property, tags, personnel = false, lienVers
   const depuisLUrl = positionDeLUrl(searchParams.get('tab'), searchParams.get('section'), parDefaut, hasCalendar);
   const [cle, setCle] = useStateSyncedWith<string>(`${depuisLUrl.onglet}:${depuisLUrl.section}`);
   const [ongletCourant, sectionCourante] = cle.split(':') as [OngletDuBien, SectionDeLAnnonce];
-  const position: Position = { onglet: ongletCourant, section: sectionCourante };
+  // P257.03 (ADR-0139) — « Modifier » n'existe que pour qui modifie le bien ; « Médias » reste à qui le lit, sans ses
+  // gestes, dès qu'il y a une photo à voir (TCK-587, M1). Une section absente retombe sur l'aperçu, lien direct compris.
+  const modifiable = property.abilities?.update === true;
+  const sections: Readonly<Record<SectionDeLAnnonce, boolean>> = {
+    apercu: true,
+    edit: modifiable,
+    media: modifiable || (property.photos?.length ?? 0) > 0,
+  };
+  const position: Position = { onglet: ongletCourant, section: sections[sectionCourante] ? sectionCourante : 'apercu' };
+  const enEdition = position.onglet === 'annonce' && position.section === 'edit';
+  // TCK-3799 (P331.03, ADR-0154 § 1) — une fois ouverte, « Édition » reste montée et cachée : la saisie est là au retour.
+  const [editionOuverte, setEditionOuverte] = useState(enEdition);
+  if (enEdition && !editionOuverte) setEditionOuverte(true);
+  const contactsSurPlace = useRef<ContactsAEnregistrer>(null);
+  const editionMontee = editionOuverte && sections.edit;
   const setPosition = (suivante: Position) => setCle(`${suivante.onglet}:${suivante.section}`);
 
   // Pas de `useCallback` : le React Compiler mémoïse (ADR-0015).
@@ -162,6 +179,7 @@ export function PropertyDetailTabs({ property, tags, personnel = false, lienVers
       // `gap` et non `space-y` : la racine des onglets est déjà en `flex gap-2`, les deux s'additionnaient.
       className="gap-4 lg:gap-5"
     >
+      <RelireAuRefus />
       {/* Collants au téléphone, sous l'en-tête de la coque ; la liste défile dans sa boîte. */}
       <div className="sticky top-(--haut-colle) z-10 -mx-4 bg-background px-4 pt-2 md:static md:mx-0 md:px-0 md:pt-0" data-slot="onglets-du-bien">
         {/* `flex` : la liste (inline-flex) n'ouvre pas de ligne de texte, dont l'interligne la décalait de 2 px. */}
@@ -195,13 +213,21 @@ export function PropertyDetailTabs({ property, tags, personnel = false, lienVers
         />
       </TabsContent>
 
-      <TabsContent value="annonce" className="space-y-5">
+      <TabsContent value="annonce" className="space-y-5" keepMounted={editionMontee}>
         <div role="group" aria-label={t('sections')} className="flex flex-wrap gap-2">
           {section('apercu', t('overview'))}
-          {section('edit', t('edit'))}
-          {section('media', t('media', { count: property.photos?.length ?? 0 }))}
+          {sections.edit ? section('edit', t('edit')) : null}
+          {sections.media ? section('media', t('media', { count: property.photos?.length ?? 0 })) : null}
         </div>
-        {position.section === 'apercu' ? (
+        {editionMontee ? (
+          <div hidden={!enEdition}>
+            <PropertyForm mode="edit" property={property} tags={tags} affiche={enEdition} onMontrer={() => aller({ onglet: 'annonce', section: 'edit' })} contactsSurPlace={contactsSurPlace} />
+            {/* TCK-633 (lot C) — les contacts sur place d'une annonce existante : enregistrés à part, ou avec le bien (P331.04). */}
+            <ContactsSurPlaceDuBien ref={contactsSurPlace} propertyId={property.id} />
+          </div>
+        ) : null}
+        {/* L'onglet peut être monté sans être ouvert (`keepMounted`) : ses autres sections, non. */}
+        {position.onglet === 'annonce' && position.section === 'apercu' ? (
           <div className="space-y-6">
             {/* TCK-2678 — pourquoi l'annonce est hors ligne, en tête de l'aperçu : la maquette retenue de la
                 fiche (app-biens a-2) n'en dessine rien sous les pastilles de l'en-tête, la maquette b le
@@ -217,14 +243,7 @@ export function PropertyDetailTabs({ property, tags, personnel = false, lienVers
             <PropertyCollaboratorsPanel propertyId={property.id} />
           </div>
         ) : null}
-        {position.section === 'edit' ? (
-          <div>
-            <PropertyForm mode="edit" property={property} tags={tags} />
-            {/* TCK-633 (lot C) — les contacts sur place d'une annonce existante, enregistrés à part. */}
-            <ContactsSurPlaceDuBien propertyId={property.id} />
-          </div>
-        ) : null}
-        {position.section === 'media' ? <PropertyMediaPanel propertyId={property.id} /> : null}
+        {position.onglet === 'annonce' && position.section === 'media' ? modifiable ? <PropertyMediaPanel propertyId={property.id} /> : <ToutesLesPhotos property={property} /> : null}
       </TabsContent>
 
       <TabsContent value="interventions">

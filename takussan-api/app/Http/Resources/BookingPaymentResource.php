@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Http\Resources\Bases\BaseResource;
+use App\Services\Payments\DuplicatePayments;
 use App\Services\Payout\PayoutClawbacks;
 use Illuminate\Http\Request;
 
@@ -24,9 +25,16 @@ class BookingPaymentResource extends BaseResource
             'status' => is_object($this->status) ? $this->status->value : $this->status,
             'refund_amount' => $this->refund_amount !== null ? (float) $this->refund_amount : null,
             'refund_reason' => $this->refund_reason,
+            // TCK-3742 (P320.02) — un encaissement de cette ligne n'a rien soldé et attend d'être rendu.
+            'duplicate_refund_pending' => DuplicatePayments::anyRefundPending($this->metadata),
+            // ADR-0159, points 7 et 9 — la plateforme a encaissé : l'agence n'a pas de geste ; et ce qui reste à rendre.
+            'duplicate_refund_by_platform' => DuplicatePayments::resteALaPlateformeSeule($this->metadata),
+            'duplicate_refund_amount' => DuplicatePayments::totalARendre($this->metadata),
             'paid_amount' => (float) $this->paid_amount,
             'remaining_amount' => (float) $this->remaining_amount,
             'paid_at' => $this->iso($this->paid_at),
+            // P351.01 (ADR-0159, point 1) — le bailleur a reçu lui-même la somme.
+            'received_by_landlord' => (bool) $this->received_by_landlord,
             'transaction_id' => $this->transaction_id,
             'notes' => $this->notes,
             'created_at' => $this->iso($this->created_at),

@@ -18,7 +18,7 @@ import type { AdminAiRolesResponse, AiModelLink, AiProvider, AiRoleRow } from '@
 import { AiChainDialog } from './AiChainDialog';
 import { DerniereEvaluationComplete, LancerLEvaluationComplete } from './AiEvaluationSuitePanel';
 import { chaineSansFournisseurPret, rolesEnIncoherence } from './incoherences';
-import { useTelephoneIa } from './pieces';
+import { MarqueSansTarif, useEtatDuFournisseur, useTelephoneIa } from './pieces';
 
 const GESTE_DE_REGLAGE = 'platform.ai.manage' as const;
 
@@ -49,6 +49,7 @@ const rangDu = (role: string) => {
 export function AiRolesPanel() {
   const t = useTranslations('superAdmin.ia.roles');
   const tNoms = useTranslations('superAdmin.pages.ai.roles.names');
+  const etatDu = useEtatDuFournisseur();
   const queryClient = useQueryClient();
   const telephone = useTelephoneIa();
   const lecteur = usePeutAgir('platform.ai.view');
@@ -59,6 +60,11 @@ export function AiRolesPanel() {
 
   const fournisseurs: AiProvider[] = roles.data?.data.providers ?? [];
   const lignes = [...(roles.data?.data.roles ?? [])].sort((x, y) => rangDu(x.role) - rangDu(y.role));
+  const reglerLaChaine = (row: AiRoleRow) => {
+    setModifie(row);
+    // TCK-3635 (P303.10) — la liste a pu vieillir : le dialogue part d'elle, et dit ce que la relecture y change.
+    void roles.refetch();
+  };
   const panne = !roles.data && roles.isError;
   const enIncoherence = rolesEnIncoherence(lignes, usages.data?.data ?? [], fournisseurs);
   const nomDu = (cle: string) => fournisseurs.find((f) => f.key === cle)?.legal_name ?? cle;
@@ -90,8 +96,8 @@ export function AiRolesPanel() {
           <span className="flex flex-col">
             <span className="break-all">{row.chain[0].model}</span>
             {row.chain.length > 1 ? (
-              <span className="text-detail text-muted-foreground" title={chaineLue(row.chain.slice(1))}>
-                {t('repli', { count: row.chain.length - 1 })}
+              <span className="text-detail whitespace-normal text-muted-foreground" title={chaineLue(row.chain.slice(1))}>
+                {row.role === 'embedding' ? t('premierSeul') : t('repli', { count: row.chain.length - 1 })}
               </span>
             ) : null}
           </span>
@@ -103,14 +109,18 @@ export function AiRolesPanel() {
       id: 'etat',
       header: t('colonnes.etat'),
       className: 'w-[12.5rem]',
-      cell: (row) =>
-        row.chain.length === 0 ? (
-          <StatusBadge label={t('etatAucun')} tone="neutral" />
-        ) : chaineSansFournisseurPret(row.chain, fournisseurs) ? (
-          <StatusBadge label={t('etatSansCle')} tone="attention" />
-        ) : (
-          <StatusBadge label={t('etatPret')} tone="success" />
-        ),
+      cell: (row) => (
+        <>
+          {row.chain.length === 0 ? (
+            <StatusBadge label={t('etatAucun')} tone="neutral" />
+          ) : chaineSansFournisseurPret(row.chain, fournisseurs) ? (
+            <StatusBadge label={etatDu(fournisseurs.find((f) => f.key === row.chain[0].provider))} tone="attention" />
+          ) : (
+            <StatusBadge label={t('etatPret')} tone="success" />
+          )}
+          <MarqueSansTarif modeles={row.unpriced} />
+        </>
+      ),
     },
     ...(telephone
       ? []
@@ -129,7 +139,7 @@ export function AiRolesPanel() {
                       {t('reinitialiser')}
                     </Button>
                   ) : null}
-                  <Button size="sm" variant={enIncoherence.has(row.role) ? 'default' : 'outline'} className={BOUTON_DE_LIGNE} onClick={() => setModifie(row)}>
+                  <Button size="sm" variant={enIncoherence.has(row.role) ? 'default' : 'outline'} className={BOUTON_DE_LIGNE} onClick={() => reglerLaChaine(row)}>
                     {enIncoherence.has(row.role) ? t('choisirUnAutreModele') : t('modifier')}
                   </Button>
                 </div>
@@ -149,7 +159,7 @@ export function AiRolesPanel() {
           {telephone ? null : <LancerLEvaluationComplete />}
         </div>
       )}
-      <EtatDeLecture chargement={roles.isPending && lecteur} erreur={roles.error} onRetry={() => void roles.refetch()} quoi="liste" panne="ia">
+      <EtatDeLecture chargement={roles.isPending && lecteur} erreur={roles.error} donnee={roles.data} onRetry={() => void roles.refetch()} quoi="liste" panne="ia">
         <DataTable
           caption={t('legende')}
           columns={colonnes}
@@ -165,7 +175,7 @@ export function AiRolesPanel() {
       {panne ? null : <DerniereEvaluationComplete />}
 
       {modifie ? (
-        <AiChainDialog open onOpenChange={(o) => { if (!o) setModifie(null); }} row={modifie} providers={fournisseurs} />
+        <AiChainDialog open onOpenChange={(o) => { if (!o) setModifie(null); }} row={lignes.find((r) => r.role === modifie.role) ?? modifie} providers={fournisseurs} />
       ) : null}
 
       <RecapitulatifDuGeste<AdminAiRolesResponse>

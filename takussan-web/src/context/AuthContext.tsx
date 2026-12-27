@@ -13,6 +13,7 @@ import {
 } from '@/lib/auth';
 import { DELAI_DECONNEXION_MS } from '@/lib/delais-deconnexion';
 import { apiRequest } from '@/lib/api';
+import { natureDeLErreur } from '@/lib/nature-de-l-erreur';
 import { poserProfilActifNavigateur } from '@/lib/profil-actif-navigateur';
 import { oublierLeCacheDEspace } from '@/lib/cache-d-espace';
 import {
@@ -53,6 +54,17 @@ type AuthContextValue = {
    */
   refreshUser: () => Promise<IssueDeRelecture>;
   /**
+   * TCK-3212 (P262.08) — la session est morte sous la personne : une relecture du compte a rendu 401, ou l'API a
+   * révoqué le jeton. `null` après `logout`, qu'elle a demandé, et dès que le MÊME compte est de nouveau posé.
+   * `SessionOuverte` en fait un écran qui recouvre la page.
+   */
+  sessionFermee: FermetureDeSession | null;
+  /**
+   * TCK-3720 (P316.04) — dit la session morte sans relire le compte : l'API vient d'en révoquer le jeton. Ce n'est pas
+   * `logout`, que la personne demande et qui laisse la page sans chemin de retour.
+   */
+  fermerLaSession: (motif: MotifDeFermeture) => void;
+  /**
    * Authenticate with email+password, persist the auth cookie via
    * `/api/auth/set-token`, and update the in-memory user. Returns the
    * authenticated user on success, or a `{ requires_2fa: true }` challenge
@@ -86,6 +98,15 @@ type AuthContextValue = {
   logout: () => Promise<void>;
 };
 
+/** Pourquoi la session s'est fermée : le jeton ne vaut plus, ou dix codes de second facteur ont été refusés. */
+export type MotifDeFermeture = 'expiree' | 'codes-refuses';
+
+export interface FermetureDeSession {
+  readonly motif: MotifDeFermeture;
+  /** TCK-3722 (P316.02) — le compte dont la page est recouverte : elle n'est rendue qu'à lui. */
+  readonly compte: User | null;
+}
+
 export type IssueDeRelecture = 'ouverte' | 'fermee' | 'injoignable' | 'perimee';
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -110,6 +131,7 @@ export function AuthProvider({
 }) {
   const [user, setUser] = useState<User | null>(initialUser ?? null);
   const [token, setToken] = useState<string | null>(initialToken ?? null);
+  const [fermeture, setFermeture] = useState<FermetureDeSession | null>(null);
   // TCK-2158 (P202.01) — le layout racine relit `/api/auth/me` à chaque rendu serveur
   // (`router.refresh()`, action serveur) : ce qu'il rend de NEUF fait foi, comme pour le profil
   // actif ci-dessous. Un utilisateur non nul se pose ; un jeton neuf se pose ; le compte ne se vide
@@ -137,8 +159,12 @@ export function AuthProvider({
     const signalChange = impersonation !== compteDuLayout.impersonation;
     setCompteDuLayout({ user: nouvelUtilisateur, token: nouveauJeton, impersonation });
     if (nouveauJeton !== compteDuLayout.token) setToken(nouveauJeton);
-    if (nouvelUtilisateur !== null) setUser(nouvelUtilisateur);
-    else if (signalChange || (nouveauJeton === null && !impersonation)) setUser(null);
+    if (nouvelUtilisateur !== null) {
+      setUser(nouvelUtilisateur);
+      if (nouvelUtilisateur.id === fermeture?.compte?.id) setFermeture(null);
+    } else if (signalChange || (nouveauJeton === null && !impersonation)) {
+      setUser(null);
+    }
   }
   // TCK-2050 (P174.01) — écrit dans le module que lit `apiRequest` dès le premier rendu, avant que
   // les requêtes des enfants partent (elles partent à l'abonnement, après le rendu).
@@ -175,6 +201,10 @@ export function AuthProvider({
   // TCK-1992 (P172.03) — rang de la dernière demande de `refreshUser` : seule sa réponse
   // s'applique. `logout` l'avance aussi, pour qu'une relecture en vol ne remette pas un compte.
   const rangDemandeRef = useRef(0);
+  const compteRef = useRef(user);
+  useLayoutEffect(() => {
+    compteRef.current = user;
+  }, [user]);
   const wasAuthedRef = useRef(false);
   const queryClient = useQueryClient();
   useEffect(() => {
@@ -242,6 +272,17 @@ export function AuthProvider({
 
   const handleSetUser = useCallback((u: User | null) => setUser(u), []);
 
+  const fermerLaSession = useCallback((motif: MotifDeFermeture) => {
+    // Toute relecture encore en vol est périmée : elle remettrait un compte sous un jeton mort.
+    rangDemandeRef.current += 1;
+    setIsLoading(false);
+    setFermeture((avant) => ({ motif, compte: compteRef.current ?? avant?.compte ?? null }));
+    setUser(null);
+    // TCK-2846 — une session morte efface aussi les récents de la coque, comme « Se déconnecter ».
+    oublierLesPagesRecentes();
+    fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+  }, []);
+
   const refreshUser = useCallback(async (): Promise<IssueDeRelecture> => {
     const rang = ++rangDemandeRef.current;
     const derniere = () => rang === rangDemandeRef.current;
@@ -258,10 +299,7 @@ export function AuthProvider({
       if (r.status === 401) {
         // TCK-1992 (P172.01) — seul un 401 dit la session morte. Toute autre erreur (API en
         // panne, lente, limitée, refus de second facteur) garde l'utilisateur en place.
-        setUser(null);
-        // TCK-2846 — une session morte efface aussi les récents de la coque, comme « Se déconnecter ».
-        oublierLesPagesRecentes();
-        fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+        fermerLaSession('expiree');
         return 'fermee';
       }
       return 'injoignable';
@@ -271,7 +309,25 @@ export function AuthProvider({
     } finally {
       if (derniere()) setIsLoading(false);
     }
-  }, []);
+  }, [fermerLaSession]);
+
+  // TCK-3212 (P262.08) — le SEUL point qui réagit au 401 d'une lecture : il relit le compte, et c'est cette relecture
+  // qui dit si la session est morte (un 401 propre à une route ne ferme rien). Les lectures refusées ensemble n'en
+  // font partir qu'une. Sous impersonation, c'est la session prêtée qui expire, et `refreshUser` fermerait celle de
+  // l'opérateur : la page suivante l'en fait sortir (`/api/auth/session-expired`).
+  const connecte = userId !== null && !impersonation;
+  useEffect(() => {
+    if (!connecte) return;
+    let enCours = false;
+    return queryClient.getQueryCache().subscribe((evenement) => {
+      if (evenement.type !== 'updated' || evenement.action.type !== 'error') return;
+      if (enCours || natureDeLErreur(evenement.action.error) !== 'session') return;
+      enCours = true;
+      void refreshUser().finally(() => {
+        enCours = false;
+      });
+    });
+  }, [connecte, queryClient, refreshUser]);
 
   // TCK-589 — `expires_at` voyage avec le jeton : le cookie ne lui survit jamais.
   const persistToken = useCallback(async (next: string, expiresAt?: string) => {
@@ -296,6 +352,7 @@ export function AuthProvider({
       setActiveProfileId(null);
       setToken(next);
       setUser(nextUser);
+      setFermeture(null);
     },
     [persistToken, syncLocalFavorites, queryClient, setActiveProfileId],
   );
@@ -347,6 +404,7 @@ export function AuthProvider({
     setActiveProfileId(null);
     setToken(null);
     setUser(null);
+    setFermeture(null);
     setIsLoading(false);
   }, [queryClient, setActiveProfileId]);
 
@@ -360,6 +418,9 @@ export function AuthProvider({
         isLoading,
         setUser: handleSetUser,
         refreshUser,
+        // Un AUTRE compte posé par la mise en page ne rouvre pas la page du premier.
+        sessionFermee: fermeture !== null && (user === null || user.id !== fermeture.compte?.id) ? fermeture : null,
+        fermerLaSession,
         login,
         register,
         openSession,
@@ -377,6 +438,20 @@ const noopThrow = async () => {
   throw new Error('AuthProvider is missing. Wrap the app tree in <AuthProvider>.');
 };
 
+/**
+ * TCK-3722 (P316.02) — sous une session fermée, la page recouverte garde le compte qu'elle avait : bien des écrans se
+ * démontent dès que `user` est nul, et leur saisie avec eux. Le reste du site (menu public, messagerie) lit le vrai.
+ */
+export function CompteDeLaPageRecouverte({ children }: { readonly children: React.ReactNode }) {
+  const auth = useAuth();
+  // Le fournisseur reste monté, session ouverte ou non : en changer démonterait la page.
+  return (
+    <AuthContext.Provider value={auth.sessionFermee ? { ...auth, user: auth.sessionFermee.compte } : auth}>
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
   return (
@@ -388,6 +463,8 @@ export function useAuth(): AuthContextValue {
       isLoading: false,
       setUser: noop,
       refreshUser: async () => 'injoignable' as const,
+      sessionFermee: null,
+      fermerLaSession: noop,
       login: noopThrow as AuthContextValue['login'],
       register: noopThrow as AuthContextValue['register'],
       openSession: noopThrow as AuthContextValue['openSession'],

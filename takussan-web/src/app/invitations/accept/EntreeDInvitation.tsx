@@ -10,7 +10,7 @@ import { BoutonCollant } from '@/components/auth/BoutonCollant';
 import { CasesDuCode, LONGUEUR_DU_CODE } from '@/components/auth/CasesDuCode';
 import { hrefConnexionPour } from '@/components/auth/lien-connexion';
 import { Logo } from '@/components/brand/Logo';
-import { useDrapeauConnexionParTelephone } from '@/components/bookings/useIdentiteParTelephone';
+import { useDrapeauConnexionParTelephone } from '@/components/auth/useDrapeauConnexionParTelephone';
 import { DeclarerEntree, useClicDeSortie } from '@/components/entree/CoqueDEntree';
 import { useDecalageDuClavier } from '@/components/entree/useDecalageDuClavier';
 import { LienLocalise } from '@/components/shared/LienLocalise';
@@ -97,7 +97,14 @@ export function EntreeDInvitation({ jeton, connecte, apercu, prerempliDuCompte =
   const parSms = apercu.destinataire?.canal === 'phone';
   // TCK-2941 (ADR-0094, amendement § 4) — le numéro d'une invitation par SMS se corrige, sauf partagée (`code_only`).
   const numeroModifiable = parSms && !apercu.codeSeul;
-  const entree = useEntreeParInvitation({ jeton, parSms, numeroModifiable, noms: () => ({ prenom, nom }), onMotDePasse: () => setVoie('mot-de-passe') });
+  const entree = useEntreeParInvitation({
+    jeton,
+    parSms,
+    numeroModifiable,
+    motDePasseEnIssue: !apercu.codeSeul,
+    noms: () => ({ prenom, nom }),
+    onMotDePasse: () => setVoie('mot-de-passe'),
+  });
   // TCK-2941 — à droite de la barre : le compte connecté (e3), sinon l'aide de l'agence (son téléphone public),
   // sinon rien de déclaré — la coque garde « Retour au site ».
   const aide = useAideDeLAgence(apercu.agence);
@@ -666,6 +673,7 @@ function EcranDesConditions({ entree }: { readonly entree: EntreeParInvitation }
 
 function EcranDuSecondFacteur({ entree }: { readonly entree: EntreeParInvitation }) {
   const t = useTranslations('invitationAccept.secondFacteur');
+  const tCode = useTranslations('invitationAccept.code');
   const secours = entree.codeDeSecours;
   return (
     <form
@@ -707,6 +715,19 @@ function EcranDuSecondFacteur({ entree }: { readonly entree: EntreeParInvitation
       <button type="button" onClick={entree.basculerCodeDeSecours} className={cn(LIEN_PRIMAIRE, 'w-fit')}>
         {secours ? t('utiliserApp') : t('utiliserSecours')}
       </button>
+      {/* TCK-3630 — cinq facteurs faux invalident le code SMS : son renvoi et le retour au numéro sont offerts ici aussi. */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {entree.attente > 0 ? (
+          <span className="text-sm tabular-nums text-muted-foreground">{tCode('renvoyerDans', { temps: minutes(entree.attente) })}</span>
+        ) : (
+          <button type="button" disabled={entree.envoi} onClick={() => void entree.envoyerCode()} className={LIEN_PRIMAIRE}>
+            {tCode('renvoyer')}
+          </button>
+        )}
+        <button type="button" onClick={entree.revenirAuNumero} className={LIEN_PRIMAIRE}>
+          {tCode('retour')}
+        </button>
+      </div>
     </form>
   );
 }

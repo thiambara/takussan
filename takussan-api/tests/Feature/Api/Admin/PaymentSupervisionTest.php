@@ -7,6 +7,7 @@ use App\Models\Booking;
 use App\Models\BookingPayment;
 use App\Models\Customer;
 use App\Models\Enums\BookingPaymentType;
+use App\Models\Enums\BookingStatus;
 use App\Models\Enums\Currency;
 use App\Models\Enums\LeasePaymentType;
 use App\Models\Enums\PaymentProvider;
@@ -61,7 +62,8 @@ class PaymentSupervisionTest extends TestCase
         $this->waveWebhook('spy_txn_1', null, self::FAILED, $integrationA)->assertOk();
         $this->waveWebhook('spy_txn_2', null, self::FAILED, $integrationB)->assertOk();
 
-        // L'une est ré-initiée : la nouvelle tentative ne doit pas effacer l'échec.
+        // L'une est ré-initiée, sa session une fois expirée : la nouvelle tentative ne doit pas effacer l'échec.
+        $this->travel(config('payments.checkout_reuse_minutes') + 1)->minutes();
         Sanctum::actingAs($a['tenant']);
         $this->postJson("/api/lease-payments/{$a['payment']->id}/initiate", ['provider' => 'wave'])->assertOk();
         $this->assertCount(3, $spy->checkouts);
@@ -78,6 +80,7 @@ class PaymentSupervisionTest extends TestCase
                 'property_id' => Property::factory()->create(['agency_id' => $a['agency']->id])->id,
                 'customer_id' => Customer::factory()->create(['agency_id' => $a['agency']->id])->id,
                 'agency_id' => $a['agency']->id,
+                'status' => BookingStatus::Confirmed,
                 'currency' => Currency::XOF,
             ])->id,
             'amount' => 20000,
@@ -87,7 +90,7 @@ class PaymentSupervisionTest extends TestCase
         ]);
         app(PaymentGatewayService::class)->initiate($booking, PaymentProvider::Wave);
         $this->waveWebhook('spy_txn_4', null, self::FAILED, $integrationA)->assertOk();
-        $this->assertSame(PaymentStatus::Failed, $booking->refresh()->status);
+        $this->assertSame(PaymentStatus::Pending, $booking->refresh()->status, 'ADR-0160 : l\'échec s\'écrit sur le checkout.');
 
         // Une échéance Orange Money en retard.
         LeasePayment::factory()->create([
@@ -249,11 +252,7 @@ class PaymentSupervisionTest extends TestCase
      */
     public function test_p223_03_un_echec_d_une_reservation_supprimee_ne_parait_pas(): void
     {
-        $echec = fn (Booking $booking) => BookingPayment::factory()->create([
-            'booking_id' => $booking->id,
-            'status' => PaymentStatus::Failed,
-            'updated_at' => now()->subDay(),
-        ]);
+        $echec = fn (Booking $booking) => BookingPayment::factory()->essaiEchoue(now()->subDay())->create(['booking_id' => $booking->id]);
         $vivante = Booking::factory()->create();
         $supprimee = Booking::factory()->create();
         $garde = $echec($vivante);
@@ -316,7 +315,7 @@ class PaymentSupervisionTest extends TestCase
         }
 
         $voyageur = Customer::factory()->create(['agency_id' => $agence->id, 'first_name' => 'Lamine', 'last_name' => 'Faye']);
-        $booking = BookingPayment::factory()->create([
+        $booking = BookingPayment::factory()->essaiEchoue(now()->subHours(2))->create([
             'booking_id' => Booking::factory()->create([
                 'property_id' => Property::factory()->create(['agency_id' => $agence->id, 'title' => 'Séjour Almadies'])->id,
                 'customer_id' => $voyageur->id,
@@ -325,9 +324,7 @@ class PaymentSupervisionTest extends TestCase
             ])->id,
             'amount' => 180_000,
             'currency' => Currency::XOF,
-            'status' => PaymentStatus::Failed,
             'payment_method' => 'wave',
-            'updated_at' => now()->subHours(2),
         ]);
 
         return ['agency' => $agence, 'booking' => $booking, 'sans' => $sans];

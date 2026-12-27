@@ -29,7 +29,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  *  - `GET /api/me/document-vault/archives` : les préparations de l'appelant sous son profil actif, la
  *    plus récente par dossier ; une prête porte son lien signé.
  *  - `GET /api/me/document-vault/archives/{uuid}/download` : le fichier, par un lien signé (relatif) ET au
- *    seul compte qui l'a demandé. Signature absente, fausse ou expirée, ou autre compte : 403 ; archive
+ *    seul compte qui l'a demandé. Signature absente, fausse ou expirée, autre compte, ou dossier
+ *    qui n'est plus accessible au demandeur (rejugé, TCK-3323) : 403 ; archive
  *    passée ou effacée : 410. Aucun octet de l'archive dans ces réponses.
  *
  * Sous impersonation, les trois sont refusées (ADR-0055 §3) : la demande est une écriture, l'état et le
@@ -103,7 +104,7 @@ class DocumentVaultArchiveController extends Controller
         return $this->json(['data' => DocumentVaultArchiveResource::collection($archives)->toArray($request)]);
     }
 
-    public function download(Request $request, string $archive): StreamedResponse
+    public function download(Request $request, string $archive, ArchiveDuCoffre $archives): StreamedResponse
     {
         abort_code_unless($request->hasValidSignature(false), 403, 'document.archive_link_invalid');
 
@@ -114,11 +115,25 @@ class DocumentVaultArchiveController extends Controller
             410,
             'document.archive_expired',
         );
+        // TCK-3323 (P275.02) — l'archive bâtie avant une suspension, un retrait ou une perte d'accès ne sort plus.
+        abort_code_unless($this->dossierEncoreAccessible($request->user(), $trouvee, $archives), 403, 'document.archive_link_invalid');
 
         return Storage::disk((string) $trouvee->disk)->download((string) $trouvee->path, 'documents.zip', [
             'Content-Type' => 'application/zip',
             'Cache-Control' => 'private, max-age=0, no-cache',
         ]);
+    }
+
+    /** Le dossier de l'archive, rejugé dans le coffre du demandeur sous le profil de sa demande. */
+    private function dossierEncoreAccessible(User $user, DocumentVaultArchive $archive, ArchiveDuCoffre $archives): bool
+    {
+        $profil = $archive->profil();
+
+        return $profil !== false && BatirLArchiveDuCoffreJob::sousLeProfil(
+            $profil,
+            $archive->locale,
+            fn (): bool => $archives->dossierAccessible($user, $profil, $archive->folder),
+        );
     }
 
     /**

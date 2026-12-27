@@ -20,6 +20,8 @@ use Illuminate\Support\Facades\DB;
  *    a single transaction. If any
  *    update throws mid-flight the whole batch is rolled back and the
  *    failure is reported.
+ *  - A property under an open rental lease is refused (`has_open_lease`,
+ *    TCK-3771), as the unitary archive refuses it.
  *  - Emits an `property.archived_bulk` activity entry per archived row
  *    so the journal (TCK-018) can display them.
  */
@@ -76,8 +78,19 @@ class PropertyBulkArchiveService
 
         $archivedIds = [];
         if (! empty($authorized)) {
-            DB::transaction(function () use ($authorized, $actor, $reason, &$archivedIds): void {
+            DB::transaction(function () use ($authorized, $actor, $reason, &$archivedIds, &$failed): void {
+                // TCK-3771 (P327.02) — sous le verrou des biens, que l'activation d'un bail prend aussi.
+                $ids = array_map(fn (Property $p): int => (int) $p->id, $authorized);
+                Property::query()->whereKey($ids)->orderBy('id')->lockForUpdate()->pluck('id');
+                $loues = GestesDuBien::sousLocation($ids);
+
                 foreach ($authorized as $property) {
+                    if (in_array((int) $property->id, $loues, true)) {
+                        $failed[] = ['id' => $property->id, 'reason' => 'has_open_lease'];
+
+                        continue;
+                    }
+
                     // Capture the prior status BEFORE `save()` — Eloquent's
                     // `finishSave()` calls `syncOriginal()` on success, which
                     // would otherwise overwrite the original with 'archived'

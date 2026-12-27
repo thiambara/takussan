@@ -30,7 +30,7 @@ export function fourchette(c: Pick<CaseDeLIndice, 'q1' | 'q3'>, locale: Locale):
   return `${court(c.q1)}–${court(c.q3)}`;
 }
 
-/** Le libellé d'une colonne : « Appartement, 2 chambres », « Chambre », « Maison ou villa, toutes tailles ». */
+/** Le libellé d'une colonne : « Appartement ou studio, 2 chambres », « Chambre », « Maison ou villa, toutes tailles ». */
 export function libelleDeColonne(col: Pick<ColonneDeLIndice, 'type' | 'chambres'>, t: TraducteurDeLIndice): string {
   const type = t(`column.type.${col.type}`);
   if (col.chambres === null) return col.type === 'apartment' || col.type === 'house' ? t('column.all', { type }) : type;

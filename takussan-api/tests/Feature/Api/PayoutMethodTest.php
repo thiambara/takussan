@@ -3,16 +3,25 @@
 namespace Tests\Feature\Api;
 
 use App\Domain\Notifications\NotificationCode;
+use App\Models\Agency;
 use App\Models\AppNotification;
+use App\Models\Enums\AgencyKind;
 use App\Models\Enums\Capability;
+use App\Models\Enums\CollaborationStatus;
+use App\Models\Enums\OwnerProfileStatus;
+use App\Models\Enums\PayoutMethodKind;
 use App\Models\NotificationPreference;
 use App\Models\PayoutMethod;
+use App\Models\Profiles\AgencyAdminProfile;
+use App\Models\Profiles\OwnerProfile;
 use App\Models\User;
 use App\Notifications\CodedNotification;
 use App\Services\Notifications\PreferenceResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Concerns\BuildsMoneyOut;
 use Tests\Concerns\CreatesAgencyMembers;
@@ -209,5 +218,175 @@ class PayoutMethodTest extends TestCase
         $this->postJson("/api/payout-methods/{$method->id}/verify")->assertForbidden();
 
         $this->assertSame(0, $method->verifications()->count());
+    }
+
+    /**
+     * P293.07 (TCK-3583 ; ADR-0039, amendement du 2026-12-24, point 7) — la vérification retirée arrête le paiement,
+     * même approuvé ; vérifiée de nouveau, la destination se paie, sauf par son vérificateur dans les 24 h.
+     */
+    public function test_retirer_la_verification_arrete_le_paiement_jusqu_a_la_suivante(): void
+    {
+        Notification::fake();
+        $agency = $this->moneyAgency(['payout_approval_threshold' => 100_000]);
+        $autre = $this->moneyAgency();
+        $landlord = $this->landlordOf($agency);
+        [$preparateur, $approbateur, $payeur, $verificateur] = [$this->agencyAdmin($agency), $this->agencyAdmin($agency), $this->agencyAgent($agency), $this->agencyAgent($agency)];
+        $method = PayoutMethod::factory()->verifiedFor($agency, $verificateur, now()->subDays(3))->verifiedFor($autre)->create(['user_id' => $landlord->id]);
+        $rent = $this->leasePayment($this->leaseOf($agency, $landlord, 0), 150_000);
+        $this->actingWithStepUp($preparateur);
+        $id = $this->postJson('/api/payouts', ['landlord_id' => $landlord->id, 'lease_payment_ids' => [$rent->id], 'payout_method_id' => $method->id])
+            ->assertCreated()->json('data.id');
+        $this->actingWithStepUp($approbateur);
+        $this->postJson("/api/payouts/{$id}/approve")->assertOk();
+
+        $retirer = fn () => $this->deleteJson("/api/payout-methods/{$method->id}/verification")->assertOk()
+            ->assertJsonPath('data.verified', false)->assertJsonPath('data.verified_by', null);
+        $retirer();
+
+        $body = ['payment_method' => 'wave', 'transaction_id' => 'WAVE-1', 'payout_method_id' => $method->id];
+        $this->actingWithStepUp($payeur);
+        $this->postJson("/api/payouts/{$id}/mark-processed", $body)->assertStatus(422)->assertJsonPath('code', 'payout.unverified_destination');
+        // La vérification d'une autre agence n'est pas la sienne à retirer.
+        $this->assertTrue($method->isVerifiedFor($autre->id));
+
+        // Journalisé une fois, rattaché à l'agence, sans le numéro ; rejoué, rien ne s'écrit.
+        $retirer();
+        $trace = Activity::query()->where('event', 'payout_method_unverified')->sole();
+        $this->assertSame([$approbateur->id, $method->id, $agency->id], [(int) $trace->causer_id, (int) $trace->subject_id, (int) $trace->agency_id]);
+        $this->assertSame($verificateur->id, $trace->properties['verified_by_id']);
+        $this->assertStringNotContainsString(substr(PayoutMethod::normalize($method->account_identifier), -7), json_encode($trace->toArray()));
+
+        $this->actingWithStepUp($verificateur);
+        $this->postJson("/api/payout-methods/{$method->id}/verify")->assertOk();
+        $this->postJson("/api/payouts/{$id}/mark-processed", $body)->assertForbidden()->assertJsonPath('code', 'payout.verifier_cannot_pay_yet');
+        $this->actingWithStepUp($payeur);
+        $this->postJson("/api/payouts/{$id}/mark-processed", $body)->assertOk();
+    }
+
+    /** P293.07 — le droit de vérifier, et rien d'autre : ni sans `payouts.create`, ni d'une autre agence, ni au titulaire. */
+    public function test_seul_qui_peut_verifier_retire_la_verification(): void
+    {
+        $agency = $this->moneyAgency();
+        $landlord = $this->landlordOf($agency);
+        AgencyAdminProfile::factory()->create(['user_id' => $landlord->id, 'agency_id' => $agency->id]);
+        $method = PayoutMethod::factory()->verifiedFor($agency)->create(['user_id' => $landlord->id]);
+
+        foreach ([$this->agentWithout($agency, Capability::PayoutsCreate), $this->agencyAdmin($this->moneyAgency()), $landlord] as $refuse) {
+            $this->actingWithStepUp($refuse);
+            $this->deleteJson("/api/payout-methods/{$method->id}/verification")->assertForbidden();
+        }
+        $this->assertTrue($method->isVerifiedFor($agency->id));
+        $this->assertSame(0, Activity::query()->where('event', 'payout_method_unverified')->count());
+    }
+
+    /** P293.07 — le personnel lit qui a vérifié, à la liste comme à la préparation ; le titulaire non. */
+    public function test_le_personnel_lit_le_nom_du_verificateur_le_titulaire_non(): void
+    {
+        $agency = $this->moneyAgency();
+        $landlord = $this->landlordOf($agency);
+        $verificateur = $this->agencyAgent($agency);
+        PayoutMethod::factory()->verifiedFor($agency, $verificateur)->create(['user_id' => $landlord->id]);
+        $nom = ['id' => $verificateur->id, 'name' => $verificateur->nameWithoutContact()];
+
+        $this->actingWithStepUp($this->agencyAdmin($agency));
+        $this->getJson("/api/payout-methods?filter[user_id]={$landlord->id}")->assertOk()->assertJsonPath('data.0.verified_by', $nom);
+        $this->getJson("/api/payouts/preparation?landlord_id={$landlord->id}&period_start=2026-01-01&period_end=2026-12-31")
+            ->assertOk()->assertJsonPath('data.payout_methods.0.verified_by', $nom);
+
+        $this->actingWithStepUp($landlord);
+        $this->getJson('/api/me/payout-methods')->assertOk()->assertJsonPath('data.0.verified', true)->assertJsonMissingPath('data.0.verified_by');
+    }
+
+    /**
+     * P335.02 (TCK-3977 ; ADR-0039, amendement du 2026-12-26) — le titulaire lit l'état de sa destination pour CHAQUE
+     * agence qui le paie, sans l'auteur ; « vérifiée » seulement quand toutes l'ont fait. Une agence ne lit que le sien.
+     */
+    public function test_le_titulaire_lit_l_etat_agence_par_agence(): void
+    {
+        Notification::fake();
+        Storage::fake((string) config('media-library.disk_name'));
+        [$a, $b] = [$this->moneyAgency(['name' => 'Agence A']), $this->moneyAgency(['name' => 'Agence B'])];
+        $provider = $this->providerOf($a, $b);
+        $method = PayoutMethod::factory()->verifiedFor($a, $this->agencyAgent($a))->create(['user_id' => $provider->id, 'kind' => PayoutMethodKind::BankTransfer]);
+
+        $this->actingWithStepUp($provider);
+        $ligne = $this->getJson('/api/me/payout-methods')->assertOk()
+            ->assertJsonPath('data.0.agency_verifications', $this->etats([$a, 'verified'], [$b, 'pending']))
+            ->assertJsonPath('data.0.verified', false)
+            ->assertJsonPath('data.0.verified_at', null)
+            ->assertJsonPath('data.0.verification_status', 'to_confirm')
+            ->json('data.0');
+        $this->assertArrayNotHasKey('verified_by', $ligne);
+
+        // Le RIB part, sans perdre la vérification de A.
+        $this->post("/api/me/payout-methods/{$method->id}/bank-statement", ['file' => UploadedFile::fake()->create('rib.pdf', 120, 'application/pdf')], ['Accept' => 'application/json'])
+            ->assertCreated()
+            ->assertJsonPath('data.verification_status', 'in_review')
+            ->assertJsonPath('data.agency_verifications', $this->etats([$a, 'verified'], [$b, 'pending']));
+
+        // B ne lit rien de A.
+        $personnel = $this->agencyAgent($b);
+        $this->actingWithStepUp($personnel);
+        $lue = $this->getJson("/api/payout-methods?filter[user_id]={$provider->id}")->assertOk()->assertJsonPath('data.0.verified', false);
+        $this->assertArrayNotHasKey('agency_verifications', $lue->json('data.0'));
+        $this->assertStringNotContainsString('Agence A', $lue->getContent());
+
+        $this->postJson("/api/payout-methods/{$method->id}/verify")->assertOk();
+        $this->actingWithStepUp($provider);
+        $this->getJson('/api/me/payout-methods')->assertOk()
+            ->assertJsonPath('data.0.agency_verifications', $this->etats([$a, 'verified'], [$b, 'verified']))
+            ->assertJsonPath('data.0.verified', true)
+            ->assertJsonPath('data.0.verification_status', 'verified')
+            ->assertJsonPath('data.0.verified_at', fn ($at) => is_string($at));
+    }
+
+    /** P335.02 — ne paie plus : collaboration en pause ou terminée, profil de bailleur inactif. Une seule agence reste : l'état d'avant. */
+    public function test_seules_les_agences_qui_paient_encore_comptent(): void
+    {
+        [$a, $b, $c, $d] = [$this->moneyAgency(), $this->moneyAgency(), $this->moneyAgency(), $this->moneyAgency()];
+        $holder = $this->providerOf($a, $b, $c);
+        $holder->serviceProviderProfile->agencyCollaborations()->where('agency_id', $b->id)->update(['status' => CollaborationStatus::Ended]);
+        $holder->serviceProviderProfile->agencyCollaborations()->where('agency_id', $c->id)->update(['status' => CollaborationStatus::Paused]);
+        OwnerProfile::factory()->create(['user_id' => $holder->id, 'agency_id' => $d->id, 'status' => OwnerProfileStatus::Inactive]);
+        PayoutMethod::factory()->verifiedFor($a)->create(['user_id' => $holder->id]);
+
+        $this->actingWithStepUp($holder);
+        $this->getJson('/api/me/payout-methods')->assertOk()
+            ->assertJsonPath('data.0.agency_verifications', $this->etats([$a, 'verified']))
+            ->assertJsonPath('data.0.verified', true);
+    }
+
+    /** P335.02 — l'espace individuel du titulaire ne le paie pas (ADR-0039 § 4) : personne n'y vérifierait jamais. */
+    public function test_l_espace_individuel_du_titulaire_n_est_pas_une_agence_qui_le_paie(): void
+    {
+        $agency = $this->moneyAgency();
+        $landlord = $this->landlordOf($agency);
+        $espace = $this->moneyAgency(['kind' => AgencyKind::Individual]);
+        OwnerProfile::factory()->create(['user_id' => $landlord->id, 'agency_id' => $espace->id, 'status' => OwnerProfileStatus::Active]);
+        PayoutMethod::factory()->verifiedFor($agency)->create(['user_id' => $landlord->id]);
+
+        $this->actingWithStepUp($landlord);
+        $this->getJson('/api/me/payout-methods')->assertOk()
+            ->assertJsonPath('data.0.agency_verifications', $this->etats([$agency, 'verified']))
+            ->assertJsonPath('data.0.verified', true);
+    }
+
+    private function providerOf(Agency ...$agencies): User
+    {
+        $provider = User::factory()->withServiceProviderProfile()->create();
+        foreach ($agencies as $agency) {
+            $provider->serviceProviderProfile->agencyCollaborations()->create(['agency_id' => $agency->id, 'status' => CollaborationStatus::Active, 'started_at' => '2026-01-01']);
+        }
+
+        return $provider;
+    }
+
+    /**
+     * @param  array{0: Agency, 1: string}  ...$etats
+     * @return list<array{agency: array{id: int, name: string}, status: string}>
+     */
+    private function etats(array ...$etats): array
+    {
+        return array_map(static fn (array $e): array => ['agency' => ['id' => $e[0]->id, 'name' => $e[0]->name], 'status' => $e[1]], array_values($etats));
     }
 }

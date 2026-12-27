@@ -55,11 +55,13 @@ class ConversationCopiloteController extends Controller
 
         if ($sorte !== SortesDuCopilote::RESUME) {
             // TCK-2975 — une question, un brouillon : chaque demande est une demande à elle (pas d'idempotence) ;
-            // la marque « en cours » empêche seulement deux demandes simultanées de la même sorte sur ce fil.
+            // la marque « en cours » empêche seulement deux demandes simultanées de la même sorte sur ce fil. Une
+            // question écartée ainsi se dit : son texte serait perdu (TCK-3165).
             $demande = $sorte === SortesDuCopilote::QUESTION
                 ? ['question' => (string) $request->validated('question')]
                 : ['ton' => (string) ($request->validated('ton') ?? 'normal')];
-            $this->lancer($request, $conversation, $sorte, [], $demande);
+            $lancee = $this->lancer($request, $conversation, $sorte, [], $demande);
+            abort_code_unless($lancee || $sorte !== SortesDuCopilote::QUESTION, 409, 'copilote.question_en_cours');
 
             return $this->json(['data' => $etat->de($user, $conversation, $sorte, $agence)], 202);
         }
@@ -68,7 +70,7 @@ class ConversationCopiloteController extends Controller
 
         $pret = $etat->resumeDeLaFenetre($user, $conversation, $fenetre['depuis_message_id'], $fenetre['jusqu_a_message_id']);
         if ($pret !== null) {
-            return $this->json(['data' => ['statut' => EtatDuCopilote::PRETE, 'suggestion_id' => (int) $pret->id, 'proposition' => $pret->proposal]]);
+            return $this->json(['data' => EtatDuCopilote::prete($pret)]);
         }
 
         $this->lancer($request, $conversation, $sorte, $fenetre, []);
@@ -77,16 +79,16 @@ class ConversationCopiloteController extends Controller
     }
 
     /**
-     * Pose la marque « en cours » et confie la demande au job, avec le profil actif du lecteur ; rien si la même
-     * demande tourne déjà.
+     * Pose la marque « en cours » et confie la demande au job, avec le profil actif du lecteur ; faux, et rien ne part,
+     * si une demande de cette sorte tourne déjà.
      *
      * @param  array<string, int>  $fenetre
      * @param  array<string, string>  $demande
      */
-    private function lancer(DemanderAuCopiloteRequest $request, Conversation $conversation, string $sorte, array $fenetre, array $demande): void
+    private function lancer(DemanderAuCopiloteRequest $request, Conversation $conversation, string $sorte, array $fenetre, array $demande): bool
     {
         if (! EtatDuCopilote::marquer($request->user(), $conversation, $sorte)) {
-            return;
+            return false;
         }
         $profil = $request->activeProfile();
         DemanderAuCopilote::dispatch(
@@ -94,6 +96,8 @@ class ConversationCopiloteController extends Controller
             $profil?->getMorphClass(), $profil?->getKey() !== null ? (int) $profil->getKey() : null,
             $demande,
         );
+
+        return true;
     }
 
     public function etat(CopiloteRequest $request, Conversation $conversation, EtatDuCopilote $etat): JsonResponse

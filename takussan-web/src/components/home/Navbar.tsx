@@ -29,11 +29,10 @@ import { decouperLocale } from '@/i18n/routing';
 import type { Locale } from '@/i18n/config';
 import { useStateSyncedWith } from '@/hooks/useStateSyncedWith';
 import { cn } from '@/lib/utils';
-import { voitLePortefeuille } from '@/lib/navigation/acces-app';
 import { enTeteAuTelephone, estPageDeDecouverte, type EnTeteAuTelephone } from '@/lib/navigation/barre-publique';
 import { BoutonRetourDePage } from '@/components/navigation-publique/EnTeteDePage';
 import { MenuMonEspace } from '@/components/navigation-publique/MenuMonEspace';
-import { PastilleCredits } from '@/components/credits/PastilleCredits';
+import { PastilleDuPortefeuille } from '@/components/credits/PastilleCredits';
 
 type PropertyTypeCountsResponse = {
   data: Array<{ value: string; count: number }>;
@@ -494,9 +493,8 @@ export function Navbar({ className, auTelephone }: NavbarProps) {
             <div className="h-10 w-32 rounded-full bg-muted animate-pulse" />
           ) : user ? (
             <>
-              {/* TCK-642 — le solde de l'espace actif, à côté de l'appel à publier qu'il finance. Dès
-                  `xl` : à 1024, l'en-tête d'une ligne n'a pas la place (AC4 de TCK-2494). */}
-              {voitLePortefeuille(user.roles) ? <PastilleCredits ton="clair" className="hidden xl:inline-flex" /> : null}
+              {/* TCK-642 — le solde de l'espace actif, à côté de l'appel à publier qu'il finance. */}
+              <PastilleDuPortefeuille user={user} />
               <MenuMonEspace user={user} />
             </>
           ) : (

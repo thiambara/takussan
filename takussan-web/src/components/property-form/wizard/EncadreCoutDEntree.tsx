@@ -27,7 +27,7 @@ import { isFieldRelevant } from '../field-matrix';
  *
  * ⚠ La maquette écrit « 2 mois d’avance + 2 mois de caution + les charges du premier mois » et un total
  * de 1 015 000 F. La règle de l'API compte les charges de CHAQUE mois d'avance (`(loyer + charges) ×
- * avance`) : 1 030 000 F. La note se compose donc des composantes réelles, jamais de la phrase dessinée.
+ * avance`, au moins un mois : TCK-3861) : 1 030 000 F. La note se compose donc des composantes réelles, jamais de la phrase dessinée.
  *
  * La page d'édition (`PropertyForm`) garde `EntryCostFields` : la maquette ne la couvre pas.
  */
@@ -65,6 +65,8 @@ export function useCoutDEntree(form: UseFormReturn<PropertyFormValues>): CoutDEn
   let total: string | null = null;
   if (pertinent) {
     if (nombre(avance)) composantes.push(t('preview.entryAdvance', { count: nombre(avance)! }));
+    // TCK-3861 — sans mois d'avance, le total compte le premier mois : la note le dit.
+    else if (nombre(caution) || nombre(frais) || nombre(charges)) composantes.push(t('preview.entryFirstMonth'));
     if (nombre(caution)) composantes.push(t('preview.entryDeposit', { count: nombre(caution)! }));
     if (nombre(frais)) composantes.push(t('preview.entryFee', { count: nombre(frais)! }));
     if (nombre(charges)) {
@@ -75,7 +77,8 @@ export function useCoutDEntree(form: UseFormReturn<PropertyFormValues>): CoutDEn
       advance_months: nombre(avance), deposit_months: nombre(caution),
       agency_fee_months: nombre(frais), monthly_charges: nombre(charges),
     });
-    if (brut !== null && brut > 0) total = fmt.montant(brut, devise);
+    // Sans loyer, le premier mois ne serait que ses charges : aucun total plutôt qu'un total faux.
+    if (brut !== null && brut > 0 && nombre(prix)) total = fmt.montant(brut, devise);
   }
   return { pertinent, composantes, total, loyer: nombre(prix) };
 }

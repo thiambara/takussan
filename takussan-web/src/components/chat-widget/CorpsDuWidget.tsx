@@ -8,19 +8,17 @@ import { MessageSquare, X } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { ConversationList } from '@/components/messages/ConversationList';
 import { ChatView } from '@/components/messages/ChatView';
+import { useBrouillonsParFil } from '@/components/messages/composeur/brouillonsParFil';
 import { PropertyDraftChatView } from '@/components/messages/PropertyDraftChatView';
 import { useChatDraft } from '@/context/ChatDraftContext';
-import { useFloatingDockSlot } from '@/components/floating-dock';
+import { useBasLibreDuDock, useFloatingDockSlot } from '@/components/floating-dock';
 import { estDansLaConsole, estPleinEcran, porteLaBarreDOnglets } from '@/components/layout/plein-ecran';
 import { estSurLeSitePublic } from '@/lib/navigation/barre-publique';
-import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
+import { REQUETE_ECRAN_NON_BAS, REQUETE_SOUS_LG, REQUETE_SOUS_MD } from '@/lib/seuils-d-ecran';
 import { cn } from '@/lib/utils';
 import { CHAT_FAB_MOBILE_HEIGHT_PX, CHAT_LAUNCHER_DESKTOP_HEIGHT_PX } from './reserve';
 import { useUnreadCount } from './useUnreadCount';
-
-/** Tailwind `md` breakpoint — desktop launcher visible at >= 768px. */
-const MD_BREAKPOINT_PX = 768;
-const LG_BREAKPOINT_PX = 1024;
 
 /*
  * Static logical heights of the chat launchers (TCK-644 : dans `./reserve`, à côté de la place
@@ -74,6 +72,8 @@ export function CorpsDuWidget() {
   const [open, setOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const launcherRef = useRef<HTMLButtonElement | null>(null);
+  // TCK-3795 (P331.01) — un brouillon par conversation : tenus ici, ils survivent au retour à la liste.
+  const brouillons = useBrouillonsParFil();
 
   /**
    * TCK-500 — la discussion demandée depuis la fiche d'un bien.
@@ -167,7 +167,7 @@ export function CorpsDuWidget() {
   // de `lg`, où la barre n'existe plus ; le panneau, lui, reste ouvrable par une fiche dès `md`.
   const surLeSitePublic = estSurLeSitePublic(pathname);
   const sansBoutonMobile = porteLaBarreDOnglets(pathname) || surLeSitePublic;
-  const sousLg = useMatchesMaxWidth(LG_BREAKPOINT_PX - 1);
+  const sousLg = useMatchesMedia(REQUETE_SOUS_LG);
   const lanceurDeBureauMasque = surLeSitePublic && sousLg;
 
   // Register both launchers with the FloatingDock orchestrator (TCK-275).
@@ -176,7 +176,7 @@ export function CorpsDuWidget() {
   // in the dock. Otherwise its declared height would push every higher-priority
   // slot (e.g. the comparator pill) up by ~48 px of phantom space, and the
   // 3 mm gap the user sees would no longer be 3 mm.
-  const isMobile = useMatchesMaxWidth(MD_BREAKPOINT_PX - 1);
+  const isMobile = useMatchesMedia(REQUETE_SOUS_MD);
   const desktopSlot = useFloatingDockSlot({
     id: 'chat-widget-desktop',
     corner: 'bottom-right',
@@ -192,6 +192,13 @@ export function CorpsDuWidget() {
     enabled: isVisible && isMobile && !sansBoutonMobile,
   });
 
+  // TCK-3428 — sans lanceur, aucun créneau : le panneau ouvert par une fiche se posait sur sa barre basse, sur
+  // « Réserver ». Il se pose au-dessus, et sa hauteur se réduit d'autant pour que sa croix reste à l'écran. Pas sur un
+  // écran bas (téléphone couché) : il n'y resterait presque rien à lire, et la voie y reste à décider.
+  const basLibre = useBasLibreDuDock();
+  const ecranNonBas = useMatchesMedia(REQUETE_ECRAN_NON_BAS);
+  const auDessusDeLaBarre = lanceurDeBureauMasque && ecranNonBas;
+
   // Bail out late — after every hook has run.
   if (!isVisible) return null;
 
@@ -203,7 +210,7 @@ export function CorpsDuWidget() {
     <>
       {/* Desktop launcher + panel */}
       <div
-        style={{ bottom: desktopSlot.bottom }}
+        style={{ bottom: auDessusDeLaBarre ? basLibre : desktopSlot.bottom }}
         className={cn(
           // `md:flex … items-end` : le lanceur reste au BORD DROIT quand le panneau s'ouvre. En
           // bloc, il s'alignait à gauche du panneau (mesuré à 1366 : x = 991 au lieu de 1294) —
@@ -223,7 +230,10 @@ export function CorpsDuWidget() {
           <div
             role="dialog"
             aria-label={t('panelAriaLabel')}
-            className="pointer-events-auto mb-3 flex h-[min(520px,calc(100dvh-var(--spacing)*28))] w-[360px] flex-col overflow-hidden rounded-2xl bg-background shadow-xl ring-1 ring-foreground/10"
+            // TCK-3637 (P307.02) — en `rem` : le contenu suit la police du navigateur, le panneau aussi (360 × 520 à 16 px).
+            // `* 7` : la marge basse du panneau (`mb-3`) et 16 px sous le haut de l'écran.
+            style={auDessusDeLaBarre ? { maxHeight: `calc(100dvh - ${basLibre} - var(--spacing) * 7)` } : undefined}
+            className="pointer-events-auto mb-3 flex h-[min(32.5rem,calc(100dvh-var(--spacing)*28))] w-[22.5rem] flex-col overflow-hidden rounded-2xl bg-background shadow-xl ring-1 ring-foreground/10"
             data-testid="chat-widget-panel"
           >
             <header className="flex items-center justify-between border-b border-border/60 bg-background px-4 py-3">
@@ -251,6 +261,8 @@ export function CorpsDuWidget() {
             {brouillon ? (
               <div className="flex flex-1 flex-col overflow-hidden">
                 <PropertyDraftChatView
+                  // P368.01 — le panneau survit à la navigation : un autre bien repart de SON brouillon.
+                  key={brouillon.property.slug}
                   property={brouillon.property}
                   recipientName={brouillon.recipient?.name ?? null}
                   recipientAvatarUrl={brouillon.recipient?.avatar_url ?? null}
@@ -269,6 +281,7 @@ export function CorpsDuWidget() {
                 <ChatView
                   conversationId={conversationAffichee}
                   variant="widget"
+                  brouillons={brouillons}
                   onBack={retourALaListe}
                 />
               </div>

@@ -1,6 +1,6 @@
 /**
  * TCK-2836 — la barre d'actions groupées de « Mes biens » se branche sur la sélection de la coque au
- * téléphone (`BarreDeSelectionDeLaCoque`), et garde son créneau du `FloatingDock` au bureau (AC3).
+ * téléphone (`BarreDeSelectionDeLaCoque`), et reste en flux dans la page au-dessus (AC3, TCK-3851).
  *
  * La coque est réduite ici à ce que la barre lit : le fournisseur des déclarations et l'emplacement
  * `#emplacement-barre-d-action`. La coque entière (barre d'onglets retirée puis rendue) est éprouvée par
@@ -16,6 +16,7 @@ import { FournisseurDEnTete, useDeclarationDEnTete } from '@/components/layout/e
 import { PropertyList } from '@/components/property-dashboard/PropertyList';
 import { EMPLACEMENT_BARRE_D_ACTION } from '@/components/ui/barre-d-action';
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 import type { PaginatedResponse } from '@/types/api';
 import type { PropertyListItem } from '@/types/property';
 
@@ -78,7 +79,7 @@ function SondeDeLaCoque() {
 
 function monter() {
   return render(
-    withIntl(
+    avecRequetes(withIntl(
       <FournisseurDEnTete>
         <SondeDeLaCoque />
         <main>
@@ -86,7 +87,7 @@ function monter() {
         </main>
         <div id={EMPLACEMENT_BARRE_D_ACTION} data-testid="emplacement" />
       </FournisseurDEnTete>,
-    ),
+    )),
   );
 }
 
@@ -144,6 +145,7 @@ describe('TCK-2836 — au téléphone, la barre d’actions groupées prend la p
     await cocher(user, 'Studio Mermoz');
     const barre = screen.getByRole('region', { name: 'Actions groupées' });
     await user.click(within(barre).getByRole('button', { name: /Archiver/ }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Archiver' }));
     // La sélection est vide (le lot a tout traité), le bilan est lu dans la barre…
     expect(await within(barre).findByRole('status')).toBeInTheDocument();
     expect(within(barre).queryByText('2 biens sélectionnés')).toBeNull();
@@ -160,29 +162,29 @@ describe('TCK-2836 — au téléphone, la barre d’actions groupées prend la p
     await cocher(user, 'Villa Ngor');
     expect(screen.getByTestId('sonde')).toHaveTextContent('selection');
     rerender(
-      withIntl(
+      avecRequetes(withIntl(
         <FournisseurDEnTete>
           <SondeDeLaCoque />
           <main>page suivante</main>
           <div id={EMPLACEMENT_BARRE_D_ACTION} data-testid="emplacement" />
         </FournisseurDEnTete>,
-      ),
+      )),
     );
     expect(screen.getByTestId('sonde')).toHaveTextContent('aucune');
   });
 });
 
-describe('TCK-2836 — AC3 : au bureau, rien ne change', () => {
+describe('TCK-2836 — AC3 : au bureau, la coque n’en sait rien', () => {
   beforeEach(() => simulerLargeur(false));
 
-  it('la barre reste flottante dans son créneau du dock, et aucune sélection n’est déclarée à la coque', async () => {
+  it('la barre est en flux dans la page, et aucune sélection n’est déclarée à la coque', async () => {
     const user = userEvent.setup();
     monter();
     await cocher(user, 'Villa Ngor');
     const barre = screen.getByRole('region', { name: 'Actions groupées' });
     expect(screen.getByTestId('emplacement').contains(barre)).toBe(false);
-    expect(barre.className.split(/\s+/)).toContain('fixed');
-    expect(barre.style.bottom).toBe('var(--floating-dock-base, 16px)');
+    expect(screen.getByRole('main').contains(barre)).toBe(true);
+    expect(barre.className).not.toMatch(/\bfixed\b/);
     expect(screen.getByTestId('sonde')).toHaveTextContent('aucune');
   });
 });

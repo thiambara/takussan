@@ -10,6 +10,7 @@ use App\Models\Conversation;
 use App\Models\CreditWelcomeGrant;
 use App\Models\Customer;
 use App\Models\Enums\AgencyStatus;
+use App\Models\Enums\PropertyStatus;
 use App\Models\Enums\PropertyVisibility;
 use App\Models\Enums\RadarConsentProof;
 use App\Models\Enums\RadarListingStage;
@@ -18,6 +19,7 @@ use App\Models\Enums\RadarSourceKind;
 use App\Models\Enums\UserStatus;
 use App\Models\GeoNeighborhood;
 use App\Models\Profiles\AgentProfile;
+use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
 use App\Models\PropertyContactLead;
 use App\Models\RadarAdvertiser;
@@ -26,6 +28,7 @@ use App\Models\RadarListing;
 use App\Models\RadarOutreach;
 use App\Models\User;
 use App\Services\Auth\PhoneLoginService;
+use App\Services\Auth\PhoneVerificationService;
 use App\Services\Property\PublishReadiness;
 use App\Services\Radar\ClaimLinks;
 use Illuminate\Database\Events\TransactionBeginning;
@@ -340,6 +343,8 @@ class RadarClaimTest extends TestCase
     {
         $retenue = $this->annonce(['price' => ['value' => 450000]]);
         $decochee = $this->annonce();
+        // TCK-3191 — l'issue posée par la réclamation tranche la réponse reçue avant elle, comme celle de l'opérateur.
+        $recue = RadarConsent::factory()->create(['radar_outreach_id' => $this->message->id, 'proof' => 'provider_message']);
         $this->demanderLeCode()->assertStatus(202);
 
         $reponse = $this->confirmer([['id' => $retenue->id, 'title' => 'Bel appartement à Mermoz', 'price' => 400000]])->assertOk()
@@ -379,6 +384,7 @@ class RadarClaimTest extends TestCase
         $this->assertNotNull($preuve->confirmed_at);
         $this->assertNull($preuve->revoked_at);
         $this->assertSame(RadarOutreachOutcome::Consented, $this->message->fresh()->outcome);
+        $this->assertSame($compte->id, $recue->fresh()->settled_by_id);
 
         // L'annonce décochée n'est plus publiable par cet accord.
         $this->assertSame(RadarListingStage::Refused, $decochee->fresh()->stage);
@@ -518,6 +524,21 @@ class RadarClaimTest extends TestCase
         $this->assertSame($titulaire->id, $this->annonceur->fresh()->user_id);
         $this->assertSame(1, RadarConsent::query()->where('proof', 'otp')->count());
         $this->assertNull($reponse->json('is_new_account'));
+    }
+
+    /** TCK-3912 (P334.06) — la réclamation garde sa règle : elle rouvre le profil de bailleur du titulaire dans son espace. */
+    public function test_tck3912_la_reclamation_rouvre_le_profil_de_bailleur_du_titulaire(): void
+    {
+        $annonce = $this->annonce();
+        $titulaire = User::factory()->create(['phone' => self::NUMERO, 'phone_verified_at' => now()]);
+        $espace = Agency::factory()->create(['primary_admin_id' => $titulaire->id, 'kind' => 'individual']);
+        $profil = OwnerProfile::query()->create(['user_id' => $titulaire->id, 'agency_id' => $espace->id, 'status' => 'inactive']);
+        Sanctum::actingAs($titulaire);
+
+        $this->demanderLeCode()->assertStatus(202);
+        $this->confirmer([['id' => $annonce->id]])->assertOk();
+
+        $this->assertSame('active', $profil->fresh()->status->value);
     }
 
     public function test_connecte_le_titulaire_doit_encore_saisir_le_code(): void
@@ -877,6 +898,61 @@ class RadarClaimTest extends TestCase
         $this->assertSame(0, RadarConsent::query()->where('proof', 'otp')->count());
     }
 
+    /** @return array<string, array{bool}> */
+    public static function anonymeOuConnecte(): array
+    {
+        return ['compte neuf' => [false], 'titulaire connecté' => [true]];
+    }
+
+    /** TCK-3632 (P308.03, ADR-0033, amendement du 2026-12-25) — une confirmation refusée sous verrou rend le code : il sert au second essai. */
+    #[DataProvider('anonymeOuConnecte')]
+    public function test_une_annonce_partie_entre_temps_laisse_servir_le_code(bool $connecte): void
+    {
+        $partie = $this->annonce();
+        $restante = $this->annonce();
+        if ($connecte) {
+            Sanctum::actingAs(User::factory()->create(['phone' => self::NUMERO, 'phone_verified_at' => now()]));
+        }
+        $this->demanderLeCode()->assertStatus(202);
+        $code = $this->sms->lastCodeFor(self::NUMERO);
+
+        // Au début de la transaction : la page a déjà jugé l'annonce offerte, le verrou la relit partie.
+        $fait = false;
+        Event::listen(TransactionBeginning::class, function () use (&$fait, $partie): void {
+            if (! $fait) {
+                $fait = true;
+                RadarListing::query()->whereKey($partie->id)->update(['stage' => RadarListingStage::Published]);
+            }
+        });
+        $this->confirmer([['id' => $partie->id], ['id' => $restante->id]], code: $code)
+            ->assertStatus(409)
+            ->assertJsonPath('code', 'radar.claim.listing_unavailable');
+
+        $this->confirmer([['id' => $restante->id]], code: $code)->assertOk()->assertJsonPath('claim.listing_ids', [$restante->id]);
+        // Réussie, la réclamation a consommé le code.
+        $this->assertFalse(app(PhoneVerificationService::class)->hasCodeFor(PhoneLoginService::SCOPE, self::NUMERO));
+    }
+
+    /** TCK-3632 — deux confirmations simultanées avec le même code : une seule réussit. */
+    #[DataProvider('anonymeOuConnecte')]
+    public function test_deux_confirmations_simultanees_ne_partagent_pas_le_code(bool $connecte): void
+    {
+        $annonce = $this->annonce();
+        if ($connecte) {
+            Sanctum::actingAs(User::factory()->create(['phone' => self::NUMERO, 'phone_verified_at' => now()]));
+        }
+        $this->demanderLeCode()->assertStatus(202);
+        $code = $this->sms->lastCodeFor(self::NUMERO);
+        $seconde = null;
+        $this->auVerrou('radar_advertisers', function () use (&$seconde, $code): void {
+            $seconde = app(PhoneLoginService::class)->checkCode(self::NUMERO, $code);
+        });
+
+        $this->confirmer([['id' => $annonce->id]], code: $code)->assertOk();
+
+        $this->assertSame(422, $seconde?->getStatusCode());
+    }
+
     // --- Les portes de la publication pour lui ----------------------------------------------------------------------------
 
     public function test_sans_connexion_par_telephone_la_page_est_fermee(): void
@@ -1057,5 +1133,101 @@ class RadarClaimTest extends TestCase
         $this->annonce();
 
         $this->lire()->assertOk()->assertJsonPath('data.account.state', 'new')->assertJsonPath('data.account.space_unavailable', false);
+    }
+
+    // --- TCK-3195 (P265.05) : hors mandat, une agence jamais vérifiée, ou qui modère ses biens ---------------------------
+
+    /** Le titulaire vérifié du numéro, et son agence. @return array{0: User, 1: Agency} */
+    private function titulaireAvecAgence(array $agence): array
+    {
+        $titulaire = User::factory()->create(['phone' => self::NUMERO, 'phone_verified_at' => now()]);
+        $espace = Agency::factory()->create(['primary_admin_id' => $titulaire->id]);
+        $espace->forceFill($agence)->save();
+
+        return [$titulaire, $espace];
+    }
+
+    /** Ouverte en libre-service, jamais vérifiée (ADR-0125 § 5) : rien ne s'y publierait. Refusé avant le SMS et avant le code. */
+    public function test_hors_mandat_une_agence_jamais_verifiee_refuse_avant_le_sms_et_le_code(): void
+    {
+        $annonce = $this->annonce();
+        [$titulaire, $espace] = $this->titulaireAvecAgence([]);
+        Sanctum::actingAs($titulaire);
+        $this->demanderLeCode()->assertStatus(202);
+        $espace->forceFill(['self_opened_at' => now(), 'is_verified' => false, 'verified_at' => null])->save();
+        $envoyes = count($this->sms->sent);
+
+        $this->lire()->assertOk()->assertJsonPath('data.account.space_unverified', true)->assertJsonPath('data.mandate', null);
+        $refus = $this->demanderLeCode()->assertStatus(409)->assertJsonPath('code', 'radar.claim.agency_unverified');
+        // Son texte ne parle pas d'annonces diffusées par Takussan : c'est celui du mandat ({@see RadarMandateTakeBack::SPACE_UNVERIFIED}).
+        $this->assertSame(__('errors.radar.claim.agency_unverified'), $refus->json('message'));
+        $this->assertSame('Votre agence n\'est pas encore vérifiée : vos annonces ne peuvent pas y être publiées pour l\'instant.', __('errors.radar.claim.agency_unverified', [], 'fr'));
+        $this->assertCount($envoyes, $this->sms->sent);
+        $this->confirmer([['id' => $annonce->id]])->assertStatus(409)->assertJsonPath('code', 'radar.claim.agency_unverified');
+        $this->assertRienNEstReclame($annonce);
+
+        // Le code n'est pas consommé : il sert une fois l'agence vérifiée.
+        $espace->forceFill(['is_verified' => true, 'verified_at' => now()])->save();
+        $this->confirmer([['id' => $annonce->id]])->assertOk()->assertJsonPath('claim.agency.id', $espace->id);
+    }
+
+    /** Le simple porteur du lien n'apprend rien de cette attente. */
+    public function test_hors_mandat_l_attente_de_verification_ne_se_dit_qu_au_titulaire(): void
+    {
+        $this->annonce();
+        $this->titulaireAvecAgence(['self_opened_at' => now(), 'is_verified' => false, 'verified_at' => null]);
+
+        $this->lire()->assertOk()->assertJsonPath('data.account.space_unverified', false);
+        $this->demanderLeCode()->assertStatus(409)->assertJsonPath('code', 'radar.claim.login_required');
+    }
+
+    /** Une agence qui modère ses biens : la réclamation est acceptée, et la page montre le bien en attente de sa validation. */
+    public function test_une_agence_moderee_accepte_et_la_page_montre_le_bien_en_attente_de_sa_validation(): void
+    {
+        $annonce = $this->annonce();
+        [$titulaire] = $this->titulaireAvecAgence(['moderation_required' => true]);
+        Sanctum::actingAs($titulaire);
+        $this->demanderLeCode()->assertStatus(202);
+
+        $this->confirmer([['id' => $annonce->id]])->assertOk()->assertJsonPath('claim.agency.moderated', true);
+
+        $bien = Property::query()->findOrFail($annonce->fresh()->property_id);
+        $this->assertSame(PropertyStatus::PendingReview, $bien->status);
+        $this->lire()->assertOk()
+            ->assertJsonPath('data.awaiting_approval', [['title' => $bien->title]])
+            ->assertJsonPath('data.published', [])
+            ->assertJsonPath('data.publishing', []);
+
+        // Tenu par la plateforme : ce n'est plus son agence qu'il attend.
+        Property::query()->whereKey($bien->id)->update(['platform_hold_at' => now()]);
+        $this->lire()->assertOk()->assertJsonPath('data.awaiting_approval', []);
+    }
+
+    /** Avant même le passage du job : l'annonce confirmée ne se dit pas « en ligne dans quelques minutes ». */
+    public function test_dans_une_agence_moderee_une_annonce_confirmee_attend_deja_sa_validation(): void
+    {
+        Queue::fake([PublishClaimedRadarListings::class]);
+        $annonce = $this->annonce();
+        [$titulaire, $espace] = $this->titulaireAvecAgence(['moderation_required' => true]);
+        Sanctum::actingAs($titulaire);
+        $this->demanderLeCode()->assertStatus(202);
+        $this->confirmer([['id' => $annonce->id]])->assertOk();
+
+        $this->lire()->assertOk()->assertJsonPath('data.publishing', [])->assertJsonCount(1, 'data.awaiting_approval');
+
+        $espace->forceFill(['moderation_required' => false])->save();
+        $this->lire()->assertOk()->assertJsonCount(1, 'data.publishing')->assertJsonPath('data.awaiting_approval', []);
+    }
+
+    /** Une agence qui ne modère pas : rien ne change. */
+    public function test_une_agence_sans_moderation_promet_toujours_la_mise_en_ligne(): void
+    {
+        $annonce = $this->annonce();
+        [$titulaire] = $this->titulaireAvecAgence(['moderation_required' => false]);
+        Sanctum::actingAs($titulaire);
+        $this->demanderLeCode()->assertStatus(202);
+
+        $this->confirmer([['id' => $annonce->id]])->assertOk()->assertJsonPath('claim.agency.moderated', false);
+        $this->lire()->assertOk()->assertJsonPath('data.awaiting_approval', [])->assertJsonCount(1, 'data.published');
     }
 }

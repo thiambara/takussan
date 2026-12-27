@@ -22,8 +22,8 @@ export async function generateMetadata(): Promise<Metadata> {
  * TCK-174 — la page rend toujours le launcher, qui charge les baux du
  * customer connecté, expose un selector `Bien concerné` et instancie le
  * formulaire de signalement une fois le bien choisi. Les params
- * `?property=` / `?lease=` continuent de fonctionner mais sont validés
- * contre la liste des baux du user (les ids étrangers sont ignorés).
+ * `?property=` / `?lease=` continuent de fonctionner : un bien loué s'ouvre avec
+ * son bail, un bien sans bail s'ouvre s'il est lisible (TCK-3886), un id étranger est ignoré.
  */
 export default async function Page({ searchParams }: PageProps) {
   const t = await getTranslations('dashboard.pages.maintenanceNew');

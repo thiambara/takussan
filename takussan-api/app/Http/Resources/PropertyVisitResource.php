@@ -4,18 +4,22 @@ namespace App\Http\Resources;
 
 use App\Http\Resources\Bases\BaseResource;
 use App\Models\Agency;
+use App\Models\Enums\PropertyStatus;
 use App\Models\Enums\VisitStatus;
 use App\Models\Property;
 use App\Models\PropertyVisit;
 use App\Models\User;
 use App\Policies\PropertyVisitPolicy;
 use App\Rules\PersonnelDeLAgence;
+use App\Services\Crm\RelanceDeLaVisite;
 use App\Services\Media\PublicPhotoUrl;
 use App\Services\Membership\MembershipCapabilityResolver;
+use App\Services\Property\EtatPublicDuBien;
 use App\Services\Property\PrimaryPropertyContact;
 use App\Services\Visit\GestesDeLaVisite;
 use App\Services\Visit\ProprietaireHorsConsole;
 use App\Services\Visit\VisitReadContext;
+use App\Services\Visit\VisitSchedulingService;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Carbon;
@@ -199,6 +203,10 @@ class PropertyVisitResource extends BaseResource
                 'agency_id' => VisitReadContext::for($request, $this->resource)['agency_id'] ?? null,
                 ...($this->adresseLisible($request) ? ['address' => self::adresse($this->property)] : []),
             ]),
+            // TCK-3781 — la fiche ne lie pas une page publique qui rend 404. Au détail seul : jamais une requête par ligne.
+            'property_has_public_page' => $this->when($this->isDetailRequest($request), fn (): bool => app(EtatPublicDuBien::class)->aUnePage($this->property)),
+            // TCK-3855 (P327.06) — vendu ou archivé : la fiche le dit au visiteur, qui ne reporte plus sa visite. Au détail seul.
+            'property_no_longer_available' => $this->when($this->isDetailRequest($request), fn (): bool => GestesDeLaVisite::bienParti($this->resource)),
             // TCK-2585 — le visiteur tel que la carte le montre : la fiche, à défaut le compte, à défaut
             // le nom saisi ; « 1re visite » ou « revient » (`visits_on_property`, celle-ci comprise).
             // Masqué comme `visitor_name` : `null` quand la fiche n'est pas lisible.
@@ -237,6 +245,13 @@ class PropertyVisitResource extends BaseResource
                     'last_name' => $this->reportedBy->last_name,
                 ] : ($this->reported_by_id !== null ? ['id' => $this->reported_by_id] : null),
             ]),
+            // TCK-4040 (P350.03) — la relance encore ouverte née de cette visite, au lecteur du compte rendu ; `due_at` nul
+            // quand il ne lit pas la tâche. Au détail seul : jamais une requête par ligne.
+            'follow_up_task' => $this->when($rapportLisible && $this->isDetailRequest($request), function () use ($request): ?array {
+                $relance = RelanceDeLaVisite::pour($request->user(), $this->resource);
+
+                return $relance === null ? null : ['due_at' => $this->iso($relance['due_at'])];
+            }),
             'created_at' => $this->iso($this->created_at),
             // P152.04 — sur LA visite de la route seulement (une batterie de règles par ligne d'une
             // liste coûterait) : {@see PropertyVisitPolicy::gere()}.
@@ -246,12 +261,14 @@ class PropertyVisitResource extends BaseResource
             // bailleur n'offre le geste que là.
             'can_confirm' => $this->when(
                 $this->gestesRendus($request) || in_array('can_confirm', self::requestedFields($request) ?? [], true),
-                $peutConfirmer,
+                fn (): bool => $this->droits(['confirm' => $peutConfirmer()])['confirm'],
             ),
             // TCK-3005 (ADR-0139) — une clé par geste : « ce geste est possible maintenant pour ce
             // lecteur », policy ET état, par la garde du module qui l'écrit ({@see GestesDeLaVisite}).
             // La fiche n'en recalcule rien : ni rôle, ni capacité, ni statut.
-            'abilities' => $this->when($this->gestesRendus($request), fn (): array => [
+            // P257.12 (TCK-3135, ADR-0139 § 5) — en liste, sur demande (`fields[property_visits]=…,abilities`),
+            // les deux gestes de « Mes visites » seulement ({@see gestesDeLaListe}).
+            'abilities' => $this->when($this->gestesRendus($request) || $this->gestesDemandes($request), fn (): array => $this->droits(! $this->gestesRendus($request) ? $this->gestesDeLaListe($request) : [
                 // P152.04 — ceux qui gèrent la visite, quel que soit son état : la fiche y lit qui elle
                 // sert (messages au visiteur, fiche du client), jamais un geste.
                 'manage' => PropertyVisitPolicy::gere($request->user(), $this->resource),
@@ -279,7 +296,8 @@ class PropertyVisitResource extends BaseResource
                 // `property_visit_id` réussirait pour ce lecteur (le même prédicat). Le front ne
                 // préremplit et n'offre le geste que sur lui, jamais sur `visitor_display`.
                 'create_customer' => PropertyVisitPolicy::refusDeLaFicheDepuisLaVisite($request->user(), $this->resource) === null,
-            ]),
+            ])),
+            'agency_suspension' => $this->when($this->gestesRendus($request), fn (): ?array => $this->agenceSuspendue()),
         ];
     }
 
@@ -577,21 +595,14 @@ class PropertyVisitResource extends BaseResource
         if ($ctx === null || $ctx['status'] !== VisitStatus::Scheduled->value) {
             return false;
         }
-        if ($user->agitEnConsole()) {
+        if ($this->agitPourLeBien($request, $user, $ctx)) {
             return true;
-        }
-        $moi = (int) $user->id;
-        if (! $ctx['property_live']) {
-            return $ctx['agent_id'] === $moi;
         }
         $agencyId = $ctx['agency_id'];
         if ($agencyId === null) {
-            return ($ctx['agent_id'] === $moi || $ctx['owner_id'] === $moi) && PrimaryPropertyContact::joignable($user);
+            return false;
         }
-        if ($this->personnelDe($request, $agencyId)) {
-            return true;
-        }
-        if ($ctx['owner_id'] !== $moi) {
+        if ($ctx['owner_id'] !== (int) $user->id || $ctx['held_by_agency']) {
             return false;
         }
         $verdicts = $request->attributes->get('visits.owner_confirms', []);
@@ -601,6 +612,56 @@ class PropertyVisitResource extends BaseResource
         }
 
         return $verdicts[$agencyId];
+    }
+
+    /**
+     * {@see PropertyVisitPolicy::agitPourLeBien()}, jugé sur le contexte relu de la page : aucune requête par ligne.
+     *
+     * @param  array<string, mixed>  $ctx  {@see VisitReadContext::for()}
+     */
+    private function agitPourLeBien(Request $request, User $user, array $ctx): bool
+    {
+        if ($user->agitEnConsole()) {
+            return true;
+        }
+        $moi = (int) $user->id;
+        if (! $ctx['property_exists']) {
+            return false;
+        }
+        if ($ctx['agency_id'] === null) {
+            return ($ctx['agent_id'] === $moi || $ctx['owner_id'] === $moi) && PrimaryPropertyContact::joignable($user);
+        }
+
+        return $this->personnelDe($request, $ctx['agency_id']);
+    }
+
+    /**
+     * P257.12 (TCK-3135) — {@see GestesDeLaVisite::peutAnnuler()} et {@see GestesDeLaVisite::peutProposerUnCreneau()}
+     * d'une ligne, sur le contexte relu de la page : une liste réduite ne porte ni le statut, ni le visiteur. La
+     * lecture (`view`) est acquise : la liste ne rend que des visites lisibles (`VisitesLisibles`). La parité avec la
+     * fiche est testée (`PropertyVisitAbilitiesTest`).
+     *
+     * @return array{cancel: bool, propose: bool}
+     */
+    private function gestesDeLaListe(Request $request): array
+    {
+        $user = $request->user();
+        $ctx = $user === null ? null : VisitReadContext::for($request, $this->resource);
+        if ($ctx === null || ! in_array(VisitStatus::tryFrom((string) $ctx['status']), VisitSchedulingService::ACTIVE_STATUSES, true)) {
+            return ['cancel' => false, 'propose' => false];
+        }
+        $demandeur = $this->lecteurEstLeDemandeur($request);
+
+        return [
+            'cancel' => $demandeur || $this->agitPourLeBien($request, $user, $ctx),
+            'propose' => ($demandeur || $user->agitEnConsole())
+                && $ctx['property_exists'] && ! GestesDeLaVisite::statutParti(PropertyStatus::tryFrom((string) $ctx['property_status'])),
+        ];
+    }
+
+    private function gestesDemandes(Request $request): bool
+    {
+        return $request->user() !== null && in_array('abilities', self::requestedFields($request) ?? [], true);
     }
 
     /** TCK-2958 — le détail de la visite, ou la carte du fil ({@see avecGestes()}) d'un lecteur connecté. */
@@ -626,6 +687,9 @@ class PropertyVisitResource extends BaseResource
      * de {@see identiteRelue} (TCK-2779), l'index pose `visits.staff_agencies` ; ailleurs, le verdict est retenu par
      * agence pour la requête (`visits.staff_of`, partagé avec la fiche client). Un bien sans agence
      * n'a pas de compte rendu : rien n'est servi.
+     *
+     * P257.01 — sur un bien en corbeille, le compte rendu s'ÉCRIT (`report`), mais ne se sert pas plus que la
+     * fiche client : l'amendement d'ADR-0138 du 2026-12-23 ne rouvre que les gestes.
      */
     private function compteRenduLisible(Request $request): bool
     {

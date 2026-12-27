@@ -212,7 +212,10 @@ class LeaseRenewalOverlapTest extends TestCase
             $this->renew($parent, ['start_date' => $start->toDateString(), 'end_date' => $start->copy()->addYear()->toDateString()])
                 ->assertStatus(409)
                 ->assertJsonPath('code', 'lease.renewal_overlaps_paid_schedule')
-                ->assertJsonPath('payments.0.reference_number', $settled->reference_number);
+                ->assertJsonPath('payments.0.reference_number', $settled->reference_number)
+                // P357.02 — aucun geste ne rembourse un loyer réglé : le refus ne le demande pas.
+                ->assertJsonPath('message', __('errors.lease.renewal_overlaps_paid_schedule'));
+            $this->assertStringNotContainsString('emboursez', __('errors.lease.renewal_overlaps_paid_schedule', [], 'fr'), $label);
 
             $this->assertSame(0, Lease::query()->where('renewed_from_lease_id', $parent->id)->count(), $label);
             $this->assertSame(LeaseStatus::Active, $parent->fresh()->status, $label);
@@ -255,7 +258,7 @@ class LeaseRenewalOverlapTest extends TestCase
             'préavis' => [LeaseStatus::Terminating, fn (Lease $p) => $this->postJson("/api/leases/{$p->id}/early-termination", [
                 'effective_date' => now()->addDays(45)->toDateString(), 'reason' => 'Départ',
             ])->assertCreated()],
-            'résilié' => [LeaseStatus::Terminated, fn (Lease $p) => $this->postJson("/api/leases/{$p->id}/terminate", [])->assertOk()],
+            'résilié' => [LeaseStatus::Terminated, fn (Lease $p) => $p->forceFill(['status' => LeaseStatus::Terminated, 'terminated_at' => now()])->save()],
         ] as $label => [$status, $leave]) {
             $parent = $this->parent(['early_termination_penalty_months' => 2]);
             $start = now()->addDay();
@@ -446,7 +449,7 @@ class LeaseRenewalOverlapTest extends TestCase
         });
 
         // Passe 8 (m-o) — la réponse dit que ce règlement attend un remboursement.
-        $this->getJson("/api/lease-payments/{$due->id}/verify")->assertOk()
+        $this->postJson("/api/lease-payments/{$due->id}/verify")->assertOk()
             ->assertJsonPath('data.status', PaymentStatus::Cancelled->value)
             ->assertJsonPath('data.refund_pending', true);
 

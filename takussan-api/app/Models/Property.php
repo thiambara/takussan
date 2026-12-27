@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Http\Filters\AsLandlordFilter;
 use App\Http\Filters\DateBoundaryFilter;
 use App\Http\Filters\ExactIdentifierFilter;
 use App\Http\Filters\TypedExactFilter;
@@ -20,11 +21,13 @@ use App\Models\Enums\RentPeriod;
 use App\Models\Enums\TitleType;
 use App\Models\Profiles\OwnerProfile;
 use App\Observers\PropertyObserver;
+use App\Services\Crm\ProspectMatcher;
 use App\Services\Media\AgencyWatermarkContext;
 use App\Services\Media\PhotoConversionFormat;
 use App\Services\Media\WatermarkRequirement;
 use App\Services\Membership\TeamMemberSheet;
 use App\Services\Payments\RentMonthStatus;
+use App\Services\Property\GestesDuBien;
 use App\Services\Property\HeuresDuSejour;
 use App\Services\Property\Occupation;
 use App\Services\Property\PropertyOccupancy;
@@ -45,6 +48,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -86,6 +90,9 @@ class Property extends AbstractModel implements HasMedia
      */
     private ?array $offlineReasons = null;
 
+    /** TCK-4064 (P364.02) — `has_public_page`, posé par `EtatPublicDuBien::marquer()` ; `null` : non jugé, rien n'est émis. */
+    private ?bool $publicPageFlag = null;
+
     /** TCK-2637 — le bloc `occupancy` posé par `PropertyOccupancy`, ou `null` s'il n'a pas été demandé. */
     private ?array $occupancyBlock = null;
 
@@ -96,6 +103,14 @@ class Property extends AbstractModel implements HasMedia
      * @var array{views: int, contacts: int, visits: int}|null
      */
     private ?array $stats30d = null;
+
+    /**
+     * P257.03 (TCK-3129, ADR-0139) — les gestes du lecteur sur ce bien, posés par `PropertyController` sur la
+     * fiche et, sur `include=abilities`, pour toute la page ; `null` : la ressource n'en émet rien.
+     *
+     * @var array<string, bool>|null
+     */
+    private ?array $gestes = null;
 
     protected $fillable = [
         'user_id', 'agency_id', 'parent_id', 'reference_number',
@@ -115,11 +130,17 @@ class Property extends AbstractModel implements HasMedia
         'virtual_tour_url',
         // TCK-1000 — le bailleur invité pour qui le bien a été saisi, jusqu'à l'acceptation.
         'pending_owner_profile_id',
+        // TCK-3982 — gardé par l'agence : jamais de la requête, posé par `TitulaireALaSaisie` et ses voies.
+        'held_by_agency',
         // TCK-2892 — les heures d'arrivée et de départ d'un séjour (`HeuresDuSejour`).
         'check_in_from', 'check_out_before',
     ];
 
+    /** Un bien neuf le dit avant son écriture : `BailleurDuBien` ne relit la colonne que d'une ligne partielle. */
+    protected $attributes = ['held_by_agency' => false];
+
     protected $casts = [
+        'held_by_agency' => 'boolean',
         'type' => PropertyType::class,
         'contract_type' => ContractType::class,
         'rent_period' => RentPeriod::class,
@@ -140,6 +161,8 @@ class Property extends AbstractModel implements HasMedia
         'archived_at' => 'datetime',
         // TCK-3022 (ADR-0141 § 4) — posée et effacée par `booted()` seul, jamais saisie.
         'left_public_at' => 'datetime',
+        // TCK-3539 (P299.04) — de même.
+        'offerable_since' => 'datetime',
         'submitted_at' => 'datetime',
         'approved_at' => 'datetime',
         'rejected_at' => 'datetime',
@@ -259,6 +282,8 @@ class Property extends AbstractModel implements HasMedia
             // TCK-2905 (ADR-0117 § 4) — `stats_30d` (vues, contacts, visites sur 30 jours), amorcé pour la page
             // par `PropertyController::index` seul ; jamais un champ de `fields[properties]` (ADR-0021).
             AllowedInclude::custom('stats30d', new InclusionLueParLeControleur),
+            // P257.03 (TCK-3129, ADR-0139 § 5) — `abilities`, jugé pour la page par `PropertyController::index` seul.
+            AllowedInclude::custom('abilities', new InclusionLueParLeControleur),
             // TCK-3053 — `main_photo_url` du catalogue de la console (`GET /api/admin/properties`), la vignette de la
             // carte du téléphone : le contrôleur du catalogue charge les photos pour toute la page. Ailleurs, sans effet.
             AllowedInclude::custom('mainPhoto', new InclusionLueParLeControleur),
@@ -282,7 +307,8 @@ class Property extends AbstractModel implements HasMedia
                 // TCK-618 (contrainte 1) — `Str::slug()` rend '' pour un titre en émojis, en
                 // idéogrammes ou fait de tirets : le slug devenait `-XXXXXX`. Repli `bien`, à la
                 // CRÉATION seulement — aucun slug existant ne change (pas de redirection d'un ancien).
-                $base = Str::slug((string) $m->title);
+                // TCK-3973 — au plus 248 caractères du titre : avec le tiret et les 6 du suffixe, la colonne (255).
+                $base = rtrim(substr(Str::slug((string) $m->title), 0, 248), '-');
                 $m->slug = ($base !== '' ? $base : 'bien').'-'.Str::random(6);
             }
             if (empty($m->reference_number)) {
@@ -291,12 +317,14 @@ class Property extends AbstractModel implements HasMedia
             // TCK-3022 — un bien neuf n'a jamais quitté le public : une copie (`replicate()`,
             // `PropertyDuplicationService`) n'hérite pas de la date de sortie de sa source.
             $m->left_public_at = null;
+            $m->offerable_since = null;
         });
 
         // TCK-3022 (ADR-0141 § 4) — `left_public_at` date la SORTIE du public ({@see scopePublic()},
         // lu tel quel : ADR-0097). Avant l'écriture, l'état en base ; après, le nouvel état.
         static::saving(fn (self $m) => $m->noterEnLigneAvantEcriture());
         static::saved(fn (self $m) => $m->daterLaSortieDuPublic());
+        static::updated(fn (self $m) => $m->daterLeRetourProposable());
 
         // Invariant: a rental listing must always carry a billing period.
         // If contract_type=rent but rent_period is missing/cleared, default
@@ -385,6 +413,11 @@ class Property extends AbstractModel implements HasMedia
      * mode Annonces, une PARTITION du portefeuille (décision du porteur, 2 a).
      */
     public const LISTING_STATES = ['online', 'pending', 'draft', 'offline'];
+
+    /** TCK-3539 (P299.04) — les statuts dont la sortie vers un statut proposable s'annonce aux agents ; ni vendu, ni archivé. */
+    private const RETOURS_ANNONCES = [
+        PropertyStatus::Rented, PropertyStatus::Draft, PropertyStatus::UnderMaintenance, PropertyStatus::Unavailable,
+    ];
 
     /** TCK-2638 — les statuts « À valider » d'un bien qui n'est pas en ligne. */
     private const LISTING_PENDING_STATUSES = [PropertyStatus::Pending, PropertyStatus::PendingReview];
@@ -766,11 +799,11 @@ class Property extends AbstractModel implements HasMedia
     /**
      * TCK-600 (ADR-0048) — un bien d'agence n'est public que tant que son agence est `active` :
      * `suspended` et `inactive` le retirent de la liste, de la fiche, de la réservation et de
-     * l'index. Même règle que l'annuaire des agences. Un bien sans agence n'en dépend pas.
+     * l'index. Même règle que l'annuaire des agences.
      */
     public function agencyIsPublic(): bool
     {
-        return $this->agency_id === null || $this->agency?->status === AgencyStatus::Active;
+        return $this->agency?->status === AgencyStatus::Active;
     }
 
     /**
@@ -796,9 +829,7 @@ class Property extends AbstractModel implements HasMedia
     /** TCK-600 (ADR-0048) — {@see agencyIsPublic()}, en requête. */
     public function scopeOfPublicAgency(Builder $query): Builder
     {
-        return $query->where(fn (Builder $q) => $q
-            ->whereNull($q->qualifyColumn('agency_id'))
-            ->orWhereHas('agency', fn (Builder $agence) => $agence->where('agencies.status', AgencyStatus::Active)));
+        return $query->whereHas('agency', fn (Builder $agence) => $agence->where('agencies.status', AgencyStatus::Active));
     }
 
     /**
@@ -840,12 +871,16 @@ class Property extends AbstractModel implements HasMedia
      *
      * @var list<string>
      */
-    private const COLONNES_DE_LA_MISE_EN_LIGNE = ['status', 'published_at', 'visibility', 'is_test', 'agency_id'];
+    public const COLONNES_DE_LA_MISE_EN_LIGNE = ['status', 'published_at', 'visibility', 'is_test', 'agency_id'];
 
     /** TCK-3022 — `null` : l'écriture en cours ne touche pas la mise en ligne. */
     private ?bool $enLigneAvantEcriture = null;
 
-    private function noterEnLigneAvantEcriture(): void
+    /**
+     * Appelée à `saving`, et par qui change une de ces colonnes PLUS TARD, dans `updating` (TCK-3359) : `saving` est
+     * alors passé sans la voir, et la sortie du public ne serait pas datée.
+     */
+    public function noterEnLigneAvantEcriture(): void
     {
         $this->enLigneAvantEcriture = $this->exists && $this->isDirty(self::COLONNES_DE_LA_MISE_EN_LIGNE)
             ? $this->isOnline()
@@ -878,6 +913,37 @@ class Property extends AbstractModel implements HasMedia
     }
 
     /**
+     * TCK-3539 (P299.04) — `offerable_since` date le retour d'un bien parmi ceux qu'un agent propose à ses prospects, que
+     * lit leur récapitulatif quotidien : sorti de {@see self::RETOURS_ANNONCES}, ou approuvé pour la première fois.
+     *
+     * La file de modération s'intercale : un bien libéré y entre sans date et la reçoit à l'approbation ; un bien déjà
+     * proposable y entre avec une date (la sienne, ou sa création), que l'approbation d'une retouche garde.
+     */
+    private function daterLeRetourProposable(): void
+    {
+        if (! $this->wasChanged('status')) {
+            return;
+        }
+
+        $avant = $this->getOriginal('status');
+        $enFile = [PropertyStatus::PendingReview, PropertyStatus::Rejected];
+        $attendu = in_array($avant, self::RETOURS_ANNONCES, true);
+
+        $ligne = static::query()->whereKey($this->getKey())->toBase();
+        if (! in_array($this->status, ProspectMatcher::UNOFFERABLE_STATUSES, true)) {
+            match (true) {
+                $attendu => $ligne->update(['offerable_since' => now()]),
+                in_array($avant, $enFile, true) => $ligne->whereNull('offerable_since')->update(['offerable_since' => now()]),
+                default => null,
+            };
+        } elseif (in_array($this->status, $enFile, true) && ! in_array($avant, $enFile, true)) {
+            $attendu
+                ? $ligne->update(['offerable_since' => null])
+                : $ligne->whereNull('offerable_since')->update(['offerable_since' => DB::raw('created_at')]);
+        }
+    }
+
+    /**
      * TCK-2637 (ADR-0097 § 1) — « en ligne » : ce bien est-il visible du public ? La règle est
      * {@see scopePublic()}, lue telle quelle : `is_online`, `filter[public]` et la tuile « En ligne »
      * de `portfolio-summary` ne peuvent pas diverger. Une requête ; une page passe par
@@ -886,6 +952,23 @@ class Property extends AbstractModel implements HasMedia
     public function isOnline(): bool
     {
         return static::query()->public()->whereKey($this->getKey())->exists();
+    }
+
+    /**
+     * TCK-3296 (P256.04) — les biens qui seraient en ligne si leur agence était active : toutes les
+     * conditions de {@see conditionsEnLigne()}, moins celle-là. Ce sont ceux qu'une suspension vient
+     * de sortir du public.
+     *
+     * @param  Builder<Property>  $query
+     * @return Builder<Property>
+     */
+    public function scopePublicBarringAgency(Builder $query): Builder
+    {
+        foreach (Arr::except(self::conditionsEnLigne(), 'agency_inactive') as $condition) {
+            $condition($query);
+        }
+
+        return $query;
     }
 
     /**
@@ -997,6 +1080,16 @@ class Property extends AbstractModel implements HasMedia
         return $this->onlineFlag;
     }
 
+    public function markPublicPage(bool $open): void
+    {
+        $this->publicPageFlag = $open;
+    }
+
+    public function publicPageFlag(): ?bool
+    {
+        return $this->publicPageFlag;
+    }
+
     /** @param  array<string, mixed>  $block */
     public function setOccupancyBlock(array $block): void
     {
@@ -1023,6 +1116,22 @@ class Property extends AbstractModel implements HasMedia
     public function stats30d(): ?array
     {
         return $this->stats30d;
+    }
+
+    /**
+     * P257.03 — pose les gestes du lecteur ({@see GestesDuBien}).
+     *
+     * @param  array<string, bool>  $gestes
+     */
+    public function setGestes(array $gestes): void
+    {
+        $this->gestes = $gestes;
+    }
+
+    /** @return array<string, bool>|null */
+    public function gestes(): ?array
+    {
+        return $this->gestes;
     }
 
     /**
@@ -1065,7 +1174,8 @@ class Property extends AbstractModel implements HasMedia
     /**
      * TCK-2637 — vacant depuis `$days` jours au moins : vacant, et le dernier bail a pris fin
      * ({@see Occupation::lastEnd()}) il y a `$days` jours ou plus. Un bien jamais loué n'a pas de
-     * date de vacance (`vacant_since` nul) : il n'y entre pas.
+     * date de vacance (`vacant_since` nul) : il n'y entre pas. TCK-3538 — un bien dont le prochain bail est signé non
+     * plus ({@see Occupation::upcoming()}) : il n'est plus à relouer.
      *
      * @param  Builder<Property>  $query
      * @return Builder<Property>
@@ -1075,6 +1185,8 @@ class Property extends AbstractModel implements HasMedia
         $lastEnd = Occupation::lastEnd($query->qualifyColumn('id'));
 
         return $query->occupancyState('vacant')
+            ->whereNotExists(fn ($leases) => Occupation::upcoming($leases->selectRaw('1')->from('leases'))
+                ->whereColumn('leases.property_id', $query->qualifyColumn('id')))
             ->whereRaw('('.$lastEnd->toSql().') <= ?::date', [...$lastEnd->getBindings(), now()->subDays($days)->toDateString()]);
     }
 
@@ -1140,9 +1252,14 @@ class Property extends AbstractModel implements HasMedia
 
     public function hasHostCalendar(): bool
     {
+        return $this->isLetByTheNight() && ! in_array($this->status, self::HOST_CALENDAR_CLOSED_STATUSES, true);
+    }
+
+    /** À la nuit ou à la semaine, quel que soit le statut : l'export survit à l'archivage (ADR-0041 § 5, amendement du 2026-12-25). */
+    public function isLetByTheNight(): bool
+    {
         return $this->contract_type === ContractType::Rent
-            && in_array($this->rent_period, [RentPeriod::Daily, RentPeriod::Weekly], true)
-            && ! in_array($this->status, self::HOST_CALENDAR_CLOSED_STATUSES, true);
+            && in_array($this->rent_period, [RentPeriod::Daily, RentPeriod::Weekly], true);
     }
 
     public function scopeWithHostCalendar(Builder $query): Builder
@@ -1292,7 +1409,8 @@ class Property extends AbstractModel implements HasMedia
                 // Un profil invité n'a pas de compte : `where('user_id', null)` serait `IS NULL`.
                 if ($profil->user_id !== null) {
                     $w->orWhere(fn (Builder $compte) => $compte->where('user_id', $profil->user_id)
-                        ->where('agency_id', $profil->agency_id));
+                        ->where('agency_id', $profil->agency_id)
+                        ->where('held_by_agency', false));
                 }
             });
         });
@@ -1321,6 +1439,9 @@ class Property extends AbstractModel implements HasMedia
             }
             $q->managedBy($agent, $agencyId);
         });
+
+        // TCK-3958 (P342.09) — les seuls biens dont je suis le bailleur.
+        $filters[] = AllowedFilter::custom('as_landlord', new AsLandlordFilter('user_id'));
 
         $filters[] = AllowedFilter::callback('created_from', function (Builder $q, mixed $value): void {
             if ($value !== null && $value !== '') {
@@ -1529,6 +1650,27 @@ class Property extends AbstractModel implements HasMedia
     public function isUnderPlatformHold(): bool
     {
         return $this->platform_hold_at !== null;
+    }
+
+    /**
+     * TCK-4020 (P348.01 ; ADR-0044, amendement du 2026-12-26) — `rejection_reason` tel que le bailleur et l'agence le
+     * lisent. Sous le verrou de la plateforme, la colonne porte la précision de l'opérateur, qui reste à la console :
+     * elle se tait. Un refus écrit APRÈS le verrou (`PropertyModerationService::reject()`) l'est pour l'auteur : il se lit.
+     */
+    public function motifDeRefusPourLAgence(): ?string
+    {
+        $motif = $this->getAttributes()['rejection_reason'] ?? null;
+        if ($motif === null) {
+            return null;
+        }
+        // Une lecture à champs choisis ne charge pas le verrou : le doute se lève en base, il ne sert pas la précision.
+        $bien = array_key_exists('platform_hold_at', $this->getAttributes()) && array_key_exists('rejected_at', $this->getAttributes())
+            ? $this
+            : self::withTrashed()->withoutGlobalScopes()->select(['id', 'platform_hold_at', 'rejected_at'])->whereKey($this->getKey())->first();
+        $retenu = $bien === null
+            || ($bien->platform_hold_at !== null && $bien->rejected_at?->isAfter($bien->platform_hold_at) !== true);
+
+        return $retenu ? null : (string) $motif;
     }
 
     public function platformHoldBy(): BelongsTo

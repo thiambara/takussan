@@ -116,6 +116,8 @@ export const maintenanceUpdateSchema = z.object({
     .transform((v) => (v.length === 0 ? null : v))
     .optional()
     .nullable(),
+  /** TCK-4071 — les consignes d'accès du prestataire ; `null` les retire. */
+  access_instructions: z.string().trim().max(2000).nullable().optional(),
 });
 
 export type MaintenanceUpdateInput = z.infer<typeof maintenanceUpdateSchema>;

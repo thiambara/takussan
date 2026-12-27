@@ -26,13 +26,13 @@ import { Input } from '@/components/ui/input';
 import { LigneDeListe } from '@/components/ui/ligne-de-liste';
 import { PuceDeFiltre } from '@/components/ui/puce-de-filtre';
 import { Textarea } from '@/components/ui/textarea';
-import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { pageDeLUrl, useVueDansLUrl, valeurBornee } from '@/hooks/useVueDansLUrl';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { GESTE_SUPER_ADMIN } from '@/lib/navigation/inventaire-console';
 import { useVillesDuReferentiel } from '@/lib/queries/referentiel-public';
 import { fetchPortefeuilleDeCredits } from '@/lib/queries/super-admin-credits';
-import { cn } from '@/lib/utils';
+import { REQUETE_SOUS_MD } from '@/lib/seuils-d-ecran';
 
 import { CadreDeLaMiseEnAvant, CLASSES_DE_TABLE } from './pieces';
 
@@ -81,7 +81,7 @@ function etatDe(place: AgencySpotlight, maintenant: number): Etat {
 export function AgencesDansLAnnuaire() {
   const t = useTranslations('superAdmin.miseEnAvant.annuaire');
   const fmt = useFormatteurs();
-  const telephone = useMatchesMaxWidth(767);
+  const telephone = useMatchesMedia(REQUETE_SOUS_MD);
   const { params, remplacer } = useVueDansLUrl();
   const periode: Periode = valeurBornee(params, 'periode', PERIODES) ?? 'toutes';
   const page = pageDeLUrl(params);
@@ -107,8 +107,8 @@ export function AgencesDansLAnnuaire() {
 
   const colonnes: DataTableColumn<AgencySpotlight>[] = [
     { id: 'agence', header: t('colonnes.agence'), className: 'w-[10rem] truncate font-semibold text-foreground', cell: nom },
-    { id: 'ville', header: t('colonnes.ville'), className: 'w-[5.5rem] truncate', cell: ville },
-    { id: 'periode', header: t('colonnes.periode'), className: 'w-[9.375rem] truncate tabular-nums', cell: periodeDe },
+    { id: 'ville', header: t('colonnes.ville'), className: 'w-[7.5rem] truncate', cell: ville },
+    { id: 'periode', header: t('colonnes.periode'), className: 'w-[11rem] truncate tabular-nums', cell: periodeDe },
     {
       id: 'etat',
       header: t('colonnes.etat'),
@@ -177,6 +177,7 @@ export function AgencesDansLAnnuaire() {
         <EtatDeLecture
           chargement={places.isPending}
           erreur={places.error}
+          donnee={places.data}
           onRetry={() => void places.refetch()}
           quoi="liste"
           lignesDeSquelette={4}
@@ -207,7 +208,8 @@ export function AgencesDansLAnnuaire() {
                     rowKey={(p) => p.id}
                     rowProps={(p) => ({ 'data-testid': `annuaire-place-${p.id}`, className: 'h-[3.25rem] [&>td]:align-middle [&>td]:whitespace-nowrap' })}
                     density="compact"
-                    className={cn(CLASSES_DE_TABLE, 'min-w-[48rem]')}
+                    colonneLibre={11}
+                    className={CLASSES_DE_TABLE}
                     data-testid="annuaire-table"
                   />
                 </div>

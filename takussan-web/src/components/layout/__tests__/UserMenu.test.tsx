@@ -16,12 +16,14 @@ import { UserMenu } from '../UserMenu';
 // `evenements` journalise la révocation ET la navigation dans l'ordre où elles ont lieu. La
 // révocation ne se termine qu'après deux micro-tâches : une navigation lancée sans attendre
 // `logout()` (`void logout()`, le défaut de TCK-509) s'intercale avant « logout:fin ».
-const { push, replace, logout, evenements } = vi.hoisted(() => {
+const { push, replace, charger, logout, evenements } = vi.hoisted(() => {
   const evenements: string[] = [];
   return {
     evenements,
     push: vi.fn(),
     replace: vi.fn((href: string) => { evenements.push(`replace:${href}`); }),
+    // TCK-3690 — un chargement complet : la mémoire de l'onglet s'en va avec le compte.
+    charger: vi.fn((href: string) => { evenements.push(`charger:${href}`); }),
     logout: vi.fn(async () => {
       evenements.push('logout:debut');
       await Promise.resolve();
@@ -32,6 +34,7 @@ const { push, replace, logout, evenements } = vi.hoisted(() => {
 });
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push, replace }) }));
+vi.mock('@/lib/charger-la-page', () => ({ chargerLaPage: charger }));
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ logout }) }));
 
 const ADMIN = {
@@ -66,6 +69,7 @@ describe('<UserMenu> (TCK-633)', () => {
   beforeEach(() => {
     push.mockClear();
     replace.mockClear();
+    charger.mockClear();
     logout.mockClear();
     evenements.length = 0;
   });
@@ -92,17 +96,17 @@ describe('<UserMenu> (TCK-633)', () => {
   it("la déconnexion ramène à l'accueil localisé, après avoir révoqué la session", async () => {
     const user = await ouvrir(STANDARD);
     await user.click(await screen.findByRole('menuitem', { name: 'Déconnexion' }));
-    await waitFor(() => expect(replace).toHaveBeenCalledWith('/fr'));
+    await waitFor(() => expect(charger).toHaveBeenCalledWith('/fr'));
     expect(logout).toHaveBeenCalledTimes(1);
-    expect(replace).not.toHaveBeenCalledWith('/auth/login');
+    expect(replace).not.toHaveBeenCalled();
     // L'ordre : la navigation n'a lieu qu'une fois la révocation TERMINÉE.
-    expect(evenements).toEqual(['logout:debut', 'logout:fin', 'replace:/fr']);
+    expect(evenements).toEqual(['logout:debut', 'logout:fin', 'charger:/fr']);
   });
 
   it("en wolof, l'accueil wolof", async () => {
     const user = await ouvrir(STANDARD, 'wo');
     const items = await screen.findAllByRole('menuitem');
     await user.click(items[items.length - 1]);
-    await waitFor(() => expect(replace).toHaveBeenCalledWith('/wo'));
+    await waitFor(() => expect(charger).toHaveBeenCalledWith('/wo'));
   });
 });

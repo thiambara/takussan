@@ -15,6 +15,7 @@ use App\Services\Auth\PhoneChangeGuard;
 use App\Services\Auth\SessionTokenIssuer;
 use App\Services\Auth\TwoFactorService;
 use App\Services\Media\AvatarReencode;
+use App\Services\Media\DepotEnTransaction;
 use App\Services\Privacy\ConsentLedger;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\JsonResponse;
@@ -185,9 +186,20 @@ class AuthController extends Controller
         }
         $remplace = null;
 
-        // TCK-633 (lot C) — les cases WhatsApp, une par numéro. `boolean()` lit aussi bien le
+        // TCK-632 — ajouter une adresse, ou corriger une adresse jamais vérifiée, est libre ;
+        // remplacer une adresse VÉRIFIÉE ne l'est pas. Elle ouvre le compte (mot de passe
+        // oublié) au même titre qu'un numéro vérifié, et aucune preuve sur l'ancienne boîte
+        // n'existe encore : refusé, plutôt qu'accordé sur la seule session (cf. PhoneChangeGuard).
+        $nouvelleAdresse = $request->has('email') && $request->input('email') !== $user->email ? (string) $request->input('email') : null;
+        $jugerLAdresse = static fn () => abort_code_if(
+            $nouvelleAdresse !== null && $user->email !== null && $user->hasVerifiedEmail(),
+            403,
+            'email.change_requires_proof',
+        );
+
+        // TCK-633 (lot C) — les cases WhatsApp, une par numéro, et l'affichage du second (TCK-3326). `boolean()` lit aussi bien le
         // JSON (`true`) que le FormData du profil (`'1'`).
-        foreach (['phone_whatsapp', 'secondary_phone_whatsapp'] as $case) {
+        foreach (['phone_whatsapp', 'secondary_phone_whatsapp', 'secondary_phone_on_listings'] as $case) {
             if ($request->has($case)) {
                 $data[$case] = $request->boolean($case);
             }
@@ -202,7 +214,8 @@ class AuthController extends Controller
                 // TCK-589 p3-1 — remplacer (ou retirer) un numéro VÉRIFIÉ exige une preuve
                 // sur le facteur en place ; rien n'est écrit sans elle.
                 if ($phoneChange->replacesVerified($user, $newPhone)) {
-                    $phoneChange->authorize($request, $user);
+                    // TCK-3640 (P308.06) — l'adresse refusée ne coûte pas la preuve du numéro.
+                    $phoneChange->authorize($request, $user, $jugerLAdresse);
                     $remplace = (string) $user->phone;
                 }
                 $data['phone'] = $newPhone;
@@ -210,15 +223,7 @@ class AuthController extends Controller
             }
         }
 
-        // TCK-632 — ajouter une adresse, ou corriger une adresse jamais vérifiée, est libre ;
-        // remplacer une adresse VÉRIFIÉE ne l'est pas. Elle ouvre le compte (mot de passe
-        // oublié) au même titre qu'un numéro vérifié, et aucune preuve sur l'ancienne boîte
-        // n'existe encore : refusé, plutôt qu'accordé sur la seule session (cf. PhoneChangeGuard).
-        $nouvelleAdresse = null;
-        if ($request->has('email') && $request->input('email') !== $user->email) {
-            abort_code_if($user->email !== null && $user->hasVerifiedEmail(), 403, 'email.change_requires_proof');
-            $nouvelleAdresse = (string) $request->input('email');
-        }
+        $jugerLAdresse();
 
         if ($request->boolean('avatar_remove')) {
             $user->clearMediaCollection('avatar');
@@ -228,11 +233,12 @@ class AuthController extends Controller
             // TCK-762 (P10.05) — réencodé : l'avatar est public, et l'EXIF d'un selfie porte sa
             // position GPS.
             $avatar = $request->file('avatar');
-            $user
+            DepotEnTransaction::ranger(fn (string $uuid) => $user
                 ->addMedia(AvatarReencode::sansMetadonnees($avatar))
+                ->withProperties(['uuid' => $uuid])
                 ->usingName(pathinfo($avatar->getClientOriginalName(), PATHINFO_FILENAME))
                 ->usingFileName(AvatarReencode::nomDeFichier($avatar))
-                ->toMediaCollection('avatar');
+                ->toMediaCollection('avatar'));
         }
 
         if ($nouvelleAdresse !== null) {

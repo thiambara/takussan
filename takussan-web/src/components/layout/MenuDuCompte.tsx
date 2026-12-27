@@ -14,16 +14,17 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { EspacesDuMenu } from '@/components/profile/EspacesDuMenu';
-import { useAuth } from '@/context/AuthContext';
+import { useSeDeconnecter } from '@/hooks/useSeDeconnecter';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useChangementDeLangue } from '@/hooks/useChangementDeLangue';
 import { useMyProfiles } from '@/hooks/useProfiles';
+import { useVoitLePortefeuille } from '@/hooks/useVoitLePortefeuille';
 import { LOCALES, LOCALE_LABELS, LOCALE_SHORT, type Locale } from '@/i18n/config';
 import { hrefLocalise } from '@/i18n/navigation';
 import { entreeAdmin } from '@/lib/access/pages-admin';
 import { useAccesAdminOuRepli } from '@/lib/access/acces-admin-contexte';
 import { initialesDe, libelleDe } from '@/lib/identite';
-import { HREF_CREDITS, voitLePortefeuille } from '@/lib/navigation/acces-app';
+import { HREF_CREDITS } from '@/lib/navigation/acces-app';
 import { useSoldeCredits } from '@/lib/queries/credits-solde';
 import { cn } from '@/lib/utils';
 import type { User } from '@/types/user';
@@ -69,7 +70,7 @@ interface MenuDuCompteProps {
  */
 export function MenuDuCompte({ user, libelleRole, onNavigate, variante = 'pied' }: MenuDuCompteProps) {
   const router = useRouter();
-  const { logout } = useAuth();
+  const seDeconnecter = useSeDeconnecter();
   const t = useTranslations('nav');
   const tCompte = useTranslations('nav.sidebar.compte');
   const tAdmin = useTranslations('nav.admin');
@@ -85,7 +86,7 @@ export function MenuDuCompte({ user, libelleRole, onNavigate, variante = 'pied' 
   const espace = [actif?.agency?.name, libelleRole].filter(Boolean).join(' · ');
   // TCK-633 (lot B) — l'entrée d'administration mène à la première page que le profil peut ouvrir.
   const entree = entreeAdmin(useAccesAdminOuRepli({ roles: user.roles, agencyId: user.agency_id }));
-  const voitLeSolde = voitLePortefeuille(user.roles);
+  const voitLeSolde = useVoitLePortefeuille(user);
   const solde = useSoldeCredits({ enabled: voitLeSolde });
 
   const aller = (href: string) => {
@@ -235,11 +236,7 @@ export function MenuDuCompte({ user, libelleRole, onNavigate, variante = 'pied' 
         </MenuPrimitive.Group>
         <DropdownMenuSeparator />
         <DropdownMenuItem
-          onClick={() => {
-            // TCK-509 — par le contexte : le cookie ET le jeton du client tombent ensemble. TCK-633
-            // (AC3) — une déconnexion VOLONTAIRE ramène à l'accueil, comme depuis `UserMenu`.
-            void logout().then(() => router.replace(hrefLocalise('/', locale)));
-          }}
+          onClick={() => void seDeconnecter()}
         >
           <LogOut className="size-4" aria-hidden="true" />
           <span>{t('logout')}</span>

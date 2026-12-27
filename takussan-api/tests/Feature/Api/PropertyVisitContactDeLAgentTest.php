@@ -198,6 +198,7 @@ class PropertyVisitContactDeLAgentTest extends ApiTestCase
             'phone_verified_at' => null,
             'secondary_phone' => '+221781112233',
             'secondary_phone_verified_at' => now()->subWeek(),
+            'secondary_phone_on_listings' => true,
             'secondary_phone_whatsapp' => false,
         ])->save();
 
@@ -216,6 +217,7 @@ class PropertyVisitContactDeLAgentTest extends ApiTestCase
             'phone_whatsapp' => false,
             'secondary_phone' => '+221781112233',
             'secondary_phone_verified_at' => now()->subWeek(),
+            'secondary_phone_on_listings' => true,
             'secondary_phone_whatsapp' => true,
         ])->save();
 

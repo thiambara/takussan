@@ -8,6 +8,7 @@ use App\Models\AiSuggestion;
 use App\Models\Conversation;
 use App\Models\Enums\AiCallOutcome;
 use App\Models\Enums\AiRefusalReason;
+use App\Models\Enums\AiSuggestionDecision;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
 
@@ -19,6 +20,7 @@ use Illuminate\Support\Facades\Cache;
  *  - `refusee` / `echec` : le DERNIER `ai_calls` du lecteur pour cet usage et ce fil, s'il n'est pas un succès,
  *    s'il est postérieur à sa dernière proposition et journalisé le jour civil courant (les plafonds sont
  *    journaliers, `AiBudget` : `now()->startOfDay()`). Hier « budget épuisé », aujourd'hui `aucun` ;
+ *  - `echec` aussi : sa dernière proposition est vide ({@see self::sansContenu()}) et date du jour civil courant ;
  *  - `prete` : sa dernière `AiSuggestion` de l'usage pour ce fil (`ai_calls.actor_id` = lui), non purgée ;
  *  - sinon `aucun`.
  *
@@ -83,10 +85,32 @@ final class EtatDuCopilote
         }
 
         if ($suggestion !== null && $suggestion->proposal !== []) {
-            return ['statut' => self::PRETE, 'suggestion_id' => (int) $suggestion->id, 'proposition' => $suggestion->proposal];
+            if (self::sansContenu($sorte, $suggestion->proposal)) {
+                return $suggestion->created_at !== null && $suggestion->created_at->gte(now()->startOfDay())
+                    ? ['statut' => self::ECHEC, 'code' => 'copilote.echec']
+                    : ['statut' => self::AUCUN];
+            }
+
+            return self::prete($suggestion);
         }
 
         return ['statut' => self::AUCUN];
+    }
+
+    /**
+     * Une proposition prête, avec la décision déjà prise (`null` tant qu'elle attend) : l'écran ne redemande pas un avis
+     * qui serait refusé (TCK-3165).
+     *
+     * @return array{statut: string, suggestion_id: int, proposition: array<string, mixed>, decision: string|null}
+     */
+    public static function prete(AiSuggestion $suggestion): array
+    {
+        return [
+            'statut' => self::PRETE,
+            'suggestion_id' => (int) $suggestion->id,
+            'proposition' => $suggestion->proposal,
+            'decision' => $suggestion->decision === AiSuggestionDecision::Pending ? null : $suggestion->decision?->value,
+        ];
     }
 
     /** La dernière proposition du lecteur pour cet usage et ce fil (quelle qu'en soit la fenêtre). */
@@ -95,14 +119,32 @@ final class EtatDuCopilote
         return $this->sesSuggestions($lecteur, $fil, $usage)->orderByDesc('ai_suggestions.id')->first();
     }
 
-    /** La proposition prête du lecteur pour CETTE fenêtre de résumé, s'il y en a une (idempotence). */
+    /** La proposition prête (au moins un point) du lecteur pour CETTE fenêtre de résumé, s'il y en a une (idempotence). */
     public function resumeDeLaFenetre(User $lecteur, Conversation $fil, int $depuisId, int $jusquaId): ?AiSuggestion
     {
         return $this->sesSuggestions($lecteur, $fil, SortesDuCopilote::usageDe(SortesDuCopilote::RESUME))
             ->whereRaw("(ai_suggestions.proposal->>'depuis_message_id')::bigint = ?", [$depuisId])
             ->whereRaw("(ai_suggestions.proposal->>'jusqu_a_message_id')::bigint = ?", [$jusquaId])
+            ->whereRaw("ai_suggestions.proposal->'points' <> '[]'::jsonb")
             ->orderByDesc('ai_suggestions.id')
             ->first();
+    }
+
+    /**
+     * TCK-3153 (ADR-0131 § 4) — une sortie vide après filtrage est une réponse invalide. L'appel est journalisé réussi
+     * et payé : l'échec se dérive de la proposition, `ai_calls` n'est pas réécrit. Une liste de promesses vide est
+     * ordinaire et ne passe pas ici.
+     *
+     * @param  array<string, mixed>  $proposition
+     */
+    private static function sansContenu(string $sorte, array $proposition): bool
+    {
+        return match ($sorte) {
+            SortesDuCopilote::RESUME => ($proposition['points'] ?? []) === [],
+            SortesDuCopilote::QUESTION => trim((string) ($proposition['reponse'] ?? '')) === '',
+            SortesDuCopilote::BROUILLON => trim((string) ($proposition['texte'] ?? '')) === '',
+            default => false,
+        };
     }
 
     /** Pose la marque « en cours » ; faux si elle l'était déjà (une demande identique tourne). */

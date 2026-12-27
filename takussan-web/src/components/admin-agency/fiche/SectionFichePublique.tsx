@@ -34,6 +34,7 @@ import {
   type BienLePlusVu,
 } from '@/lib/vitrine-agence';
 
+import { ConflitDuChamp } from './champs';
 import { useEtatDuChamp, useFiche } from './contexte';
 import { CadreDApercu, EncartManque, EtiquetteDuChamp, LogoDeLAgence, TitreDeSection, classesDuChamp } from './pieces';
 
@@ -159,6 +160,7 @@ export function SectionFichePublique() {
                 {t('counter', { n: accroche.length, max: MAX_ACCROCHE })}
               </span>
             </div>
+            <ConflitDuChamp name="tagline" />
             <p id={`${idDuChamp('tagline')}-aide`} className="mt-1 text-xs text-muted-foreground">
               {t('taglineHint')}
             </p>
@@ -206,6 +208,7 @@ export function SectionFichePublique() {
               })}
             </div>
             <FormError>{(errors.highlights as { message?: string } | undefined)?.message}</FormError>
+            <ConflitDuChamp name="highlights" champId={idDuChamp('highlights.0')} lisible={(lus) => lus.filter((p) => p.trim() !== '').join(' · ')} />
           </fieldset>
 
           <fieldset className="min-w-0 border-t border-border pt-5" id={idDuChamp('showcase_property_ids')} tabIndex={-1}>
@@ -264,6 +267,10 @@ export function SectionFichePublique() {
               </ol>
             ) : null}
             <FormError>{(errors.showcase_property_ids as { message?: string } | undefined)?.message}</FormError>
+            <ConflitDuChamp
+              name="showcase_property_ids"
+              lisible={(ids) => ids.map((id) => parId.get(id)?.title ?? t('propertyFallback', { id })).join(', ')}
+            />
 
             <label htmlFor="recherche-vitrine" className="mt-4 block text-sm font-medium">
               {t('pickLabel')}

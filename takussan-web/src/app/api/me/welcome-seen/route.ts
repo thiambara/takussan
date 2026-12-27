@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { ApiError, apiRequest } from '@/lib/api';
 import type { WelcomeSeenListResponse, WelcomeSeenStoreResponse } from '@/types/welcome-view';
 import { jetonEspaceApplicatif } from '@/lib/impersonation';
+import { refusDEcritureDAutreSite } from '@/lib/requete-d-un-autre-site';
 
 /**
  * TCK-251 — Welcome modale tracking proxy.
@@ -36,6 +37,8 @@ export async function GET(): Promise<NextResponse> {
 }
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
+  const refus = refusDEcritureDAutreSite(req);
+  if (refus) return refus;
   const token = await readToken();
   if (!token) return NextResponse.json(null, { status: 401 });
 

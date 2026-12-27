@@ -25,7 +25,6 @@ export interface CustomerListItem {
   id: number;
   first_name: string;
   last_name: string;
-  full_name?: string;
   email: string | null;
   phone: string | null;
   status: CustomerStatus;
@@ -80,7 +79,6 @@ export interface CustomerReferent {
 }
 
 export interface CustomerDetail extends CustomerListItem {
-  birth_date: string | null;
   id_type: IdType | null;
   /** TCK-953 (ADR-0070) — le numéro de pièce masqué (`•••• 8877`) ; la valeur ne sort plus. */
   id_number_masked: string | null;
@@ -126,8 +124,8 @@ export interface CustomerUpcomingVisit {
   readonly scheduled_at: string | null;
   /** TCK-2589 — la tranche demandée (`morning`…) quand l'heure reste à fixer ; `null` sinon. */
   readonly preferred_window?: string | null;
-  /** TCK-2589 — l'`abilities.manage` du show de visite, pour cette visite et ce lecteur. */
-  readonly manage?: boolean;
+  /** TCK-3135 (ADR-0139) — « Confirmer » est possible maintenant pour ce lecteur : l'aptitude même du show de visite. */
+  readonly abilities?: { readonly confirm: boolean };
   /**
    * TCK-2761 — l'adresse du bien (`fields[customers]=visit_places`), au seul lecteur de l'adresse au
    * titre du bien (personnel de son agence, propriétaire) : absente sinon.

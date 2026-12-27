@@ -3,7 +3,6 @@
 namespace Tests\Feature\Api;
 
 use App\Models\Agency;
-use App\Models\Customer;
 use App\Models\Guarantor;
 use App\Models\Lease;
 use App\Models\Property;
@@ -43,7 +42,7 @@ class ExistsLigneSupprimeeTest extends ApiTestCase
     public static function chemins(): array
     {
         return [
-            'client d\'une facture' => ['facture'],
+            // TCK-3703 (P309.06) — le client d'une facture rend 403 : `InvoiceUnreadableCustomerTest`.
             'agent responsable d\'un bien' => ['agent_du_bien'],
             'absent d\'une absence' => ['absent'],
             'remplaçant d\'une absence' => ['remplacant'],
@@ -57,7 +56,6 @@ class ExistsLigneSupprimeeTest extends ApiTestCase
     private function ligneSupprimee(string $chemin): array
     {
         return match ($chemin) {
-            'facture' => [$this->supprime(Customer::factory()->create(['agency_id' => $this->agency->id, 'added_by_id' => $this->admin->id])), 'customer_id'],
             'garant' => [$this->supprime(Guarantor::factory()->create(['added_by_id' => $this->admin->id])), 'guarantor_id'],
             'remplacant' => [$this->supprime($this->agent()), 'substitute_id'],
             default => [$this->supprime($this->agent()), 'user_id'],
@@ -84,11 +82,6 @@ class ExistsLigneSupprimeeTest extends ApiTestCase
         $api = $this->actingAsApi($this->admin);
 
         return match ($chemin) {
-            'facture' => $api->apiPost('/api/invoices', [
-                'customer_id' => $id,
-                'issue_date' => now()->toDateString(),
-                'subtotal' => 100_000,
-            ]),
             'agent_du_bien' => $api->apiPut('/api/properties/'.$this->bien()->id.'/assigned-agent', ['user_id' => $id]),
             'absent' => $api->apiPost("/api/agencies/{$this->agency->id}/absences", [
                 'user_id' => $id,

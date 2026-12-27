@@ -13,7 +13,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { attendreLaRelecture } from '@/lib/attendre-la-relecture';
 import { demainIso, etatEcheance } from '@/lib/kyc-echeance';
+import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import { lienPieceKyc } from '@/lib/lien-piece-kyc';
 import { agencyKycKey } from '@/lib/queries/agency-queues';
 import { fetchAgencyKyc, submitAgencyKyc, uploadAgencyKycDocument } from '@/lib/queries/kyc';
@@ -79,7 +81,7 @@ export function VerificationDeLAgence({ agencyId, numeros = {}, maintenant }: Ve
   });
 
   if (query.isPending) return <Skeleton className="h-72 rounded-xl" />;
-  if (query.isError || !query.data?.data) {
+  if (erreurRemplaceLEcran(query) || !query.data?.data) {
     return (
       <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
         <p className="font-medium text-destructive">{t('chargement')}</p>
@@ -117,6 +119,15 @@ function Verification({
       n.delete(type);
       return n;
     });
+  // P369.02 — les pièces choisies et pas encore envoyées : soumettre le dossier les perdrait sans le dire.
+  const [choisies, setChoisies] = useState<ReadonlySet<TypeDePiece>>(new Set());
+  const surChoix = (type: TypeDePiece, choisie: boolean) =>
+    setChoisies((s) => {
+      const n = new Set(s);
+      if (choisie) n.add(type);
+      else n.delete(type);
+      return n;
+    });
   const idPieces = useId();
 
   // Le renouvellement se fait dans l'encart d'état ; les autres pièces, dans leur ligne.
@@ -131,6 +142,8 @@ function Verification({
           etat={etat}
           manquantes={manquantes}
           maintenant={maintenant}
+          choisies={choisies}
+          onChoix={surChoix}
           onCorriger={() => {
             const premiere = (dossier.status === 'rejected' ? PIECES : manquantes)[0];
             PIECES.forEach(ouvrir);
@@ -160,6 +173,7 @@ function Verification({
               remplacable={pieceRemplacable(dossier, type, maintenant) && !(renouvellementDansLEncart && type === 'director_id')}
               onOuvrir={() => ouvrir(type)}
               onEnvoyee={() => fermer(type)}
+              onChoix={surChoix}
             />
           ))}
         </section>
@@ -195,6 +209,8 @@ function EncartDEtat({
   etat,
   manquantes,
   maintenant,
+  choisies,
+  onChoix,
   onCorriger,
 }: {
   readonly agencyId: number;
@@ -202,6 +218,8 @@ function EncartDEtat({
   readonly etat: EtatDeLaVerification;
   readonly manquantes: readonly TypeDePiece[];
   readonly maintenant: Date;
+  readonly choisies: ReadonlySet<TypeDePiece>;
+  readonly onChoix: (type: TypeDePiece, choisie: boolean) => void;
   readonly onCorriger: () => void;
 }) {
   const t = useTranslations('kyc.verification');
@@ -256,7 +274,8 @@ function EncartDEtat({
         <div className="min-w-0 flex-1">
           <h3 className="font-display text-titre-court font-semibold tracking-titre">{titre}</h3>
           <p className="mt-1 text-sm text-encre-douce">{texte}</p>
-          {etat === 'refusee' && dossier.rejection_reason ? (
+          {/* TCK-3714 — un dossier rouvert par la plateforme (`pending`) porte aussi son motif. */}
+          {(etat === 'refusee' || dossier.status === 'pending') && dossier.rejection_reason ? (
             <p className="mt-2.5 rounded-lg bg-card px-3 py-2 text-sm font-medium">« {dossier.rejection_reason} »</p>
           ) : null}
           {etat === 'verifiee' && dossier.expires_at ? (
@@ -274,6 +293,7 @@ function EncartDEtat({
           disposition="encart"
           numeroInitial={null}
           aide={t('envoi.formatsDirigeant', { max: PIECE_MAX_MO })}
+          onChoix={onChoix}
         />
       ) : null}
 
@@ -282,13 +302,13 @@ function EncartDEtat({
           <Button type="button" size="xl" className="max-md:w-full" onClick={onCorriger}>
             {t('actions.corriger')}
           </Button>
-          <Soumission agencyId={agencyId} libelle={t('actions.renvoyer')} variante="outline" />
+          <Soumission agencyId={agencyId} libelle={t('actions.renvoyer')} variante="outline" choisies={choisies} />
         </div>
       ) : null}
 
       {etat === 'pret' ? (
         <div className="mt-4">
-          <Soumission agencyId={agencyId} libelle={t('actions.soumettre')} />
+          <Soumission agencyId={agencyId} libelle={t('actions.soumettre')} choisies={choisies} />
         </div>
       ) : null}
 
@@ -314,23 +334,35 @@ function Soumission({
   agencyId,
   libelle,
   variante = 'default',
+  choisies,
 }: {
   readonly agencyId: number;
   readonly libelle: string;
   readonly variante?: 'default' | 'outline';
+  readonly choisies: ReadonlySet<TypeDePiece>;
 }) {
   const t = useTranslations('kyc.verification');
+  const locale = useLocale();
   const toast = useToast();
   const messageErreur = useMessageErreurApi();
   const queryClient = useQueryClient();
-  const [erreur, setErreur] = useState<string | null>(null);
+  const [echec, setErreur] = useState<string | null>(null);
+  const [retenue, setRetenue] = useState(false);
   const idErreur = useId();
+  const erreur =
+    retenue && choisies.size > 0
+      ? t('soumission.piecesChoisies', {
+          n: choisies.size,
+          liste: new Intl.ListFormat(locale, { type: 'conjunction' }).format(PIECES.filter((p) => choisies.has(p)).map((p) => t(`pieces.${p}`))),
+        })
+      : echec;
   const soumission = useMutation({
     mutationFn: () => submitAgencyKyc(agencyId),
     onSuccess: async () => {
       setErreur(null);
       toast.add({ title: t('soumission.reussie'), type: 'success' });
-      await queryClient.invalidateQueries({ queryKey: agencyKycKey(agencyId) });
+      // Le bouton suit le statut lu : encore « à soumettre », il renverrait le dossier.
+      await attendreLaRelecture(queryClient, agencyKycKey(agencyId));
     },
     onError: (e) => setErreur(messageErreur(e, t('soumission.echec'))),
   });
@@ -344,7 +376,8 @@ function Soumission({
         aria-busy={soumission.isPending || undefined}
         aria-describedby={erreur ? idErreur : undefined}
         onClick={() => {
-          if (!soumission.isPending) soumission.mutate();
+          setRetenue(choisies.size > 0);
+          if (!soumission.isPending && choisies.size === 0) soumission.mutate();
         }}
       >
         <Send className="size-4" aria-hidden="true" />
@@ -373,6 +406,7 @@ function LigneDePiece({
   remplacable,
   onOuvrir,
   onEnvoyee,
+  onChoix,
 }: {
   readonly id: string;
   readonly agencyId: number;
@@ -385,6 +419,7 @@ function LigneDePiece({
   readonly remplacable: boolean;
   readonly onOuvrir: () => void;
   readonly onEnvoyee: () => void;
+  readonly onChoix: (type: TypeDePiece, choisie: boolean) => void;
 }) {
   const t = useTranslations('kyc.verification');
   const tExpiry = useTranslations('kyc.expiry');
@@ -458,6 +493,7 @@ function LigneDePiece({
             numeroInitial={piece?.document_number ?? numeroDeLaFiche}
             aide={type === 'director_id' ? t('envoi.formatsDirigeant', { max: PIECE_MAX_MO }) : t('envoi.formats', { max: PIECE_MAX_MO })}
             onEnvoyee={onEnvoyee}
+            onChoix={onChoix}
           />
         </div>
       ) : null}
@@ -476,6 +512,7 @@ function EnvoiDePiece({
   numeroInitial,
   aide,
   onEnvoyee,
+  onChoix,
 }: {
   readonly agencyId: number;
   readonly type: TypeDePiece;
@@ -486,6 +523,8 @@ function EnvoiDePiece({
   readonly numeroInitial: string | null;
   readonly aide: string;
   readonly onEnvoyee?: () => void;
+  /** Un fichier est choisi (ou ne l'est plus) et attend son envoi. */
+  readonly onChoix: (type: TypeDePiece, choisie: boolean) => void;
 }) {
   const t = useTranslations('kyc.verification');
   const tExpiry = useTranslations('kyc.expiry');
@@ -495,7 +534,11 @@ function EnvoiDePiece({
   const id = useId();
   const photo = useRef<HTMLInputElement | null>(null);
   const fichier = useRef<HTMLInputElement | null>(null);
-  const [choisi, setChoisi] = useState<File | null>(null);
+  const [choisi, poserLeChoix] = useState<File | null>(null);
+  const setChoisi = (f: File | null) => {
+    poserLeChoix(f);
+    onChoix(type, f !== null);
+  };
   const [numero, setNumero] = useState(numeroInitial ?? '');
   const [echeance, setEcheance] = useState('');
   const [erreur, setErreur] = useState<string | null>(null);
@@ -506,12 +549,12 @@ function EnvoiDePiece({
 
   const envoi = useMutation({
     mutationFn: (f: File) => uploadAgencyKycDocument(agencyId, type, f, exigeEcheance ? echeance : undefined, numerotee ? numero : undefined),
-    onSuccess: async () => {
+    onSuccess: () => {
       setChoisi(null);
       setErreur(null);
       toast.add({ title: etaitVerifie ? t('envoi.reussiExamen') : t('envoi.reussi'), type: 'success' });
       onEnvoyee?.();
-      await queryClient.invalidateQueries({ queryKey: agencyKycKey(agencyId) });
+      void queryClient.invalidateQueries({ queryKey: agencyKycKey(agencyId) });
     },
     onError: (e) => setErreur(`${t('envoi.echec')} ${messageErreur(e)}`),
   });
@@ -585,6 +628,14 @@ function EnvoiDePiece({
           </div>
           <button type="button" className="flex-none text-sm font-medium text-primary-deep hover:underline" onClick={() => fichier.current?.click()}>
             {t('actions.changer')}
+          </button>
+          <button
+            type="button"
+            className="flex-none text-sm font-medium text-primary-deep hover:underline"
+            aria-label={t('actions.retirerAria', { piece: libelle })}
+            onClick={() => setChoisi(null)}
+          >
+            {t('actions.retirer')}
           </button>
         </div>
       ) : null}

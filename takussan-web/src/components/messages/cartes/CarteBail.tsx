@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { finDuBail } from '@/lib/fin-du-bail';
 import type { ProjectionBail } from '@/types/message';
 
 import { CadreDeCarte, Chiffre, CLASSE_DU_LIEN, TexteDeCarte, TitreDeCarte, type TonDeLaCarte } from './CadreDeCarte';
@@ -24,6 +25,7 @@ export function CarteBail({ objet }: { readonly objet: ProjectionBail }) {
   const f = useFormatteurs();
   const statut = objet.status ?? null;
   const ton: TonDeLaCarte = statut === 'active' ? 'fait' : 'calme';
+  const fin = finDuBail(objet);
 
   return (
     <CadreDeCarte
@@ -46,8 +48,8 @@ export function CarteBail({ objet }: { readonly objet: ProjectionBail }) {
           </Chiffre>
         </div>
       ) : null}
-      {objet.start_date && objet.end_date ? (
-        <TexteDeCarte className="text-muted-foreground">{t('periode', { debut: f.jourMois(objet.start_date), fin: f.jourMois(objet.end_date) })}</TexteDeCarte>
+      {objet.start_date && fin ? (
+        <TexteDeCarte className="text-muted-foreground">{t('periode', { debut: f.jourMois(objet.start_date), fin: f.jourMois(fin) })}</TexteDeCarte>
       ) : null}
     </CadreDeCarte>
   );

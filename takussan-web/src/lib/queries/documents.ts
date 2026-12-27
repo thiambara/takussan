@@ -165,7 +165,8 @@ export function useUploadDocument() {
         return form;
       },
     },
-    { invalidate: [['documents']] },
+    // TCK-4097 (ADR-0072) — rejoué après une réponse perdue, le même envoi ne range qu'une pièce.
+    { idempotence: true, invalidate: [['documents']] },
   );
 }
 
@@ -180,7 +181,11 @@ export function useSetDocumentVisibility() {
       method: 'PATCH',
       body: ({ is_internal }) => ({ is_internal }),
     },
-    { invalidate: [['documents']] },
+    {
+      // L'interrupteur montre la lecture : il reviendrait à l'ancien réglage.
+      attendreLaRelecture: true,
+      invalidate: [['documents']],
+    },
   );
 }
 
@@ -191,7 +196,14 @@ export function useDeleteDocument() {
       method: 'DELETE',
       body: () => undefined,
     },
-    { invalidate: [['documents']] },
+    {
+      invalidate: [['documents']],
+      retirer: ({ variables: { id } }) => [
+        { cle: ['documents', 'list'], estElle: (d: Document) => d.id === id },
+        { cle: ['documents', 'coffre', 'recherche'], estElle: (e: { readonly document_id: number | null }) => e.document_id === id },
+        { cle: ['documents', 'coffre'], dans: ['folders', 'entries'], estElle: (e: { readonly document_id: number | null }) => e.document_id === id },
+      ],
+    },
   );
 }
 
@@ -247,7 +259,10 @@ export function useRevokeShareLink() {
       method: 'DELETE',
       body: () => undefined,
     },
-    { invalidate: [['documents', 'share-links']] },
+    {
+      invalidate: [['documents', 'share-links']],
+      retirer: ({ variables }) => [{ cle: shareLinksQueryKeys.list(variables.document_id), estElle: (l: DocumentShareLink) => l.id === variables.link_id }],
+    },
   );
 }
 
@@ -287,6 +302,7 @@ export const documentVersionsQueryKeys = {
 
 /**
  * Fetch a document with its full version list (include=versions).
+ * TCK-3150 (P260.08) — `file_url` est une URL signée de 30 min, que « Télécharger » et l'aperçu ouvrent.
  */
 export function useDocumentWithVersions(id: number | null | undefined) {
   return useApiQuery<ApiResponse<DocumentWithVersions>>(
@@ -295,6 +311,7 @@ export function useDocumentWithVersions(id: number | null | undefined) {
     {
       params: { include: 'versions' },
       enabled: Boolean(id),
+      ...rafraichirAvantExpiration(DUREE_URL_SIGNEE_MEDIA_MS),
     },
   );
 }
@@ -337,10 +354,7 @@ export function useUploadDocumentVersion() {
       },
     },
     {
-      invalidate: [
-        ['documents'],
-        ['documents', 'versions'],
-      ],
+      invalidate: [['documents']],
     },
   );
 }
@@ -359,10 +373,7 @@ export function useRestoreDocumentVersion() {
       body: () => ({}),
     },
     {
-      invalidate: [
-        ['documents'],
-        ['documents', 'versions'],
-      ],
+      invalidate: [['documents']],
     },
   );
 }

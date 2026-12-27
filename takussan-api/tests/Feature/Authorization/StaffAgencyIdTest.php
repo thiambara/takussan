@@ -111,6 +111,7 @@ class StaffAgencyIdTest extends TestCase
         $bailleur = User::factory()->withOwnerProfile($this->agency)->create();
         $delegation = RoleDelegation::factory()->forRole('agent')->create([
             'user_id' => $bailleur->id,
+            'delegator_id' => AgencyAdminProfile::factory()->create(['agency_id' => $this->agency->id])->user_id,
             'agency_id' => $this->agency->id,
         ]);
 

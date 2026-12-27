@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+import { ApiError } from '@/lib/api';
 import { withIntl } from '@/test/intl';
 import { InventorySignatures } from '../InventorySignatures';
 import type { Inventory } from '@/types/inventory';
@@ -142,6 +143,25 @@ describe('<InventorySignatures>', () => {
       role: 'tenant',
       signature: expect.stringMatching(/^data:image\/png;base64,/),
     });
+  });
+
+  // P367.01 — une relecture en fond change la page sans le dire : la signature part avec ce qui a été lu, puis, une fois le refus dit, avec la suite.
+  it('signe la version lue en arrivant ; après le refus, celle qui est relue', async () => {
+    mutateAsync.mockReset();
+    mutateAsync.mockRejectedValueOnce(new ApiError(409, { message: 'Le contenu a changé.', code: 'common.changed_since_read' }));
+    const ecran = (version: string) => wrap(<InventorySignatures inventory={buildInventory({ content_version: version })} canSignTenant />);
+    const { rerender } = render(ecran('lue'));
+    rerender(ecran('neuve'));
+
+    const signer = () => {
+      drawStroke(screen.getByTestId('signature-canvas'));
+      fireEvent.click(screen.getByRole('button', { name: /signer en tant que locataire/i }));
+    };
+    signer();
+    expect(await screen.findByText(/a changé/)).toBeInTheDocument();
+    expect(mutateAsync).toHaveBeenLastCalledWith(expect.objectContaining({ expected_version: 'lue' }));
+    signer();
+    expect(mutateAsync).toHaveBeenLastCalledWith(expect.objectContaining({ expected_version: 'neuve' }));
   });
 });
 

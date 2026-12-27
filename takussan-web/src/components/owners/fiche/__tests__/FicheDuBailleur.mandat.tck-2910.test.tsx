@@ -145,6 +145,39 @@ describe('TCK-2910 — les réglages du mandat', () => {
     expect(document.querySelector('[data-slot="dates-du-mandat"]')).toHaveTextContent('Mandat12 mars 2025 → 11 mars 2028');
   });
 
+  it.each([
+    ['bank_transfer', 'VersementVirement, le 10, réglage de l’agence'],
+    [null, 'VersementLe 10, réglage de l’agence'],
+  ])('mandat sans jour, agence au 10 (moyen : %s) : la ligne dit le jour de l’agence, et l’édition garde le champ vide (TCK-3865)', async (moyen, texte) => {
+    const user = userEvent.setup();
+    monter({ owner: owner({ mandate: { starts_on: null, ends_on: null, payout_method: moyen, payout_day: null, payout_rule: { day: 10, source: 'agency' }, referent: null } }) });
+    expect(document.querySelector('[data-slot="versement-du-mandat"]')).toHaveTextContent(texte);
+    await user.click(screen.getByRole('button', { name: 'Modifier' }));
+    expect(screen.getByRole('spinbutton', { name: 'Versé avant le (jour du mois)' })).toHaveValue(null);
+  });
+
+  it('le jour du mandat se dit seul, sans provenance (TCK-3865)', () => {
+    monter({ owner: owner({ mandate: { starts_on: null, ends_on: null, payout_method: null, payout_day: 5, payout_rule: { day: 5, source: 'mandate' }, referent: null } }) });
+    expect(document.querySelector('[data-slot="versement-du-mandat"]')).toHaveTextContent('VersementAvant le 5 du mois');
+  });
+
+  it('commission de l’agence non réglée : « 0 %, taux de l’agence non réglé », le lien à qui peut la régler seul (TCK-3867)', () => {
+    const { unmount } = monter({ owner: owner({ agency_commission_rate: null, can_edit_commission_rate: true }) });
+    const ligne = document.querySelector('[data-slot="commission-non-reglee"]') as HTMLElement;
+    expect(ligne).toHaveTextContent('0 %, taux de l’agence non réglé');
+    expect(within(ligne).getByRole('link', { name: 'Régler le taux' })).toHaveAttribute('href', '/app/agency?section=facturation');
+    unmount();
+    monter({ owner: owner({ agency_commission_rate: null, can_edit_commission_rate: false }) });
+    expect(screen.getByText(/taux de l’agence non réglé/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Régler le taux' })).toBeNull();
+  });
+
+  it.each([[0, '0 % des loyers'], [8, '8 % des loyers']])('commission réglée à %s : « %s », sans la mention (TCK-3867)', (taux, texte) => {
+    monter({ owner: owner({ agency_commission_rate: taux, can_edit_commission_rate: true }) });
+    expect(screen.getByText((_, el) => el?.tagName === 'SPAN' && el.textContent?.replace(/\s/g, ' ') === texte)).toBeInTheDocument();
+    expect(document.querySelector('[data-slot="commission-non-reglee"]')).toBeNull();
+  });
+
   it('sans dates : « Dates du mandat à renseigner » à qui peut modifier, rien aux autres ; sans moyen ni jour, pas de ligne', () => {
     const sansTermes = owner({ mandate: { starts_on: null, ends_on: null, payout_method: null, payout_day: null, referent: null } });
     const { unmount } = monter({ owner: sansTermes });
@@ -187,6 +220,47 @@ describe('TCK-2910 — les réglages du mandat', () => {
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Enregistrer' })).not.toBeInTheDocument());
     expect(apiRequest.mock.calls.some(([, o]) => o?.method === 'PATCH')).toBe(false);
+  });
+
+  describe('TCK-3571 (P303.06) — la page relue pendant l’édition', () => {
+    function monterRelisible() {
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      const fiche = (o: OwnerProfileDetail) => withIntl(
+        <QueryClientProvider client={client}>
+          <FicheDuBailleur owner={o} period="2026-11" moisCourant="2026-11" biens={[]} agencyId={7} droits={tous} />
+        </QueryClientProvider>,
+      );
+      const { rerender } = render(fiche(owner()));
+      return (o: OwnerProfileDetail) => rerender(fiche(o));
+    }
+    const jour = () => screen.getByRole('spinbutton', { name: 'Versé avant le (jour du mois)' });
+
+    it('un objet neuf aux mêmes données garde la saisie ; annuler puis rouvrir rend les valeurs de la fiche', async () => {
+      const user = userEvent.setup();
+      const relire = monterRelisible();
+      await user.click(screen.getByRole('button', { name: 'Modifier' }));
+      await user.clear(jour());
+      await user.type(jour(), '20');
+      relire(owner());
+      expect(jour()).toHaveValue(20);
+      await user.click(screen.getByRole('button', { name: 'Annuler' }));
+      relire(owner({ mandate: { ...owner().mandate!, payout_day: 12 } }));
+      await user.click(screen.getByRole('button', { name: 'Modifier' }));
+      expect(jour()).toHaveValue(12);
+    });
+
+    it('un champ non touché, changé entre-temps par un autre, ne repart pas à son ancienne valeur', async () => {
+      apiRequest.mockImplementation(async (_: string, options?: { method?: string }) => (options?.method === 'PATCH' ? { data: {} } : vide));
+      const user = userEvent.setup();
+      const relire = monterRelisible();
+      await user.click(screen.getByRole('button', { name: 'Modifier' }));
+      await user.clear(jour());
+      await user.type(jour(), '20');
+      relire(owner({ works_approval_threshold: 300000 }));
+      await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+      await waitFor(() => expect(apiRequest).toHaveBeenCalledWith('/api/owners/5', expect.objectContaining({ method: 'PATCH' })));
+      expect(apiRequest.mock.calls.find(([, o]) => o?.method === 'PATCH')?.[1]?.body).toEqual({ payout_day: 20 });
+    });
   });
 
   it('rien de changé : rien ne part (un corps vide serait un 422)', async () => {
@@ -278,5 +352,25 @@ describe('TCK-2910 — identité, encaissements, reversements, « ⋯ »', () =>
     // Sans owners.update ni section d'accès : pas de « ⋯ ».
     monter({ droits: { plafond: false, reversement: true, suspension: false, depart: false, sensible: true } });
     expect(screen.queryByTestId('plus-d-actions')).toBeNull();
+  });
+});
+
+describe('TCK-4078 (P378.08) — un réglage du mandat retapé pendant l’envoi', () => {
+  it('garde le formulaire ouvert, avec la nouvelle valeur', async () => {
+    const user = userEvent.setup();
+    let repondre = () => {};
+    apiRequest.mockImplementation((_: string, options?: { method?: string }) =>
+      options?.method === 'PATCH' ? new Promise((r) => (repondre = () => r({ data: {} }))) : Promise.resolve(vide));
+    monter();
+    await user.click(screen.getByRole('button', { name: 'Modifier' }));
+    const jour = screen.getByRole('spinbutton', { name: 'Versé avant le (jour du mois)' });
+    fireEvent.change(jour, { target: { value: '20' } });
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(apiRequest).toHaveBeenCalledWith('/api/owners/5', expect.objectContaining({ method: 'PATCH' })));
+    fireEvent.change(jour, { target: { value: '25' } });
+    repondre();
+    await waitFor(() => expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ type: 'success' })));
+    expect(jour).toBeInTheDocument();
+    expect(jour).toHaveValue(25);
   });
 });

@@ -6,6 +6,7 @@ use App\Http\Requests\BaseFormRequest;
 use App\Models\BankStatement;
 use App\Models\Enums\BankStatementSourceFormat;
 use App\Models\Enums\BankStatementStatus;
+use App\Rules\ReleveLisible;
 use Illuminate\Validation\Rules\Enum;
 
 class StoreBankStatementRequest extends BaseFormRequest
@@ -29,10 +30,12 @@ class StoreBankStatementRequest extends BaseFormRequest
      */
     public static function bodyRules(mixed $sourceFormat): array
     {
+        $extensions = $sourceFormat === 'ofx' ? ['csv', 'txt', 'ofx', 'xml'] : ['csv', 'txt', 'ofx'];
+
         return [
             // P157.05 (TCK-1445) — un OFX 2 commence par une déclaration XML : `finfo` y lit
             // `text/xml`. Admis pour le seul format `ofx`, que le pilote lit en 1.x comme en 2.x.
-            'file' => ['required', 'file', 'max:10240', $sourceFormat === 'ofx' ? 'mimes:csv,txt,ofx,xml' : 'mimes:csv,txt,ofx'],
+            'file' => ['bail', 'required', 'file', 'max:10240', new ReleveLisible($extensions), 'mimes:'.implode(',', $extensions)],
             // TCK-979 (P54.04) — colonne NOT NULL sans défaut : le format est déduit plus bas quand
             // il n'est pas fourni, il est donc toujours présent ici.
             'source_format' => ['required', new Enum(BankStatementSourceFormat::class)],

@@ -1,4 +1,6 @@
+import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
+import { getTranslations } from 'next-intl/server';
 
 import { getMeAction } from '@/app/actions/auth';
 import { fetchAgencyAction } from '@/app/actions/admin-agency';
@@ -19,6 +21,11 @@ import { isAgencyAdmin } from '@/lib/roles';
  */
 export const dynamic = 'force-dynamic';
 
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('meta.onboarding');
+  return { title: t('agencyAdmin') };
+}
+
 export default async function AgencyAdminOnboardingPage() {
   const user = await getMeAction();
 
@@ -27,8 +34,8 @@ export default async function AgencyAdminOnboardingPage() {
   }
 
   const agencyResult = await fetchAgencyAction(user.agency_id);
-  const agencyName =
-    agencyResult.ok && agencyResult.data ? agencyResult.data.name : '—';
+  // TCK-3510 (P286.12) — `null` : agence illisible, l'accueil s'écrit sans nom.
+  const agencyName = agencyResult.ok && agencyResult.data ? agencyResult.data.name : null;
 
   // La coque commune donne à cet écran ce qu'il n'avait pas : la marque et une issue vers le
   // site. Sans titre (l'assistant porte le sien, qui change d'étape en étape) et sans pied —

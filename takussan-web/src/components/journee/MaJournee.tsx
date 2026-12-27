@@ -5,7 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { CalendarPlus, ChevronDown, ChevronRight, ListTodo, Plus, UserPlus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { ErrorState } from '@/components/feedback';
+import { EchecDeLecture, ErrorState } from '@/components/feedback';
 import { PageHeader } from '@/components/console';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { ActionDEnTete } from '@/components/layout/EnTeteMobile';
@@ -18,6 +18,7 @@ import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useMinuteCourante } from '@/hooks/useMinuteCourante';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { decalerJour } from '@/lib/jour-de-l-api';
+import { lectureManquante } from '@/lib/nature-de-l-erreur';
 import {
   borneDAttente,
   chronologieDuJour,
@@ -111,7 +112,8 @@ export function MaJournee({ chiffres, bandeau }: MaJourneeProps) {
   const evenements = agenda.data?.data ?? [];
   const enRetard = tachesEnRetard(lesTaches, maintenant);
   const moments = chronologieDuJour(visites.data?.data ?? [], estAujourdhui ? tachesDuJour(lesTaches, jour) : tachesDeLAgenda(evenements, jour));
-  const resume = resumeDeLaSemaine(evenements, visitesDeLaSemaine.data?.data ?? [], semaine);
+  // P269.04 (TCK-3271) — un jour dont une source n'est pas lue n'est pas « Libre » : la bande n'en dit rien.
+  const resume = agenda.data && visitesDeLaSemaine.data ? resumeDeLaSemaine(evenements, visitesDeLaSemaine.data.data, semaine) : {};
   const totalAClore = aClore.data?.meta.total ?? aClore.data?.data.length ?? 0;
   const totalDemandes = demandes.data?.meta.total ?? demandes.data?.data.length ?? 0;
   const aRegler = totalAClore + totalDemandes + enRetard.length;
@@ -119,8 +121,11 @@ export function MaJournee({ chiffres, bandeau }: MaJourneeProps) {
   // TCK-2596 AC2 (décision du 2026-11-14) — « Prospects » vaut sa liste, et elle seule : `pipeline_total` compte un
   // autre périmètre (38 pour une liste de 7 sur la démo) et n'est JAMAIS rendu, ni au chargement ni en panne (« — »).
   const mesChiffres = { ...chiffres, pipeline_total: prospects.data?.meta.total ?? null };
-  const charge = !visites.isPending && !aClore.isPending && !taches.isPending && !demandes.isPending;
-  const libre = estAujourdhui && charge && moments.length === 0 && aRegler === 0;
+  // « Rien de prévu » se dit quand tout est LU, pas seulement quand plus rien n'est en cours.
+  const sourcesDuJour = estAujourdhui ? [visites, taches] : [visites, agenda];
+  const jourLu = [...sourcesDuJour, ...(estAujourdhui ? [aClore, demandes] : [])].every((q) => q.data !== undefined);
+  const aReglerManque = estAujourdhui && [aClore, demandes].some(lectureManquante);
+  const libre = estAujourdhui && jourLu && moments.length === 0 && aRegler === 0;
   // TCK-2856 — les suggestions nominatives ne se lisent qu'une journée libre (le rapprochement a un coût côté API).
   const lesSuggestions = useSuggestionsDeLaJournee(libre).data?.data.suggestions ?? null;
   const mois = f.date(dateDuJour(aujourdhui), { month: 'short', timeZone: FUSEAU_DES_VISITES });
@@ -129,30 +134,36 @@ export function MaJournee({ chiffres, bandeau }: MaJourneeProps) {
   const nbTaches = moments.length - nbVisites;
   // « 2 visites · 3 tâches · 4 choses à régler » : un compte nul se tait ; rien du tout, « Journée libre ».
   const parties = [nbVisites > 0 ? t('semaine.visites', { n: nbVisites }) : null, nbTaches > 0 ? t('semaine.taches', { n: nbTaches }) : null, estAujourdhui && aRegler > 0 ? t('aRegler.compte', { n: aRegler }) : null].filter(Boolean);
-  const sousTitre = libre || parties.length === 0 ? t('sousTitreLibre') : parties.join(' · ');
+  const sousTitre = parties.length > 0 ? parties.join(' · ') : jourLu ? t('sousTitreLibre') : undefined;
 
   const ouvrirPlanifier = (heure?: string) => setPlanifier(heure ? { heure } : {});
 
   const blocARegler =
-    estAujourdhui && aRegler > 0 ? (
-      <ARegler
-        aClore={aClore.data?.data ?? []}
-        demandes={demandes.data?.data ?? []}
-        enRetard={enRetard}
-        maintenant={maintenant}
-        gestes={gestes}
-        className="mt-3"
-      />
+    estAujourdhui && (aRegler > 0 || aReglerManque) ? (
+      <>
+        <EchecDeLecture lectures={[aClore, demandes]} className="mt-3" />
+        {aRegler > 0 ? (
+          <ARegler
+            aClore={aClore.data?.data ?? []}
+            demandes={demandes.data?.data ?? []}
+            enRetard={enRetard}
+            maintenant={maintenant}
+            gestes={gestes}
+            className="mt-3"
+          />
+        ) : null}
+      </>
     ) : null;
+  // Un compte partiel ne se montre pas à côté de l'échec.
+  const compteARegler = aReglerManque ? null : aRegler;
 
   const chronologie =
-    visites.isError || taches.isError ? (
+    sourcesDuJour.some((q) => q.isError) ? (
       <ErrorState
         message={t('erreur')}
         retryLabel={t('reessayer')}
         onRetry={() => {
-          void visites.refetch();
-          void taches.refetch();
+          for (const q of sourcesDuJour) void q.refetch();
         }}
       />
     ) : moments.length === 0 && !estAujourdhui ? (
@@ -204,7 +215,7 @@ export function MaJournee({ chiffres, bandeau }: MaJourneeProps) {
           <>
             {blocARegler ? (
               <section className="px-4 pt-5">
-                <Etiquette compte={aRegler}>{t('aRegler.titre')}</Etiquette>
+                <Etiquette compte={compteARegler}>{t('aRegler.titre')}</Etiquette>
                 {blocARegler}
               </section>
             ) : null}
@@ -256,7 +267,7 @@ export function MaJournee({ chiffres, bandeau }: MaJourneeProps) {
           <div className="space-y-6">
             {blocARegler && !libre ? (
               <div>
-                <Etiquette compte={aRegler}>{t('aRegler.titre')}</Etiquette>
+                <Etiquette compte={compteARegler}>{t('aRegler.titre')}</Etiquette>
                 {blocARegler}
               </div>
             ) : null}

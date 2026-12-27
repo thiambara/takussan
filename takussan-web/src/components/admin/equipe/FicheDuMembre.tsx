@@ -39,6 +39,7 @@ import { useTerminerLAbsence, type CibleDAbsence } from './CouvrirUneAbsence';
 
 import { etatDuMembre, nomOuTiret, roleDuMembre } from './etat-de-l-equipe';
 import { PuceDEtat, TexteConnexion } from './pieces';
+import { direLesMontants, montantsDe, unMontantPositif } from '@/lib/format/par-devise';
 
 /**
  * TCK-2667 — la fiche d'un membre (maquette `app-equipe`, a, « Fiche d'un membre » : `BlocsFiche`),
@@ -65,6 +66,13 @@ interface FicheDuMembreProps {
   readonly currentUserId: number;
   readonly affectations: readonly AgencyRoleAssignment[];
   readonly peutAttribuerLeRole: boolean;
+  /**
+   * TCK-3507 (P291.05) — le rôle de cette fiche ne se change pas par le lecteur : c'est la sienne, et il n'est pas
+   * l'administrateur principal (403 `agency_role.own_assignment`). Le taux de commission n'est pas concerné.
+   */
+  readonly affectationVerrouillee?: boolean;
+  /** TCK-3705 (P311.02) — la personne est administratrice et le lecteur ne peut pas la rétrograder : son profil se lit. */
+  readonly profilVerrouille?: boolean;
   readonly suspension: TeamSuspensionAction | null;
   readonly onSuspension: (membre: AdminAgencyUserRow, action: TeamSuspensionAction) => void;
   readonly onRetirer?: (membre: AdminAgencyUserRow) => void;
@@ -148,6 +156,8 @@ export function FicheDuMembre({
   currentUserId,
   affectations,
   peutAttribuerLeRole,
+  affectationVerrouillee = false,
+  profilVerrouille = false,
   suspension,
   onSuspension,
   onRetirer,
@@ -206,7 +216,8 @@ export function FicheDuMembre({
   const surLeMarche = STATUTS_SUR_LE_MARCHE.reduce((n, s) => n + (biens?.[s] ?? 0), 0);
   const autresBiens = Math.max(nbBiens - enLocation - surLeMarche, 0);
   const dues = fiche?.commissions_due ?? null;
-  const montantDu = dues?.amount ?? membre.commissions_due_amount ?? 0;
+  const montantsDus = dues ? montantsDe(dues, 'amount', dues.currency) : montantsDe(membre, 'commissions_due_amount', membre.currency);
+  const resteAPayer = unMontantPositif(montantsDus);
   const doubleAuth = fiche?.two_factor_enabled ?? membre.two_factor_enabled;
   const connexion = fiche?.last_login ?? null;
   const detailConnexion = [connexion?.device, connexion?.city].filter(Boolean).join(' · ');
@@ -314,7 +325,7 @@ export function FicheDuMembre({
           const taux = typeof a.commission_rate === 'number' ? t('fiche.tauxValeur', { taux: a.commission_rate }) : t('fiche.tauxAucun');
           return (
             <Fragment key={`${a.profile_type}-${a.profile_id}`}>
-              {peutAttribuerLeRole ? (
+              {peutAttribuerLeRole && !affectationVerrouillee ? (
                 <MemberAgencyRoleSelect
                   agencyId={agencyId}
                   assignment={a}
@@ -346,12 +357,17 @@ export function FicheDuMembre({
             </Fragment>
           );
         })}
-        <UserRolesEditor
-          user={membre}
-          roleCourant={role}
-          disposition="ligne"
-          ligne={{ libelle: t('fiche.typeDeProfil'), detail: t('fiche.typeDeProfilDetail') }}
-        />
+        {profilVerrouille ? (
+          <LigneFiche libelle={t('fiche.typeDeProfil')} valeur={t(`role.${role}`)} />
+        ) : (
+          <UserRolesEditor
+            key={membre.id}
+            user={membre}
+            roleCourant={role}
+            disposition="ligne"
+            ligne={{ libelle: t('fiche.typeDeProfil'), detail: t('fiche.typeDeProfilDetail') }}
+          />
+        )}
       </Carte>
 
       {/* TCK-2928 — maquette `app-equipe`, a, e1 : « Biens suivis » ventilé et « Clients et visites »,
@@ -384,11 +400,11 @@ export function FicheDuMembre({
             libelle={t('fiche.commissionsDues')}
             valeur={
               <span className="tabular-nums">
-                {montantDu > 0 ? t('fiche.duesMontant', { montant: montantCourt(montantDu) }) : t('fiche.rienAPayer')}
+                {resteAPayer ? t('fiche.duesMontant', { montant: direLesMontants(montantsDus, montantCourt) }) : t('fiche.rienAPayer')}
               </span>
             }
             detail={
-              montantDu > 0 && dues && dues.leases > 0 && dues.oldest_due_at
+              resteAPayer && dues && dues.leases > 0 && dues.oldest_due_at
                 ? t('fiche.duesDetail', { n: dues.leases, date: jourMois(dues.oldest_due_at) })
                 : undefined
             }

@@ -18,6 +18,7 @@ const reseau = vi.hoisted(() => ({
   facturesTotal: null as number | null,
   aPercevoir: [] as unknown[],
   aPercevoirTotal: null as number | null,
+  refusDuCreneau: null as string | null,
 }));
 
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ user: { id: 18, roles: ['service_provider'] } }) }));
@@ -31,6 +32,7 @@ vi.mock('@/lib/api', async (importOriginal) => {
       const lu = decodeURIComponent(path);
       reseau.appels.push({ path: lu, method, body: options.body });
       const page = (data: unknown[], total: number | null) => ({ data, meta: { total: total ?? data.length, per_page: 20, current_page: 1, last_page: 1 } });
+      if (method !== 'GET' && reseau.refusDuCreneau) throw new reel.ApiError(422, { message: 'x', errors: { scheduled_at: [reseau.refusDuCreneau] } });
       if (method !== 'GET') return { data: {} };
       if (lu.startsWith('/api/maintenance-requests?')) {
         if (lu.includes('filter[file]=a_accepter')) return page(reseau.aAccepter, null);
@@ -102,6 +104,7 @@ describe('InterventionsDuPrestataire — TCK-2654, lot 4', () => {
     reseau.facturesTotal = null;
     reseau.aPercevoir = FACTURES.filter((f) => f.status !== 'paid');
     reseau.aPercevoirTotal = null;
+    reseau.refusDuCreneau = null;
   });
 
   it('« À accepter » vient de la file a_accepter ; la semaine est bornée lundi → dimanche et limitée à SES interventions', async () => {
@@ -136,6 +139,41 @@ describe('InterventionsDuPrestataire — TCK-2654, lot 4', () => {
     fireEvent.click(bouton);
     await waitFor(() => expect(reseau.appels).toContainEqual(expect.objectContaining({ path: '/api/maintenance-requests/52/accept', method: 'POST' })));
     await waitFor(() => expect(document.querySelector('[data-slot="carte-a-accepter"]')).toBeNull());
+  });
+
+  it('TCK-4052 — « J’accepte » dit la date lue ; « Proposer un créneau » l’envoie avec l’acceptation, à l’heure de Dakar', async () => {
+    reseau.aAccepter = [{ ...A_ACCEPTER, scheduled_at: '2026-11-12T09:00:00Z' }];
+    monter();
+    const c = await carteAAccepter();
+    const noms = () => within(c).getAllByRole('button').map((b) => b.textContent);
+    await within(c).findByRole('button', { name: 'Proposer un créneau' });
+    expect(noms()).toEqual([expect.stringMatching(/^J.accepte$/), 'Proposer un créneau', 'Je refuse']);
+    const acceptations = () => reseau.appels.filter((a) => a.path.endsWith('/accept')).map((a) => a.body);
+    fireEvent.click(within(c).getByRole('button', { name: /^J.accepte$/ }));
+    await waitFor(() => expect(acceptations()).toEqual([{ expected_scheduled_at: '2026-11-12T09:00:00Z' }]));
+
+    await waitFor(() => expect(within(c).getByRole('button', { name: 'Proposer un créneau' })).toBeEnabled());
+    fireEvent.click(within(c).getByRole('button', { name: 'Proposer un créneau' }));
+    fireEvent.click(within(c).getByRole('button', { name: 'Accepter avec ce créneau' }));
+    expect(within(c).getByRole('alert')).toHaveTextContent('Choisissez une date et une heure.');
+    expect(acceptations()).toHaveLength(1);
+    fireEvent.change(within(c).getByLabelText('Date et heure de passage'), { target: { value: '2026-11-13T15:30' } });
+    fireEvent.click(within(c).getByRole('button', { name: 'Accepter avec ce créneau' }));
+    await waitFor(() => expect(acceptations()[1]).toEqual({ scheduled_at: '2026-11-13T15:30:00Z', expected_scheduled_at: '2026-11-12T09:00:00Z' }));
+  });
+
+  it('TCK-4052 — un créneau refusé (422) s’écrit sous le champ, une seule fois, et rien n’est accepté', async () => {
+    reseau.refusDuCreneau = 'La date doit être à venir.';
+    monter();
+    const c = await carteAAccepter();
+    fireEvent.click(await within(c).findByRole('button', { name: 'Proposer un créneau' }));
+    const champ = within(c).getByLabelText('Date et heure de passage');
+    fireEvent.change(champ, { target: { value: '2026-11-01T09:00' } });
+    fireEvent.click(within(c).getByRole('button', { name: 'Accepter avec ce créneau' }));
+    const alerte = await within(c).findByRole('alert');
+    expect(alerte).toHaveTextContent('La date doit être à venir.');
+    expect(champ).toHaveAttribute('aria-describedby', alerte.id);
+    expect(document.querySelector('[data-slot="carte-a-accepter"]')).not.toBeNull();
   });
 
   it('« Je refuse » exige un motif de trois caractères, puis envoie POST …/decline', async () => {

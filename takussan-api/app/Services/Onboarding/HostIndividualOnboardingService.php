@@ -70,25 +70,11 @@ class HostIndividualOnboardingService
             ])->status(Response::HTTP_CONFLICT);
         }
 
-        // OTP gate — verified BEFORE the transaction so a wrong code never
-        // touches the DB. The service silently consumes the cached OTP on
-        // success, mirroring the existing PhoneVerificationController flow.
-        //
-        // Bypass when the user is already phone-verified — the wizard
-        // pre-verifies through PhoneVerificationController (which consumes
-        // the cache and sets `phone_verified_at`), and users who verified
-        // in a prior flow (registration, owner/agent onboarding, profile)
-        // shouldn't have to re-verify. Mirrors OwnerOnboardingService.
+        // Le code du téléphone, sauf numéro déjà vérifié : l'assistant le vérifie d'ordinaire à son premier pas, et se
+        // rejoue. TCK-3642 (P308.07) — consommé une fois la transaction réussie : une panne laisse le même code servir.
         $code = (string) data_get($payload, 'phone_otp.code');
-        if ($user->phone_verified_at === null) {
-            if (! $this->verifyOtp($user, $code)) {
-                throw ValidationException::withMessages([
-                    'phone_otp.code' => [__('onboarding.host_individual.errors.invalid_otp')],
-                ])->status(422);
-            }
-        }
 
-        return DB::transaction(function () use ($user, $payload): array {
+        return $this->phoneVerification->withAccountCode($user, $code, __('onboarding.host_individual.errors.invalid_otp'), fn (): array => DB::transaction(function () use ($user, $payload): array {
             $agency = $this->createAgency($user, $payload);
             // TCK-278 — Plus d'attachement spatie : les profils créés ci-dessous
             // (AgencyAdminProfile + OwnerProfile) sont la source de vérité.
@@ -126,7 +112,7 @@ class HostIndividualOnboardingService
                 // spatie role attachment to go through (ADR-0002).
                 'active_profile' => $agencyAdminProfile,
             ];
-        });
+        }));
     }
 
     /**
@@ -142,11 +128,15 @@ class HostIndividualOnboardingService
      * en devenir administrateur. Deux clics simultanés sont sérialisés sur la ligne du compte
      * (piège PostgreSQL n° 2 : la ligne parent, jamais un agrégat).
      *
+     * TCK-3912 (P334.06) — dans un espace existant, un profil de bailleur présent n'est pas touché, quel que soit son
+     * statut, supprimé compris : le départ d'un bailleur est un acte enregistré (ADR-0108 § 9), et une suspension ne se
+     * lève que par celui qui l'a posée. Seul le Radar passe `reactivateOwner`, ce qu'il faisait déjà.
+     *
      * @return array{created: bool, agency: Agency, agency_admin_profile: AgencyAdminProfile, owner_profile: OwnerProfile, active_profile: AgencyAdminProfile}
      */
-    public function autoOnboard(User $user): array
+    public function autoOnboard(User $user, bool $reactivateOwner = false): array
     {
-        return DB::transaction(function () use ($user): array {
+        return DB::transaction(function () use ($user, $reactivateOwner): array {
             User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
 
             // TCK-990 (P49.03) — quel que soit le `kind` : après le passage en agence
@@ -165,7 +155,11 @@ class HostIndividualOnboardingService
             ]);
 
             $agencyAdminProfile = $this->createAgencyAdminProfile($user, $agency);
-            $ownerProfile = $this->createOwnerProfile($user, $agency);
+            $ownerProfile = $reactivateOwner ? null : OwnerProfile::withTrashed()
+                ->where('user_id', $user->id)
+                ->where('agency_id', $agency->id)
+                ->first();
+            $ownerProfile ??= $this->createOwnerProfile($user, $agency);
 
             if ($created) {
                 activity('Onboarding')
@@ -210,21 +204,6 @@ class HostIndividualOnboardingService
         return $prenom !== ''
             ? (string) __('onboarding.auto_space.name_with_first_name', ['first_name' => $prenom], self::AUTO_SPACE_LOCALE)
             : (string) __('onboarding.auto_space.name_default', [], self::AUTO_SPACE_LOCALE);
-    }
-
-    /**
-     * Wrap PhoneVerificationService so tests can stub via the container.
-     * TCK-589 — aucun code fixe, dans aucun environnement : le code fixe
-     * d'autrefois valait hors `production`, donc pour toute préproduction.
-     * Les tests lisent le vrai code par `Tests\Support\FakeSmsRouter`.
-     */
-    protected function verifyOtp(User $user, string $code): bool
-    {
-        if ($code === '' || $user->phone === null) {
-            return false;
-        }
-
-        return $this->phoneVerification->verifyOtp($user, $code);
     }
 
     /**

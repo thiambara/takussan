@@ -7,8 +7,10 @@ use App\Exceptions\ApiError;
 use App\Exceptions\HttpErrorCode;
 use App\Models\Integration;
 use App\Models\IntegrationWebhookLog;
+use App\Services\Admin\MaintenanceService;
 use App\Support\AppKeyHmac;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
@@ -53,9 +55,17 @@ class WebhookJournal
     /** Paramètres de requête d'une URL signée par Laravel : ils n'ont rien à faire au journal. */
     private const SIGNED_URL_PARAMS = ['signature', 'expires'];
 
+    /** Attribut de requête posé par le middleware de maintenance : à refuser, une fois authentifiée et écrite. */
+    public const REFUSED_FOR_MAINTENANCE = 'webhook.refused_for_maintenance';
+
     private ?IntegrationWebhookLog $log = null;
 
+    private bool $refusedForMaintenance = false;
+
     private bool $unmatchedResponse = false;
+
+    /** TCK-3649 — le corps est annoncé en JSON et ne se décode pas ({@see CorpsDeWebhook}). */
+    private bool $corpsIllisible = false;
 
     /**
      * Ce qui attend l'authentification pour rejoindre la ligne : corps, en-têtes, vue expurgée.
@@ -64,7 +74,10 @@ class WebhookJournal
      */
     private ?array $pending = null;
 
-    public function __construct(private readonly WebhookPayloadRedactor $redactor) {}
+    public function __construct(
+        private readonly WebhookPayloadRedactor $redactor,
+        private readonly MaintenanceService $maintenance,
+    ) {}
 
     public function open(Request $request, string $channel, string $provider): IntegrationWebhookLog
     {
@@ -91,6 +104,8 @@ class WebhookJournal
             'payload' => ['body_bytes' => strlen($raw)] + ($truncated ? ['body_truncated' => true] : $this->redactor->redact($channel, $provider, $this->decode($request, $raw))),
         ];
         $this->unmatchedResponse = false;
+        $this->corpsIllisible = CorpsDeWebhook::estIllisible($request);
+        $this->refusedForMaintenance = $request->attributes->get(self::REFUSED_FOR_MAINTENANCE) === true;
 
         return $this->log;
     }
@@ -101,6 +116,8 @@ class WebhookJournal
         $this->log = $log;
         $this->pending = null;
         $this->unmatchedResponse = false;
+        $this->corpsIllisible = false;
+        $this->refusedForMaintenance = false;
     }
 
     /** HMAC-SHA256 du corps sous la clé de l'application : il identifie, il ne se renverse pas. */
@@ -117,6 +134,12 @@ class WebhookJournal
     /**
      * Jeton, IP et signature ont passé. L'intégration qui a validé (ADR-0046) donne le rattachement
      * — plus jamais l'intégration globale du fournisseur.
+     *
+     * TCK-3320 (P276.05) — sous une maintenance en arrêt complet, l'appel s'arrête ICI : authentifié et gardé
+     * entier, rien n'est encore traité. La ligne se ferme `failed`, 503, `maintenance.in_progress`, donc rejouable.
+     *
+     * TCK-3649 (P301.02) — un corps annoncé en JSON et illisible s'arrête ici aussi, pour tous les canaux : `failed`,
+     * 500, `webhook.body_unreadable`.
      */
     public function authenticated(?Integration $integration = null): void
     {
@@ -133,7 +156,14 @@ class WebhookJournal
             $this->log->forceFill($this->pending);
             $this->pending = null;
         }
-        $this->log->save();
+        $this->enregistrer();
+
+        if ($this->refusedForMaintenance) {
+            throw $this->maintenance->refusal();
+        }
+        if ($this->corpsIllisible) {
+            throw new CorpsDeWebhookIllisible;
+        }
     }
 
     /**
@@ -146,9 +176,9 @@ class WebhookJournal
         }
 
         $this->log->forceFill(array_filter([
-            'external_id' => isset($facts['external_id']) ? mb_substr((string) $facts['external_id'], 0, 191) : null,
+            'external_id' => isset($facts['external_id']) ? mb_substr(WebhookPayloadRedactor::ecrivable((string) $facts['external_id']), 0, 191) : null,
             // P124.04 (TCK-1258) — lu dans le corps du fournisseur : borné à la colonne, comme `external_id`.
-            'event_type' => isset($facts['event_type']) ? mb_substr((string) $facts['event_type'], 0, 255) : null,
+            'event_type' => isset($facts['event_type']) ? mb_substr(WebhookPayloadRedactor::ecrivable((string) $facts['event_type']), 0, 255) : null,
             'matched_count' => $facts['matched_count'] ?? null,
         ], fn ($value) => $value !== null))->save();
     }
@@ -191,7 +221,17 @@ class WebhookJournal
             'error_code' => $status >= 400 ? $this->errorCode($status, $error) : null,
             'error_message' => $status >= 400 && $error !== null ? class_basename($error) : null,
             'processed_at' => now(),
-        ] + (in_array($this->log->provider, IntegrationWebhookLog::BODY_DROPPED_AT_CLOSE, true) ? ['body' => null] : []))->save();
+        ] + (in_array($this->log->provider, IntegrationWebhookLog::BODY_DROPPED_AT_CLOSE, true) ? ['body' => null] : []));
+        try {
+            $this->enregistrer();
+        } catch (Throwable $e) {
+            // TCK-3549 (P301.03) — la ligne se ferme toujours : une vue jamais écrite, que la base refuse, est abandonnée.
+            if (! $this->log->isDirty('payload')) {
+                throw $e;
+            }
+            $this->log->payload = $this->log->getOriginal('payload');
+            $this->enregistrer();
+        }
         $this->pending = null;
 
         if ($outcome === IntegrationWebhookLog::STATUS_FAILED) {
@@ -205,6 +245,15 @@ class WebhookJournal
         }
 
         $this->log = null;
+    }
+
+    /**
+     * Sous un point de sauvegarde quand une transaction est ouverte (le rejeu) : un refus de la base n'y condamne pas
+     * l'écriture suivante (PostgreSQL, 25P02).
+     */
+    private function enregistrer(): void
+    {
+        DB::transaction(fn () => $this->log?->save());
     }
 
     private function errorCode(int $status, ?Throwable $error): string

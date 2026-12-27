@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/context/AuthContext';
 import { commenceParUneVoyelle } from '@/lib/audit-events';
+import { aujourdhuiADakar } from '@/lib/finances/date-d-encaissement';
 import { useFormatteurs, VALEUR_ABSENTE, type Formatteurs } from '@/lib/format/useFormatteurs';
 import { GESTE_SUPER_ADMIN } from '@/lib/navigation/inventaire-console';
 import {
@@ -35,6 +36,7 @@ import { moisDuReversement, TON_DU_STATUT } from './etapes';
  *
  *  · Quatre yeux lisibles : à qui a clôturé, « Approuver » n'est pas rendu ; à qui a approuvé, « Marquer payé » non
  *    plus — la phrase de la chaîne les remplace. Le serveur reste juge (`segregation.*`, l'agence bénéficiaire).
+ *  · Quand aucun super-admin ne peut approuver (`no_approver_left`, TCK-3455), la phrase cite la sortie.
  *  · Chaque geste passe par `<Geste>` puis par `RecapitulatifDuGeste` (l'effet, puis le second facteur).
  *  · Au téléphone (`lecture`), le détail se lit, aucun geste n'est rendu.
  *
@@ -124,6 +126,7 @@ export function PanneauDuReversement({ payoutId, lecture = false, retour, surFer
       <EtatDeLecture
         chargement={query.isPending}
         erreur={query.error}
+        donnee={query.data}
         onRetry={() => void query.refetch()}
         lignesDeSquelette={4}
         className={lecture ? '' : 'p-4'}
@@ -184,7 +187,7 @@ function EcranDuReversement({
       <h2 ref={titre} id={`reversement-${payoutId}-titre`} tabIndex={-1} className="sr-only">
         {titreCourt}
       </h2>
-      <EtatDeLecture chargement={query.isPending} erreur={query.error} onRetry={() => void query.refetch()} lignesDeSquelette={4}>
+      <EtatDeLecture chargement={query.isPending} erreur={query.error} donnee={payout} onRetry={() => void query.refetch()} lignesDeSquelette={4}>
         {payout ? (
           <div className="space-y-5">
             <div className="flex items-center gap-2" data-testid="reversement-tete-telephone">
@@ -194,6 +197,7 @@ function EcranDuReversement({
               </span>
             </div>
             <Corps payout={payout} />
+            {payout.no_approver_left ? <Phrase>{t('gestes.personneNePeutApprouver')}</Phrase> : null}
             {payout.agency ? (
               <Link
                 href={`/super-admin/agencies/${payout.agency.id}`}
@@ -440,7 +444,7 @@ function GesteDeLEtape({ payout }: { readonly payout: PlatformPayout }) {
   const { user } = useAuth();
   const [ouvert, setOuvert] = useState<GesteOuvert>(null);
   const [reference, setReference] = useState('');
-  const [dateDuVirement, setDateDuVirement] = useState(() => new Date().toISOString().slice(0, 10));
+  const [dateDuVirement, setDateDuVirement] = useState(() => aujourdhuiADakar());
   const [motif, setMotif] = useState('');
 
   if (payout.status !== 'pending' && payout.status !== 'approved') return null;
@@ -472,9 +476,9 @@ function GesteDeLEtape({ payout }: { readonly payout: PlatformPayout }) {
 
   let contenu: ReactNode;
   if (payout.status === 'pending') {
-    contenu = aCloture ? (
+    contenu = aCloture || payout.no_approver_left ? (
       <div className="space-y-3">
-        <Phrase>{t('vousAvezCloture')}</Phrase>
+        <Phrase>{payout.no_approver_left ? t('personneNePeutApprouver') : t('vousAvezCloture')}</Phrase>
         {annulerLien}
       </div>
     ) : (
@@ -517,6 +521,7 @@ function GesteDeLEtape({ payout }: { readonly payout: PlatformPayout }) {
             <DatePicker
               value={dateDuVirement}
               onValueChange={setDateDuVirement}
+              max={aujourdhuiADakar()}
               aria-label={t('dateDuVirement')}
               buttonClassName="h-9 w-full"
             />

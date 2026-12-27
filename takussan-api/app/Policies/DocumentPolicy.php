@@ -17,11 +17,15 @@ use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
 use App\Models\User;
+use App\Services\Lecture\ClientsLisibles;
+use App\Services\Lecture\InventairesLisibles;
 use App\Services\Membership\MembershipCapabilityResolver;
+use App\Services\Model\DocumentShareLinkService;
 use App\Services\Property\BailleurDuBien;
 use App\Support\ImpersonationContext;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 /**
  * TCK-306 — reprise EXACTE de `DocumentController::authorizeAccess()` / `authorizeManage()` /
@@ -38,11 +42,11 @@ class DocumentPolicy extends BasePolicy
 {
     /**
      * Lire un document : super-admin, celui qui l'a téléversé, ou quiconque a accès au modèle
-     * auquel il est rattaché. Un document orphelin (`documentable` nul) est refusé.
+     * auquel il est rattaché. Le porteur se lit corbeille comprise ({@see Document::porteur()}) ; un document
+     * dont le porteur n'existe plus est refusé, au téléverseur aussi (TCK-3251).
      *
-     * TCK-697 (P23.01, ADR-0055 §3) — sous impersonation, une pièce rattachée à un profil
-     * (`Document::isProfilePiece()`) est refusée à tous : `api/kyc/documents/*` l'est déjà pour la
-     * pièce d'agence, et aucune voie de la console ne sert celles-ci sous le nom de l'opérateur.
+     * TCK-697, puis TCK-3316 (P276.03, ADR-0055 § 3) — sous impersonation, une pièce est refusée à tous,
+     * quel que soit son porteur ({@see self::pieceFermeeParLaSession()}).
      */
     public function view(User $user, Model $model): bool
     {
@@ -50,17 +54,16 @@ class DocumentPolicy extends BasePolicy
             return false;
         }
 
-        if ($model->isProfilePiece() && app(ImpersonationContext::class)->active()) {
+        if (self::pieceFermeeParLaSession($model)) {
             return false;
         }
 
         // TCK-2759 (ADR-0099, amendement du 2026-11-12, § 3) — un document INTERNE ne se lit que par le
         // lecteur des documents internes de sa fiche : ni la branche du téléverseur ni celle du porteur
         // ne valent pour lui (la seconde ouvrirait au sujet, la première au téléverseur parti).
+        // TCK-3693 (P309.03) — son téléverseur le garde tant qu'il est du personnel actif de l'agence.
         if ($model->is_internal) {
-            $porteur = $model->documentable;
-
-            return $porteur instanceof Customer && $this->readsInternalOf($user, $porteur);
+            return $this->litLInterne($user, $model);
         }
 
         // P218.06 (TCK-2295) — le téléverseur, selon la règle d'auteur (ADR-0031, amendement du
@@ -71,14 +74,37 @@ class DocumentPolicy extends BasePolicy
 
         // TCK-2909 — une pièce KYC de profil (CNI, RIB, NINEA) ne s'ouvre jamais par la branche du
         // porteur : depuis que le personnel de l'agence atteint le profil du bailleur, elle ouvrirait à
-        // l'agence ce que seul le titulaire (son téléverseur, ci-dessus) et le super-admin lisent.
+        // l'agence ce que seul le titulaire et le super-admin lisent. TCK-3325 (P273.08) — le bailleur titulaire
+        // lit la sienne, même téléversée par un autre.
+        $documentable = $model->porteur();
         if ($model->isProfilePiece()) {
-            return false;
+            return $documentable instanceof OwnerProfile && $this->estSonProfil($user, $model);
         }
 
-        $documentable = $model->documentable;
-
         return $documentable !== null && $this->reaches($user, $documentable, writing: false);
+    }
+
+    /**
+     * TCK-3316 (P276.03, ADR-0055 § 3) — sous impersonation, une pièce (`Document::PIECE_TYPES`) ne se lit
+     * pas : ni la fiche, ni une liste, ni un nom de fichier, qu'elle soit d'un profil, d'un candidat ou de son
+     * garant. L'opérateur la lit sous son nom, par la console. Toute lecture qui ne passe ni par `view` ni par
+     * {@see self::sansPiecesSousSession()} (une relation déjà chargée) la demande ici.
+     */
+    public static function pieceFermeeParLaSession(Document $document): bool
+    {
+        return $document->isPiece() && app(ImpersonationContext::class)->active();
+    }
+
+    /**
+     * La forme SQL de {@see self::pieceFermeeParLaSession()}, posée par chaque portée de cette policy :
+     * les listes, le coffre, la recherche, les comptes et les documents récents en héritent.
+     *
+     * @param  Builder<Document>  $query
+     * @return Builder<Document>
+     */
+    private static function sansPiecesSousSession(Builder $query): Builder
+    {
+        return app(ImpersonationContext::class)->active() ? $query->excludingPieces() : $query;
     }
 
     /**
@@ -115,29 +141,66 @@ class DocumentPolicy extends BasePolicy
      *
      * TCK-587 (ADR-0031 §2, passe 2 N2) — publier un lien est une écriture : un bailleur suspendu
      * dans l'agence du porteur ne publie plus de lien vers un document de cette agence.
+     *
+     * TCK-3144 (P260.01) — le « propriétaire du porteur » d'un bien est son BAILLEUR, pas l'agent qui
+     * l'a saisi ({@see self::titulairePartage()}).
      */
     public function share(User $user, Model $model): bool
+    {
+        // TCK-3202 (P260.04) — un lien vers un document au porteur supprimé ne vaut rien
+        // ({@see DocumentShareLinkService::validate()}) : personne n'en crée.
+        // TCK-3206 (P260.09, décision du porteur du 2026-12-23) — ni vers la pièce d'un état des lieux, déposant compris.
+        return $model instanceof Document
+            && $model->documentable !== null
+            && ! $model->documentable instanceof Inventory
+            && $this->manageShareLinks($user, $model);
+    }
+
+    /**
+     * TCK-3202 (P260.04) — lister et révoquer les liens d'un document : la règle de {@see self::share()}, qui
+     * vaut encore quand le porteur est supprimé, titulaire du porteur compris (TCK-3251).
+     */
+    public function manageShareLinks(User $user, Model $model): bool
     {
         if (! $model instanceof Document) {
             return false;
         }
 
-        $porteur = $model->documentable;
+        // TCK-3321 (P273.04) — un lien ouvre le fichier à tous : qui ne lit pas le document n'en publie aucun.
+        if (! $this->view($user, $model)) {
+            return false;
+        }
+
+        $porteur = $model->porteur();
         $agencyId = $this->agencyOf($model);
 
         // TCK-2759 (ADR-0099, amendement du 2026-11-12, § 7) — un document interne : la branche du
         // titulaire du porteur (le sujet de la fiche) ne vaut pas ; son lecteur seul publie un lien.
         if ($model->is_internal) {
-            return $porteur instanceof Customer && $this->readsInternalOf($user, $porteur);
+            return $this->litLInterne($user, $model);
         }
 
         return $user->agitEnConsole()
             || ($this->landlordWrites($user, $model->uploaded_by, $agencyId)
                 && $this->televerseurGarde($user, $model, writing: true))
-            || ($porteur && isset($porteur->user_id) && $this->landlordWrites($user, $porteur->user_id, $agencyId))
+            || ($porteur && isset($porteur->user_id) && $this->titulairePartage($user, $porteur, $agencyId))
             // TCK-2909 — jamais une pièce KYC de profil (CNI, RIB, NINEA) par la branche du personnel :
             // elle publiait un lien public vers la pièce d'identité d'un bailleur, que `view` lui refuse.
-            || (! $model->isProfilePiece() && $porteur && isset($porteur->agency_id) && $this->isStaffOf($user, $porteur->agency_id));
+            || (! $model->isProfilePiece() && $porteur && isset($porteur->agency_id) && ($porteur instanceof Customer
+                ? $this->personnelLitLaFiche($user, $porteur)
+                : $this->isStaffOf($user, $porteur->agency_id)));
+    }
+
+    /**
+     * TCK-3144 (P260.01) — le titulaire du porteur (`user_id`) partage. Sur un bien, la colonne désigne
+     * aussi bien l'agent qui l'a saisi : `bailleurEcrit`, comme `reaches`. Une fiche client ou un profil
+     * désigne son sujet : l'identité suffit.
+     */
+    private function titulairePartage(User $user, Model $porteur, ?int $agencyId): bool
+    {
+        return $porteur instanceof Property
+            ? $this->bailleurEcrit($user, $porteur->user_id, $agencyId, $porteur)
+            : $this->landlordWrites($user, $porteur->user_id, $agencyId);
     }
 
     /**
@@ -165,12 +228,13 @@ class DocumentPolicy extends BasePolicy
     }
 
     /**
-     * TCK-1144 (P82.03), puis TCK-2729 5a — révoquer un lien : la règle de sa création (`share`), ou,
+     * TCK-1144 (P82.03), puis TCK-2729 5a — révoquer un lien : la règle de sa création, porteur supprimé
+     * compris ({@see self::manageShareLinks()}), ou,
      * pour le bailleur bloqué, un lien qu'il a lui-même créé ({@see self::manageOwnShareLinks()}).
      */
     public function revokeShareLink(User $user, Model $model, DocumentShareLink $link): bool
     {
-        return $this->share($user, $model)
+        return $this->manageShareLinks($user, $model)
             || ($link->created_by_id !== null
                 && (int) $link->created_by_id === (int) $user->id
                 && $this->manageOwnShareLinks($user, $model));
@@ -178,8 +242,8 @@ class DocumentPolicy extends BasePolicy
 
     /**
      * TCK-2759 (ADR-0099, amendement du 2026-11-12, § 3) — LE lecteur des documents internes d'une
-     * fiche client, écrit une fois : le super-admin et le personnel ACTIF de l'agence de la fiche
-     * (`isStaffOf`, le téléverseur compris tant qu'il en est), et JAMAIS le sujet de la fiche
+     * fiche client, écrit une fois : le super-admin et le personnel ACTIF de l'agence de la fiche qui lit
+     * cette fiche (TCK-3693, {@see self::personnelLitLaFiche()}), et JAMAIS le sujet de la fiche
      * (`customers.user_id`), même auteur de la fiche (`added_by_id`) ou membre du personnel. La
      * règle est positive : elle énumère qui lit, au lieu de retirer la branche du client de
      * `reaches()` — dont la branche « auteur encore membre » laisserait passer le bailleur auteur de
@@ -194,14 +258,42 @@ class DocumentPolicy extends BasePolicy
             return false;
         }
 
-        return $user->agitEnConsole() || $this->isStaffOf($user, $customer->agency_id);
+        return $user->agitEnConsole() || $this->personnelLitLaFiche($user, $customer);
     }
 
     /**
-     * TCK-2759 — la forme SQL de {@see self::readsInternalOf()} pour une requête de documents : un
-     * document non interne passe ; un document interne ne passe que si sa fiche (non supprimée) est
-     * d'une agence dont l'appelant est le personnel actif — toute agence pour le super-admin — et que
-     * l'appelant n'en est pas le sujet. Le coffre, l'accueil du locataire et la liste de ses
+     * TCK-3693 (P309.03, ADR-0099, amendement du 2026-12-25) — la branche du PERSONNEL sur les pièces d'une fiche
+     * client : actif dans l'agence de la fiche ET lecteur de cette fiche (`CustomerPolicy::view`). `isStaffOf` seul
+     * servait et partageait la pièce d'identité d'un client à l'agent à qui sa fiche est refusée.
+     */
+    private function personnelLitLaFiche(User $user, Customer $customer): bool
+    {
+        return $this->isStaffOf($user, $customer->agency_id) && ClientsLisibles::peut($user, $customer);
+    }
+
+    /**
+     * Lire CE document interne : {@see self::readsInternalOf()}, ou l'avoir téléversé et être encore du personnel
+     * actif de l'agence de la fiche sans en être le sujet (ADR-0099, amendement du 2026-11-12, § 3). La recherche
+     * (`DocumentSearchService::filtreDeLecture`), bornée aux téléversements de l'appelant, ne lit que cette branche.
+     */
+    private function litLInterne(User $user, Document $document): bool
+    {
+        $fiche = $document->porteur();
+        if (! $fiche instanceof Customer) {
+            return false;
+        }
+
+        return $this->readsInternalOf($user, $fiche)
+            || ($document->uploaded_by !== null && (int) $document->uploaded_by === (int) $user->id
+                && ! ($fiche->user_id !== null && (int) $fiche->user_id === (int) $user->id)
+                && $this->isStaffOf($user, $fiche->agency_id));
+    }
+
+    /**
+     * TCK-2759 — la forme SQL de {@see self::litLInterne()} pour une requête de documents : un
+     * document non interne passe ; un document interne ne passe que si sa fiche (corbeille comprise) est
+     * d'une agence dont l'appelant est le personnel actif — toute agence pour le super-admin —, que
+     * l'appelant n'en est pas le sujet, et qu'il lit la fiche ou a téléversé le document (TCK-3693). Le coffre, l'accueil du locataire et la liste de ses
      * téléversements la posent.
      *
      * @param  Builder<Document>  $query
@@ -209,16 +301,21 @@ class DocumentPolicy extends BasePolicy
      */
     public static function restreindreAuxLecteursDInternes(Builder $query, User $user): Builder
     {
+        self::sansPiecesSousSession($query);
+
         $superAdmin = $user->agitEnConsole();
         $agencyId = $superAdmin ? null : $user->staffAgencyId();
         $colonne = $query->getModel()->qualifyColumn('is_internal');
+        $televerseur = $query->getModel()->qualifyColumn('uploaded_by');
 
         return $query->where(fn (Builder $q) => $q->where($colonne, false)
             ->when($superAdmin || $agencyId !== null, fn (Builder $q) => $q->orWhereHasMorph(
                 'documentable',
                 [Customer::class],
-                fn (Builder $c) => $c
-                    ->when(! $superAdmin, fn (Builder $c) => $c->where('agency_id', $agencyId))
+                fn (Builder $c) => $c->withoutGlobalScope(SoftDeletingScope::class)
+                    ->when(! $superAdmin, fn (Builder $c) => $c->where('agency_id', $agencyId)
+                        ->where(fn (Builder $l) => $l->where($televerseur, $user->id)
+                            ->orWhere(fn (Builder $f) => ClientsLisibles::restreindre($f, $user))))
                     ->where(fn (Builder $c) => $c->whereNull('user_id')->orWhere('user_id', '!=', $user->id)),
             )));
     }
@@ -235,8 +332,8 @@ class DocumentPolicy extends BasePolicy
 
     /**
      * TCK-2759 (§ 4) — basculer la visibilité d'un document (`PATCH /api/documents/{id}/visibility`) :
-     * sur une fiche client, le lecteur de ses documents internes — tout le personnel actif de
-     * l'agence, pas seulement le téléverseur ; jamais le sujet, un bailleur ni une autre agence.
+     * sur une fiche client, le lecteur de ses documents internes — tout le personnel actif qui lit la
+     * fiche, pas seulement le téléverseur ; jamais le sujet, un bailleur ni une autre agence.
      * `update` (le téléverseur seul) garde le fichier et ses versions. Sur un autre porteur, le
      * personnel de son agence passe, et reçoit 422 `document.internal_customer_only` : le drapeau n'y
      * vaut pas.
@@ -247,7 +344,7 @@ class DocumentPolicy extends BasePolicy
             return false;
         }
 
-        $porteur = $model->documentable;
+        $porteur = $model->porteur();
         if ($porteur instanceof Customer) {
             return $this->readsInternalOf($user, $porteur);
         }
@@ -258,7 +355,7 @@ class DocumentPolicy extends BasePolicy
     /** L'agence du porteur : sa colonne `agency_id`, ou l'agence elle-même. Nulle pour un `User`. */
     private function agencyOf(Document $document): ?int
     {
-        $porteur = $document->documentable;
+        $porteur = $document->porteur();
 
         if ($porteur instanceof Agency) {
             return (int) $porteur->id;
@@ -269,7 +366,7 @@ class DocumentPolicy extends BasePolicy
 
     /**
      * P218.06 (TCK-2295) — ADR-0031, amendement du 2026-10-25 (D3) : la branche du TÉLÉVERSEUR
-     * (`uploaded_by`) suit la règle d'auteur. Elle vaut si le document est sans agence, si c'est une
+     * (`uploaded_by`) suit la règle d'auteur. Elle vaut si le porteur est sans agence, si c'est une
      * pièce du propre profil du téléverseur, si le téléverseur est encore membre de l'agence
      * (`isMemberAt`), ou :
      *
@@ -289,7 +386,16 @@ class DocumentPolicy extends BasePolicy
         }
 
         $agencyId = self::agenceDeLaRegle($document);
-        $porteur = $document->documentable;
+        $porteur = $document->porteur();
+        // TCK-3251 — un porteur qui n'existe plus n'est pas un porteur sans agence.
+        if ($porteur === null) {
+            return false;
+        }
+        // TCK-3321 (P273.04) — les pièces d'une demande de passage en agence suivent la demande : son déposant ne
+        // les garde qu'en restant administrateur.
+        if ($porteur instanceof AgencyUpgradeRequest) {
+            return $this->litLaDemande($user, $porteur);
+        }
         if ($agencyId === null || $this->estSonProfil($user, $document)) {
             return true;
         }
@@ -299,15 +405,33 @@ class DocumentPolicy extends BasePolicy
         }
 
         return $writing
-            ? $porteur !== null && $this->reaches($user, $porteur, writing: true)
+            ? $this->reaches($user, $porteur, writing: true)
             : $user->ownerProfiles()->where('agency_id', $agencyId)->exists();
+    }
+
+    /** TCK-3321 (P273.04) — les pièces d'une demande de passage en agence se lisent par les lecteurs de la demande. */
+    private function litLaDemande(User $user, AgencyUpgradeRequest $demande): bool
+    {
+        return app(AgencyUpgradeRequestPolicy::class)->view($user, $demande);
+    }
+
+    /**
+     * TCK-3321 — les agences que l'appelant administre : la forme liste de {@see self::litLaDemande()}, lue par
+     * {@see self::restreindreAuTeleverseur()} et par le filtre de la recherche.
+     *
+     * @return list<int>
+     */
+    public static function agencesAdministrees(User $user): array
+    {
+        return $user->agencyAdminProfiles()->active()->pluck('agency_id')
+            ->filter()->map(fn ($id) => (int) $id)->unique()->values()->all();
     }
 
     /** Une pièce rattachée à un profil que l'utilisateur détient lui-même. */
     private function estSonProfil(User $user, Document $document): bool
     {
         return in_array($document->documentable_type, Document::PROFILE_TYPES, true)
-            && (int) ($document->documentable?->user_id ?? 0) === $user->id;
+            && (int) ($document->porteur()?->user_id ?? 0) === $user->id;
     }
 
     /**
@@ -317,9 +441,9 @@ class DocumentPolicy extends BasePolicy
      */
     private static function agenceDeLaRegle(Document $document): ?int
     {
-        $porteur = $document->documentable;
+        $porteur = $document->porteur();
         if ($porteur instanceof Inventory) {
-            $agencyId = $porteur->property?->agency_id;
+            $agencyId = InventairesLisibles::bien($porteur)?->agency_id;
 
             return $agencyId !== null ? (int) $agencyId : null;
         }
@@ -335,9 +459,9 @@ class DocumentPolicy extends BasePolicy
      * P218.06 (TCK-2295) — la forme SQL de {@see self::televerseurGarde()} en lecture, pour la liste
      * de `DocumentController::index` (« ses propres téléversements ») : sont retirés les documents
      * dont le porteur est d'une agence où l'appelant n'est ni membre ni propriétaire de tout statut,
-     * sauf s'il atteint le porteur par une branche qui n'est pas d'auteur (locataire du bail, client
-     * de la réservation ou de la fiche, titulaire du profil). Un porteur supprimé ne retire rien :
-     * `view` le juge sans agence.
+     * sauf s'il atteint le porteur par une branche qui n'est pas d'auteur (locataire du bail ou de l'état des lieux, client
+     * de la réservation ou de la fiche, titulaire du profil), et ceux dont le porteur n'existe plus. Un
+     * porteur en corbeille se juge comme en place (TCK-3251).
      *
      * TCK-2759 — un document interne n'y passe que pour son lecteur
      * ({@see self::restreindreAuxLecteursDInternes()}) : `view` ne l'ouvre pas au seul téléverseur.
@@ -357,16 +481,18 @@ class DocumentPolicy extends BasePolicy
 
         return $query
             ->where('uploaded_by', $user->id)
+            ->whereHasMorph('documentable', Document::PORTEURS, fn (Builder $q) => $q->withoutGlobalScope(SoftDeletingScope::class))
             // `whereNot(whereHasMorph)` et non `whereDoesntHaveMorph`, qui écarterait aussi tout
             // document d'un type hors de la liste (un `User`, un profil de prestataire).
-            ->whereNot(fn (Builder $q) => $q->whereHasMorph('documentable', [
-                Property::class, Lease::class, Booking::class, Customer::class, Agency::class,
-                Inventory::class, AgencyUpgradeRequest::class,
-                OwnerProfile::class, AgentProfile::class, AgencyAdminProfile::class,
-            ], function (Builder $q, string $type) use ($user, $horsAgence): void {
+            ->whereNot(fn (Builder $q) => $q->whereHasMorph('documentable', Document::PORTEURS_D_AGENCE, function (Builder $q, string $type) use ($user, $horsAgence): void {
+                $q->withoutGlobalScope(SoftDeletingScope::class);
                 match ($type) {
                     Agency::class => $horsAgence($q, 'id'),
-                    Inventory::class => $q->whereHas('property', fn (Builder $p) => $horsAgence($p)),
+                    // P257.02 — le bien corbeille comprise, comme {@see self::agenceDeLaRegle()} ; le
+                    // locataire lit la fiche, donc la pièce qu'il y a jointe.
+                    Inventory::class => $q
+                        ->whereHas('property', fn (Builder $p) => $horsAgence($p->withoutGlobalScope(SoftDeletingScope::class)))
+                        ->whereDoesntHave('tenant', fn (Builder $t) => $t->where('user_id', $user->id)),
                     Lease::class => $horsAgence($q)
                         ->whereDoesntHave('tenant', fn (Builder $t) => $t->where('user_id', $user->id)),
                     Booking::class => $horsAgence($q)
@@ -375,6 +501,8 @@ class DocumentPolicy extends BasePolicy
                         ->where(fn (Builder $c) => $c->whereNull('user_id')->orWhere('user_id', '!=', $user->id)),
                     OwnerProfile::class, AgentProfile::class, AgencyAdminProfile::class => $horsAgence($q)
                         ->where('user_id', '!=', $user->id),
+                    // TCK-3321 — les seuls administrateurs de l'agence, déposant compris.
+                    AgencyUpgradeRequest::class => $q->whereNotIn('agency_id', self::agencesAdministrees($user)),
                     default => $horsAgence($q),
                 };
             }));
@@ -422,18 +550,20 @@ class DocumentPolicy extends BasePolicy
      */
     public static function listableOn(Builder $query, User $user, Model $target): Builder
     {
-        $query->where('documentable_type', $target::class)->where('documentable_id', $target->getKey());
+        self::sansPiecesSousSession($query)->where('documentable_type', $target::class)->where('documentable_id', $target->getKey());
 
         // TCK-2759 (ADR-0099, amendement du 2026-11-12, « Ce que le § 1 devient ») — sur une fiche
-        // client, la ligne compte aussi : qui n'en lit pas les documents internes n'en liste aucun.
-        if ($target instanceof Customer && ! app(self::class)->readsInternalOf($user, $target)) {
-            $query->where('is_internal', false);
+        // client, la ligne compte aussi : qui n'en lit pas les documents internes n'en liste aucun, hors les siens.
+        if ($target instanceof Customer) {
+            self::restreindreAuxLecteursDInternes($query, $user);
         }
 
         if (! $user->agitEnConsole() && app(self::class)->readsTarget($user, $target)) {
-            // TCK-2909 — sur un profil, la branche du porteur n'ouvre pas les pièces KYC (`view`) : le
-            // titulaire les liste par la règle d'auteur, jamais le personnel.
-            return in_array($target::class, Document::PROFILE_TYPES, true)
+            // TCK-2909 — sur un profil, la branche du porteur n'ouvre pas les pièces KYC (`view`) au personnel.
+            // TCK-3325 — le bailleur titulaire liste toutes les siennes.
+            $titulaire = $target instanceof OwnerProfile && (int) $target->user_id === $user->id;
+
+            return ! $titulaire && in_array($target::class, Document::PROFILE_TYPES, true)
                 ? $query->where(fn (Builder $q) => $q->excludingProfilePieces()
                     ->orWhereIn('id', self::restreindreAuTeleverseur(Document::query(), $user)->select('id')))
                 : $query;
@@ -484,7 +614,7 @@ class DocumentPolicy extends BasePolicy
                 }
             };
 
-            return $query->where(function (Builder $any) use ($deCibles, $lisibles, $autres, $user): void {
+            return self::sansPiecesSousSession($query)->where(function (Builder $any) use ($deCibles, $lisibles, $autres, $user): void {
                 $deCibles($any, $lisibles);
                 if ($autres !== []) {
                     $any->orWhereIn('id', self::restreindreAuTeleverseur(
@@ -515,7 +645,7 @@ class DocumentPolicy extends BasePolicy
             return $query->whereRaw('1 = 0');
         }
 
-        return $query->whereHasMorph('documentable', [Property::class, Lease::class, Agency::class], function (Builder $q, string $type) use ($agencyId): void {
+        return self::sansPiecesSousSession($query)->whereHasMorph('documentable', [Property::class, Lease::class, Agency::class], function (Builder $q, string $type) use ($agencyId): void {
             match ($type) {
                 Agency::class => $q->whereKey($agencyId),
                 // Le bail se range sous son bien : un bail dont le bien n'est pas (ou plus) de l'agence
@@ -584,30 +714,31 @@ class DocumentPolicy extends BasePolicy
         // qu'au sens de `BailleurDuBien`, de tout statut en lecture, non bloqué en écriture.
         // L'agent qui a saisi le bien entre par la branche du personnel, et seulement actif. Les
         // colonnes d'AUTEUR (`uploaded_by`, `conducted_by`, `created_by_id`) restent jugées à part.
-        $bailleur = fn (mixed $landlordId, mixed $agencyId): bool => $writing
-            ? $this->bailleurEcrit($user, $landlordId, $agencyId)
-            : BailleurDuBien::est($user, $landlordId, $agencyId);
+        $bailleur = fn (mixed $landlordId, mixed $agencyId, Model $porteur): bool => $writing
+            ? $this->bailleurEcrit($user, $landlordId, $agencyId, $porteur)
+            : BailleurDuBien::est($user, $landlordId, $agencyId, $porteur);
 
         if ($documentable instanceof Property) {
-            return $bailleur($documentable->user_id, $documentable->agency_id)
+            return $bailleur($documentable->user_id, $documentable->agency_id, $documentable)
                 || $this->isStaffOf($user, $documentable->agency_id);
         }
 
         if ($documentable instanceof Lease) {
-            return $bailleur($documentable->landlord_id, $documentable->agency_id)
+            return $bailleur($documentable->landlord_id, $documentable->agency_id, $documentable)
                 || $this->isStaffOf($user, $documentable->agency_id)
                 || ($documentable->tenant && $documentable->tenant->user_id === $user->id);
         }
 
         if ($documentable instanceof Booking) {
-            $property = $documentable->property;
+            // TCK-3251 — le bien corbeille comprise : le bailleur garde la lecture.
+            $property = $documentable->property ?? Property::withTrashed()->find($documentable->property_id);
 
             // P218.06 (TCK-2295) — le créateur encore membre (règle d'auteur, comme
             // `BookingPolicy::view`) ; le client du tunnel public garde les documents de sa
             // réservation par la branche du client, en lecture comme pour en joindre.
             return self::auteurEncoreMembre($user, $documentable->created_by_id, $documentable->agency_id)
                 || ($documentable->customer && $documentable->customer->user_id === $user->id)
-                || ($property && $bailleur($property->user_id, $property->agency_id))
+                || ($property && $bailleur($property->user_id, $property->agency_id, $property))
                 || $this->isStaffOf($user, $documentable->agency_id);
         }
 
@@ -615,7 +746,7 @@ class DocumentPolicy extends BasePolicy
             // P218.06 (TCK-2295) — l'auteur de la fiche encore membre, comme `CustomerPolicy`.
             return self::auteurEncoreMembre($user, $documentable->added_by_id, $documentable->agency_id)
                 || $documentable->user_id === $user->id
-                || $this->isStaffOf($user, $documentable->agency_id);
+                || $this->personnelLitLaFiche($user, $documentable);
         }
 
         if ($documentable instanceof User) {
@@ -635,22 +766,18 @@ class DocumentPolicy extends BasePolicy
             return $this->isStaffOf($user, $documentable->id);
         }
 
-        if ($documentable instanceof Inventory) {
-            // P218.06 (TCK-2295) — le conducteur selon l'exception de l'état des lieux (B.3), la forme
-            // d'`InventoryPolicy` : en écriture `landlordWrites` et encore membre ; en lecture encore
-            // membre, ou propriétaire de tout statut dans l'agence du bien.
-            $agencyId = $documentable->property?->agency_id;
-            $conducteur = $writing
-                ? $this->landlordWrites($user, $documentable->conducted_by, $agencyId)
-                    && self::auteurEncoreMembre($user, $documentable->conducted_by, $agencyId)
-                : self::auteurEncoreMembre($user, $documentable->conducted_by, $agencyId)
-                    || ($agencyId !== null && $documentable->conducted_by === $user->id
-                        // TCK-2655 (vérification adverse) — la même requête, jugée en mémoire sous amorce.
-                        && BailleurDuBien::tientUnProfil($user, (int) $agencyId));
+        if ($documentable instanceof AgencyUpgradeRequest) {
+            // TCK-3321 (P273.04) — les statuts de la société : les administrateurs de l'agence, en lecture. Le
+            // dépôt d'une demande est la seule voie qui en joint.
+            return ! $writing && $this->litLaDemande($user, $documentable);
+        }
 
-            return $conducteur
-                || ($documentable->property && $bailleur($documentable->property->user_id, $documentable->property->agency_id))
-                || ($documentable->property && $this->isStaffOf($user, $documentable->property->agency_id));
+        if ($documentable instanceof Inventory) {
+            // P257.02 (ADR-0138, amendement du 2026-12-23) — la pièce suit sa fiche porteuse : qui lit
+            // l'état des lieux la lit (locataire compris), qui l'écrit en joint une ; bien en corbeille compris.
+            return $writing
+                ? app(InventoryPolicy::class)->update($user, $documentable)
+                : InventairesLisibles::peut($user, $documentable);
         }
 
         return false;

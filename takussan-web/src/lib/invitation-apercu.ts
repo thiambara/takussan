@@ -1,4 +1,4 @@
-import { ApiError, apiRequest } from './api';
+import { ApiError, apiRequest, refusDitQuandReessayer } from './api';
 import { cheminApi } from './chemin-api';
 
 /**
@@ -75,7 +75,7 @@ export interface BienEnAttente {
 /** TCK-2941 — l'API en rend trois au plus ; l'écran n'en montre jamais plus, quoi qu'elle serve. */
 export const BIENS_EN_ATTENTE_MONTRES = 3;
 
-export type EtatFerme = 'expiree' | 'annulee' | 'acceptee';
+export type EtatFerme = 'expiree' | 'annulee' | 'acceptee' | 'suspendue';
 
 export interface InvitationFermee {
   readonly etat: EtatFerme;
@@ -89,12 +89,14 @@ export type LectureDInvitation =
   | { readonly issue: 'valide'; readonly apercu: ApercuDInvitation }
   | { readonly issue: 'fermee'; readonly fermee: InvitationFermee }
   | { readonly issue: 'inconnue' }
-  | { readonly issue: 'indisponible' };
+  /** TCK-3793 — `refus` : le refus qui sait quand revenir (limiteur, fenêtre de maintenance), et lui seul. */
+  | { readonly issue: 'indisponible'; readonly refus?: ApiError };
 
 const ETATS_FERMES: Readonly<Record<string, EtatFerme>> = {
   'invitation.token_expired': 'expiree',
   'invitation.token_revoked': 'annulee',
   'invitation.token_accepted': 'acceptee',
+  'invitation.token_suspended': 'suspendue', // TCK-3225
 };
 
 type Objet = Record<string, unknown>;
@@ -188,6 +190,7 @@ export async function lireInvitation(jeton: string): Promise<LectureDInvitation>
         const fermee = fermeeDepuisLErreur(err);
         if (fermee) return { issue: 'fermee', fermee };
       }
+      if (refusDitQuandReessayer(err)) return { issue: 'indisponible', refus: err };
     }
     return { issue: 'indisponible' };
   }

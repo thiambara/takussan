@@ -154,7 +154,7 @@ export function CarteLieu({ v, detail, itinerairePlein, vignette = false }: { re
           <h2 className="font-display text-lg leading-snug font-semibold tracking-titre text-foreground">{v.property?.title}</h2>
           {detail ? <p className="mt-0.5 text-sm tabular-nums text-muted-foreground">{detail}</p> : null}
         </div>
-        {v.property?.slug ? (
+        {v.property?.slug && v.property_has_public_page !== false ? (
           <Link
             href={`/properties/${v.property.slug}`}
             className="-my-2 inline-flex h-11 flex-none items-center gap-0.5 rounded-md text-sm font-medium text-primary outline-none focus-visible:ring-3 focus-visible:ring-ring"

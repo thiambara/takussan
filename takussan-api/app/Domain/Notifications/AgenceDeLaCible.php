@@ -50,8 +50,11 @@ final class AgenceDeLaCible
     public const OBJETS = [
         'lease' => ['leases', 'agency_id', true],
         'booking' => ['bookings', 'agency_id', true],
+        // TCK-3740 — la fiche d'une facture.
+        'invoice' => ['invoices', 'agency_id', true],
         'property' => ['properties', 'agency_id', true],
         'lead' => ['property_contact_leads', 'agency_id', false],
+        'customer' => ['customers', 'agency_id', true],
         'visit' => ['property_visits', null, false],
         'maintenance' => ['maintenance_requests', null, true],
         // TCK-2913 — l'état des lieux signé : l'agence de son bien.
@@ -90,6 +93,13 @@ final class AgenceDeLaCible
      */
     public const HORS_AGENCE = [
         'conversation', 'reviews', 'saved_searches', 'favorites', 'kyc_review', 'agency_upgrade_request',
+        'platform_payouts',
+        // P352.01 — les paiements suivis par la console, et la fiche d'une agence dans la console.
+        'platform_payments', 'platform_agency',
+        // TCK-3908 — la fiche d'un compte dans la console : une page de la plateforme.
+        'platform_user',
+        // TCK-3706 — les factures du prestataire : son espace n'est d'aucune agence.
+        'provider_bills',
         // TCK-2783 — une pièce du coffre : `documents` n'a pas de colonne d'agence (son porteur la
         // porte, quand il en a une), et la fiche juge elle-même son lecteur (`DocumentPolicy::view`).
         'document',

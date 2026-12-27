@@ -74,12 +74,13 @@ export function PropertyAgentCard({ contact, agency, className }: PropertyAgentC
               contact.name
             )}
           </p>
-          <PropertyPhoneVerifiedBadge verified={contact.phone_verified} />
           {/* TCK-505 (#12) — c'est le LIEN de l'agence qui tronque, pas le paragraphe. `truncate`
               sur le `<p>` posait `nowrap` sur le lien, enfant flex dont la largeur minimale reste
               celle de son texte : à 360 px, la page entière s'élargissait à 369 (viewport mesuré). */}
+          {/* TCK-3850 — « Téléphone vérifié » suit l'agence sur sa ligne, et passe dessous si elle est longue. */}
+          <div className="flex flex-wrap items-center gap-x-3">
           {agency ? (
-            <p className="text-sm text-muted-foreground flex items-center gap-1 min-w-0">
+            <p className="text-sm text-muted-foreground flex max-w-full items-center gap-1 min-w-0">
               {lienAgence ? (
                 <LienLocalise
                   href={lienAgence}
@@ -99,6 +100,8 @@ export function PropertyAgentCard({ contact, agency, className }: PropertyAgentC
           ) : (
             <p className="text-sm text-muted-foreground">{t('private')}</p>
           )}
+            <PropertyPhoneVerifiedBadge verified={contact.phone_verified} />
+          </div>
         </div>
       </div>
     </div>

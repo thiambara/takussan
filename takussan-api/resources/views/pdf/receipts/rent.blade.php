@@ -24,6 +24,10 @@
     $paymentDate = $payment->paid_at;
     $lateFee = (float) ($payment->late_fee_amount ?? 0);
     $lateFeePaid = $lateFee > 0 && $payment->late_fee_paid_at !== null;
+    // TCK-4016 (ADR-0039, amendement du 2026-10-24, point 7) — la part rendue est remise : ni acquittée, ni due.
+    $lateFeeWaived = $lateFeePaid ? min($lateFee, (float) ($payment->late_fee_refund_amount ?? 0)) : 0.0;
+    $lateFeeKept = $lateFee - $lateFeeWaived;
+    $vente = $lease->type === \App\Models\Enums\LeaseType::Sale;
     $wording ??= [
         'title' => 'Quittance de loyer',
         'amount_line' => 'Loyer acquitté',
@@ -42,12 +46,12 @@
             <td>{{ $property->address?->full_address ?? $property->title ?? 'Bien n°'.$property->id }}</td>
         </tr>
         <tr>
-            <th>Référence bail</th>
+            <th>{{ $vente ? 'Référence de la vente' : 'Référence bail' }}</th>
             <td>{{ $lease->reference_number ?? 'LS-'.$lease->id }}</td>
         </tr>
     </table>
 
-    <h2>Locataire</h2>
+    <h2>{{ $vente ? 'Acheteur' : 'Locataire' }}</h2>
     <table class="kv">
         <tr>
             <th>Nom</th>
@@ -66,7 +70,7 @@
 
     <h2>Paiement</h2>
     <table class="kv">
-        @if ($periodLabel)
+        @if ($periodLabel && ! $vente)
         <tr>
             <th>Période</th>
             <td>{{ ucfirst($periodLabel) }}</td>
@@ -81,20 +85,27 @@
         <tr>
             <th>Pénalité de retard</th>
             <td class="amount">
-                @currency($lateFee, $currency)
-                — {{ $lateFeePaid ? 'acquittée' : 'restant due, à régler auprès de l’agence' }}
+                @if ($lateFeeKept > 0)
+                    @currency($lateFeeKept, $currency)
+                    — {{ $lateFeePaid ? 'acquittée' : 'restant due, à régler auprès de l’agence' }}
+                @endif
+                @if ($lateFeeWaived > 0)
+                    @if ($lateFeeKept > 0)<br>@endif
+                    @currency($lateFeeWaived, $currency)
+                    — remise
+                @endif
             </td>
         </tr>
         @endif
         @if ($lateFeePaid)
         <tr>
             <th>Total acquitté</th>
-            <td class="amount"><strong>@currency((float) $payment->amount + $lateFee, $currency)</strong></td>
+            <td class="amount"><strong>@currency((float) $payment->amount + $lateFeeKept, $currency)</strong></td>
         </tr>
         @endif
         <tr>
             <th>Méthode</th>
-            <td>{{ $payment->payment_method?->value ?? $payment->payment_method ?? 'n/a' }}</td>
+            <td>{{ $payment->payment_method ? __('money_out.notice.methods.'.$payment->payment_method->value) : 'n/a' }}</td>
         </tr>
         <tr>
             <th>Date</th>
@@ -114,6 +125,6 @@
 
     <p class="muted">
         {{ $wording['attestation'] }}
-        Elle ne vaut pas lettre de décharge pour les autres sommes dues au titre du bail.
+        @unless ($vente)Elle ne vaut pas lettre de décharge pour les autres sommes dues au titre du bail.@endunless
     </p>
 @endsection

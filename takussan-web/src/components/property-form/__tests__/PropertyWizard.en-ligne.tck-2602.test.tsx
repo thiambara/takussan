@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 
 /**
  * TCK-2602 — la sortie de la publication. Un espace PARTICULIER mène à « Votre annonce est en ligne »
@@ -72,6 +73,7 @@ vi.mock('@/app/actions/property-contacts', () => ({
 }));
 
 const auth = vi.hoisted(() => ({ user: null as Record<string, unknown> | null }));
+vi.mock('@/hooks/useProfiles', async () => (await import('@/test/espaces-du-compte')).SANS_ESPACE);
 vi.mock('@/context/AuthContext', () => ({
   useAuth: () => ({ user: auth.user, setUser: vi.fn(), refreshUser: vi.fn() }),
 }));
@@ -90,7 +92,7 @@ const COMPLET = {
 async function publier(props: Parameters<typeof PropertyWizard>[0] = {}, donnees: Record<string, unknown> = COMPLET) {
   brouillon.etat.draft = { step: 5, data: donnees };
   const user = userEvent.setup();
-  render(withIntl(<PropertyWizard {...props} />));
+  render(avecRequetes(withIntl(<PropertyWizard {...props} />)));
   await screen.findByRole('progressbar', { value: { text: 'Étape 6 sur 6' } });
   await user.click(screen.getByRole('button', { name: /publier|proposer/i }));
 }
@@ -128,7 +130,8 @@ describe('TCK-2602 — après la publication d’un espace particulier', () => {
 
   it('un échec partiel ne quitte pas l’assistant : l’avertissement d’aujourd’hui reste', async () => {
     vi.mocked(setPropertyTagsAction).mockResolvedValue({ ok: false, message: 'x' } as never);
-    await publier({ espaceParticulier: true }, { ...COMPLET, tag_ids: [3] });
+    const ascenseur = { id: 3, name: 'Ascenseur', slug: 'ascenseur', type: 'amenity', icon: null, color: null, description: null } as const;
+    await publier({ espaceParticulier: true, tags: [ascenseur] }, { ...COMPLET, tag_ids: [3] });
     expect(await screen.findByRole('alert')).toHaveTextContent(/équipements/i);
     expect(routeur.push).not.toHaveBeenCalled();
     expect(pub.publier).not.toHaveBeenCalled();

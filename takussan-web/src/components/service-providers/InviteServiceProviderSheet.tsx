@@ -29,11 +29,15 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { neufAChaqueOuverture } from '@/components/ui/neuf-a-chaque-ouverture';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/context/AuthContext';
 import { ApiError } from '@/lib/api';
 import { avecGardeDoubleFacteur } from '@/lib/double-facteur';
+import { estProfilPerdu } from '@/lib/profil-perdu';
 import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-contexte';
+import { RefusDansLaSurface } from '@/components/feedback/RefusDansLaSurface';
+import { erreursSansChamp } from '@/lib/erreurs-sans-champ';
 import {
   inviteServiceProvider,
   type InviteServiceProviderPayload,
@@ -71,6 +75,9 @@ type FormState = {
   intervention_zones: string[];
 };
 
+/** Les champs qui montrent leur erreur ; celle de toute autre clé se dit au-dessus des boutons (P287.01). */
+const CHAMPS_AFFICHES = ['email', 'first_name', 'last_name', 'phone'] as const;
+
 const DEFAULT_ZONES = [
   'Dakar',
   'Thiès',
@@ -94,7 +101,9 @@ function emptyForm(
   };
 }
 
-export function InviteServiceProviderSheet({
+export const InviteServiceProviderSheet = neufAChaqueOuverture(InviteServiceProviderSheetContenu);
+
+function InviteServiceProviderSheetContenu({
   open,
   onOpenChange,
   agencyId,
@@ -116,6 +125,8 @@ export function InviteServiceProviderSheet({
     emptyForm(prefilledTrades, prefilledZones),
   );
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
+  // P287.03 (ADR-0133 § 14) — tout autre refus se dit dans la feuille, pas dans un toast.
+  const [refus, setRefus] = useState<string | null>(null);
 
   const mutation = useMutation<
     InviteServiceProviderResponse,
@@ -144,8 +155,6 @@ export function InviteServiceProviderSheet({
             : t('toasts.existing_other_agency'),
         type: 'success',
       });
-      setForm(emptyForm(prefilledTrades, prefilledZones));
-      setFieldErrors({});
       onOpenChange(false);
       onInvited?.(response);
       await queryClient.invalidateQueries({
@@ -153,7 +162,8 @@ export function InviteServiceProviderSheet({
       });
     },
     onError: (error) => {
-      if (error.status === 422 && error.validationErrors) {
+      if (estProfilPerdu(error)) return;
+      if (error.validationErrors && error.messagesDeValidation().length > 0) {
         setFieldErrors(error.validationErrors);
         return;
       }
@@ -163,7 +173,7 @@ export function InviteServiceProviderSheet({
           : error.status === 403
             ? t('errors.forbidden')
             : messageErreur(error);
-      toast.add({ title: t('toasts.error_title'), description, type: 'error' });
+      setRefus(description);
     },
   });
 
@@ -199,6 +209,8 @@ export function InviteServiceProviderSheet({
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (mutation.isPending) return;
+    setFieldErrors({});
+    setRefus(null);
 
     const payload: InviteServiceProviderPayload = {
       email: form.email.trim(),
@@ -218,15 +230,16 @@ export function InviteServiceProviderSheet({
     return fieldErrors[key]?.[0];
   }
 
+  // Pendant l'envoi, la feuille reste ouverte (« Annuler » y est déjà inerte) : fermée, son refus ne se lirait nulle part.
+  function changerOuverture(suivant: boolean) {
+    if (mutation.isPending) return;
+    onOpenChange(suivant);
+  }
+
   return (
     <Sheet
       open={open}
-      onOpenChange={(nextOpen) => {
-        onOpenChange(nextOpen);
-        if (!nextOpen) {
-          setFieldErrors({});
-        }
-      }}
+      onOpenChange={changerOuverture}
     >
       <SheetContent
         side="right"
@@ -322,6 +335,7 @@ export function InviteServiceProviderSheet({
                   <button
                     key={cat}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => toggleTrade(cat)}
                     className={`rounded-full border px-3 py-1 text-xs transition-colors ${
                       active
@@ -347,6 +361,7 @@ export function InviteServiceProviderSheet({
                   <button
                     key={zone}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => toggleZone(zone)}
                     className={`rounded-full border px-3 py-1 text-xs transition-colors ${
                       active
@@ -361,16 +376,22 @@ export function InviteServiceProviderSheet({
             </div>
           </fieldset>
 
+          <RefusDansLaSurface
+            titre={refus === null ? undefined : t('toasts.error_title')}
+            raisons={refus === null ? erreursSansChamp(fieldErrors, CHAMPS_AFFICHES) : [refus]}
+          />
+
           <div className="flex justify-end gap-2 pt-2">
             <Button
               type="button"
               variant="outline"
-              onClick={() => onOpenChange(false)}
+              onClick={() => changerOuverture(false)}
               disabled={mutation.isPending}
             >
               {t('cta.cancel')}
             </Button>
-            <Button type="submit" disabled={mutation.isPending}>
+            {/* P287.09 — `disabled` seul ferait perdre le focus au navigateur : il reste sur le bouton pendant l'envoi. */}
+            <Button type="submit" disabled={mutation.isPending} focusableWhenDisabled={mutation.isPending}>
               {mutation.isPending ? t('cta.submitting') : t('cta.submit')}
             </Button>
           </div>

@@ -13,10 +13,13 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/context/AuthContext';
 import { formatCurrency } from '@/lib/format';
+import { direLesMontants, montantsDe, type MontantEnDevise } from '@/lib/format/par-devise';
 import {
   AGING_BUCKETS,
+  cautionsDetenues,
   useAgingBalance,
   type AgingBalance,
+  type AgingCell,
   type AgingGroupBy,
 } from '@/lib/queries/agency-reporting';
 import type { Locale } from '@/i18n/config';
@@ -55,7 +58,9 @@ export function OverduePaymentsTable({ regroupement, surBailleur }: OverduePayme
 
   const query = useAgingBalance(agencyId, groupBy);
 
-  const montant = (valeur: number) => formatCurrency(valeur, locale);
+  const devise = query.data?.data.currency;
+  const dire = (montants: readonly MontantEnDevise[]) => direLesMontants(montants, (n, currency) => formatCurrency(n, locale, { currency: currency ?? 'XOF' }));
+  const montant = (cellule: Pick<AgingCell, 'amount' | 'other_currencies'>) => dire(montantsDe(cellule, 'amount', devise));
 
   const columns: readonly DataTableColumn<Ligne>[] = [
     {
@@ -91,14 +96,14 @@ export function OverduePaymentsTable({ regroupement, surBailleur }: OverduePayme
       header: t(`buckets.${bucket}`),
       align: 'end',
       className: 'whitespace-nowrap tabular-nums',
-      cell: (row) => (row.buckets[bucket].count > 0 ? montant(row.buckets[bucket].amount) : '—'),
+      cell: (row) => (row.buckets[bucket].count > 0 ? montant(row.buckets[bucket]) : '—'),
     })),
     {
       id: 'total',
       header: t('columns.total'),
       align: 'end',
       className: 'whitespace-nowrap font-semibold tabular-nums',
-      cell: (row) => montant(row.total.amount),
+      cell: (row) => montant(row.total),
     },
   ];
 
@@ -140,7 +145,7 @@ export function OverduePaymentsTable({ regroupement, surBailleur }: OverduePayme
                   <StatCard
                     key={bucket}
                     label={t(`buckets.${bucket}`)}
-                    value={montant(data.buckets[bucket].amount)}
+                    value={montant(data.buckets[bucket])}
                     hint={t('count', { count: data.buckets[bucket].count })}
                     tone={bucket === '90_plus' && data.buckets[bucket].count > 0 ? 'danger' : 'default'}
                   />
@@ -149,12 +154,12 @@ export function OverduePaymentsTable({ regroupement, surBailleur }: OverduePayme
               <div className="grid grid-cols-1 gap-3 tabular-nums sm:grid-cols-2">
                 <StatCard
                   label={t('total')}
-                  value={montant(data.total.amount)}
+                  value={montant(data.total)}
                   hint={t('count', { count: data.total.count })}
                 />
                 <StatCard
                   label={t('depositsHeld')}
-                  value={montant(data.deposits_held.total)}
+                  value={montant(cautionsDetenues(data))}
                   hint={t('depositsHeldHint', { count: data.deposits_held.by_landlord.length })}
                 />
               </div>

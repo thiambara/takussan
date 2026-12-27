@@ -4,6 +4,7 @@ namespace Tests\Feature\Maintenance;
 
 use App\Models\Enums\MaintenanceStatus;
 use App\Models\Profiles\OwnerProfile;
+use App\Models\ServiceProviderBill;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\Support\MaintenanceActors;
@@ -78,6 +79,51 @@ class MaintenanceActualCostTest extends TestCase
         $this->putJson("/api/maintenance-requests/{$mr->id}/complete", ['resolution_notes' => 'fait'])
             ->assertUnprocessable()->assertJsonPath('code', 'maintenance.actual_cost_needs_owner');
         $this->assertSame(MaintenanceStatus::InProgress, $mr->refresh()->status);
+    }
+
+    /**
+     * TCK-3700 (P310.09) — `status {completed}` terminait l'intervention au coût que `complete` refuse, et la facture du
+     * prestataire naissait à ce montant. Parcours réel : le coût s'inscrit quand le bailleur n'a pas de plafond, l'admin
+     * en pose un ensuite.
+     */
+    public function test_both_completion_routes_refuse_a_cost_beyond_the_landlord_threshold(): void
+    {
+        ['mr' => $mr, 'provider' => $provider, 'agency' => $agency, 'landlord' => $landlord] = $this->maintenanceScenario(MaintenanceStatus::InProgress, ['accepted_at' => now(), 'actual_cost' => null]);
+        $agent = $this->agentOf($agency);
+        Sanctum::actingAs($agent);
+        $this->patchJson("/api/maintenance-requests/{$mr->id}", ['actual_cost' => 200000])->assertOk();
+        $this->threshold($landlord->id, $agency->id, 50000);
+
+        foreach (['agent' => $agent, 'prestataire' => $provider] as $qui => $auteur) {
+            Sanctum::actingAs($auteur);
+            foreach (['complete' => ['resolution_notes' => 'fait'], 'status' => ['status' => 'completed']] as $route => $corps) {
+                $reponse = $this->putJson("/api/maintenance-requests/{$mr->id}/{$route}", $corps);
+                $this->assertSame([422, 'maintenance.actual_cost_needs_owner'], [$reponse->status(), $reponse->json('code')], "{$qui}, {$route}");
+            }
+        }
+
+        $this->assertSame(MaintenanceStatus::InProgress, $mr->refresh()->status);
+        $this->assertNull($mr->completed_at);
+        $this->assertSame(0, ServiceProviderBill::query()->count());
+
+        // L'accord du bailleur ouvre la même porte : il termine lui-même au coût inscrit.
+        Sanctum::actingAs($landlord);
+        $this->putJson("/api/maintenance-requests/{$mr->id}/status", ['status' => 'completed'])->assertOk()->assertJsonPath('data.status', 'completed');
+    }
+
+    /** En deçà du plafond, `status {completed}` termine et la facture naît, comme avant. */
+    public function test_the_status_route_still_completes_within_the_threshold(): void
+    {
+        ['mr' => $mr, 'provider' => $provider, 'agency' => $agency, 'landlord' => $landlord] = $this->maintenanceScenario(MaintenanceStatus::InProgress, ['accepted_at' => now(), 'actual_cost' => null]);
+        $this->threshold($landlord->id, $agency->id, 50000);
+        Sanctum::actingAs($this->agentOf($agency));
+        $this->patchJson("/api/maintenance-requests/{$mr->id}", ['actual_cost' => 50000])->assertOk();
+
+        Sanctum::actingAs($provider);
+        $this->putJson("/api/maintenance-requests/{$mr->id}/status", ['status' => 'completed'])->assertOk();
+
+        $this->assertSame(MaintenanceStatus::Completed, $mr->refresh()->status);
+        $this->assertSame('50000.00', (string) ServiceProviderBill::query()->sole()->amount);
     }
 
     /** Témoin du rejugement : le coût que le bailleur a inscrit lui-même est son accord. */

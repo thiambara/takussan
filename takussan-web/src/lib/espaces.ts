@@ -139,3 +139,15 @@ export function sigleDAgence(nom: string): string {
 export function sousLigneDEspace(role: string, ville: string | null | undefined): string {
   return [role, ville?.trim() || null].filter(Boolean).join(' · ');
 }
+
+/**
+ * TCK-3883 (P335.08) — comment un espace se nomme, partout où on le choisit : l'agence, puis « rôle · ville » ;
+ * sans agence (le prestataire), le rôle EST le nom, et la sous-ligne, qui le répéterait, est `null`.
+ */
+export function identiteDEspace(
+  espace: Pick<Profile, 'agency'>,
+  role: string,
+): { readonly nom: string; readonly sousLigne: string | null } {
+  const agence = espace.agency;
+  return agence?.name ? { nom: agence.name, sousLigne: sousLigneDEspace(role, agence.city) } : { nom: role, sousLigne: null };
+}

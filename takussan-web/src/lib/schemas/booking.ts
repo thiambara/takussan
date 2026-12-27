@@ -72,6 +72,8 @@ export const bookingPaymentSchema = z.object({
   payment_method: z.enum(PAYMENT_METHOD_VALUES),
   // TCK-2877 (TCK-2892) — la caution d'un séjour et un paiement « autre ».
   payment_type: z.enum(['deposit', 'advance', 'fee', 'security_deposit', 'other']),
+  // P349.08 — le jour où l'argent a été reçu, celui du jour par défaut.
+  paid_at: isoDate,
   transaction_id: z
     .string()
     .trim()
@@ -112,6 +114,8 @@ export type BookingRefundFormValues = z.infer<typeof bookingRefundSchema>;
  * depuis la feuille, pour que ses clés de message passent par le traducteur des schémas.
  */
 export const VALIDITES_DE_CONTRE_OFFRE = ['3', '7', '15', '30'] as const;
+/** TCK-3997 — à la modification : l'échéance de la contre-offre en cours, telle quelle. */
+export const GARDER_L_ECHEANCE = 'garder';
 
 export const contreOffreSchema = z.object({
   amount: z.number({ error: msgValidation('common.amountPositive') }).int().positive(msgValidation('common.amountPositive')),
@@ -121,7 +125,7 @@ export const contreOffreSchema = z.object({
     .max(500)
     .optional()
     .or(z.literal('').transform(() => undefined)),
-  validite: z.enum(VALIDITES_DE_CONTRE_OFFRE),
+  validite: z.enum([GARDER_L_ECHEANCE, ...VALIDITES_DE_CONTRE_OFFRE]),
 });
 
 export type ContreOffreFormValues = z.infer<typeof contreOffreSchema>;

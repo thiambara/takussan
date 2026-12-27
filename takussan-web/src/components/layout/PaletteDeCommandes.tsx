@@ -56,6 +56,8 @@ interface PaletteDeCommandesProps {
   readonly contexteDuMenu: ContexteDuMenuDeLEspace;
   readonly ouverte: boolean;
   readonly onOuverteChange: (ouverte: boolean) => void;
+  /** Une page est choisie (jamais un changement d'espace) : la coque lui donnera le focus (ADR-0156 § 2). */
+  readonly onChoisirUnePage?: () => void;
   /** A7 — l'élément focalisé à l'ouverture ; absent ou retiré du DOM : le défaut de Base UI. */
   readonly retourDuFocus?: RefObject<HTMLElement | null>;
 }
@@ -69,7 +71,7 @@ interface PaletteDeCommandesProps {
  * Son contenu n'est monté que palette ouverte : la composition du menu et les compteurs ne coûtent rien
  * palette fermée, et la saisie repart de zéro à chaque ouverture.
  */
-export function PaletteDeCommandes({ ouverte, onOuverteChange, retourDuFocus, contexteDuMenu }: PaletteDeCommandesProps) {
+export function PaletteDeCommandes({ ouverte, onOuverteChange, onChoisirUnePage, retourDuFocus, contexteDuMenu }: PaletteDeCommandesProps) {
   const t = useTranslations('nav.palette');
   const champ = useRef<HTMLInputElement>(null);
   // Revue I5 — fermée par un CHOIX (une page, une bascule d'espace) ? Posé par `choisir`, lu par
@@ -94,7 +96,7 @@ export function PaletteDeCommandes({ ouverte, onOuverteChange, retourDuFocus, co
           'inset-0 flex h-dvh max-h-none w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none bg-background p-0 ring-0 sm:max-w-none',
           // ADR-0133, amendement (TCK-2997) — sous `md`, en saisie, calée sur la fenêtre visible : les résultats
           // s'arrêtent au haut du clavier.
-          'max-md:saisie:top-[var(--vue-top,0px)] max-md:saisie:bottom-auto max-md:saisie:h-[var(--vue-h,100dvh)]',
+          'max-md:saisie:top-[var(--vue-top,0px)] max-md:saisie:bottom-auto max-md:saisie:translate-y-0 max-md:saisie:h-[var(--vue-h,100dvh)]',
           'md:inset-auto md:top-28 md:left-1/2 md:h-auto md:max-h-[calc(100dvh-var(--spacing)*36)] md:w-130 md:max-w-[calc(100%-var(--spacing)*8)] md:-translate-x-1/2 md:rounded-2xl md:border md:border-border md:bg-popover md:shadow-feuille',
         )}
       >
@@ -105,6 +107,7 @@ export function PaletteDeCommandes({ ouverte, onOuverteChange, retourDuFocus, co
           contexteDuMenu={contexteDuMenu}
           ouverte={ouverte}
           champ={champ}
+          onChoisirUnePage={onChoisirUnePage}
           fermer={() => {
             fermeeParUnChoix.current = true;
             onOuverteChange(false);
@@ -136,6 +139,7 @@ interface ContenuDeLaPaletteProps {
   /** A13 — le contenu survit à la fermeture le temps de l'animation : il ne sonde plus rien. */
   readonly ouverte: boolean;
   readonly champ: RefObject<HTMLInputElement | null>;
+  readonly onChoisirUnePage?: () => void;
   /** Ferme APRÈS un choix : le focus n'est pas rendu (revue I5). Échap et le voile passent par Base UI. */
   readonly fermer: () => void;
 }
@@ -199,7 +203,7 @@ export function useOptionsDeLaPalette(
   );
 }
 
-function ContenuDeLaPalette({ contexteDuMenu, ouverte, champ, fermer }: ContenuDeLaPaletteProps) {
+function ContenuDeLaPalette({ contexteDuMenu, ouverte, champ, onChoisirUnePage, fermer }: ContenuDeLaPaletteProps) {
   const t = useTranslations('nav.palette');
   const tCommun = useTranslations('common.actions');
   const surApple = useSurApple();
@@ -235,6 +239,7 @@ function ContenuDeLaPalette({ contexteDuMenu, ouverte, champ, fermer }: ContenuD
       if (basculeEnCours) return;
       bascule.mutate(cible.profilId);
     } else {
+      onChoisirUnePage?.();
       // `hrefLocalise` et non `cheminLocalise` : la cible peut porter une requête (`/properties?q=…`).
       router.push(cible.publique ? hrefLocalise(cible.href, locale) : cible.href);
     }
@@ -298,7 +303,7 @@ function ContenuDeLaPalette({ contexteDuMenu, ouverte, champ, fermer }: ContenuD
           id={idListe}
           role="listbox"
           aria-label={t('titre')}
-          className="min-h-0 flex-1 overflow-y-auto px-2 pb-4 md:max-h-[min(60dvh,var(--spacing)*112)] md:flex-none md:p-2"
+          className="min-h-0 flex-1 overflow-y-auto px-2 pb-4 md:max-h-[min(60dvh,var(--spacing)*112)] md:flex-initial md:p-2"
         >
           {parGroupe.map(([groupe, liste], rangDuGroupe) => (
             <div key={groupe} role="group" aria-labelledby={`${idListe}-${groupe}`} className={cn(rangDuGroupe > 0 && 'mt-2')}>

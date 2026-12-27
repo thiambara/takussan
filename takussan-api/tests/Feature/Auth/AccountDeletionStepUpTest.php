@@ -3,16 +3,22 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\AccountDeletionRequest;
+use App\Models\Customer;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Lease;
 use App\Models\User;
 use App\Notifications\AccountDeletionStepUpCodeNotification;
 use App\Services\Account\DeletionStepUpService;
+use App\Services\Account\NaturesDesObligations;
+use App\Services\Auth\TwoFactorService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\TestWith;
 use PragmaRX\Google2FA\Google2FA;
 use Spatie\Activitylog\Models\Activity;
+use Tests\Support\FakeSmsRouter;
 use Tests\TestCase;
 
 /**
@@ -70,11 +76,13 @@ class AccountDeletionStepUpTest extends TestCase
     {
         Notification::fake();
 
-        $user = $this->machinePasswordUser(['google_id' => 'g-123']);
+        $user = $this->machinePasswordUser(['google_id' => 'g-123', 'email' => 'awa@example.com']);
         Sanctum::actingAs($user);
 
         $this->postJson('/api/auth/me/deletion-request/step-up')
             ->assertStatus(202)
+            ->assertJsonPath('channel', 'mail')
+            ->assertJsonPath('destination', 'a•••@example.com')
             ->assertJsonPath('message', __('account.deletion.step_up.code_sent'));
 
         Notification::assertSentTo($user, AccountDeletionStepUpCodeNotification::class);
@@ -92,6 +100,63 @@ class AccountDeletionStepUpTest extends TestCase
             ->assertJsonPath('message', __('account.deletion.errors.step_up_not_applicable'));
 
         Notification::assertNothingSent();
+    }
+
+    /** P296.04 (TCK-3598) — un compte Facebook sans adresse : aucun code ne peut l'atteindre, et l'API le dit. */
+    #[TestWith([null])]
+    #[TestWith(['+221770009701'])]
+    public function test_un_compte_sans_canal_est_refuse_sans_code(?string $numeroNonVerifie): void
+    {
+        Notification::fake();
+        $sms = FakeSmsRouter::install();
+        $user = $this->machinePasswordUser([
+            'facebook_id' => 'fb-1', 'email' => null, 'email_verified_at' => null,
+            'phone' => $numeroNonVerifie, 'phone_verified_at' => null,
+        ]);
+        Sanctum::actingAs($user);
+
+        $this->postJson('/api/auth/me/deletion-request/step-up')
+            ->assertStatus(422)
+            ->assertJsonPath('code', 'account_deletion.no_channel');
+
+        Notification::assertNothingSent();
+        $this->assertSame([], $sms->sent);
+        // Aucun délai de renvoi posé : une fois l'adresse ajoutée, le code part tout de suite.
+        $user->forceFill(['email' => 'ajoutee@example.com'])->save();
+        $this->postJson('/api/auth/me/deletion-request/step-up')->assertStatus(202);
+        Notification::assertSentTo($user, AccountDeletionStepUpCodeNotification::class);
+    }
+
+    public function test_un_numero_verifie_sans_adresse_recoit_le_code(): void
+    {
+        $sms = FakeSmsRouter::install();
+        Sanctum::actingAs($this->machinePasswordUser([
+            'email' => null, 'email_verified_at' => null, 'phone' => '+221770009702', 'phone_verified_at' => now(),
+        ]));
+
+        // P339.07 (TCK-4013) — le canal réel, avant l'envoi comme après, et jamais « e-mail ».
+        $voie = ['channel' => 'sms', 'destination' => '••••••••••02'];
+        $this->getJson('/api/auth/me/deletion-request/step-up')->assertOk()->assertExactJson(['data' => $voie]);
+        $envoi = $this->withHeader('Accept-Language', 'fr')->postJson('/api/auth/me/deletion-request/step-up')
+            ->assertStatus(202)
+            ->assertJsonPath('channel', $voie['channel'])
+            ->assertJsonPath('destination', $voie['destination']);
+
+        $this->assertStringContainsString($voie['destination'], (string) $envoi->json('message'));
+        $this->assertStringNotContainsStringIgnoringCase('e-mail', (string) $envoi->json('message'));
+        $this->assertCount(1, $sms->sentTo('+221770009702'));
+    }
+
+    /** P339.07 — le canal annoncé avant l'envoi est celui que l'envoi prendra ; sans code à recevoir, rien. */
+    #[TestWith([true, ['email' => 'awa@example.com'], null])]
+    #[TestWith([false, ['email' => null, 'email_verified_at' => null], null])]
+    #[TestWith([false, ['email' => 'awa@example.com', 'email_verified_at' => null], ['channel' => 'mail', 'destination' => 'a•••@example.com']])]
+    public function test_le_canal_du_code_se_lit_avant_l_envoi(bool $motDePasse, array $attributs, ?array $voie): void
+    {
+        $compte = User::factory();
+        Sanctum::actingAs(($motDePasse ? $compte : $compte->withoutUsablePassword())->create($attributs + ['phone' => null]));
+
+        $this->getJson('/api/auth/me/deletion-request/step-up')->assertOk()->assertExactJson(['data' => $voie]);
     }
 
     public function test_deletion_succeeds_with_a_valid_step_up_code(): void
@@ -257,6 +322,67 @@ class AccountDeletionStepUpTest extends TestCase
         ])->assertStatus(202);
     }
 
+    /** TCK-3634 (P308.04, ADR-0033, amendement du 2026-12-25) — un code de secours se retire en dernier : un bail en cours ne le brûle pas. */
+    public function test_un_bail_en_cours_ne_brule_pas_le_code_de_secours(): void
+    {
+        Notification::fake();
+        $user = $this->compteADeuxCodesDeSecours();
+        $lease = Lease::factory()->create(['landlord_id' => $user->id, 'status' => LeaseStatus::Active]);
+        Sanctum::actingAs($user);
+        $demande = ['password' => 'password', 'reason_code' => 'privacy', 'recovery_code' => 'AAAAA-BBBBB'];
+
+        $this->postJson('/api/auth/me/deletion-request', $demande)->assertStatus(422)->assertJsonValidationErrors(['obligations']);
+        $this->assertSame(['AAAAA-BBBBB', 'CCCCC-DDDDD'], json_decode((string) $user->fresh()->two_factor_recovery_codes, true));
+
+        $lease->forceFill(['status' => LeaseStatus::Terminated->value])->save();
+        $this->postJson('/api/auth/me/deletion-request', $demande)->assertStatus(202);
+        $this->assertSame(['CCCCC-DDDDD'], json_decode((string) $user->fresh()->two_factor_recovery_codes, true));
+    }
+
+    /** TCK-3634 — les obligations ne se montrent pas à qui n'a prouvé que le mot de passe. */
+    public function test_un_code_de_secours_faux_ne_montre_aucune_obligation(): void
+    {
+        $user = $this->compteADeuxCodesDeSecours();
+        Lease::factory()->create(['landlord_id' => $user->id, 'status' => LeaseStatus::Active]);
+        Sanctum::actingAs($user);
+
+        $this->postJson('/api/auth/me/deletion-request', ['password' => 'password', 'reason_code' => 'privacy', 'recovery_code' => 'FAUXX-FAUXX'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['two_factor_code'])
+            ->assertJsonMissingPath('errors.obligations')
+            ->assertJsonMissingPath('obligations');
+    }
+
+    /** TCK-3634 — le code de secours pris par une autre demande entre sa vérification et son retrait : la suppression est refusée. */
+    public function test_un_code_de_secours_parti_entre_temps_refuse_la_suppression(): void
+    {
+        Notification::fake();
+        $user = $this->compteADeuxCodesDeSecours();
+        Sanctum::actingAs($user);
+        $prise = false;
+        // La lecture des obligations sépare les deux temps : l'autre demande passe là.
+        DB::listen(function ($requete) use (&$prise, $user): void {
+            if (! $prise && str_contains($requete->sql, 'from "leases"')) {
+                $prise = app(TwoFactorService::class)->verifyRecoveryCode($user->fresh(), 'AAAAA-BBBBB');
+            }
+        });
+
+        $this->postJson('/api/auth/me/deletion-request', ['password' => 'password', 'reason_code' => 'privacy', 'recovery_code' => 'AAAAA-BBBBB'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['two_factor_code']);
+        $this->assertTrue($prise);
+        $this->assertSame(0, AccountDeletionRequest::query()->count());
+    }
+
+    private function compteADeuxCodesDeSecours(): User
+    {
+        return User::factory()->create([
+            'two_factor_enabled' => true,
+            'two_factor_secret' => self::TEST_TWO_FACTOR_SECRET,
+            'two_factor_recovery_codes' => json_encode(['AAAAA-BBBBB', 'CCCCC-DDDDD']),
+        ]);
+    }
+
     /**
      * Le pendant du test ci-dessus pour l'échec qui survient AVANT le bloc
      * `after()` — et non dedans.
@@ -416,5 +542,44 @@ class AccountDeletionStepUpTest extends TestCase
         $this->assertTrue($stepUp->sendCode($user));
         $this->assertFalse($stepUp->sendCode($user));
         Notification::assertSentToTimes($user, AccountDeletionStepUpCodeNotification::class, 1);
+    }
+
+    /**
+     * P339.01 (TCK-4007 ; ADR-0033, amendement du 2026-12-26) — une obligation refuse l'envoi du code : rien ne part, et la
+     * réponse ne dit que les natures en cause. Une fois l'obligation levée, le code part tout de suite.
+     */
+    public function test_une_obligation_refuse_le_code_avant_l_envoi_et_ne_dit_que_sa_nature(): void
+    {
+        $sms = FakeSmsRouter::install();
+        $user = $this->machinePasswordUser([
+            'email' => null, 'email_verified_at' => null, 'phone' => '+221770009703', 'phone_verified_at' => now(),
+        ]);
+        $bail = Lease::factory()->create([
+            'tenant_id' => Customer::factory()->create(['user_id' => $user->id])->id,
+            'status' => LeaseStatus::Active->value,
+        ]);
+        Sanctum::actingAs($user);
+
+        $refus = $this->postJson('/api/auth/me/deletion-request/step-up')
+            ->assertStatus(422)
+            ->assertJsonPath('code', 'account_deletion.step_up_obligations')
+            ->assertJsonPath('natures', ['lease']);
+
+        $this->assertSame([], $sms->sent);
+        $this->assertEqualsCanonicalizing(['code', 'message', 'natures'], array_keys($refus->json()));
+        $this->assertStringNotContainsString((string) $bail->reference_number, (string) $refus->getContent());
+
+        $bail->forceFill(['status' => LeaseStatus::Terminated->value])->save();
+        $this->postJson('/api/auth/me/deletion-request/step-up')->assertStatus(202);
+        $this->assertCount(1, $sms->sentTo('+221770009703'));
+    }
+
+    /** P339.01 — chaque obligation a une des quatre natures ; la succession, que la décision ne nomme pas, reste derrière la preuve. */
+    public function test_les_natures_sans_doublon_et_la_succession_tue(): void
+    {
+        $de = fn (string ...$types): array => NaturesDesObligations::de(array_map(fn (string $type): array => ['type' => $type], $types));
+
+        $this->assertSame(['lease', 'payment', 'booking', 'payout'], $de('payout_due', 'invoice', 'lease', 'booking', 'lease_payment', 'lease', 'third_party_payout_due', 'third_party_payout', 'payout'));
+        $this->assertSame([], $de('agency_admin_succession'));
     }
 }

@@ -104,9 +104,13 @@ const CHAMPS_LUS_PAR_LE_BAILLEUR = {
   users: [...CHAMPS_DES_PERSONNES_D_UNE_CARTE],
 };
 
+/**
+ * TCK-3952 (P342.06) — `filter[as_landlord]` : les biens dont il est le bailleur, et eux seuls. Du personnel
+ * aussi bailleur, la portée de l'API rend toute l'agence.
+ */
 export const PARAMETRES_DES_DEVIS_DU_BAILLEUR = {
   fields: CHAMPS_LUS_PAR_LE_BAILLEUR,
-  filter: { status: STATUT_DU_DEVIS_A_DECIDER },
+  filter: { status: STATUT_DU_DEVIS_A_DECIDER, as_landlord: 1 },
   include: ['property', 'requester', 'assignee'],
   sort: '-created_at',
   per_page: DEVIS_DU_BAILLEUR_PAR_PAGE,
@@ -114,15 +118,15 @@ export const PARAMETRES_DES_DEVIS_DU_BAILLEUR = {
 
 export const PARAMETRES_DES_EN_COURS_DU_BAILLEUR = {
   fields: CHAMPS_LUS_PAR_LE_BAILLEUR,
-  filter: { status: STATUTS_EN_COURS_DU_BAILLEUR },
+  filter: { status: STATUTS_EN_COURS_DU_BAILLEUR, as_landlord: 1 },
   include: ['property', 'assignee'],
   sort: '-created_at',
   per_page: EN_COURS_DU_BAILLEUR_PAR_PAGE,
 };
 
 /**
- * TCK-2654, lot 3 — `GET /api/maintenance-requests?filter[status]=awaiting_owner` du bailleur (portée
- * `visibleTo` : les demandes de ses biens). Filtré par l'API : un devis en attente n'est jamais perdu
+ * TCK-2654, lot 3 — `GET /api/maintenance-requests?filter[status]=awaiting_owner` du bailleur, sur
+ * ses seuls biens (`as_landlord`). Filtré par l'API : un devis en attente n'est jamais perdu
  * sur une deuxième page d'une liste partagée ; `meta.total` donne le compte du sous-titre.
  */
 export function useDevisAttendantLeBailleur() {
@@ -249,6 +253,31 @@ export function useFacturesAFacturer(moi: number | undefined) {
         include: ['maintenanceRequest', 'property'],
         sort: '-created_at',
         per_page: 20,
+      },
+      enabled: moi !== undefined,
+    },
+  );
+}
+
+/**
+ * TCK-3706 (P314.01) — « À corriger » : SES factures rejetées, avec leur motif. `abilities.submit` écarte celles
+ * qu'une autre facture a remplacées, qui ne se renvoient plus.
+ */
+export function useFacturesRejetees(moi: number | undefined) {
+  return useApiQuery<PaginatedResponse<ServiceProviderBill>>(
+    [...CLE_DES_FACTURES, 'prestataire', moi ?? 0, 'a-corriger'],
+    '/api/service-provider-bills',
+    {
+      params: {
+        fields: {
+          service_provider_bills: [...CHAMPS_D_UNE_FACTURE, 'provider_id', 'provider_reference', 'rejection_reason'],
+          maintenance_requests: ['id', 'title'],
+          properties: ['id', 'title'],
+        },
+        filter: { provider_id: moi ?? 0, status: 'rejected' },
+        include: ['maintenanceRequest', 'property', 'abilities'],
+        sort: '-created_at',
+        per_page: FACTURES_LUES_POUR_LE_TOTAL,
       },
       enabled: moi !== undefined,
     },

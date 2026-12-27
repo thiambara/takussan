@@ -22,6 +22,8 @@ export type ThresholdAlert = {
    * pour un chiffre consolidé que le lecteur ne lit pas : jamais 0 à sa place.
    */
   current_value?: number | null;
+  /** P268.06 — la devise d'une mesure en montant : celle de l'agence. */
+  currency?: string | null;
   /** TCK-2627/TCK-2723 — qui est prévenu : le compte, et les noms au seul lecteur qui peut modifier l'alerte. */
   recipients?: { count: number; users: { id: number; name: string | null }[] };
   /** TCK-2627 — les canaux de l'événement (`inapp`, `email`), sans les préférences de chacun. */

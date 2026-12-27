@@ -7,6 +7,7 @@ use App\Models\BookingPayment;
 use App\Models\Enums\Currency;
 use App\Models\Enums\PayeeRole;
 use App\Models\Enums\PayoutStatus;
+use App\Models\Invoice;
 use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\Payout;
@@ -59,9 +60,17 @@ final class ObservedRefundPayout
         return $this->create($payment, $amount, $at, null);
     }
 
-    private function create(LeasePayment|BookingPayment $payment, float $amount, CarbonInterface $at, ?int $issuedById): ?Payout
+    /**
+     * ADR-0159, point 11 — le doublon que l'agence, ou son intégration, a rendu : un débit de son relevé, à la somme rendue. L'appelant
+     * n'y passe que la part encaissée par l'agence. Une facture sans bail n'a pas de bailleur : aucun constaté.
+     */
+    public function recordDuplicate(LeasePayment|BookingPayment|Invoice $payment, float $amount, CarbonInterface $at, ?int $issuedById = null): ?Payout
     {
+        return $amount > 0 ? $this->create($payment, $amount, $at, $issuedById) : null;
+    }
 
+    private function create(LeasePayment|BookingPayment|Invoice $payment, float $amount, CarbonInterface $at, ?int $issuedById): ?Payout
+    {
         [$agencyId, $landlordId, $leaseId, $bookingId] = $this->parties($payment);
         if ($landlordId === null) {
             // `payouts.landlord_id` n'est pas nullable : sans bailleur, pas de constaté. Tracé, pour
@@ -99,8 +108,14 @@ final class ObservedRefundPayout
     }
 
     /** @return array{0: ?int, 1: ?int, 2: ?int, 3: ?int} agence, bailleur, bail, réservation */
-    private function parties(LeasePayment|BookingPayment $payment): array
+    private function parties(LeasePayment|BookingPayment|Invoice $payment): array
     {
+        if ($payment instanceof Invoice) {
+            $lease = $payment->invoiceable_type === Lease::class ? Lease::withTrashed()->find($payment->invoiceable_id, ['id', 'landlord_id']) : null;
+
+            return [$this->int($payment->agency_id), $this->int($lease?->landlord_id), $this->int($lease?->id), null];
+        }
+
         if ($payment instanceof LeasePayment) {
             $lease = Lease::withTrashed()->find($payment->lease_id, ['id', 'agency_id', 'landlord_id']);
 

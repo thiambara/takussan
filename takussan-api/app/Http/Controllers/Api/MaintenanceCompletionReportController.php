@@ -9,6 +9,7 @@ use App\Policies\MaintenanceRequestPolicy;
 use App\Services\Media\PdfImageEmbedder;
 use App\Services\Pdf\DocumentPdfService;
 use Illuminate\Http\Request;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
@@ -20,7 +21,8 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  * du prestataire lit pour le lister).
  *
  * Les photos sont des collections PRIVÉES (TCK-538) : elles entrent en URI `data:` par
- * {@see PdfImageEmbedder}, jamais par URL ; une photo illisible est omise.
+ * {@see PdfImageEmbedder}, jamais par URL ; une photo illisible est omise, et son groupe dit combien
+ * manquent (TCK-3435).
  */
 class MaintenanceCompletionReportController extends Controller
 {
@@ -30,11 +32,8 @@ class MaintenanceCompletionReportController extends Controller
         abort_unless(in_array($maintenanceRequest->status, ServiceProviderBill::BILLABLE_REQUEST_STATUSES, true), 404);
 
         $maintenanceRequest->loadMissing(['property.agency', 'assignee', 'media']);
-        $photos = fn (string $collection): array => $maintenanceRequest->getMedia($collection)
-            ->map(fn ($media) => $embedder->dataUri($media))
-            ->filter()
-            ->values()
-            ->all();
+        [$before, $missingBefore] = $this->photos($maintenanceRequest, 'before_photos', $embedder);
+        [$after, $missingAfter] = $this->photos($maintenanceRequest, 'completion_photos', $embedder);
 
         $locale = $request->user()?->preferredLocale() ?? app()->getLocale();
         $title = __('maintenance.completion_report_pdf.title', [], $locale);
@@ -44,11 +43,24 @@ class MaintenanceCompletionReportController extends Controller
             'property' => $maintenanceRequest->property,
             'provider' => $maintenanceRequest->assignee,
             'agency' => $maintenanceRequest->property?->agency,
-            'before' => $photos('before_photos'),
-            'after' => $photos('completion_photos'),
+            'before' => $before,
+            'missing_before' => $missingBefore,
+            'after' => $after,
+            'missing_after' => $missingAfter,
             'locale' => $locale,
             'title' => $title,
             'document_label' => $title,
         ], 'rapport-intervention-'.$maintenanceRequest->id.'.pdf');
+    }
+
+    /**
+     * @return array{0: list<string>, 1: int} les photos lisibles, en URI `data:`, puis le nombre d'illisibles
+     */
+    private function photos(MaintenanceRequest $maintenanceRequest, string $collection, PdfImageEmbedder $embedder): array
+    {
+        $media = $maintenanceRequest->getMedia($collection);
+        $photos = $media->map(fn (Media $photo) => $embedder->dataUri($photo))->filter()->values()->all();
+
+        return [$photos, $media->count() - count($photos)];
     }
 }

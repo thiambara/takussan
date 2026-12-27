@@ -20,7 +20,7 @@ use Throwable;
  *
  * Une entrée : `{at, source, channel, subject, by {id, name}, note, milestone}` — `subject` (`rent`,
  * `late_fee`, TCK-2778) dit ce que la relance relançait ; `milestone` (`due_soon`,
- * `overdue_1`, `overdue_7`) ne vaut que pour un rappel automatique, `channel`, `by` et `note` que
+ * `overdue_1`, `overdue_7`, `signed_7`) ne vaut que pour un rappel automatique, `channel`, `by` et `note` que
  * pour une relance notée. Seulement des codes : le front écrit le texte (principe 5).
  */
 class LeasePaymentReminderReader
@@ -33,7 +33,7 @@ class LeasePaymentReminderReader
      */
     public static function automaticKeys(): array
     {
-        $milestones = ['due_soon', ...array_map(fn (int $days) => "overdue_{$days}", SendLeasePaymentReminders::OVERDUE_DAYS)];
+        $milestones = ['due_soon', ...array_map(fn (int $days) => "overdue_{$days}", SendLeasePaymentReminders::OVERDUE_DAYS), SendLeasePaymentReminders::AFTER_SIGNATURE_MILESTONE];
 
         return array_combine($milestones, array_map(fn (string $m) => "reminder_{$m}_sent_at", $milestones));
     }

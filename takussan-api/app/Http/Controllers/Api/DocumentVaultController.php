@@ -72,7 +72,7 @@ class DocumentVaultController extends Controller
     public function agency(Request $request, AgencyDocumentVault $vault): JsonResponse
     {
         $user = $request->user();
-        abort_if($user->agitEnConsole() || $user->staffAgencyId() === null, 403);
+        abort_if($user->staffAgencyId() === null, 403);
 
         return $this->json(['data' => $vault->tree($user)]);
     }

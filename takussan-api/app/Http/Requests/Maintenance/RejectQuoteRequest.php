@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Maintenance;
 
 use App\Http\Requests\BaseFormRequest;
+use App\Support\VersionLue;
 use Illuminate\Contracts\Validation\ValidationRule;
 
 class RejectQuoteRequest extends BaseFormRequest
@@ -25,6 +26,8 @@ class RejectQuoteRequest extends BaseFormRequest
     {
         return [
             'reason' => ['required', 'string', 'min:10'],
+            // P367.02 — le devis lu.
+            'expected_version' => VersionLue::REGLES,
         ];
     }
 }

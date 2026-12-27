@@ -71,9 +71,8 @@ class PropertyOwnerFilterTest extends ApiTestCase
         OwnerProfile::factory()->create(['user_id' => $bailleur->id, 'agency_id' => $ailleurs->id]);
         $ici = $this->bien(['user_id' => $bailleur->id]);
         Property::factory()->create(['user_id' => $bailleur->id, 'agency_id' => $ailleurs->id]);
-        Property::factory()->create(['user_id' => $bailleur->id, 'agency_id' => null]);
 
-        // Vu par le bailleur lui-même (il lit ses trois biens) : le filtre ne garde que ceux de l'agence du profil.
+        // Vu par le bailleur lui-même (il lit ses deux biens) : le filtre ne garde que ceux de l'agence du profil.
         $this->assertSame([$ici->id], $this->ids($profil->id, $bailleur));
     }
 

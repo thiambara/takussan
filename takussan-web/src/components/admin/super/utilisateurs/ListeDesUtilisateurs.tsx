@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { ChevronRight, Lock, Mail, Phone, SearchX, ShieldCheck, SlidersHorizontal, Users } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useQuery } from '@tanstack/react-query';
 
@@ -278,7 +278,6 @@ export function ListeDesUtilisateurs() {
 
   return (
     <PageDeConsole title={tPage('title')} description={t('sousTitre')}>
-      <TitreDeLOnglet titre={t('metaTitle')} />
       <div className="space-y-4" data-testid="liste-des-utilisateurs">
         <DebouncedSearchInput
           value={vue.search}
@@ -369,6 +368,7 @@ export function ListeDesUtilisateurs() {
         <EtatDeLecture
           chargement={lecture.isPending}
           erreur={lecture.error}
+          donnee={lecture.data}
           onRetry={() => void lecture.refetch()}
           quoi="liste"
           lignesDeSquelette={6}
@@ -392,7 +392,7 @@ export function ListeDesUtilisateurs() {
                 })}
                 density="compact"
                 // Maquette : lignes de 40 px, en-tête de 36 px, six colonnes à largeur fixe (tiennent à 1280).
-                className="hidden md:block [&_table]:table-fixed [&_thead_tr]:h-[2.25rem]"
+                className="hidden md:block [&_table]:min-w-[58rem] [&_table]:table-fixed [&_thead_tr]:h-[2.25rem]"
                 data-testid="table-des-utilisateurs"
               />
               <ul aria-label={t('caption')} className="overflow-hidden rounded-xl bg-card ring-1 ring-border md:hidden" data-testid="utilisateurs-telephone">
@@ -432,16 +432,4 @@ export function ListeDesUtilisateurs() {
       </div>
     </PageDeConsole>
   );
-}
-
-/**
- * Le `<title>` d'une page cliente : la page ne peut pas exporter `generateMetadata`, et le `<title>` des métadonnées
- * (« Takussan — Immobilier au Sénégal ») passe devant celui que React hisse dans `<head>` — relevé au navigateur le
- * 2026-12-03. L'effet l'impose ; le `<title>` reste pour le premier rendu.
- */
-function TitreDeLOnglet({ titre }: { readonly titre: string }) {
-  useEffect(() => {
-    document.title = titre;
-  }, [titre]);
-  return <title>{titre}</title>;
 }

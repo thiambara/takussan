@@ -8,6 +8,7 @@
  * quand même.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { NextRequest } from 'next/server';
 
 const cookiesPresents = vi.hoisted((): Record<string, string> => ({}));
 
@@ -61,7 +62,7 @@ describe('POST /api/auth/logout — API figée (TCK-1481)', () => {
     expect(DELAI_DECONNEXION_API_MS).toBeLessThanOrEqual(5_000);
 
     let rendu: Response | null = null;
-    void POST().then((r) => {
+    void POST(new NextRequest('http://localhost/api/auth/logout', { method: 'POST' })).then((r) => {
       rendu = r;
     });
 

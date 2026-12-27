@@ -6,12 +6,14 @@ import { Landmark, Smartphone } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { StatusBadge } from '@/components/console/StatusBadge';
+import { EchecDeLecture } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
+import { useAuth } from '@/context/AuthContext';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import {
   useCreateMyPayoutMethod,
@@ -50,7 +52,11 @@ export function PayoutMethodsSection() {
   const t = useTranslations('profile.payoutMethods');
   const tKind = useTranslations('payments.payoutMethodKinds');
   const messageErreur = useMessageErreurApi();
-  const { data, isLoading } = useMyPayoutMethods();
+  // TCK-3679 — l'ajout exige un code récent (TCK-589) : on l'annonce au compte sans second facteur.
+  // `=== false` : une information absente n'annonce rien.
+  const sansSecondFacteur = useAuth().user?.two_factor_enabled === false;
+  const lecture = useMyPayoutMethods();
+  const { data, isLoading } = lecture;
   const create = useCreateMyPayoutMethod();
   const setDefault = useSetDefaultPayoutMethod();
   const remove = useDeleteMyPayoutMethod();
@@ -68,6 +74,8 @@ export function PayoutMethodsSection() {
   const [ajoutOuvert, setAjoutOuvert] = useState(false);
   const idFormulaire = useId();
 
+  // P269.02 (TCK-3267) — sans liste lue, l'écran n'affirme rien et n'ouvre pas l'ajout.
+  const listeLue = data !== undefined;
   const methods = data?.data ?? [];
   // TCK-2909 — « reversements du 5 de chaque mois » sous le moyen par défaut, quand le mandat du profil
   // bailleur actif porte un jour de versement ; rien sinon (maquette `app-profil-pieces`, l. 701).
@@ -90,8 +98,8 @@ export function PayoutMethodsSection() {
         create.mutateAsync({
           kind,
           account_identifier: identifier.trim(),
+          // Pas d'`is_default` : l'API le donne à la première destination, et à elle seule.
           account_holder_name: holder.trim() || null,
-          is_default: methods.length === 0,
         }),
       t('saveFailed'),
     );
@@ -117,7 +125,7 @@ export function PayoutMethodsSection() {
   const optionsKind = KINDS.map((value) => ({ value, label: tKind(value) }));
   // TCK-2635 — le formulaire se déplie sous « Ajouter un moyen de versement » (maquette `a-6`) ;
   // sans aucune destination, il est ouvert d'emblée : c'est le seul geste de la section.
-  const formulaireVisible = ajoutOuvert || (!isLoading && methods.length === 0);
+  const formulaireVisible = listeLue && (ajoutOuvert || methods.length === 0);
 
   return (
     <section aria-labelledby="payout-methods-title" className="space-y-4">
@@ -127,7 +135,9 @@ export function PayoutMethodsSection() {
 
       {isLoading ? <Skeleton className="h-16 rounded-xl" /> : null}
 
-      {!isLoading && methods.length === 0 ? <p className="text-sm text-muted-foreground">{t('empty')}</p> : null}
+      <EchecDeLecture lectures={[lecture]} />
+
+      {listeLue && methods.length === 0 ? <p className="text-sm text-muted-foreground">{t('empty')}</p> : null}
 
       <input
         ref={choixDuRib}
@@ -151,6 +161,8 @@ export function PayoutMethodsSection() {
             const etat = etatDeVerification(method);
             // TCK-2864 — un compte bancaire « À confirmer » attend son RIB (maquette `SectionVersement`).
             const ribAttendu = method.kind === 'bank_transfer' && etat === 'to_confirm';
+            // TCK-3977 (P335.02) — plusieurs agences paient et l'une attend encore : l'état se dit agence par agence.
+            const parAgence = method.verified ? [] : (method.agency_verifications ?? []);
             return (
               <li key={method.id} className="flex flex-wrap items-center gap-3 px-4 py-3.5">
                 <span className="inline-flex size-9 flex-none items-center justify-center rounded-full bg-muted text-encre-douce">
@@ -188,6 +200,13 @@ export function PayoutMethodsSection() {
                       </span>
                     ) : null}
                   </p>
+                  {parAgence.length > 1 ? (
+                    <ul aria-label={t('etatParAgence')} className="mt-1 text-ui leading-snug text-muted-foreground">
+                      {parAgence.map(({ agency, status }) => (
+                        <li key={agency.id}>{t(status === 'verified' ? 'agenceVerifiee' : 'agenceEnAttente', { agence: agency.name })}</li>
+                      ))}
+                    </ul>
+                  ) : null}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {ribAttendu ? (
@@ -235,7 +254,7 @@ export function PayoutMethodsSection() {
 
       <p className="text-ui text-muted-foreground">{t('subtitle')}</p>
 
-      {formulaireVisible ? null : (
+      {formulaireVisible || !listeLue ? null : (
         <Button type="button" variant="outline" size="sm" aria-expanded={false} aria-controls={idFormulaire} onClick={() => setAjoutOuvert(true)}>
           {t('ajouter')}
         </Button>
@@ -243,6 +262,9 @@ export function PayoutMethodsSection() {
 
       {formulaireVisible ? (
         <div id={idFormulaire} className="grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-2 sm:items-end">
+          {sansSecondFacteur ? (
+            <p className="text-ui text-muted-foreground text-pretty sm:col-span-2">{t('secondFacteurAnnonce')}</p>
+          ) : null}
           <div className="space-y-1">
             <Label htmlFor="payout-method-kind">{t('kind')}</Label>
             <Select

@@ -33,6 +33,7 @@ vi.mock('@/lib/queries/agent-crm', async (original) => ({
 const VIDE = {
   tasks: 0, visits: 0, maintenance: 0, responsible_properties: 0, held_properties: 0, collaborations: 0, customers: 0,
   contact_leads: 0,
+  owner_referents: 0,
 };
 const refus = () => new ApiError(403, { code: 'two_factor_step_up_required', message: 'Preuve récente requise.' });
 
@@ -83,7 +84,7 @@ describe('HandoverWizard — second facteur', () => {
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(garde).toHaveBeenCalledWith('two_factor_step_up_required');
     expect(removeMember).toHaveBeenCalledTimes(2);
-    expect(removeMember).toHaveBeenLastCalledWith('jeton', 3, 7, false);
+    expect(removeMember).toHaveBeenLastCalledWith('jeton', 3, 7, { leave_unassigned: false });
   });
 
   it('garde abandonnée : pas de rejeu, l’échec s’affiche', async () => {

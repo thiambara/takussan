@@ -8,6 +8,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 import type { CustomerDetail } from '@/types/customer';
 import { CustomerForm } from '../CustomerForm';
 
@@ -30,7 +31,6 @@ const fiche = {
   pipeline_stage: 'lead',
   occupation: null,
   created_at: '2026-10-18T10:00:00Z',
-  birth_date: null,
   id_type: 'id_card',
   id_number_masked: '•••• 8877',
   emergency_contact_name: null,
@@ -49,7 +49,7 @@ describe('CustomerForm — numéro de pièce masqué', () => {
   it('enregistre une fiche qui porte déjà un numéro sans le renvoyer', async () => {
     updateCustomerAction.mockResolvedValueOnce({ ok: true, data: fiche });
     const user = userEvent.setup();
-    render(withIntl(<CustomerForm mode="edit" customer={fiche} onSuccess={vi.fn()} />));
+    render(avecRequetes(withIntl(<CustomerForm mode="edit" customer={fiche} onSuccess={vi.fn()} />)));
 
     const champ = screen.getByLabelText('Numéro');
     expect(champ).toHaveValue('');
@@ -58,15 +58,13 @@ describe('CustomerForm — numéro de pièce masqué', () => {
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
     await waitFor(() => expect(updateCustomerAction).toHaveBeenCalledTimes(1));
-    const corps = updateCustomerAction.mock.calls[0][1] as Record<string, unknown>;
-    expect(corps).toMatchObject({ id_type: 'id_card' });
-    expect(corps.id_number).toBeUndefined();
+    expect(updateCustomerAction.mock.calls[0][1]).toEqual({});
   });
 
   it('envoie le numéro ressaisi', async () => {
     updateCustomerAction.mockResolvedValueOnce({ ok: true, data: fiche });
     const user = userEvent.setup();
-    render(withIntl(<CustomerForm mode="edit" customer={fiche} onSuccess={vi.fn()} />));
+    render(avecRequetes(withIntl(<CustomerForm mode="edit" customer={fiche} onSuccess={vi.fn()} />)));
 
     await user.type(screen.getByLabelText('Numéro'), 'SN-112233');
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
@@ -77,7 +75,7 @@ describe('CustomerForm — numéro de pièce masqué', () => {
 
   it('refuse encore une fiche typée sans aucun numéro', async () => {
     const user = userEvent.setup();
-    render(withIntl(<CustomerForm mode="edit" customer={{ ...fiche, id_number_masked: null }} onSuccess={vi.fn()} />));
+    render(avecRequetes(withIntl(<CustomerForm mode="edit" customer={{ ...fiche, id_number_masked: null }} onSuccess={vi.fn()} />)));
 
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
 

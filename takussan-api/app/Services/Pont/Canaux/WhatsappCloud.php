@@ -22,6 +22,7 @@ use App\Services\Pont\EtatDuNumero;
 use App\Services\Pont\LectureDuWebhook;
 use App\Services\Pont\MessageEntrant;
 use App\Services\Pont\ResultatDEnvoi;
+use App\Support\OctetNul;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
@@ -42,7 +43,8 @@ use InvalidArgumentException;
  * - **La forme neutre** ({@see self::lireWebhook()}) : `entry[].changes[].value.messages[]` du webhook des
  *   notifications, avec `metadata.phone_number_id` (le numéro d'entreprise), `contacts[].profile.name` (le nom de
  *   profil), `context.id` (le message cité). Le texte, le libellé d'un bouton de gabarit ou d'une réponse interactive
- *   (la règle de `RadarWhatsappInbox::text`) ; tout autre type est un média, jamais téléchargé.
+ *   (la règle de `RadarWhatsappInbox::text`) ; tout autre type est un média, jamais téléchargé. TCK-3111 — la
+ *   légende d'une image, d'une vidéo ou d'un document est son texte ; une réaction n'est pas un message.
  */
 final class WhatsappCloud implements CanalDuPont
 {
@@ -53,6 +55,9 @@ final class WhatsappCloud implements CanalDuPont
 
     /** Les sources d'accord qui rendent un numéro connu (ADR-0132 § 2). */
     private const SOURCES_DU_COMPTE = ['pont_invitation', 'pont_start'];
+
+    /** TCK-3111 — les pièces qui portent une légende (`caption`) : elles sont un média ET un texte. */
+    private const TYPES_A_LEGENDE = ['image', 'video', 'document'];
 
     /** La longueur bornée d'un texte reçu (celle d'un message Meta). */
     private const TEXTE_MAX = 4096;
@@ -71,7 +76,7 @@ final class WhatsappCloud implements CanalDuPont
     {
         $bouton = $contexte['bouton_reponse'] ?? null;
         $message = is_string($bouton) && $bouton !== ''
-            ? WhatsappMessage::interactive($texte, [['id' => $bouton, 'title' => (string) __('pont.bouton_accepter')]])
+            ? WhatsappMessage::interactive($texte, [['id' => $bouton, 'title' => (string) __('pont.bouton_accepter', locale: $contexte['langue'] ?? null)]])
             : WhatsappMessage::text($texte);
 
         return $this->envoyer($destinataire, $message, $contexte);
@@ -119,7 +124,7 @@ final class WhatsappCloud implements CanalDuPont
         $derniers = $numero === null ? [] : MessageRelay::query()
             ->where('channel', self::NOM)->where('direction', MessageRelay::DIRECTION_IN)
             ->whereIn('phone', $telephones)->where('business_number_id', $numero)
-            ->groupBy('phone')->selectRaw('phone, max(created_at) as dernier')
+            ->groupBy('phone')->selectRaw('phone, max(COALESCE(sent_at, created_at)) as dernier')
             ->pluck('dernier', 'phone')->all();
 
         $etats = [];
@@ -237,7 +242,8 @@ final class WhatsappCloud implements CanalDuPont
 
     public function lireWebhook(Request $request): LectureDuWebhook
     {
-        $entrees = (array) $request->input('entry', []);
+        // TCK-3651 (P301.04) — le corps signé passe tel quel ; ce qui s'en écrit est nettoyé ici.
+        $entrees = (array) OctetNul::retirer($request->input('entry', []));
 
         return new LectureDuWebhook($this->lireEntrants($entrees), $this->lireAccuses($entrees));
     }
@@ -408,8 +414,10 @@ final class WhatsappCloud implements CanalDuPont
     public function noterEntrant(MessageEntrant $message): void
     {
         $contact = $this->contact($message->telephone);
+        $recu = $message->envoyeLe() ?? now();
         $contact->forceFill(array_filter([
-            'last_inbound_at' => now(),
+            // TCK-3113 — sans jamais reculer : un message plus ancien peut être livré après.
+            'last_inbound_at' => $contact->last_inbound_at?->greaterThan($recu) ? null : $recu,
             'display_name' => $contact->display_name ?? $message->nomDeProfil,
         ], fn ($v) => $v !== null))->save();
     }
@@ -453,10 +461,14 @@ final class WhatsappCloud implements CanalDuPont
         }
 
         $type = (string) ($message['type'] ?? '');
+        if ($type === 'reaction') {
+            return null;
+        }
         $texte = match ($type) {
             'text' => $message['text']['body'] ?? null,
             'button' => $message['button']['text'] ?? null,
             'interactive' => $message['interactive']['button_reply']['title'] ?? $message['interactive']['list_reply']['title'] ?? null,
+            'image', 'video', 'document' => $message[$type]['caption'] ?? null,
             default => null,
         };
         $texte = is_string($texte) && trim($texte) !== '' ? mb_substr(trim($texte), 0, self::TEXTE_MAX) : null;
@@ -470,7 +482,7 @@ final class WhatsappCloud implements CanalDuPont
             texte: $texte,
             cite: is_string($message['context']['id'] ?? null) ? $message['context']['id'] : null,
             reponseBouton: is_string($bouton) ? mb_substr($bouton, 0, 255) : null,
-            media: $texte === null ? (mb_substr($type, 0, 30) ?: 'unknown') : null,
+            media: $texte === null || in_array($type, self::TYPES_A_LEGENDE, true) ? (mb_substr($type, 0, 30) ?: 'unknown') : null,
             nomDeProfil: $noms[$chiffres] ?? null,
             horodatage: isset($message['timestamp']) ? (int) $message['timestamp'] : null,
         );

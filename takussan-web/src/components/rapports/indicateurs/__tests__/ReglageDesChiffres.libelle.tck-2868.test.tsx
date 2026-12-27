@@ -58,7 +58,7 @@ describe('TCK-2868 — libellé et format d’un chiffre affiché', () => {
     // Rien n'est écrit avant « Enregistrer ».
     expect(updateKpiConfigAction).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: R.enregistrer }));
-    await waitFor(() => expect(updateKpiConfigAction).toHaveBeenCalledWith(11, { label: 'Biens publiés', format: 'percent' }));
+    await waitFor(() => expect(updateKpiConfigAction).toHaveBeenCalledWith(11, { label: 'Biens publiés', format: 'percent' }, null));
     expect(updateKpiConfigAction).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(refresh).toHaveBeenCalled());
     expect(screen.getByRole('list', { name: R.ordreAria })).toHaveTextContent('Biens publiés');

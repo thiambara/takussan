@@ -2,18 +2,25 @@
 
 namespace Tests\Feature\Lecture;
 
+use App\Models\Agency;
 use App\Models\Booking;
 use App\Models\Customer;
+use App\Models\Enums\Capability;
+use App\Models\Enums\PropertyStatus;
 use App\Models\Guarantor;
 use App\Models\Inventory;
+use App\Models\Invitation;
 use App\Models\Invoice;
 use App\Models\Lease;
 use App\Models\MaintenanceRequest;
 use App\Models\Payout;
+use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
+use App\Models\PropertyContactLead;
 use App\Models\PropertyVisit;
 use App\Models\Task;
 use App\Models\User;
+use App\Models\UserCustomerRelationship;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
@@ -33,7 +40,7 @@ use Tests\ApiTestCase;
  * Le second sens est celui qui empêche une liste vide de passer le premier. Le décor croise un jeu
  * d'acteurs (super-admin, personnel actif, agent, personnel parti, bailleur, locataire, client,
  * étranger à l'agence, profil dans deux agences) avec des lignes écrites par chacun d'eux, dans
- * l'agence A, l'agence B et hors agence : chaque branche d'une face a au moins une ligne qu'elle
+ * l'agence A, l'agence B, l'agence C et hors agence : chaque branche d'une face a au moins une ligne qu'elle
  * seule atteint, de sorte qu'en retirer une d'UNE face fait rougir ce test (ablation : notes de
  * TCK-3006).
  *
@@ -216,6 +223,39 @@ class ListeEtFicheParityTest extends ApiTestCase
     }
 
     /**
+     * P257.06 (TCK-3125) — la liste imbriquée d'un bien (`GET /api/properties/{property}/inventories`)
+     * suit la même règle : qui lit le bien n'y trouve que les états des lieux dont la fiche s'ouvre.
+     * Le cas qui les sépare : un compte de deux agences, actif dans B, auteur d'un bien de A.
+     */
+    public function test_les_etats_des_lieux_listes_depuis_un_bien_suivent_la_fiche(): void
+    {
+        $double = $this->acteur('profil dans deux agences (actif : B)');
+        $biens = collect($this->biens())->reject(fn (Property $bien) => $bien->trashed());
+        $biens->push(Property::factory()->create(['agency_id' => $this->a->id, 'user_id' => $double->id]));
+
+        $refusees = 0;
+        foreach ($biens as $bien) {
+            $lignes = collect($this->auteurs())->map(fn (User $conducteur) => Inventory::factory()
+                ->create(['property_id' => $bien->id, 'conducted_by' => $conducteur->id]));
+
+            foreach ($this->acteurs as $nom => $acteur) {
+                if (! $this->ouvre($acteur, $bien)) {
+                    continue;
+                }
+                $ouvertes = $lignes->filter(fn (Inventory $ligne) => $this->ouvre($acteur, Inventory::query()->findOrFail($ligne->id)));
+                $refusees += $lignes->count() - $ouvertes->count();
+
+                $this->assertEqualsCanonicalizing(
+                    $ouvertes->pluck('id')->all(),
+                    $this->idsListes("/api/properties/{$bien->id}/inventories", $acteur),
+                    "bien #{$bien->id} / {$nom}",
+                );
+            }
+        }
+        $this->assertGreaterThan(0, $refusees, 'aucun lecteur du bien ne se voit refuser une fiche : le décor n\'éprouve rien');
+    }
+
+    /**
      * AC2 — sur un bien supprimé en douceur, l'agent parti n'ouvre plus l'état des lieux qu'il a
      * conduit ; le personnel actif de l'agence le voit en liste et en fiche.
      */
@@ -254,6 +294,17 @@ class ListeEtFicheParityTest extends ApiTestCase
             }
             // TCK-2757 — l'auteur qui est aussi le sujet de la fiche.
             $lignes->push(Customer::factory()->create(['added_by_id' => $auteur->id, 'user_id' => $auteur->id, 'agency_id' => $this->a->id]));
+        }
+        // TCK-3701 — le référent en titre, sa relation close, et le référent sujet de la fiche.
+        $bailleur = $this->acteur('bailleur de A');
+        foreach ($this->auteurs() as $referent) {
+            foreach ([['active', null], ['ended', null], ['active', $referent->id]] as [$statut, $sujet]) {
+                $fiche = Customer::factory()->create(['added_by_id' => $bailleur->id, 'user_id' => $sujet, 'agency_id' => $this->a->id]);
+                UserCustomerRelationship::query()->create([
+                    'customer_id' => $fiche->id, 'user_id' => $referent->id, 'relationship_type' => 'agent_client', 'is_primary' => true, 'status' => $statut,
+                ]);
+                $lignes->push($fiche);
+            }
         }
 
         $this->assertParite('/api/customers', $lignes);
@@ -389,6 +440,102 @@ class ListeEtFicheParityTest extends ApiTestCase
         }
 
         $this->assertParite('/api/property-visits', $lignes);
+    }
+
+    /* ───────────── TCK-3207 (P257.10) — les modèles sans module `…Lisibles` ───────────── */
+
+    public function test_biens(): void
+    {
+        $lignes = collect();
+        foreach ($this->auteurs() as $auteur) {
+            foreach ([$this->a->id, $this->b->id, $this->c->id] as $agence) {
+                $lignes->push(Property::factory()->create(['user_id' => $auteur->id, 'agency_id' => $agence]));
+            }
+        }
+        // La liste tait les archivés, sauf demande : la fiche, elle, les ouvre.
+        $lignes->push(Property::factory()->create(['agency_id' => $this->a->id, 'status' => PropertyStatus::Archived]));
+
+        $this->assertParite('/api/properties?include_archived=1', $lignes);
+    }
+
+    public function test_demandes_de_contact(): void
+    {
+        $lignes = collect();
+        foreach ($this->auteurs() as $destinataire) {
+            foreach ($this->agences() as $agence) {
+                $lignes->push(PropertyContactLead::factory()->create(['recipient_user_id' => $destinataire->id, 'agency_id' => $agence]));
+            }
+            // Le bien visé appartient au destinataire : le bailleur garde sa demande, l'agent parti qui l'a saisi non.
+            $lignes->push(PropertyContactLead::factory()->create([
+                'recipient_user_id' => $destinataire->id,
+                'agency_id' => $this->a->id,
+                'property_id' => Property::factory()->create(['agency_id' => $this->a->id, 'user_id' => $destinataire->id])->id,
+            ]));
+        }
+
+        // P273.01 (TCK-3319) — sans destinataire : qui peut l'attribuer la lit.
+        foreach ($this->agences() as $agence) {
+            $lignes->push(PropertyContactLead::factory()->create(['recipient_user_id' => null, 'agency_id' => $agence]));
+        }
+
+        $this->assertParite('/api/contact-leads', $lignes);
+    }
+
+    /** L'invitation sans agence porte l'adresse d'un tiers que nulle agence ne tient : son émetteur seul la lit. */
+    public function test_invitations(): void
+    {
+        $this->acteurs['bailleur de A avec `team.invite`'] = $this->ownerWith($this->a, Capability::TeamInvite);
+        $lignes = collect();
+        foreach ($this->auteurs() as $emetteur) {
+            foreach ($this->agences() as $agence) {
+                $lignes->push(Invitation::factory()->create(['invited_by' => $emetteur->id, 'agency_id' => $agence]));
+            }
+        }
+
+        $this->assertParite('/api/invitations', $lignes);
+    }
+
+    /**
+     * L'invitation de la plateforme (cooptation d'un super-admin) : ni la liste ni la fiche ne la rendent à
+     * l'admin d'une agence ; son émetteur l'ouvre.
+     */
+    public function test_l_invitation_de_la_plateforme_ne_s_ouvre_a_aucune_agence(): void
+    {
+        $plateforme = Invitation::factory()->create(['invited_by' => $this->acteur(self::SUPER)->id, 'agency_id' => null]);
+
+        foreach ($this->acteurs as $nom => $acteur) {
+            $this->actingAsApi($acteur)->getJson("/api/invitations/{$plateforme->id}")
+                ->assertStatus($nom === self::SUPER ? 200 : 403);
+        }
+    }
+
+    /**
+     * Les bailleurs : l'écart est VOULU, et déclaré ici. L'agent lit le carnet de son agence
+     * (`OwnerProfilePolicy::viewAny`) mais n'ouvre pas la fiche (`viewDetail`, TCK-2640) : elle dit ce qui reste à
+     * verser au bailleur et son plafond de travaux, que l'admin seul lit. Pour tout autre lecteur, liste et fiche
+     * coïncident.
+     */
+    public function test_bailleurs_seul_l_agent_liste_sans_ouvrir_la_fiche(): void
+    {
+        $listeSansFiche = [self::AGENT, self::ETRANGER, self::DOUBLE];
+        $lignes = collect([$this->a, $this->a, $this->b, $this->b])
+            ->map(fn (Agency $agence) => OwnerProfile::factory()->create(['agency_id' => $agence->id]));
+        $ouvertes = 0;
+
+        foreach ($this->acteurs as $nom => $acteur) {
+            $listees = array_values(array_intersect($this->idsListes('/api/owners', $acteur, refusPossible: true), $lignes->pluck('id')->all()));
+            $ouvrables = $lignes->filter(fn (OwnerProfile $l) => Gate::forUser($this->sousLeProfilActif($acteur))->allows('viewDetail', $l->fresh()))
+                ->pluck('id')->values()->all();
+            $ouvertes += count($ouvrables);
+
+            if (in_array($nom, $listeSansFiche, true)) {
+                $this->assertCount(2, $listees, "{$nom} : le carnet de son agence");
+                $this->assertSame([], $ouvrables, "{$nom} : la fiche reste à l'admin");
+            } else {
+                $this->assertEqualsCanonicalizing($ouvrables, $listees, $nom);
+            }
+        }
+        $this->assertSame(2, $ouvertes, 'l\'admin de A ouvre les siens');
     }
 
     /**

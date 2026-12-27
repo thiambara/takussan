@@ -1,8 +1,10 @@
 'use client';
 
 import Link from 'next/link';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
+import { RefusDansLaSurface } from '@/components/feedback/RefusDansLaSurface';
 import { Vignette } from '@/components/visits/planification/PiecesDeLaPlanification';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { FeuilleDuBas } from '@/components/ui/feuille-du-bas';
@@ -34,8 +36,11 @@ export function FeuilleDuBien({
   const f = useFormatteurs();
   const toast = useToast();
   const valider = useValiderLeBien();
+  // P287.03 — un refus se dit dans la feuille restée ouverte ; seul le 403, qui la ferme, garde son toast.
+  const [refus, setRefus] = useState<string | null>(null);
 
-  const envoyer = () =>
+  const envoyer = () => {
+    setRefus(null);
     valider.mutate(
       { id: bien.id },
       {
@@ -49,16 +54,17 @@ export function FeuilleDuBien({
             onRefuse();
             return;
           }
-          toast.add({ title: (e instanceof ApiError && e.displayMessage) || t('erreur'), type: 'error' });
+          setRefus((e instanceof ApiError && e.displayMessage) || t('erreur'));
         },
       },
     );
+  };
 
   return (
     <FeuilleDuBas
       open
       onOpenChange={(ouverte) => {
-        if (!ouverte) onFermer();
+        if (!ouverte && !valider.isPending) onFermer();
       }}
       titre={t('titre')}
       pied={
@@ -82,7 +88,10 @@ export function FeuilleDuBien({
           {bien.reference_number ? <p className="mt-0.5 text-ui text-muted-foreground tabular-nums">{bien.reference_number}</p> : null}
         </div>
       </div>
-      <p className="mt-4 text-sm text-muted-foreground">{t('explication')}</p>
+      <div className="mt-4 space-y-4">
+        <p className="text-sm text-muted-foreground">{t('explication')}</p>
+        <RefusDansLaSurface raisons={refus === null ? [] : [refus]} />
+      </div>
     </FeuilleDuBas>
   );
 }

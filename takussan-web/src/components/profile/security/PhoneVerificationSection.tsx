@@ -9,6 +9,7 @@ import { RangeeDeSecurite } from './RangeeDeSecurite';
 import { Input } from '@/components/ui/input';
 import { CodeDePreproduction } from '@/components/auth/CodeDePreproduction';
 import { useAuth } from '@/context/AuthContext';
+import { numeroDejaVerifie } from '@/lib/numero-deja-verifie';
 import { formaterTelephone } from '@/lib/phone';
 import {
   phoneSendOtpAction,
@@ -37,7 +38,7 @@ export function PhoneVerificationSection({
   // rejouer ici créerait des clés jumelles.
   const tOtp = useTranslations('profile.contact');
   const tCommon = useTranslations('common.actions');
-  const { user, setUser } = useAuth();
+  const { user, setUser, refreshUser } = useAuth();
   // TCK-2040 (P202.03) — l'état se lit dans la propriété, que `ProfileSecuritySection` tire du
   // contexte : un numéro changé dans « Coordonnées » repasse ici à « non vérifié ». La copie
   // locale ne retient que le numéro vérifié par cette section, et ne vaut que pour lui.
@@ -50,12 +51,23 @@ export function PhoneVerificationSection({
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
+  /** P340.04 (TCK-3942) — déjà vérifié (réponse perdue, autre onglet) : le compte relu le dit ; illisible, le refus reste. */
+  async function relireDejaVerifie(message: string) {
+    if ((await refreshUser()) !== 'ouverte') {
+      setError(message);
+      return;
+    }
+    setCode('');
+    setFeedback(tOtp('phoneVerifiedOk'));
+  }
+
   function handleSend() {
     setError(null);
     setFeedback(null);
     startTransition(async () => {
       const result = await phoneSendOtpAction();
       if (!result.ok) {
+        if (numeroDejaVerifie(result)) return relireDejaVerifie(result.message);
         setError(result.message);
         return;
       }
@@ -73,6 +85,7 @@ export function PhoneVerificationSection({
     startTransition(async () => {
       const result = await phoneVerifyOtpAction(code);
       if (!result.ok) {
+        if (numeroDejaVerifie(result)) return relireDejaVerifie(result.message);
         setError(result.message);
         return;
       }

@@ -17,6 +17,7 @@ use App\Models\PropertyCollaborator;
 use App\Models\User;
 use App\Services\Visit\VisitSchedulingService;
 use Carbon\CarbonImmutable;
+use Database\Factories\UserFactory;
 
 /**
  * TCK-590 — les acteurs des tests de demandes et de visites : agences, personnel, bailleurs,
@@ -73,6 +74,7 @@ trait FabriqueDemandesEtVisites
         ]);
     }
 
+    /** `null` : le bien d'un hôte individuel, dans son espace, distinct de toute agence où il est du personnel (ADR-0157). */
     protected function bienDe(?Agency $agency, ?User $owner = null, bool $public = true): Property
     {
         $factory = Property::factory();
@@ -84,12 +86,14 @@ trait FabriqueDemandesEtVisites
         // propriétaire que pour un bailleur ACTIF de l'agence : le propriétaire par défaut en est un.
         $owner ??= $agency !== null ? $this->bailleur($agency) : User::factory()->create();
 
+        $agency ??= Agency::query()->where('primary_admin_id', $owner->id)->first() ?? UserFactory::ouvrirSonEspace($owner);
+
         // Vérification adverse — `contract_type` et `rent_period` étaient tirés au hasard : sans
         // effet mesuré aujourd'hui, mais un vert qui dépend d'un tirage n'en est pas un.
         return $factory->create([
             'contract_type' => ContractType::Rent->value,
             'rent_period' => RentPeriod::Monthly->value,
-            'agency_id' => $agency?->id,
+            'agency_id' => $agency->id,
             'user_id' => $owner->id,
             'visibility' => $public ? 'public' : 'private',
         ]);

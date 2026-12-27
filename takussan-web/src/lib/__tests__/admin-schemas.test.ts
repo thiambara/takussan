@@ -30,7 +30,6 @@ describe('agencyFormSchema', () => {
     google_business_url: '', // TCK-3033
     website: '',
     commission_rate: '',
-    currency: '',
     // TCK-098 added this required boolean to the schema.
     moderation_required: false,
     // TCK-589 — second facteur exigé de l'équipe.
@@ -91,23 +90,17 @@ describe('agencyFormSchema', () => {
     expect(agencyFormSchema.safeParse({ ...base, phone: 'call me' }).success).toBe(false);
   });
 
-  it('rejects invalid currency code', () => {
-    expect(agencyFormSchema.safeParse({ ...base, currency: 'xof' }).success).toBe(false); // lowercase rejected
-    expect(agencyFormSchema.safeParse({ ...base, currency: 'XOF' }).success).toBe(true);
-  });
-
-  it('normalises the payload: empty strings become null, commission and currency on their columns', () => {
+  it('normalises the payload: empty strings become null, commission on its column, no currency (P268.04)', () => {
     const payload = normaliseAgencyForm({
       ...base,
       name: '  Agence ABC  ',
       email: '  HELLO@Agence.SN ',
       commission_rate: '8',
-      currency: 'xof',
     });
     expect(payload.name).toBe('Agence ABC');
     expect(payload.email).toBe('hello@agence.sn');
     expect(payload.commission_rate).toBe(8);
-    expect(payload.currency).toBe('XOF');
+    expect(payload).not.toHaveProperty('currency');
   });
 
   it('ADR-0135 — la fiche accepte ses propres exemples : « 8,5 », « 7,125 », « 500 000 », « 500,000 »', () => {
@@ -137,7 +130,7 @@ describe('agencyFormSchema', () => {
    */
   it('TCK-962 — n’envoie dans `settings` que des clés que l’API accepte', () => {
     const payload = normaliseAgencyForm(
-      { ...base, commission_rate: '8', currency: 'XOF', require_team_two_factor: true, late_fee_online_collection: true, hidden_modules: ['calendar'] as CodeDeModule[] },
+      { ...base, commission_rate: '8', require_team_two_factor: true, late_fee_online_collection: true, hidden_modules: ['calendar'] as CodeDeModule[] },
       { individual: false, initialThreshold: '', initialSettings: { timezone: 'Africa/Dakar', watermark_enabled: false } },
     );
     expect(Object.keys(payload.settings ?? {}).sort()).toEqual([
@@ -307,7 +300,6 @@ describe('normaliseAgencyForm — réglages des sorties d’argent (TCK-594)', (
     google_business_url: '', // TCK-3033
     website: '',
     commission_rate: '',
-    currency: '',
     moderation_required: false,
     require_team_two_factor: false,
     late_fee_online_collection: false,

@@ -408,7 +408,7 @@ function ApercuDUnePiece({ documentId, nom, marques }: { readonly documentId: nu
           </div>
         </div>
       </section>
-      <VersionsDuDocument documentId={document.id} peutAjouter={seVersionne(document)} peutRestaurer={document.abilities?.update === true} echeanceActuelle={document.expiry_date} />
+      <VersionsDuDocument documentId={document.id} peutAjouter={seVersionne(document)} peutRestaurer={seVersionne(document)} echeanceActuelle={document.expiry_date} />
       {peutPartager || sesLiensSeuls ? <LiensDePartage document={document} suivi={suivi} lesSiens={sesLiensSeuls} /> : null}
     </>
   );

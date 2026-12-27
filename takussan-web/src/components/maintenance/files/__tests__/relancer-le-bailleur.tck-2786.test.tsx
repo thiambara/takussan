@@ -303,6 +303,12 @@ describe('la fiche', () => {
     await waitFor(() => expect(document.querySelector('[data-slot="journal"] li')?.textContent).toMatch(/Signalée par Ousmane Niang\s*un message vocal$/));
   });
 
+  it('TCK-3749 — le passage tombé avec le prestataire garde sa date au journal', async () => {
+    reseau.journal = [{ ...JOURNAL[0], code: 'status.declined', previous_scheduled_at: '2026-12-28T09:30:00+00:00' }];
+    rendre(<FicheDIntervention id={30} />);
+    await waitFor(() => expect(document.querySelector('[data-slot="journal"] li')?.textContent).toMatch(/Refusée par le prestataire.*Le passage prévu le .*28.*09:30.* ne tient plus\.$/));
+  });
+
   it('pas de journal pour qui ne peut pas le lire : aucune requête', async () => {
     reseau.demande = demande({ abilities: { ...ABILITIES, can_view_journal: false } });
     rendre(<FicheDIntervention id={30} />);

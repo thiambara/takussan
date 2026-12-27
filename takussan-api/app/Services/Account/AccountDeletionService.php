@@ -2,7 +2,10 @@
 
 namespace App\Services\Account;
 
+use App\Domain\Notifications\NotificationCode;
+use App\Domain\Notifications\NotificationTarget;
 use App\Models\AccountDeletionRequest;
+use App\Models\ActionLink;
 use App\Models\Activity;
 use App\Models\Agency;
 use App\Models\AlertSubscriber;
@@ -10,10 +13,14 @@ use App\Models\Booking;
 use App\Models\Customer;
 use App\Models\DataExport;
 use App\Models\Document;
+use App\Models\Enums\AccountDeletionOrigin;
+use App\Models\Enums\AgencyRoleBaseType;
 use App\Models\Enums\BookingStatus;
+use App\Models\Enums\Currency;
 use App\Models\Enums\DataExportStatus;
 use App\Models\Enums\InvitationStatus;
 use App\Models\Enums\InvoiceStatus;
+use App\Models\Enums\PayeeRole;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Enums\PayoutStatus;
 use App\Models\Enums\UserStatus;
@@ -22,6 +29,7 @@ use App\Models\Invitation;
 use App\Models\Invoice;
 use App\Models\Lease;
 use App\Models\LeasePayment;
+use App\Models\MessageRelay;
 use App\Models\NotificationDeliveryAttempt;
 use App\Models\Payout;
 use App\Models\PayoutMethod;
@@ -36,9 +44,17 @@ use App\Models\User;
 use App\Models\WhatsappContact;
 use App\Notifications\AccountDeletionExecutedNotification;
 use App\Notifications\AccountDeletionRequestedNotification;
+use App\Observers\Privacy\PrivacyRegistryObserver;
+use App\Services\Admin\DestinatairesPartis;
 use App\Services\Agency\AgencyMemberRemovalService;
+use App\Services\Agency\PresenceDansLAgence;
 use App\Services\Auth\AccountTokenRevoker;
+use App\Services\Formatting\CurrencyFormatter;
+use App\Services\Membership\MembresJoignables;
+use App\Services\Model\NotificationService;
 use App\Services\Notifications\Sms\PhoneNumber;
+use App\Services\Payments\DoublonsNonRendus;
+use App\Services\Payments\DuplicatePayments;
 use App\Services\Payout\BeneficiaireDuReversement;
 use App\Services\Payout\PayoutCalculator;
 use App\Services\Payout\PiecesNonReversees;
@@ -46,8 +62,10 @@ use App\Services\Property\BailleurDuBien;
 use App\Services\Property\TitulaireALaSaisie;
 use App\Services\Visit\VisitReportService;
 use App\Support\CaseInsensitive;
+use App\Support\Jobs\EchecsIsoles;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -83,6 +101,14 @@ class AccountDeletionService
         'other',
     ];
 
+    /** TCK-3985 — la famille de chaque obligation au registre des droits ; `agency_admin_succession` n'y vient jamais (TCK-3725). */
+    private const FAMILLES_D_OBLIGATIONS = [
+        'open_leases' => ['lease'],
+        'payments_due' => ['lease_payment', 'invoice', 'duplicate_refund_due'],
+        'payouts_due' => ['payout', 'payout_due', 'third_party_payout_due', 'third_party_payout'],
+        'open_bookings' => ['booking'],
+    ];
+
     public function graceDays(): int
     {
         return max(1, (int) config('auth.account_deletion.grace_days', 30));
@@ -99,8 +125,12 @@ class AccountDeletionService
      * `password` (historical) or `email_code` (accounts whose stored hash is
      * a machine value and who could not delete their account at all before).
      *
+     * TCK-3910 (P334.05) — une demande en cours ne se réécrit pas : en redemander une rend celle qui existe, échéance, motif
+     * et origine inchangés, sans nouveau courriel. Si elle vient de la plateforme, la demande de la personne s'inscrit alors
+     * au registre des droits, avec la même échéance.
+     *
      * TCK-600 — un OPÉRATEUR (`super_admin`) peut la demander pour le compte : même service, mêmes
-     * obligations, même délai de grâce — `$operator` devient le causeur de l'activité et le step-up
+     * obligations sauf la succession (TCK-3725), même délai de grâce — `$operator` devient le causeur de l'activité et le step-up
      * est le sien (`operator`). L'effacement opérateur n'a pas d'autre chemin.
      *
      * @param  string  $stepUp  mode de step-up déjà vérifié par l'appelant
@@ -115,7 +145,7 @@ class AccountDeletionService
         string $stepUp = 'password',
         ?User $operator = null,
     ): AccountDeletionRequest {
-        $obligations = $this->collectOpenObligations($user);
+        $obligations = $this->collectOpenObligations($user, parLaPlateforme: $operator !== null);
         if ($obligations !== []) {
             throw ValidationException::withMessages([
                 'obligations' => [__('account.deletion.errors.has_obligations')],
@@ -123,6 +153,17 @@ class AccountDeletionService
         }
 
         return DB::transaction(function () use ($user, $reason, $reasonCode, $stepUp, $operator) {
+            // La ligne du compte sérialise deux demandes simultanées : la seconde relit celle de la première.
+            User::query()->whereKey($user->id)->lockForUpdate()->pluck('id');
+            $enCours = AccountDeletionRequest::query()->where('user_id', $user->id)->whereNull('executed_at')->first();
+            if ($enCours !== null) {
+                if ($operator === null && $enCours->decidedByPlatform()) {
+                    app(PrivacyRegistryObserver::class)->personAlsoAsks($enCours);
+                }
+
+                return $enCours;
+            }
+
             $now = now();
             $scheduledFor = $now->copy()->addDays($this->graceDays());
 
@@ -135,6 +176,8 @@ class AccountDeletionService
                     'reason_code' => $reasonCode,
                     'executed_at' => null,
                     'reminder_sent_at' => null,
+                    'origin' => $operator !== null ? AccountDeletionOrigin::Platform : AccountDeletionOrigin::User,
+                    'decided_by_id' => $operator?->id,
                 ],
             );
 
@@ -171,6 +214,9 @@ class AccountDeletionService
      * Cancel a pending request. Returns true on cancel, false if no request
      * existed. Throws 410 (gone) when the grace window has already elapsed
      * — at that point the executor may have already started anonymization.
+     *
+     * TCK-3908 (P334.04) — un effacement décidé par la plateforme s'annule de même : c'est la contestation. Le journal en
+     * garde l'origine, le motif et l'opérateur, qui est prévenu.
      */
     public function cancelDeletion(User $user): bool
     {
@@ -183,26 +229,58 @@ class AccountDeletionService
             abort_code(410, 'account_deletion.already_executed');
         }
 
-        if ($request->scheduled_for !== null && $request->scheduled_for->isPast()) {
+        // TCK-3482 (ADR-0147) — échue pendant une fenêtre de maintenance, elle s'annule encore jusqu'à son terme repoussé.
+        if ($request->terme()?->isPast() === true) {
             abort_code(410, 'account_deletion.grace_expired');
         }
 
-        DB::transaction(function () use ($user, $request) {
+        return DB::transaction(function () use ($user, $request): bool {
+            // Relue sous verrou : deux annulations simultanées ne préviennent l'opérateur qu'une fois.
+            if (! AccountDeletionRequest::query()->whereKey($request->id)->lockForUpdate()->exists()) {
+                return false;
+            }
+
+            $parLaPlateforme = $request->decidedByPlatform();
             activity('Account')
                 ->performedOn($request)
                 ->causedBy($user)
                 ->withProperties([
                     'scheduled_for' => $request->scheduled_for?->toIso8601String(),
-                ])
+                ] + ($parLaPlateforme ? [
+                    'origin' => AccountDeletionOrigin::Platform->value,
+                    'reason' => $request->reason,
+                    'decided_by_id' => $request->decided_by_id,
+                ] : []))
                 ->event('account.deletion.cancelled')
                 ->log('account.deletion.cancelled');
 
             $request->delete();
 
             $user->forceFill(['deletion_requested_at' => null])->save();
-        });
 
-        return true;
+            if ($parLaPlateforme) {
+                $this->prevenirDeLaContestation($user, $request);
+            }
+
+            return true;
+        });
+    }
+
+    /** TCK-3908 — l'opérateur qui a décidé, tant qu'il l'est encore : l'avis nomme la personne et ouvre sa fiche de console. */
+    private function prevenirDeLaContestation(User $user, AccountDeletionRequest $request): void
+    {
+        $operateur = $request->decidedBy;
+        if ($operateur === null || ! $operateur->hasActivePlatformProfile()) {
+            return;
+        }
+
+        $params = ['member' => $user->full_name, 'scheduled_for' => $request->scheduled_for?->toDateString()];
+        DB::afterCommit(fn () => app(NotificationService::class)->send(
+            $operateur,
+            NotificationCode::AccountDeletionContested,
+            $params,
+            NotificationTarget::of('platform_user', (int) $user->id),
+        ));
     }
 
     /**
@@ -362,6 +440,9 @@ class AccountDeletionService
         // confirmation d'une visite (bien → visite → agent), d'où un interblocage possible.
         $this->lockInGlobalOrder($user);
 
+        // TCK-3200 (P260.03) — lues avant de détacher ses fiches, qui seules désignent les dossiers dont il est le client.
+        $piecesDeDossier = app(ErasedAccountDocuments::class)->inAgencyFiles($user);
+
         // Dissociate customers (preserve CRM history).
         Customer::query()->where('user_id', $user->id)->update(['user_id' => null]);
 
@@ -411,6 +492,7 @@ class AccountDeletionService
             'secondary_phone' => null,
             'secondary_phone_verified_at' => null,
             'secondary_phone_whatsapp' => false,
+            'secondary_phone_on_listings' => false,
             'bio' => null,
             'username' => null,
             // TCK-2519 — le slug de fiche est tiré du NOM (`sokhna-gueye`) : il s'efface avec lui.
@@ -482,12 +564,28 @@ class AccountDeletionService
                 ->update(['to' => null]);
         }
 
+        // TCK-3183 (P263.06, ADR-0132, amendement du 2026-12-23) — le pont n'attend pas ses 90 jours. `toBase()` :
+        // `updated_at` date l'accord d'une invitation (TCK-3099). Un relais sans compte (fiche invitée, prospect) ne
+        // se retrouve que par un numéro VÉRIFIÉ : un autre peut être celui d'un tiers.
+        MessageRelay::query()
+            ->whereNotNull('phone')
+            ->where(fn ($query) => $query
+                ->where('user_id', $user->id)
+                ->orWhere(fn ($q) => $q->whereNull('user_id')->whereIn('phone', $verifiedPhones)))
+            ->toBase()
+            ->update(['phone' => null]);
+        ActionLink::query()->where('user_id', $user->id)->whereNull('used_at')->whereNull('revoked_at')->update(['revoked_at' => now()]);
+        ActionLink::query()->where('user_id', $user->id)->whereNotNull('phone')->update(['phone' => null]);
+
         // TCK-1015 (P57.03) — `password_reset_tokens` a l'e-mail pour clé, et la réinitialisation y
         // écrit l'adresse du compte : la ligne de l'adresse d'origine part avec elle. Les deux jeux
         // de jetons (`users`, `activations`) partagent la table.
         DB::table((string) config('auth.passwords.users.table', 'password_reset_tokens'))
             ->where('email', $originalEmail)
             ->delete();
+
+        // P387.01 (TCK-4087) — les règles d'alerte de la console gardent des adresses en clair, sans clé étrangère.
+        DestinatairesPartis::retirer((string) $originalEmail);
 
         // TCK-1060 (P57.04) — une invitation en cours qui vise le compte, par son identifiant ou
         // par son adresse d'origine, reste acceptable par la boîte et garde l'adresse en clair :
@@ -539,6 +637,7 @@ class AccountDeletionService
         app(ErasedMemberPortfolio::class)->release($user);
 
         $this->endProfiles($user);
+        app(ErasedAccountDocuments::class)->settle($user, $piecesDeDossier);
         $this->erasePayoutMethods($user);
 
         // TCK-1025 (P57.05) — le contact WhatsApp et les alertes sans compte du contact vérifié
@@ -568,8 +667,8 @@ class AccountDeletionService
 
     /**
      * TCK-1147 (P81.04) — les baux en cours qui bloquent l'effacement : ceux que
-     * `User::ACTIVE_TENANT_LEASE_STATUSES` juge en cours (préavis compris), et ceux qui attendent
-     * leur signature.
+     * `Lease::ONGOING_STATUSES` juge en cours (préavis compris), et ceux qui attendent
+     * leur signature. Une vente conclue n'en est plus un (TCK-3782, `Lease::scopeSaufVentesConclues()`).
      *
      * @return list<string>
      */
@@ -580,27 +679,47 @@ class AccountDeletionService
 
     /**
      * TCK-3081 — les obligations qui retiennent l'effacement, comptées pour le registre des demandes de droits :
-     * la MÊME liste que le refus ({@see self::collectOpenObligations()}), une seule fonction.
+     * la MÊME liste que le refus de la plateforme ({@see self::collectOpenObligations()}), une seule fonction.
      *
-     * @return array{open_leases: int, pending_payments: int}
+     * P345.07 (TCK-3985) — un compte par famille : baux, sommes dues par la personne, reversements qui lui sont dus ou que son
+     * agence doit à un tiers, réservations.
+     *
+     * @return array{open_leases: int, payments_due: int, payouts_due: int, open_bookings: int}
      */
     public function obligationCounts(User $user): array
     {
-        $types = collect($this->collectOpenObligations($user))->countBy('type');
+        $types = array_column($this->collectOpenObligations($user, parLaPlateforme: true), 'type');
 
-        return [
-            'open_leases' => (int) ($types['lease'] ?? 0),
-            'pending_payments' => (int) $types->except(['lease'])->sum(),
-        ];
+        return array_map(static fn (array $famille): int => count(array_intersect($types, $famille)), self::FAMILLES_D_OBLIGATIONS);
     }
 
     /**
      * Anti-escalade: list outstanding obligations preventing deletion.
      * Returned shape is consumable by the FormRequest as a 422 payload.
      *
+     * @param  bool  $parLaPlateforme  TCK-3725 (P313.02 ; ADR-0048, amendement du 2026-12-25, point 1) — l'effacement
+     *                                 vient de la console : la succession n'est pas opposée, un compte bloqué ne
+     *                                 pouvant nommer personne. L'agence passe `inactive` à l'exécution : ce qu'elle
+     *                                 doit à un tiers retient donc l'effacement (P345.06).
      * @return array<int,array{type:string,id:int,reference:?string,label:string}>
      */
-    public function collectOpenObligations(User $user): array
+    public function collectOpenObligations(User $user, bool $parLaPlateforme = false): array
+    {
+        return array_map(static fn (array $o): array => Arr::except($o, ['agency_id', 'role']), $this->relever($user, $parLaPlateforme));
+    }
+
+    /**
+     * P345.05 (TCK-3987) — les mêmes obligations, dites à l'opérateur : l'agence, le rôle du compte et le geste attendu.
+     *
+     * @return list<array{type: string, id: int, reference: ?string, label: string, role: string, gesture: string, agency: array{id: int, name: string, needs_administrator: bool}|null}>
+     */
+    public function obligationsPourLaConsole(User $user): array
+    {
+        return app(IssueDesObligations::class)->de($this->relever($user, parLaPlateforme: true));
+    }
+
+    /** @return list<array{type: string, id: int, reference: ?string, label: string, agency_id: ?int, role: string}> */
+    private function relever(User $user, bool $parLaPlateforme): array
     {
         $obligations = [];
 
@@ -608,7 +727,8 @@ class AccountDeletionService
         // bail d'un bien qu'il a saisi comme agent, actif compris, n'est pas son obligation.
         $activeLandlordLeases = BailleurDuBien::restreindre(Lease::query(), $user, 'landlord_id')
             ->whereIn('status', self::openLeaseStatuses())
-            ->get(['id', 'reference_number']);
+            ->saufVentesConclues()
+            ->get(['id', 'reference_number', 'agency_id']);
         foreach ($activeLandlordLeases as $lease) {
             $obligations[] = [
                 'type' => 'lease',
@@ -617,6 +737,7 @@ class AccountDeletionService
                 'label' => __('account.deletion.obligations.lease_active', [
                     'reference' => $lease->reference_number ?? '#'.$lease->id,
                 ]),
+                'agency_id' => $lease->agency_id, 'role' => 'landlord',
             ];
         }
 
@@ -628,7 +749,9 @@ class AccountDeletionService
             $tenantLeases = Lease::query()
                 ->whereIn('tenant_id', $tenantCustomerIds)
                 ->whereIn('status', self::openLeaseStatuses())
-                ->get(['id', 'reference_number']);
+                ->saufVentesConclues()
+                ->get(['id', 'reference_number', 'agency_id', 'landlord_id'])
+                ->reject(fn (Lease $bail): bool => $this->plusPersonneNeSolde($bail->agency_id, $bail->landlord_id));
             foreach ($tenantLeases as $lease) {
                 $obligations[] = [
                     'type' => 'lease',
@@ -637,6 +760,7 @@ class AccountDeletionService
                     'label' => __('account.deletion.obligations.lease_active', [
                         'reference' => $lease->reference_number ?? '#'.$lease->id,
                     ]),
+                    'agency_id' => $lease->agency_id, 'role' => 'tenant',
                 ];
             }
 
@@ -647,7 +771,9 @@ class AccountDeletionService
                 ->whereIn('payer_id', $tenantCustomerIds)
                 ->whereIn('status', [PaymentStatus::Pending->value, PaymentStatus::Late->value, PaymentStatus::PartiallyPaid->value])
                 ->exceptDepositRefunds()
-                ->get(['id', 'reference_number']);
+                ->with(['lease' => fn ($bail) => $bail->withTrashed()->select(['id', 'agency_id', 'landlord_id'])])
+                ->get(['id', 'reference_number', 'lease_id'])
+                ->reject(fn (LeasePayment $echeance): bool => $this->plusPersonneNeSolde($echeance->lease?->agency_id, $echeance->lease?->landlord_id));
             foreach ($pendingLeasePayments as $payment) {
                 $obligations[] = [
                     'type' => 'lease_payment',
@@ -656,6 +782,7 @@ class AccountDeletionService
                     'label' => __('account.deletion.obligations.payment_pending', [
                         'reference' => $payment->reference_number ?? '#'.$payment->id,
                     ]),
+                    'agency_id' => $payment->lease?->agency_id, 'role' => 'tenant',
                 ];
             }
 
@@ -663,7 +790,10 @@ class AccountDeletionService
             $pendingInvoices = Invoice::query()
                 ->whereIn('customer_id', $tenantCustomerIds)
                 ->whereIn('status', [InvoiceStatus::Sent->value, InvoiceStatus::Overdue->value])
-                ->get(['id', 'reference_number']);
+                ->get(['id', 'reference_number', 'agency_id', 'invoiceable_type', 'invoiceable_id'])
+                ->reject(fn (Invoice $facture): bool => $this->plusPersonneNeSolde($facture->agency_id, $facture->invoiceable_type === Lease::class
+                    ? Lease::withTrashed()->whereKey($facture->invoiceable_id)->value('landlord_id')
+                    : null));
             foreach ($pendingInvoices as $invoice) {
                 $obligations[] = [
                     'type' => 'invoice',
@@ -672,15 +802,23 @@ class AccountDeletionService
                     'label' => __('account.deletion.obligations.invoice_pending', [
                         'reference' => $invoice->reference_number ?? '#'.$invoice->id,
                     ]),
+                    'agency_id' => $invoice->agency_id, 'role' => $invoice->invoiceable_type === Lease::class ? 'tenant' : 'customer',
                 ];
             }
         }
 
-        // Bookings created by the user that are still in flight.
+        // P345.01 (TCK-3979 ; ADR-0048, amendement du 2026-12-26, point 1) — une réservation ouverte retient son client. Sans
+        // fiche reliée à un compte, elle retient son auteur, sauf s'il est ou a été du personnel de l'agence du bien.
         $openBookings = Booking::query()
-            ->where('created_by_id', $user->id)
+            ->where(fn ($q) => $q
+                ->whereIn('customer_id', $tenantCustomerIds)
+                ->orWhere(fn ($auteur) => $auteur
+                    ->where('created_by_id', $user->id)
+                    ->whereDoesntHave('customer', fn ($fiche) => $fiche->whereNotNull('user_id'))
+                    ->whereDoesntHave('property', fn ($bien) => $bien->withTrashed()->whereIn('agency_id', $this->agencesDontIlAEteDuPersonnel($user)))))
             ->whereIn('status', [BookingStatus::Pending->value, BookingStatus::Confirmed->value])
-            ->get(['id', 'reference_number']);
+            ->with(['property' => fn ($bien) => $bien->withTrashed()->select(['id', 'agency_id'])])
+            ->get(['id', 'reference_number', 'property_id']);
         foreach ($openBookings as $booking) {
             $obligations[] = [
                 'type' => 'booking',
@@ -689,6 +827,7 @@ class AccountDeletionService
                 'label' => __('account.deletion.obligations.booking_open', [
                     'reference' => $booking->reference_number ?? '#'.$booking->id,
                 ]),
+                'agency_id' => $booking->property?->agency_id, 'role' => 'customer',
             ];
         }
 
@@ -698,7 +837,7 @@ class AccountDeletionService
         $upcomingPayouts = Payout::query()
             ->where('landlord_id', $user->id)
             ->whereIn('status', array_map(fn (PayoutStatus $s) => $s->value, PayoutStatus::upcoming()))
-            ->get(['id', 'reference_number']);
+            ->get(['id', 'reference_number', 'agency_id']);
         foreach ($upcomingPayouts as $payout) {
             $obligations[] = [
                 'type' => 'payout',
@@ -707,6 +846,7 @@ class AccountDeletionService
                 'label' => __('account.deletion.obligations.payout_upcoming', [
                     'reference' => $payout->reference_number ?? '#'.$payout->id,
                 ]),
+                'agency_id' => $payout->agency_id, 'role' => 'landlord',
             ];
         }
 
@@ -716,18 +856,116 @@ class AccountDeletionService
                 'id' => $agency->id,
                 'reference' => null,
                 'label' => __('account.deletion.obligations.payout_due', ['agency' => $agency->name]),
+                'agency_id' => $agency->id, 'role' => 'landlord',
             ];
         }
 
+        array_push($obligations, ...$this->argentDuAuxTiers($user, $parLaPlateforme));
+
         // TCK-2166 (P204.02) — une agence qui garde du personnel sans autre administrateur : le
         // compte nomme d'abord un autre administrateur (décision du porteur, 2026-10-24).
-        foreach (app(ErasedAgencyAdmin::class)->successionsDue($user) as $agency) {
+        foreach ($parLaPlateforme ? [] : app(ErasedAgencyAdmin::class)->successionsDue($user) as $agency) {
             $obligations[] = [
                 'type' => 'agency_admin_succession',
                 'id' => $agency->id,
                 'reference' => null,
                 'label' => __('account.deletion.obligations.agency_admin_succession', ['agency' => $agency->name]),
+                'agency_id' => $agency->id, 'role' => 'agency_admin',
             ];
+        }
+
+        return $obligations;
+    }
+
+    /**
+     * P345.03 (TCK-3981 ; ADR-0048, amendement du 2026-12-26, point 3) — l'agence est fermée et vide, et le bailleur du bail ne
+     * peut plus agir : personne ne peut encaisser ni clore, le locataire n'est plus retenu. Les lignes comptables restent.
+     */
+    private function plusPersonneNeSolde(?int $agence, ?int $bailleur): bool
+    {
+        return PresenceDansLAgence::fermeeSansPersonnel($agence)
+            && ($bailleur === null || ! MembresJoignables::profils(AgencyRoleBaseType::Owner, (int) $agence)->where('user_id', $bailleur)->exists());
+    }
+
+    /** @return list<int> les agences où le compte est, ou a été, agent ou administrateur : un retrait clôt le profil. */
+    private function agencesDontIlAEteDuPersonnel(User $user): array
+    {
+        return collect([AgentProfile::class, AgencyAdminProfile::class])
+            ->flatMap(fn (string $classe) => $classe::withTrashed()->where('user_id', $user->id)->pluck('agency_id'))
+            ->filter()->unique()->values()->all();
+    }
+
+    /**
+     * TCK-3728 (P318.02 ; ADR-0048, amendement du 2026-12-25, point 3) — ce que l'agence qui fermerait avec le compte doit à
+     * un tiers, nommé : une pièce que rien ne porte encore, ou un reversement préparé et pas encore versé. Fermée, plus
+     * personne n'y préparerait ni n'y enverrait rien. Jugé à la demande : l'exécution ne le rejuge pas.
+     *
+     * Une agence `individual` ne reverse qu'à son hôte ({@see BeneficiaireDuReversement::verifierPour()}) : une pièce au nom
+     * d'un tiers n'y retient rien, l'hôte n'ayant aucun geste pour la solder.
+     *
+     * @return list<array{type: string, id: int, reference: ?string, label: string, agency_id: ?int, role: string}>
+     */
+    private function argentDuAuxTiers(User $user, bool $parLaPlateforme): array
+    {
+        $obligations = [];
+        foreach (app(ErasedAgencyAdmin::class)->closing($user, $parLaPlateforme) as $agency) {
+            $creanciers = $agency->kind?->isIndividual() ? collect() : app(PiecesNonReversees::class)->creanciers((int) $agency->id, (int) $user->id);
+            foreach ($creanciers as $tiers) {
+                $obligations[] = [
+                    'type' => 'third_party_payout_due',
+                    'id' => $tiers->id,
+                    'reference' => null,
+                    'label' => __('account.deletion.obligations.third_party_payout_due', [
+                        'agency' => $agency->name,
+                        'name' => $tiers->nameWithoutContact(),
+                    ]),
+                    'agency_id' => $agency->id, 'role' => 'agency_admin',
+                ];
+            }
+
+            $reversements = Payout::query()
+                ->where('agency_id', $agency->id)
+                ->where('landlord_id', '!=', $user->id)
+                ->whereIn('status', array_map(fn (PayoutStatus $s) => $s->value, PayoutStatus::upcoming()))
+                ->with(['landlord', 'lease.tenant'])
+                ->orderBy('id')
+                ->get();
+            foreach ($reversements as $payout) {
+                $nom = $payout->payee_role === PayeeRole::Tenant
+                    ? trim((string) $payout->lease?->tenant?->full_name)
+                    : (string) $payout->landlord?->nameWithoutContact();
+                $obligations[] = [
+                    'type' => 'third_party_payout',
+                    'id' => $payout->id,
+                    'reference' => $payout->reference_number,
+                    'label' => __('account.deletion.obligations.third_party_payout', [
+                        'reference' => $payout->reference_number ?? '#'.$payout->id,
+                        'name' => $nom !== '' ? $nom : '—',
+                    ]),
+                    'agency_id' => $agency->id, 'role' => 'agency_admin',
+                ];
+            }
+
+            // ADR-0048, amendement du 2026-12-26 (« une somme payée deux fois »), point 1 — agence `individual` comprise : son hôte
+            // a le geste pour le rendre. Ce que la plateforme a encaissé ne retient pas.
+            foreach (DoublonsNonRendus::encaissesParLAgence((int) $agency->id) as $piece) {
+                $payeur = DoublonsNonRendus::payeur($piece);
+                if ($payeur?->user_id !== null && (int) $payeur->user_id === (int) $user->id) {
+                    continue;
+                }
+                $nom = trim((string) $payeur?->full_name);
+                $obligations[] = [
+                    'type' => 'duplicate_refund_due',
+                    'id' => (int) $piece->getKey(),
+                    'reference' => $piece->reference_number,
+                    'label' => __('account.deletion.obligations.duplicate_refund_due', [
+                        'amount' => app(CurrencyFormatter::class)->format((float) DuplicatePayments::totalARendre($piece->metadata, false), $piece->currency ?? Currency::XOF, app()->getLocale()),
+                        'name' => $nom !== '' ? $nom : '—',
+                        'agency' => $agency->name,
+                    ]),
+                    'agency_id' => $agency->id, 'role' => 'agency_admin',
+                ];
+            }
         }
 
         return $obligations;
@@ -741,11 +979,16 @@ class AccountDeletionService
      * ({@see BeneficiaireDuReversement}) : l'agent suspendu ou retiré qui a saisi un bien loué n'est
      * plus un créancier de l'agence, le bailleur de tout statut le reste.
      *
+     * TCK-3726 (P318.01 ; ADR-0048, amendement du 2026-12-25, point 3) — hors l'agence dont le compte est l'administrateur
+     * et le seul personnel actif : il se devrait un reversement que personne n'a le droit de préparer (ADR-0039 § 4).
+     *
      * @return Collection<int, Agency>
      */
     private function agenciesOwingPayout(User $user): Collection
     {
         $pieces = app(PiecesNonReversees::class);
+        $administrees = AgencyAdminProfile::query()->where('user_id', $user->id)->active()->pluck('agency_id')
+            ->map(fn ($id): int => (int) $id)->all();
         $agencyIds = Lease::query()->where('landlord_id', $user->id)->whereNotNull('agency_id')->distinct()->pluck('agency_id')
             ->merge(Booking::query()
                 ->join('properties', 'properties.id', '=', 'bookings.property_id')
@@ -754,6 +997,8 @@ class AccountDeletionService
                 ->distinct()
                 ->pluck('bookings.agency_id'))
             ->unique()
+            ->reject(fn ($agencyId) => in_array((int) $agencyId, $administrees, true)
+                && ! PresenceDansLAgence::reste((int) $agencyId, (int) $user->id))
             // TCK-2753 — la règle est partagée avec le départ d'un bailleur ({@see PiecesNonReversees}).
             ->filter(fn ($agencyId) => $pieces->existe($user, (int) $agencyId))
             ->values();
@@ -782,6 +1027,38 @@ class AccountDeletionService
     }
 
     /**
+     * TCK-3482 (P294.02, ADR-0147) — écrit le terme repoussé des demandes échues pendant une fenêtre de maintenance
+     * finie. Conditionnel à l'ancien terme : une demande annulée ou déjà repoussée ne prend aucune ligne.
+     *
+     * Une demande en échec n'arrête pas les suivantes ; elle ne s'efface pas avant son terme pour autant, que
+     * {@see dueForExecution()} relit par `terme()`.
+     *
+     * @return int le nombre de demandes en échec
+     */
+    public function rendreLeTempsDeMaintenance(): int
+    {
+        $echecs = new EchecsIsoles;
+        AccountDeletionRequest::query()
+            ->whereNull('executed_at')
+            ->where('scheduled_for', '<=', now())
+            ->get()
+            ->each(function (AccountDeletionRequest $request) use ($echecs): void {
+                $echecs->isoler(['account_deletion_request_id' => $request->id], function () use ($request): void {
+                    $terme = $request->terme();
+                    if ($terme != $request->scheduled_for) {
+                        AccountDeletionRequest::query()
+                            ->whereKey($request->getKey())
+                            ->whereNull('executed_at')
+                            ->where('scheduled_for', $request->scheduled_for)
+                            ->update(['scheduled_for' => $terme, 'updated_at' => now()]);
+                    }
+                });
+            });
+
+        return $echecs->nombre();
+    }
+
+    /**
      * Convenience: requests ready to execute.
      *
      * @return Collection<int,AccountDeletionRequest>
@@ -796,7 +1073,9 @@ class AccountDeletionService
             ->where('scheduled_for', '<=', $now)
             ->orderBy('scheduled_for')
             ->orderBy('id')
-            ->get();
+            ->get()
+            ->filter(fn (AccountDeletionRequest $request): bool => $request->terme() <= $now)
+            ->values();
     }
 
     /**
@@ -850,16 +1129,9 @@ class AccountDeletionService
                 continue;
             }
 
-            Document::withTrashed()
+            app(ErasedAccountDocuments::class)->keepWithoutName($user, Document::withTrashed()
                 ->where('documentable_type', $profileClass)
-                ->whereIn('documentable_id', $ids)
-                ->with('media')
-                ->get()
-                ->each(function (Document $document): void {
-                    $label = $document->type?->value ?? 'document';
-                    $document->forceFill(['name' => $label])->save();
-                    $document->media->each(fn ($media) => $media->forceFill(['name' => $label])->save());
-                });
+                ->whereIn('documentable_id', $ids));
 
             $profileClass::withTrashed()->whereIn('id', $ids)->update(
                 array_fill_keys(self::IDENTIFYING_PROFILE_COLUMNS[$profileClass] ?? [], null),

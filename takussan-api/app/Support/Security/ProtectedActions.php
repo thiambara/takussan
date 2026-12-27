@@ -15,8 +15,10 @@ use App\Http\Controllers\Api\Admin\AiUsageController;
 use App\Http\Controllers\Api\Admin\FailedJobController; // TCK-3070
 use App\Http\Controllers\Api\Admin\FeatureFlagController;
 use App\Http\Controllers\Api\Admin\IntegrationController as AdminIntegrationController;
+use App\Http\Controllers\Api\Admin\LeaseEndController;
 use App\Http\Controllers\Api\Admin\MaintenanceController; // TCK-3070
 use App\Http\Controllers\Api\Admin\PlanController;
+use App\Http\Controllers\Api\Admin\PlatformDuplicateRefundController;
 use App\Http\Controllers\Api\Admin\PlatformPayoutController;
 use App\Http\Controllers\Api\Admin\PlatformSettingController;
 use App\Http\Controllers\Api\Admin\PropertyModerationController;
@@ -40,19 +42,24 @@ use App\Http\Controllers\Api\Auth\SuperAdminTwoFactorController;
 use App\Http\Controllers\Api\Auth\TwoFactorController;
 use App\Http\Controllers\Api\BookingController;
 use App\Http\Controllers\Api\BookingPaymentController;
+use App\Http\Controllers\Api\BookingPaymentDuplicateRefundController;
 use App\Http\Controllers\Api\CommissionEntryController;
 use App\Http\Controllers\Api\CustomerController;
 use App\Http\Controllers\Api\GuarantorController;
 use App\Http\Controllers\Api\IntegrationController;
 use App\Http\Controllers\Api\InvitationController;
+use App\Http\Controllers\Api\InvoiceDuplicateRefundController;
 use App\Http\Controllers\Api\LeaseController;
 use App\Http\Controllers\Api\LeaseDepositRefundController;
+use App\Http\Controllers\Api\LeaseEarlyTerminationController;
 use App\Http\Controllers\Api\LeasePaymentDuplicateRefundController;
+use App\Http\Controllers\Api\LeasePaymentWriteOffController;
 use App\Http\Controllers\Api\LeaseRentController;
 use App\Http\Controllers\Api\LeaseSignatureController;
 use App\Http\Controllers\Api\Me\PayoutMethodController as MePayoutMethodController;
 use App\Http\Controllers\Api\OwnerDepartureController;
 use App\Http\Controllers\Api\OwnerProfileController;
+use App\Http\Controllers\Api\PayoutClawbackController;
 use App\Http\Controllers\Api\PayoutController;
 use App\Http\Controllers\Api\PayoutMethodController;
 use App\Http\Controllers\Api\Permissions\RoleDelegationController;
@@ -66,6 +73,9 @@ use App\Http\Controllers\Public\InvitationCodeController;
 use App\Http\Controllers\Public\InvitationRenewalRequestController;
 use App\Http\Middleware\RequireRecentTwoFactor;
 use App\Http\Middleware\RequireTwoFactor;
+use App\Models\Lease;
+use App\Models\User;
+use App\Services\Membership\MembershipCapabilityResolver;
 
 /**
  * TCK-589 — les actions où le second facteur est exigé (ADR-0033, contraintes 7 à 9).
@@ -131,6 +141,11 @@ final class ProtectedActions
         LeaseDepositRefundController::class,
         // TCK-608 — « Doublon remboursé » : l'agence constate avoir rendu un encaissement en double.
         LeasePaymentDuplicateRefundController::class,
+        // P345.04 (TCK-3989) — abandonner une échéance de loyer : une créance qui s'efface.
+        LeasePaymentWriteOffController::class,
+        // TCK-3742 — et d'un acompte ou d'une facture.
+        BookingPaymentDuplicateRefundController::class,
+        InvoiceDuplicateRefundController::class,
         // TCK-591 — gestes d'équipe, rattachés par contrôleur aussi : leurs routes ont
         // chacune leur fichier, et un déplacement ne doit pas les faire sortir de la famille.
         AgentHandoverController::class,
@@ -141,6 +156,8 @@ final class ProtectedActions
         // ou une indemnité : résilier, forcer un loyer (`AGENCY_TWO_FACTOR_WHEN`).
         LeaseController::class,
         LeaseRentController::class,
+        // TCK-3318 (P276.04) — le second chemin de la même résiliation, celui qui calcule l'indemnité.
+        LeaseEarlyTerminationController::class,
     ];
 
     /**
@@ -155,12 +172,15 @@ final class ProtectedActions
         // destination : qui la vérifie décide où l'argent part.
         PayoutController::class.'@approve',
         PayoutMethodController::class.'@verify',
+        PayoutMethodController::class.'@unverify', // TCK-3583
         PayoutController::class.'@markProcessed',
         PayoutController::class.'@markFailed',
         PayoutController::class.'@cancel',
+        PayoutClawbackController::class.'@settle', // TCK-4012 (ADR-0039, point 2.9) — sans step-up
         // TCK-595 (ADR-0049 §3) — les deux gestes du grand livre, par qui détient `payouts.approve`.
         CommissionEntryController::class.'@markPaid',
         CommissionEntryController::class.'@cancel',
+        CommissionEntryController::class.'@reopen', // TCK-3710
         // TCK-2661 — le solde groupé des lignes d'un agent, même geste que `markPaid`.
         CommissionEntryController::class.'@settle',
 
@@ -216,12 +236,20 @@ final class ProtectedActions
 
         // Vérification adverse M4 — de l'argent qui sort.
         BookingPaymentController::class.'@refund',
+        // Sauf le bailleur du bail : {@see self::engageCommePartieAuBail()}.
         LeaseDepositRefundController::class.'@store',
         // TCK-608 — constater le remboursement d'un doublon éteint « l'agence vous remboursera ».
         LeasePaymentDuplicateRefundController::class.'@store',
+        BookingPaymentDuplicateRefundController::class.'@store',
+        InvoiceDuplicateRefundController::class.'@store',
+        LeasePaymentWriteOffController::class.'@store', // P345.04
 
-        // TCK-609 (décision du porteur, 2026-11-16) — résilier un bail engage une indemnité.
-        LeaseController::class.'@terminate',
+        // TCK-609 (décision du porteur, 2026-11-16) — résilier un bail engage une indemnité. TCK-3318 (P276.04 ;
+        // ADR-0033 § 8, amendement du 2026-12-23) — l'engager, qui crée la facture de l'indemnité, puis la confirmer. Le locataire et le bailleur agissent comme partie au bail :
+        // {@see self::engageCommePartieAuBail()}.
+        LeaseEarlyTerminationController::class.'@store',
+        LeaseEarlyTerminationController::class.'@confirm',
+        LeaseEarlyTerminationController::class.'@waivePenalty', // P355.02 — une créance qui s'efface, comme un loyer abandonné.
     ];
 
     /**
@@ -253,7 +281,7 @@ final class ProtectedActions
         InvitationCodeController::class.'@verify' => 'acceptation publique d\'une invitation par code SMS',
         // L'argent ENTRE : le client règle sa réservation, il n'est le personnel de personne.
         BookingPaymentController::class.'@store' => 'paiement d\'une réservation par le client',
-        // TCK-609 — les autres gestes du bail : la décision du porteur n'a rangé que `terminate`
+        // TCK-609 — les autres gestes du bail : la décision du porteur n'a rangé que la résiliation
         // et `rent` (`force`) dans la famille.
         LeaseController::class.'@store' => 'rédiger un bail : rien n\'est engagé avant la signature',
         LeaseController::class.'@update' => 'modifier un brouillon de bail : le loyer passe par `rent`',
@@ -262,6 +290,8 @@ final class ProtectedActions
         LeaseController::class.'@attachGuarantor' => 'rattacher une caution au bail',
         LeaseController::class.'@detachGuarantor' => 'détacher une caution du bail',
         LeaseController::class.'@generateSchedule' => 'générer les échéances que le bail fixe déjà',
+        LeaseController::class.'@issueMissingRents' => 'émettre un loyer que le bail fixe déjà, pour un mois signalé sans loyer',
+        LeaseEarlyTerminationController::class.'@destroy' => 'annuler une résiliation anticipée : le bail reprend, l\'indemnité tombe',
     ];
 
     /**
@@ -274,6 +304,7 @@ final class ProtectedActions
         PlatformPayoutController::class.'@approve',
         PlatformPayoutController::class.'@markPaid',
         PlatformPayoutController::class.'@cancel',
+        PlatformDuplicateRefundController::class.'@store', // P352.01
         AdminIntegrationController::class.'@update',
         AdminIntegrationController::class.'@test',
         PlatformSettingController::class.'@bulkUpdate',
@@ -304,6 +335,8 @@ final class ProtectedActions
         UserLifecycleController::class.'@block',
         UserLifecycleController::class.'@reactivate',
         UserLifecycleController::class.'@erase',
+        // P345.02 — mettre fin au bail d'un hôte bloqué.
+        LeaseEndController::class.'@store',
         // Vérification adverse B1 — lever le verrou d'un compte rouvre son accès.
         UserSupportController::class.'@unlock',
         UserSupportController::class.'@reset2fa',
@@ -318,6 +351,8 @@ final class ProtectedActions
         PayoutController::class.'@markProcessed',
         // TCK-595 (ADR-0049 §3) — le marquage « versée » d'une commission, pendant de `markProcessed`.
         CommissionEntryController::class.'@markPaid',
+        // TCK-3710 (P314.08) — la remettre à payer ouvre un second paiement : la même vérification.
+        CommissionEntryController::class.'@reopen',
         // TCK-2661 — et le solde groupé, qui en paie plusieurs d'un coup.
         CommissionEntryController::class.'@settle',
         ServiceProviderBillController::class.'@pay',
@@ -329,6 +364,7 @@ final class ProtectedActions
         // VERIF-594 passe 4, P4-6 (décision de session, réversible) — qui vérifie une destination
         // décide où l'argent part ; un membre sans second facteur, agent compris, ne vérifie plus.
         PayoutMethodController::class.'@verify',
+        PayoutMethodController::class.'@unverify', // TCK-3583
 
         // TCK-602 (ADR-0051 §5) — rejouer un webhook peut solder une échéance : un jeton volé ne
         // le tient plus sans le TOTP.
@@ -428,8 +464,6 @@ final class ProtectedActions
         ReviewController::class.'@moderate',
         // TCK-2672 — la publication par lot : la même décision, sous la même garde.
         ReviewController::class.'@moderateBatch',
-        ReviewController::class.'@approve',
-        ReviewController::class.'@reject',
         // TCK-609 (verif-597 passe 4, n5) — `Gate::before` ouvrait au super-admin la réponse d'une
         // agence : la réécrire ou l'effacer exige désormais son second facteur. L'admin d'agence,
         // sujet de l'avis, y répond toujours sans 2FA.
@@ -486,6 +520,31 @@ final class ProtectedActions
     public static function requiresAgencyTwoFactor(?string $action): bool
     {
         return in_array(self::normalize($action), self::AGENCY_TWO_FACTOR, true);
+    }
+
+    /**
+     * TCK-3318 (P276.04) — ce geste de la famille est-il celui d'une PARTIE au bail, et non du personnel de son
+     * agence ? Le locataire qui donne congé ; le bailleur du bail, quand il n'est pas du personnel de l'agence.
+     * Le second facteur est celui de l'équipe : être admin d'une AUTRE agence ne change pas ce qu'on fait ici.
+     */
+    public static function engageCommePartieAuBail(?string $action, User $user, mixed $lease): bool
+    {
+        $action = self::normalize($action);
+        $engager = LeaseEarlyTerminationController::class.'@store';
+        // TCK-3731 (P317.02) — la restitution du dépôt, par le bailleur, comme la confirmation.
+        $duBailleur = [LeaseEarlyTerminationController::class.'@confirm', LeaseDepositRefundController::class.'@store'];
+        if (! in_array($action, [$engager, ...$duBailleur], true)) {
+            return false;
+        }
+        if (! $lease instanceof Lease) {
+            return false;
+        }
+        if ($action === $engager && $lease->tenant !== null && (int) $lease->tenant->user_id === (int) $user->id) {
+            return true;
+        }
+
+        return (int) $lease->landlord_id === (int) $user->id
+            && ($lease->agency_id === null || ! app(MembershipCapabilityResolver::class)->isStaffAt($user, (int) $lease->agency_id));
     }
 
     public static function requiresStepUp(?string $action): bool

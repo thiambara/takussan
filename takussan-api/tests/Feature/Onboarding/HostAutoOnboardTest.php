@@ -271,4 +271,41 @@ class HostAutoOnboardTest extends TestCase
             ->assertJsonPath('data.agency.kind', 'standard');
         $this->assertSame([$id], Agency::query()->where('primary_admin_id', $user->id)->pluck('id')->all());
     }
+
+    /**
+     * TCK-3912 (P334.06) — un profil de bailleur présent dans l'espace existant n'est pas touché : ni un départ enregistré
+     * (`inactive`, ADR-0108 § 9), ni une suspension (`blocked`), ni un profil supprimé, qui rendait 500.
+     */
+    public function test_un_profil_de_bailleur_present_n_est_pas_touche(): void
+    {
+        $user = User::factory()->create(['first_name' => 'Awa']);
+        Sanctum::actingAs($user);
+        $id = $this->postJson(self::ROUTE)->assertCreated()->json('data.agency.id');
+        $profil = OwnerProfile::query()->where('user_id', $user->id)->where('agency_id', $id)->sole();
+        $ligne = fn (): array => (array) DB::table('owner_profiles')->find($profil->id);
+
+        foreach (['inactive', 'blocked', 'supprimé'] as $etat) {
+            $etat === 'supprimé' ? $profil->delete() : $profil->forceFill(['status' => $etat])->save();
+            $avant = $ligne();
+
+            $this->postJson(self::ROUTE)
+                ->assertOk()
+                ->assertJsonPath('data.created', false)
+                ->assertJsonPath('data.agency.id', $id);
+
+            $this->assertSame($avant, $ligne(), $etat);
+        }
+        $this->assertSame(1, OwnerProfile::withTrashed()->where('user_id', $user->id)->count());
+    }
+
+    public function test_un_profil_de_bailleur_absent_se_cree_actif_dans_l_espace_existant(): void
+    {
+        $user = User::factory()->create();
+        $agence = Agency::factory()->create(['primary_admin_id' => $user->id]);
+        Sanctum::actingAs($user);
+
+        $this->postJson(self::ROUTE)->assertOk()->assertJsonPath('data.agency.id', $agence->id);
+
+        $this->assertSame('active', OwnerProfile::query()->where('user_id', $user->id)->where('agency_id', $agence->id)->sole()->status->value);
+    }
 }

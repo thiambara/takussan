@@ -13,6 +13,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
+use Spatie\Activitylog\Models\Activity;
 use Tests\ApiTestCase;
 use Tests\Support\FabriqueDemandesEtVisites;
 
@@ -366,5 +367,41 @@ class PropertyVisitReportTest extends ApiTestCase
             ->assertJsonPath('data.rating', 5);
         $this->postJson("/api/property-visits/{$limite->id}/feedback", ['role' => 'customer', 'rating' => 3])
             ->assertOk();
+    }
+
+    /**
+     * P375.02 (TCK-4075) — un collègue qui choisit la suite, ou renvoie le même compte rendu, n'en devient pas l'auteur ;
+     * s'il en change le contenu, le journal garde l'auteur, la date et le verdict d'avant, jamais la note.
+     */
+    public function test_le_compte_rendu_d_un_collegue_ne_se_remplace_pas_sans_trace(): void
+    {
+        $fiche = $this->fiche();
+        $visite = $this->visite([], $fiche);
+        $url = "/api/property-visits/{$visite->id}/report";
+        Sanctum::actingAs($this->agent);
+        $this->postJson($url, ['outcome' => 'interested', 'note' => 'Garant trouvé.'])->assertCreated();
+        $ecritLe = $visite->fresh()->reported_at;
+
+        $this->travel(2)->days();
+        $collegue = $this->personnel($this->agence);
+        Sanctum::actingAs($collegue);
+        $this->patchJson($url, ['follow_up' => 'remind'])->assertOk();
+        $this->patchJson($url, ['outcome' => 'interested', 'objections' => [], 'note' => 'Garant trouvé.'])->assertOk();
+
+        $this->assertSame($this->agent->id, $visite->fresh()->reported_by_id);
+        $this->assertTrue($ecritLe->equalTo($visite->fresh()->reported_at));
+        $this->assertSame($this->agent->id, CustomerNote::query()->where('property_visit_id', $visite->id)->sole()->author_id);
+        $journal = fn () => Activity::query()->where('event', 'visit.report_changed')->where('subject_id', $visite->id);
+        $this->assertSame(0, $journal()->count());
+
+        $this->patchJson($url, ['outcome' => 'not_interested', 'note' => 'Ne donne plus suite.'])->assertOk();
+        $this->assertSame($collegue->id, $visite->fresh()->reported_by_id);
+        $trace = $journal()->sole();
+        $this->assertSame($collegue->id, (int) $trace->causer_id);
+        $this->assertSame([$this->agent->id, 'interested', 'not_interested'], [
+            $trace->properties['previous_reported_by_id'], $trace->properties['previous_outcome'], $trace->properties['outcome'],
+        ]);
+        $this->assertStringNotContainsString('Garant', $trace->properties->toJson());
+        $this->assertSame($this->agence->id, (int) $trace->agency_id);
     }
 }

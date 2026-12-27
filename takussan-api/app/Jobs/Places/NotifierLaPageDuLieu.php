@@ -8,7 +8,7 @@ use Illuminate\Foundation\Queue\Queueable;
 
 /**
  * TCK-3027 (ADR-0141 § 4, § 5) — signale à IndexNow que la page d'un lieu a changé de texte (publié,
- * dépublié, ou republié en brouillon). Les gardes « production seulement » sont dans {@see IndexNow} ;
+ * dépublié, repassé en brouillon, ou déplacé par une fusion de quartiers). Les gardes « production seulement » sont dans {@see IndexNow} ;
  * un refus d'IndexNow ne lève pas (il est journalisé par le service), le job ne se rejoue donc pas.
  *
  * Le chemin est SANS langue (`/places/dakar/mermoz`) : `IndexNow::notifierChemins()` le décline sous

@@ -10,6 +10,7 @@ use App\Models\Lease;
 use App\Models\Property;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesAgencyMembers;
 use Tests\TestCase;
@@ -21,7 +22,9 @@ use Tests\TestCase;
  *   la création comme à la mise à jour ; la soumission à signature le refuse (422
  *   `inventory.unqualified_elements`) ;
  * - une pièce porte `completed` (booléen, nullable), stocké puis rendu tel quel ;
- * - les lecteurs de `state` (reprise de la sortie, PDF) ne cassent pas sur un état nul.
+ * - les lecteurs de `state` (reprise de la sortie, PDF) ne cassent pas sur un état nul ;
+ * - TCK-3864 (P330.01, ADR-0153 § 1) — une écriture par différence (`touched_rooms`, `removed_room_ids`) ne
+ *   change que les pièces désignées : deux personnes sur le même brouillon gardent chacune leur travail.
  */
 class InventoryPieceParPieceTest extends TestCase
 {
@@ -120,6 +123,93 @@ class InventoryPieceParPieceTest extends TestCase
         $pieces[0]['completed'] = 'peut-être';
         $this->postJson('/api/inventories', ['lease_id' => $this->lease->id, 'type' => 'move_in', 'general_condition' => 'good', 'rooms' => $pieces])
             ->assertUnprocessable()->assertJsonValidationErrors('rooms.0.completed');
+    }
+
+    /** TCK-3864 (P330.01) — A et B partent de la même lecture et touchent deux pièces différentes : les deux restent. */
+    public function test_deux_pieces_touchees_depuis_la_meme_lecture_restent_toutes_les_deux(): void
+    {
+        $id = $this->brouillon($this->piecesEnCours());
+        $lues = $this->lire($id)['rooms'];
+
+        $deB = $lues[1];
+        $deB['notes'] = 'Fuite sous l’évier';
+        $deB['elements'][0] = [...$deB['elements'][0], 'state' => 'usé', 'notes' => 'Fêlure'];
+        $terrasse = ['id' => 'piece-terrasse', 'name' => 'Terrasse', 'condition' => 'good', 'elements' => [['id' => 'element-carrelage', 'label' => 'Carrelage', 'state' => 'bon']]];
+        $this->patchJson("/api/inventories/{$id}", ['touched_rooms' => [$deB, $terrasse]])->assertOk();
+        $this->post("/api/inventories/{$id}/room-photos", ['room_id' => 'piece-terrasse', 'photos' => [UploadedFile::fake()->image('t.jpg')]], ['Accept' => 'application/json'])->assertOk();
+
+        $deA = $lues[0];
+        $deA['elements'][1]['state'] = 'endommagé';
+        $rendues = $this->patchJson("/api/inventories/{$id}", ['touched_rooms' => [$deA]])->assertOk()->json('data.rooms');
+
+        $this->assertSame(['Séjour', 'Cuisine', 'Chambre', 'Terrasse'], array_column($rendues, 'name'), 'la réponse rend aussi le travail de l’autre');
+        $fiche = $this->lire($id);
+        $this->assertSame('endommagé', $fiche['rooms'][0]['elements'][1]['state']);
+        $this->assertSame('Fuite sous l’évier', $fiche['rooms'][1]['notes']);
+        $this->assertSame(['usé', 'Fêlure'], [$fiche['rooms'][1]['elements'][0]['state'], $fiche['rooms'][1]['elements'][0]['notes']]);
+        $this->assertCount(1, collect($fiche['room_photos'])->firstWhere('room_id', 'piece-terrasse')['photos']);
+    }
+
+    /** TCK-3864 — la retenue saisie par l'un survit à l'enregistrement d'une autre pièce par l'autre. */
+    public function test_une_retenue_survit_a_l_enregistrement_d_une_autre_piece(): void
+    {
+        $id = $this->brouillon($this->piecesEnCours(), 'move_out');
+        $lues = $this->lire($id)['rooms'];
+
+        $deB = $lues[1];
+        $deB['elements'][0] = [...$deB['elements'][0], 'state' => 'endommagé', 'retention_amount' => 35000, 'retention_reason' => 'Évier fendu'];
+        $this->patchJson("/api/inventories/{$id}", ['touched_rooms' => [$deB]])->assertOk();
+        $this->patchJson("/api/inventories/{$id}", ['touched_rooms' => [[...$lues[0], 'notes' => 'Repeint']]])->assertOk();
+
+        $fiche = $this->lire($id);
+        $this->assertSame('Repeint', $fiche['rooms'][0]['notes']);
+        $this->assertEquals(35000, $fiche['rooms'][1]['elements'][0]['retention_amount']);
+        $this->assertSame('Évier fendu', $fiche['rooms'][1]['elements'][0]['retention_reason']);
+        $this->assertEquals(35000, $fiche['retention_total']);
+    }
+
+    /** TCK-3864 — un retrait ne retire que sa pièce, et la refaire ne change rien ; la même pièce garde le dernier enregistrement. */
+    public function test_un_retrait_ne_retire_que_sa_piece(): void
+    {
+        $id = $this->brouillon($this->piecesEnCours());
+        $lues = $this->lire($id)['rooms'];
+        $this->patchJson("/api/inventories/{$id}", ['touched_rooms' => [[...$lues[1], 'notes' => 'De B']]])->assertOk();
+
+        foreach ([1, 2] as $_) {
+            $this->patchJson("/api/inventories/{$id}", ['removed_room_ids' => [$lues[2]['id']]])->assertOk();
+        }
+        $this->assertSame([[$lues[0]['id'], null], [$lues[1]['id'], 'De B']], array_map(fn (array $r): array => [$r['id'], $r['notes'] ?? null], $this->lire($id)['rooms']));
+
+        $this->patchJson("/api/inventories/{$id}", ['touched_rooms' => [[...$lues[1], 'notes' => 'De A']]])->assertOk();
+        $this->assertSame('De A', $this->lire($id)['rooms'][1]['notes']);
+    }
+
+    /** TCK-3864 — les refus : les deux formes ensemble, une pièce sans identifiant, touchée et retirée, plus aucune pièce, trop de pièces. */
+    public function test_une_difference_mal_formee_est_refusee_et_n_ecrit_rien(): void
+    {
+        $id = $this->brouillon($this->piecesEnCours());
+        $lues = $this->lire($id)['rooms'];
+        $neuves = fn (int $n): array => array_map(fn (int $i): array => ['id' => "piece-neuve-{$i}", 'name' => "Pièce {$i}", 'condition' => 'good'], range(1, $n));
+
+        foreach ([
+            ['touched_rooms', ['rooms' => $lues, 'touched_rooms' => [$lues[0]]]],
+            ['removed_room_ids', ['rooms' => $lues, 'removed_room_ids' => [$lues[0]['id']]]],
+            ['touched_rooms.0.id', ['touched_rooms' => [array_diff_key($lues[0], ['id' => 0])]]],
+            ['touched_rooms.0.elements.0.state', ['touched_rooms' => [[...$lues[0], 'elements' => [['label' => 'Murs', 'state' => 'nuclear']]]]]],
+            ['removed_room_ids.0', ['touched_rooms' => [$lues[0]], 'removed_room_ids' => [$lues[0]['id']]]],
+            ['removed_room_ids', ['removed_room_ids' => array_column($lues, 'id')]],
+            ['touched_rooms', ['touched_rooms' => $neuves(18)]],
+        ] as [$champ, $corps]) {
+            $this->patchJson("/api/inventories/{$id}", $corps)->assertUnprocessable()->assertJsonValidationErrors($champ);
+        }
+        $this->assertSame($lues, $this->lire($id)['rooms']);
+        $this->patchJson("/api/inventories/{$id}", ['touched_rooms' => $neuves(17)])->assertOk();
+    }
+
+    /** @return array<string, mixed> */
+    private function lire(int $id): array
+    {
+        return $this->getJson("/api/inventories/{$id}")->assertOk()->json('data');
     }
 
     /** AC — la soumission refuse un élément sans état (nul ou absent) ; qualifiés, elle passe. */

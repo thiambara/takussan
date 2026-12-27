@@ -438,4 +438,24 @@ class GestesDeLaVisiteTest extends ApiTestCase
         $this->assertNotNull($visite->fresh()->cancelled_at); // ex-PropertyVisitTest::cancel_visit
         Notification::assertCount(1);
     }
+
+    /**
+     * P370.03 (TCK-4070) — une visite que personne ne tenait revient à qui la confirme : elle n'entrait ni dans ses
+     * visites, ni dans ses rappels. Pris ailleurs à cette heure, il la confirme quand même, sans la tenir.
+     */
+    public function test_confirmer_une_visite_sans_agent_la_confie_a_qui_confirme(): void
+    {
+        $visite = $this->visite(VisitStatus::Scheduled, ['agent_id' => null, 'scheduled_at' => now()->addDay()]);
+
+        Sanctum::actingAs($this->agent);
+        $this->postJson("/api/property-visits/{$visite->id}/confirm")->assertOk();
+        $this->assertSame($this->agent->id, $visite->fresh()->agent_id);
+
+        $autre = $this->visite(VisitStatus::Scheduled, [
+            'property_id' => $this->bienDe($this->agence)->id, 'agent_id' => null, 'scheduled_at' => $visite->fresh()->scheduled_at,
+        ]);
+        $this->postJson("/api/property-visits/{$autre->id}/confirm")->assertOk();
+        $this->assertNull($autre->fresh()->agent_id);
+        $this->assertSame(VisitStatus::Confirmed, $autre->fresh()->status);
+    }
 }

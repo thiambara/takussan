@@ -2,13 +2,17 @@
 
 namespace Tests\Feature\Api;
 
+use App\Models\Agency;
 use App\Models\Property;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
+use League\Flysystem\UnableToWriteFile;
+use Tests\Support\DisqueEnPanne;
 use Tests\Support\ImageEnTete;
 use Tests\TestCase;
 
@@ -112,6 +116,55 @@ class PropertyMediaTest extends TestCase
         $this->assertSame([], glob($temp.'/*') ?: []);
 
         File::deleteDirectory($temp);
+    }
+
+    /**
+     * TCK-3272 (P272.07) — une panne du disque ne se dit plus « image illisible » : son message est à
+     * elle, l'équipe l'apprend, et les photos saines du lot restent.
+     */
+    public function test_a_storage_failure_is_told_apart_from_an_unreadable_image(): void
+    {
+        Exceptions::fake();
+        $owner = User::factory()->create();
+        $property = Property::factory()->create(['user_id' => $owner->id]);
+        Sanctum::actingAs($owner);
+        DisqueEnPanne::prive(fn (string $chemin) => str_ends_with($chemin, '/panne.jpg'));
+
+        $this->postJson("/api/properties/{$property->id}/media", [
+            'photos' => [
+                UploadedFile::fake()->image('good.jpg'),
+                UploadedFile::fake()->image('panne.jpg'),
+                $this->truncatedPng('broken.png'),
+            ],
+        ], ['Accept-Language' => 'fr'])
+            ->assertStatus(422)
+            ->assertJsonMissingValidationErrors(['photos.0'])
+            ->assertJsonValidationErrors([
+                'photos.1' => "Cette photo n'a pas pu être enregistrée. Réessayez dans un moment.",
+                'photos.2' => 'Cette image ne peut pas être traitée. Vérifiez le fichier puis réessayez.',
+            ]);
+
+        $this->assertSame(['good.jpg'], $property->refresh()->getMedia('photos')->pluck('file_name')->all());
+        $this->assertDatabaseCount('media', 1);
+        Exceptions::assertReported(UnableToWriteFile::class);
+        Exceptions::assertReportedCount(1);
+    }
+
+    /** TCK-3272 — la miniature s'écrit sur le disque public : en panne lui aussi, c'est un enregistrement en échec. */
+    public function test_a_thumbnail_that_cannot_be_written_is_a_storage_failure(): void
+    {
+        Exceptions::fake();
+        $owner = User::factory()->create();
+        $property = Property::factory()->create(['user_id' => $owner->id]);
+        Sanctum::actingAs($owner);
+        DisqueEnPanne::public();
+
+        $this->postJson("/api/properties/{$property->id}/media", ['photos' => [UploadedFile::fake()->image('a.jpg')]], ['Accept-Language' => 'en'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['photos.0' => 'This photo could not be saved. Please try again in a moment.']);
+
+        $this->assertDatabaseCount('media', 0);
+        Exceptions::assertReportedCount(1);
     }
 
     /** En-tête PNG valide (signature + IHDR 64×64), corps à zéro : `image` passe, GD échoue. */
@@ -262,8 +315,10 @@ class PropertyMediaTest extends TestCase
     /** TCK-892 (P10.09) — `version_urls` suffixe `?v=<updated_at>` : déplacer une photo ne change pas son URL. */
     public function test_reordering_keeps_the_photo_urls(): void
     {
-        $owner = User::factory()->create();
-        $property = Property::factory()->create(['user_id' => $owner->id]);
+        // Un bailleur client de l'agence : l'administrateur, lui, reçoit l'original par une URL signée, datée.
+        $agency = Agency::factory()->create();
+        $owner = User::factory()->withOwnerProfile($agency)->create();
+        $property = Property::factory()->create(['user_id' => $owner->id, 'agency_id' => $agency->id]);
         Sanctum::actingAs($owner);
 
         $r1 = $this->postJson("/api/properties/{$property->id}/media", [
@@ -285,5 +340,90 @@ class PropertyMediaTest extends TestCase
                 $this->assertSame($before[$id][$key], $after[$id][$key], "L'URL {$key} de la photo {$id} a changé au réordonnancement.");
             }
         }
+    }
+
+    /** TCK-3822 (P330.09) — l'un met sa photo en couverture, l'autre, sur une grille d'avant, déplace la troisième. */
+    public function test_deplacer_une_photo_garde_la_couverture_choisie_entre_temps(): void
+    {
+        [$property, [$a, $b, $c]] = $this->bienAvecPhotos(3);
+        $d = $this->ajouterUnePhoto($property);
+        $this->putJson("/api/properties/{$property->id}/media/reorder", ['media_id' => $d, 'position' => 1])->assertOk();
+
+        $this->putJson("/api/properties/{$property->id}/media/reorder", ['media_id' => $c, 'position' => 2])->assertOk();
+
+        $this->assertSame([$d => 1, $c => 2, $a => 3, $b => 4], $this->rangs($property));
+    }
+
+    /** TCK-3822 — entre deux couvertures, la dernière choisie l'emporte ; une place au-delà de la fin vaut la fin. */
+    public function test_la_derniere_couverture_choisie_l_emporte(): void
+    {
+        [$property, [$a, $b, $c]] = $this->bienAvecPhotos(3);
+
+        $this->putJson("/api/properties/{$property->id}/media/reorder", ['media_id' => $b, 'position' => 1])->assertOk();
+        $this->putJson("/api/properties/{$property->id}/media/reorder", ['media_id' => $c, 'position' => 1])->assertOk();
+        $this->assertSame([$c => 1, $b => 2, $a => 3], $this->rangs($property));
+
+        $this->putJson("/api/properties/{$property->id}/media/reorder", ['media_id' => $c, 'position' => 40])->assertOk();
+        $this->assertSame([$b => 1, $a => 2, $c => 3], $this->rangs($property));
+    }
+
+    /** TCK-3822 — `order` reste admise : une photo qu'elle ne nomme pas passe à la suite, sans rang en double. */
+    public function test_un_ordre_incomplet_range_les_autres_photos_a_la_suite(): void
+    {
+        [$property, [$a, $b, $c, $d]] = $this->bienAvecPhotos(4);
+
+        $this->putJson("/api/properties/{$property->id}/media/reorder", ['order' => [$c, $a, $c, 999999]])->assertOk();
+
+        $this->assertSame([$c => 1, $a => 2, $b => 3, $d => 4], $this->rangs($property));
+    }
+
+    /** TCK-3822 — la photo d'un autre bien, ou déjà supprimée, ne déplace rien. */
+    public function test_une_photo_qui_n_est_pas_du_bien_ne_deplace_rien(): void
+    {
+        [$property, [$a, $b]] = $this->bienAvecPhotos(2);
+        $ailleurs = Property::factory()->create(['user_id' => $property->user_id]);
+        $etrangere = $this->ajouterUnePhoto($ailleurs);
+
+        $this->putJson("/api/properties/{$property->id}/media/reorder", ['media_id' => $etrangere, 'position' => 1])->assertOk();
+
+        $this->assertSame([$a => 1, $b => 2], $this->rangs($property));
+        $this->assertSame([$etrangere => 1], $this->rangs($ailleurs));
+    }
+
+    /** TCK-3822 — une forme ou l'autre : ni les deux ensemble, ni un geste sans sa place. */
+    public function test_le_geste_et_l_ordre_ne_se_melangent_pas(): void
+    {
+        [$property, [$a, $b]] = $this->bienAvecPhotos(2);
+        $url = "/api/properties/{$property->id}/media/reorder";
+
+        $this->putJson($url, ['order' => [$b, $a], 'media_id' => $b, 'position' => 1])->assertUnprocessable()->assertJsonValidationErrors('order');
+        $this->putJson($url, ['media_id' => $b])->assertUnprocessable()->assertJsonValidationErrors('position');
+        $this->putJson($url, ['position' => 1])->assertUnprocessable()->assertJsonValidationErrors('media_id');
+        $this->putJson($url, ['media_id' => $b, 'position' => 0])->assertUnprocessable()->assertJsonValidationErrors('position');
+
+        $this->assertSame([$a => 1, $b => 2], $this->rangs($property));
+    }
+
+    /** @return array{0: Property, 1: list<int>} */
+    private function bienAvecPhotos(int $nombre): array
+    {
+        Storage::fake('public');
+        $owner = User::factory()->create();
+        $property = Property::factory()->create(['user_id' => $owner->id]);
+        Sanctum::actingAs($owner);
+
+        return [$property, array_map(fn (): int => $this->ajouterUnePhoto($property), range(1, $nombre))];
+    }
+
+    private function ajouterUnePhoto(Property $property): int
+    {
+        return $this->postJson("/api/properties/{$property->id}/media", ['photos' => [UploadedFile::fake()->image('p.jpg')]])
+            ->assertCreated()->json('data.0.id');
+    }
+
+    /** @return array<int, int> photo → rang, dans l'ordre de la grille */
+    private function rangs(Property $property): array
+    {
+        return collect($this->getJson("/api/properties/{$property->id}/media")->assertOk()->json('data'))->pluck('order', 'id')->all();
     }
 }

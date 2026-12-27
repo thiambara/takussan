@@ -5,6 +5,7 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { XIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
 
+import { PiedDeSurface } from "@/components/ui/pied-de-surface"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetClose, SheetPortal, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { useMatchesMedia } from "@/hooks/useMatchesMedia"
@@ -108,6 +109,8 @@ function PanneauDroit({
           data-formulaire={plein ? "" : undefined}
           className={cn(
             "fixed inset-y-0 right-0 z-50 flex w-full flex-col bg-card text-card-foreground outline-none duration-200 xl:w-panneau xl:border-l xl:border-border xl:shadow-panneau",
+            // TCK-3250 — sans transition en saisie : le champ est ramené en vue dans la géométrie finale.
+            "saisie:transition-none",
             // ADR-0133 (TCK-2995) — en saisie, sous `xl`, calé sur la fenêtre visible.
             "max-xl:saisie:top-[var(--vue-top,0px)] max-xl:saisie:bottom-auto max-xl:saisie:h-[var(--vue-h,100dvh)]",
             plein && "bg-background text-foreground",
@@ -163,7 +166,7 @@ function PanneauDroit({
             {children}
           </div>
           {pied ? (
-            <div
+            <PiedDeSurface
               data-slot="panneau-droit-pied"
               className={cn(
                 "flex flex-none gap-2 border-t border-border",
@@ -173,7 +176,7 @@ function PanneauDroit({
               )}
             >
               {pied}
-            </div>
+            </PiedDeSurface>
           ) : null}
         </DialogPrimitive.Popup>
       </SheetPortal>

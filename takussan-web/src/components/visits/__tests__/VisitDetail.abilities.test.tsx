@@ -27,7 +27,7 @@ const mutation = { mutateAsync: vi.fn(), isPending: false };
 
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ user: { id: 7, roles: ['owner', 'customer'] } }) }));
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
   usePathname: () => '/app/visits/1',
   useSearchParams: () => new URLSearchParams(),
 }));
@@ -178,7 +178,9 @@ describe('<VisitDetail> — gestes jugés par l’API (P152.04)', () => {
     expect(screen.getByRole('button', { name: f.barre.absent })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: f.autres.replanifier })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: f.bureau.plusDActions }));
-    expect(await screen.findByRole('button', { name: f.autres.confirmer })).toBeInTheDocument();
+    // L'heure est passée (TCK-3763) : le geste est d'en fixer une autre.
+    expect(await screen.findByRole('button', { name: f.autres.autreCreneau })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: f.autres.confirmer })).toBeNull();
     expect(screen.getByRole('button', { name: new RegExp(`^${f.autres.annuler}`) })).toBeInTheDocument();
   });
 });

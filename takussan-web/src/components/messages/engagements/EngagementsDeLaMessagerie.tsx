@@ -3,11 +3,12 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
-import { EmptyState } from '@/components/feedback';
+import { EchecDeLecture, EmptyState } from '@/components/feedback';
 import { PuceDeFiltre, RangeeDePuces } from '@/components/ui/puce-de-filtre';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useApiQuery } from '@/hooks/useApiQuery';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { lectureManquante } from '@/lib/nature-de-l-erreur';
 import { cn } from '@/lib/utils';
 
 import { ENCRE_DE_L_ETAT, type EtatDEngagement, type ProjectionEngagement } from './engagement';
@@ -80,9 +81,10 @@ export function EngagementsDeLaMessagerie({
   const f = useFormatteurs();
   const [puce, setPuce] = useState<PuceDesEngagements>('owed');
   const [maintenant] = useState(() => new Date());
-  const { data, isLoading } = useApiQuery<PageDesEngagements>(engagementsQueryKey(puce), '/api/commitments', {
+  const lecture = useApiQuery<PageDesEngagements>(engagementsQueryKey(puce), '/api/commitments', {
     params: parametresDesEngagements(puce),
   });
+  const { data, isLoading } = lecture;
   const lignes = data?.data ?? [];
   const comptes = data?.meta?.counts;
   const groupes = ORDRE.map((g) => ({ g, lignes: lignes.filter((l) => groupeDe(l, maintenant) === g) })).filter((x) => x.lignes.length > 0);
@@ -107,6 +109,8 @@ export function EngagementsDeLaMessagerie({
           <Skeleton className="h-12 w-full rounded-xl" />
           <Skeleton className="h-12 w-full rounded-xl" />
         </div>
+      ) : lectureManquante(lecture) ? (
+        <EchecDeLecture lectures={[lecture]} className="m-4" />
       ) : groupes.length === 0 ? (
         <EmptyState variant="nue" data-testid="engagements-vide" title={t('vide')} description={t('videAide')} />
       ) : forme === 'tableau' ? (

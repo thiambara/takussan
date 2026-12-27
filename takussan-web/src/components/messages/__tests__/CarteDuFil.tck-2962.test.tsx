@@ -10,7 +10,7 @@
  */
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api';
 import { withIntl } from '@/test/intl';
 import type { Message } from '@/types/message';
@@ -80,7 +80,11 @@ const DEVIS = {
 beforeEach(() => {
   apiRequest.mockReset();
   apiRequest.mockResolvedValue({ data: {} });
+  // Les visites de ce fichier sont à venir : passées, elles ne se confirment plus (TCK-3763).
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-11-18T09:00:00Z'));
 });
+afterEach(() => vi.useRealTimers());
 
 function cheminsAppeles(): string[] {
   return apiRequest.mock.calls.map(([chemin]) => String(chemin));
@@ -115,6 +119,18 @@ describe('AC1 — le devis lu par le demandeur ne porte aucun montant', () => {
     expect(screen.getByRole('button', { name: 'Refuser' })).toBeInTheDocument();
   });
 
+  it('TCK-4059 (P359.02) — un devis expiré : « Refuser » seul, et la phrase dit pourquoi', () => {
+    monter(
+      evenement('maintenance_request', 'maintenance.quote_submitted', {
+        ...DEVIS,
+        abilities: { can_decide_quote: true, can_approve_quote: false, can_view_quote_pdf: true },
+      }),
+    );
+    expect(screen.getByText(/^Ce devis n’est plus valable/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Approuver le devis' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Refuser' })).toBeInTheDocument();
+  });
+
   it('le prestataire lit son devis (droit de le lire) sans geste de décision', () => {
     const { container } = monter(
       evenement('maintenance_request', 'maintenance.quote_submitted', {
@@ -135,6 +151,7 @@ describe('AC2 — un geste n’existe que par son `ability`, et appelle la route
     const relu = vi.spyOn(client, 'invalidateQueries');
 
     fireEvent.click(screen.getByRole('button', { name: 'Approuver le devis' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Confirmer : / }));
 
     await waitFor(() => expect(apiRequest).toHaveBeenCalledTimes(1));
     expect(cheminsAppeles()).toEqual(['/api/maintenance-requests/4/quote/approve']);
@@ -169,6 +186,13 @@ describe('AC2 — un geste n’existe que par son `ability`, et appelle la route
     monter(evenement('property_visit', 'visit.rescheduled', { ...visite, abilities: { confirm: true } }));
     fireEvent.click(screen.getByRole('button', { name: 'Confirmer ce moment' }));
     await waitFor(() => expect(cheminsAppeles()).toEqual(['/api/property-visits/9/confirm']));
+  });
+
+  it('TCK-3763 — l’heure passée, la carte mène au choix d’une autre heure au lieu de confirmer', () => {
+    vi.setSystemTime(new Date('2026-11-22T09:00:00Z'));
+    monter(evenement('property_visit', 'visit.requested', { id: 9, status: 'scheduled', scheduled_at: '2026-11-21T10:00:00Z', abilities: { confirm: true } }));
+    expect(screen.queryByRole('button', { name: 'Confirmer ce moment' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Autre créneau' })).toHaveAttribute('href', '/app/visits/9?heure=autre');
   });
 
   it('un 403 de la route se dit comme un refus, et le fil se relit', async () => {
@@ -261,7 +285,7 @@ describe('Loyer — une carte, plusieurs lectures', () => {
   });
 
   it('le personnel : « Encaisser à la main » poste sur l’échéance avec son moyen ; ni payer ni « Relancer »', async () => {
-    monter(evenement('lease_payment', 'lease_payment.overdue', { ...ECHEANCE, abilities: { pay: false, remind: true, record_payment: true } }));
+    monter(evenement('lease_payment', 'lease_payment.overdue', { ...ECHEANCE, due_date: '2099-12-05', abilities: { pay: false, remind: true, record_payment: true } }));
 
     expect(screen.queryByRole('link', { name: 'Payer' })).toBeNull();
     expect(screen.queryByText(/Relancer/)).toBeNull();
@@ -271,6 +295,39 @@ describe('Loyer — une carte, plusieurs lectures', () => {
 
     await waitFor(() => expect(cheminsAppeles()).toEqual(['/api/lease-payments/31/mark-paid']));
     expect(apiRequest.mock.calls[0]![1]).toMatchObject({ method: 'POST', body: { payment_method: 'bank_transfer' } });
+  });
+
+  it('« Encaisser à la main » : un jour à venir ne se choisit pas (P349.02, TCK-4015)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-20T10:00:00Z') });
+    try {
+      monter(evenement('lease_payment', 'lease_payment.overdue', { ...ECHEANCE, abilities: { pay: false, remind: true, record_payment: true } }));
+      fireEvent.click(screen.getByRole('button', { name: 'Encaisser à la main' }));
+      fireEvent.click(await screen.findByLabelText('Date de l’encaissement'));
+      expect(await screen.findByRole('button', { name: /\b21 décembre 2026|\b21 déc/ })).toBeDisabled();
+      expect(screen.getByRole('button', { name: /\b20 décembre 2026|\b20 déc/ })).toBeEnabled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('« Encaisser à la main » : le jour même pour une échéance du mois, une date à saisir pour une ancienne (P324.05, TCK-3760)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-20T10:00:00Z') });
+    try {
+      const record_payment = { abilities: { pay: false, remind: false, record_payment: true } };
+      const { unmount } = monter(evenement('lease_payment', 'lease_payment.overdue', { ...ECHEANCE, ...record_payment }));
+      fireEvent.click(screen.getByRole('button', { name: 'Encaisser à la main' }));
+      expect(await screen.findByLabelText('Date de l’encaissement')).toHaveTextContent('20');
+      unmount();
+
+      monter(evenement('lease_payment', 'lease_payment.overdue', { ...ECHEANCE, due_date: '2026-10-05', ...record_payment }));
+      fireEvent.click(screen.getByRole('button', { name: 'Encaisser à la main' }));
+      expect(await screen.findByText(/plus d’un mois/)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Encaisser' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('Indiquez la date de l’encaissement.');
+      expect(apiRequest).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('payée : l’état est fait, sans geste', () => {
@@ -333,6 +390,19 @@ describe('État des lieux, passage, bail', () => {
 
     monter(evenement('maintenance_request', 'maintenance.slot_set', { ...passage, abilities: { can_request_reschedule: false } }));
     expect(screen.queryByRole('button', { name: 'Proposer un autre moment' })).toBeNull();
+  });
+
+  it('TCK-4060 (P360.04) — bail en préavis : la période finit à la sortie, pas au terme', () => {
+    monter({
+      ...evenement('lease', 'lease.shared', {
+        id: 8, reference_number: 'BAIL-2026-008', status: 'terminating', start_date: '2025-09-01', end_date: '2027-08-31', early_termination_effective_date: '2026-12-31',
+      }),
+      type: 'card',
+      sender_id: 3,
+      action_attendue: undefined,
+    });
+    expect(screen.getByText(/31 déc/)).toBeInTheDocument();
+    expect(screen.queryByText(/31 août/)).toBeNull();
   });
 
   it('bail : la fiche du bail, aucun geste', () => {

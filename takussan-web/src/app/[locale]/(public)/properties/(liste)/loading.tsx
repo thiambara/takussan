@@ -46,7 +46,7 @@ export function PropertiesSkeleton() {
 
       <div className="max-w-[1440px] mx-auto px-4 md:px-8 lg:px-16 py-8">
         <div className="flex gap-6 items-start">
-          <aside className="hidden lg:block w-[280px] shrink-0 space-y-6" aria-hidden="true">
+          <aside className="hidden lg:block w-[17.5rem] shrink-0 space-y-6" aria-hidden="true">
             <Skeleton className="h-9 w-2/3" />
             {Array.from({ length: 5 }).map((_, i) => (
               <div key={i} className="space-y-3">

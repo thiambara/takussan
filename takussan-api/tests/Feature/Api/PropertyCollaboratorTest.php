@@ -183,6 +183,23 @@ class PropertyCollaboratorTest extends TestCase
             ->assertJsonValidationErrors(['commission_share']);
     }
 
+    /** TCK-4090 (P86.03) — une part restée sur un « gestionnaire » n'est jamais servie : elle ne prend pas la place d'un agent, et se rejuge s'il le devient. */
+    public function test_la_part_d_une_ligne_hors_du_role_agent_ne_prend_pas_de_place(): void
+    {
+        [, $property] = $this->bienDUnBailleur();
+        $gestionnaire = PropertyCollaborator::create([
+            'property_id' => $property->id, 'user_id' => $this->agentDe($property->agency_id)->id,
+            'role' => CollaboratorRole::Manager->value, 'commission_share' => 60, 'invited_at' => now(),
+        ]);
+        Sanctum::actingAs($this->adminDe($property->agency_id));
+
+        $this->postJson("/api/properties/{$property->id}/collaborators", [
+            'user_id' => $this->agentDe($property->agency_id)->id, 'role' => CollaboratorRole::Agent->value, 'commission_share' => 50,
+        ])->assertCreated();
+        $this->putJson("/api/properties/{$property->id}/collaborators/{$gestionnaire->id}", ['role' => CollaboratorRole::Agent->value])
+            ->assertStatus(422)->assertJsonValidationErrors(['commission_share']);
+    }
+
     public function test_store_allows_boundary_total_commission_of_exactly_100(): void
     {
         [, $property] = $this->bienDUnBailleur();
@@ -419,10 +436,10 @@ class PropertyCollaboratorTest extends TestCase
             ->assertStatus(422);
     }
 
-    public function test_store_refuse_tout_collaborateur_sur_un_bien_sans_agence(): void
+    public function test_store_refuse_l_agent_d_une_agence_sur_le_bien_d_un_hote(): void
     {
         $bailleur = User::factory()->create();
-        $property = Property::factory()->create(['user_id' => $bailleur->id, 'agency_id' => null]);
+        $property = Property::factory()->create(['user_id' => $bailleur->id]);
         $agent = $this->agentDe(Agency::factory()->create()->id);
 
         Sanctum::actingAs($bailleur);

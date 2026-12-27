@@ -1,9 +1,11 @@
 'use client';
 
+import { EchecDeLecture } from '@/components/feedback';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
 import { useAgenceDuPersonnelActif } from '@/hooks/usePersonnelActif';
 import { useMyProfiles } from '@/hooks/useProfiles';
+import { lectureManquante } from '@/lib/nature-de-l-erreur';
 
 import { DocumentsDeLAgence } from './agence/DocumentsDeLAgence';
 import { CoffreDeDocuments } from './coffre/CoffreDeDocuments';
@@ -37,6 +39,9 @@ export function EspaceDesDocuments() {
       </div>
     );
   }
+
+  // P284.06 — sans profils, rien ne dit quel écran ouvrir : l'échec, pas le coffre personnel par défaut.
+  if (user && lectureManquante(profils)) return <EchecDeLecture lectures={[profils]} />;
 
   if (agence !== null) return <DocumentsDeLAgence />;
 

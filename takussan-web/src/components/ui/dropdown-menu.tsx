@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { Button as ButtonPrimitive } from "@base-ui/react/button"
 import { Menu as MenuPrimitive } from "@base-ui/react/menu"
 
 import { cn } from "@/lib/utils"
@@ -9,9 +10,25 @@ function DropdownMenu({ ...props }: MenuPrimitive.Root.Props) {
   return <MenuPrimitive.Root data-slot="dropdown-menu" {...props} />
 }
 
-function DropdownMenuTrigger({ ...props }: MenuPrimitive.Trigger.Props) {
+/**
+ * `enAttente` (P306.01) — le geste choisi est en cours d'envoi. Avec `disabled`, le menu qui se ferme ne peut pas
+ * rendre le focus à son bouton, et le clavier repart du haut de la page. `Menu.Trigger` ne connaît pas
+ * `focusableWhenDisabled` : c'est le bouton rendu qui le porte et qui arrête la souris comme le clavier. Un
+ * déclencheur qui rend un `Button` écrit donc `enAttente` sur ce `Button`.
+ */
+function DropdownMenuTrigger({
+  enAttente,
+  render,
+  ...props
+}: MenuPrimitive.Trigger.Props &
+  ({ readonly enAttente?: undefined } | { readonly enAttente: boolean; readonly render?: undefined })) {
   return (
-    <MenuPrimitive.Trigger data-slot="dropdown-menu-trigger" {...props} />
+    <MenuPrimitive.Trigger
+      data-slot="dropdown-menu-trigger"
+      // Le même élément avant, pendant et après l'attente : un bouton remonté perdrait le focus.
+      render={enAttente === undefined ? render : <ButtonPrimitive disabled={enAttente} focusableWhenDisabled={enAttente} />}
+      {...props}
+    />
   )
 }
 

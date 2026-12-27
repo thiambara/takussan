@@ -8,6 +8,7 @@ use App\Models\Enums\BankStatementLineMatchStatus;
 use App\Services\Accounting\ReconciliationMatcher;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\DB;
 
 /**
  * TCK-933 (P43.02) — rapproche UN lot de lignes d'un relevé, mis en file par
@@ -56,8 +57,15 @@ class MatchBankStatementLinesJob implements ShouldQueue
 
                 $suggestion = $matcher->suggestFor($line);
 
-                if ($suggestion !== null) {
-                    $line->update([
+                if ($suggestion === null) {
+                    return;
+                }
+
+                // TCK-3463 — ce job tourne aussi pendant que l'admin travaille sur le relevé : la ligne se relit
+                // sous verrou, et une ligne confirmée ou ignorée depuis sa lecture ne se réécrit pas.
+                DB::transaction(function () use ($line, $suggestion): void {
+                    $locked = BankStatementLine::query()->unmatched()->whereKey($line->id)->lockForUpdate()->first();
+                    $locked?->update([
                         'match_status' => BankStatementLineMatchStatus::Suggested,
                         'matched_payment_type' => $suggestion->paymentType,
                         'matched_payment_id' => $suggestion->paymentId,
@@ -65,7 +73,7 @@ class MatchBankStatementLinesJob implements ShouldQueue
                         'matched_part' => $suggestion->part,
                         'match_confidence' => $suggestion->confidence,
                     ]);
-                }
+                });
             });
     }
 }

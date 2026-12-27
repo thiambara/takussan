@@ -153,13 +153,12 @@ function agent(overrides: Partial<AgentDto> = {}): AgentDto {
     phone_verified: true,
     city: 'Dakar',
     specialty: 'Location',
-    years_of_experience: 6,
     avatar_url: null,
     agency: { id: 3, name: 'Dakar Immo', slug: 'dakar-immo' },
     portfolio_count: 9,
     portfolio_total: 9,
     portfolio: [],
-    stats: { rent_count: 6, sale_count: 3, cities: 2, years: 6 },
+    stats: { rent_count: 6, sale_count: 3, cities: 2 },
     ...overrides,
   };
 }
@@ -284,7 +283,6 @@ describe('fiche d’un propriétaire sous /agents — TCK-573', () => {
       public_role: 'owner',
       bio: null,
       specialty: null,
-      years_of_experience: null,
       // Un propriétaire rattaché à une agence ne devient pas pour autant « Agent chez » elle.
       agency: { id: 3, name: 'Dakar Immo', slug: 'dakar-immo' },
       managing_agency: { id: 3, name: 'Dakar Immo', slug: 'dakar-immo' },
@@ -431,7 +429,7 @@ describe("TCK-1321 (P117.03) — les zones d'intervention de l'agent", () => {
 
     render(withIntl(await Page({ params: params() })));
 
-    expect(screen.getByText(/Dakar · Location · /)).toBeInTheDocument();
+    expect(screen.getByText(/· Dakar · Location$/)).toBeInTheDocument();
     expect(screen.queryByText(/Plateau/)).not.toBeInTheDocument();
   });
 });

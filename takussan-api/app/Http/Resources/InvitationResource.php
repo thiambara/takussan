@@ -33,7 +33,7 @@ class InvitationResource extends BaseResource
             // l'existence du compte : avant l'acceptation, ce champ disait à l'invitant si l'adresse
             // ou le numéro vérifié avait un compte sur la plateforme. Aucun écran ne le lisait.
             'invited_user_id' => $this->status === InvitationStatus::Accepted ? $this->invited_user_id : null,
-            'expires_at' => $this->iso($this->expires_at),
+            'expires_at' => $this->iso($this->terme()),
             'accepted_at' => $this->iso($this->accepted_at),
             'revoked_at' => $this->iso($this->revoked_at),
             'last_reminded_at' => $this->iso($this->last_reminded_at),
@@ -49,10 +49,10 @@ class InvitationResource extends BaseResource
             'abilities' => $this->when(
                 $request->user() !== null && $this->porteCeQueLaRegleLit()
                     && $this->resource->getAttribute('invitable_type') === (new Customer)->getMorphClass(),
-                fn (): array => [
+                fn (): array => $this->droits([
                     'resend' => $request->user()->can('resend', $this->resource),
                     'revoke' => $request->user()->can('revoke', $this->resource),
-                ],
+                ]),
             ),
             // P181.05 (TCK-2221) — `metadata` n'est pas rendu : il porte des clés internes que
             // l'API relit (`level`, `from_maintenance_request_id`, `deep_link_consumed_at`,
@@ -90,7 +90,6 @@ class InvitationResource extends BaseResource
         }
 
         return $this->status === InvitationStatus::Sent
-            && $this->expires_at !== null
-            && $this->expires_at->isPast();
+            && $this->terme()?->isPast() === true;
     }
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { withIntl } from '@/test/intl';
@@ -60,6 +60,25 @@ describe('<VisitFeedbackForm>', () => {
     expect(await screen.findByText(/bien été enregistré/i)).toBeInTheDocument();
   });
 
+  // TCK-3999 (P347.05) — une note non donnée n'est pas un cinq sur cinq (comme `AvisDuClient`).
+  it.each(['customer', 'agent'] as const)('sans étoile choisie, rien ne part (%s)', async (role) => {
+    const user = userEvent.setup();
+    render(wrap(<VisitFeedbackForm visitId={3} role={role} />));
+
+    for (const etoile of screen.getAllByRole('button', { name: /étoile/ })) {
+      expect(etoile).toHaveAttribute('aria-pressed', 'false');
+      expect(etoile).not.toHaveClass('text-warning');
+    }
+    await user.type(screen.getByRole('textbox'), 'Agent en retard, bien sale');
+    expect(screen.getByRole('button', { name: /envoyer/i })).toBeDisabled();
+    fireEvent.submit(document.querySelector('form')!);
+    expect(mutateAsync).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: '1 étoile' }));
+    await user.click(screen.getByRole('button', { name: /envoyer/i }));
+    expect(mutateAsync).toHaveBeenCalledWith({ role, rating: 1, comment: 'Agent en retard, bien sale' });
+  });
+
   it('labels the form differently when role=agent', () => {
     render(wrap(<VisitFeedbackForm visitId={1} role="agent" />));
     expect(screen.getByText(/retour agent/i)).toBeInTheDocument();
@@ -70,6 +89,7 @@ describe('<VisitFeedbackForm>', () => {
     mutateAsync.mockRejectedValueOnce(new Error('Feedback window has closed for this visit.'));
     render(wrap(<VisitFeedbackForm visitId={1} role="customer" />));
 
+    await user.click(screen.getByRole('button', { name: '4 étoiles' }));
     await user.click(screen.getByRole('button', { name: /envoyer/i }));
 
     expect(await screen.findByText(/feedback window has closed/i)).toBeInTheDocument();

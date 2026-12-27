@@ -64,6 +64,57 @@ class MediaDiskPrivatePhotosTest extends TestCase
         $this->assertLessThanOrEqual(600, getimagesizefromstring($bytes)[0]);
     }
 
+    /**
+     * TCK-3423 (P289.01) — une vignette perdue sur un disque qui lève laissait la photo hors du PDF, alors que
+     * l'original existait. Sans l'original non plus, la photo est omise et sa pièce dit combien manquent.
+     */
+    public function test_a_photo_whose_preview_is_lost_is_embedded_from_its_original(): void
+    {
+        [$owner, $inventory] = $this->signedInventory();
+        $kitchen = $this->roomPhoto($inventory, 'Kitchen');
+        $this->roomPhoto($inventory, 'Living room');
+        Sanctum::actingAs($owner);
+
+        $healthy = $this->inventoryPdf($inventory);
+        $this->assertSame(['Kitchen' => 1, 'Living room' => 1], $healthy['photos']);
+        $this->assertStringNotContainsString("n'a pas pu être jointe", $healthy['html']);
+
+        Storage::disk('r2-private')->delete($kitchen->getPathRelativeToRoot('preview'));
+        $fallback = $this->inventoryPdf($inventory);
+        $this->assertSame(['Kitchen' => 1, 'Living room' => 1], $fallback['photos']);
+        $this->assertStringNotContainsString("n'a pas pu être jointe", $fallback['html']);
+
+        Storage::disk('r2-private')->delete($kitchen->getPathRelativeToRoot());
+        $lost = $this->inventoryPdf($inventory);
+        $this->assertSame(['Living room' => 1], $lost['photos']);
+        $this->assertSame(1, substr_count($lost['html'], "Une photo de cette pièce n'a pas pu être jointe à ce document."));
+        $this->assertSame($healthy['hash'], $lost['hash']);
+    }
+
+    /** TCK-3423 — au pluriel, dans la langue de la requête, sous les photos de la seule pièce concernée. */
+    public function test_the_room_says_how_many_photos_are_missing(): void
+    {
+        [$owner, $inventory] = $this->signedInventory();
+        foreach ([1, 2] as $_) {
+            $lost = $this->roomPhoto($inventory, 'Kitchen');
+            Storage::disk('r2-private')->delete($lost->getPathRelativeToRoot('preview'));
+            Storage::disk('r2-private')->delete($lost->getPathRelativeToRoot());
+        }
+        $this->roomPhoto($inventory, 'Kitchen');
+        Sanctum::actingAs($owner);
+
+        $expected = [
+            'fr' => "2 photos de cette pièce n'ont pas pu être jointes à ce document.",
+            'en' => '2 photos of this room could not be included in this document.',
+            'wo' => "2 photos de cette pièce n'ont pas pu être jointes à ce document.",
+        ];
+        foreach ($expected as $locale => $line) {
+            $pdf = $this->inventoryPdf($inventory, $locale);
+            $this->assertSame(['Kitchen' => 1], $pdf['photos'], $locale);
+            $this->assertSame(1, substr_count($pdf['html'], $line), $locale);
+        }
+    }
+
     public function test_the_embedder_prefers_a_generated_conversion_over_the_original(): void
     {
         // `User.photos` : privée, et `User` déclare `preview` (HasMediaConversions) — les photos
@@ -170,6 +221,40 @@ class MediaDiskPrivatePhotosTest extends TestCase
         $this->assertSame($media->getUrl(), $response->json('data.url'));
         $this->assertStringNotContainsString('signature=', $response->json('data.url'));
         $this->assertNotNull($response->json('data.conversions.thumbnail'));
+    }
+
+    private function roomPhoto(Inventory $inventory, string $room): Media
+    {
+        $media = $inventory->addMedia(UploadedFile::fake()->image('photo.jpg', 900, 600))
+            ->withCustomProperties(['room_name' => $room])
+            ->toMediaCollection('room_photos')
+            ->refresh();
+        $this->assertTrue($media->hasGeneratedConversion('preview'));
+
+        return $media;
+    }
+
+    /**
+     * Le PDF téléchargé : les photos reçues par le gabarit, comptées par pièce, et le HTML qu'il rend.
+     *
+     * @return array{photos: array<string, int>, html: string, hash: string}
+     */
+    private function inventoryPdf(Inventory $inventory, string $locale = 'fr'): array
+    {
+        $data = [];
+        View::composer('pdf.inventories.report', function ($view) use (&$data) {
+            $data = $view->getData();
+        });
+
+        $this->get("/api/inventories/{$inventory->id}/pdf", ['Accept-Language' => $locale])
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
+
+        return [
+            'photos' => array_map('count', $data['room_photos']),
+            'html' => html_entity_decode(View::make('pdf.inventories.report', $data)->render(), ENT_QUOTES),
+            'hash' => $data['traceability_hash'],
+        ];
     }
 
     private function assertPrivateMediaUrl(string $url, Media $media): void

@@ -13,8 +13,9 @@ import { withIntl } from '@/test/intl';
 import type { Booking } from '@/types/booking';
 import { MesReservations } from '../MesReservations';
 
+const relire = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn(), refresh: relire }),
   useSearchParams: () => new URLSearchParams(''),
   usePathname: () => '/app/bookings',
 }));
@@ -40,14 +41,17 @@ vi.mock('@/lib/queries/booking-gestes-du-client', () => ({
 const texte = (el: HTMLElement) => (el.textContent ?? '').replace(/[\u00a0\u202f]/g, ' ');
 const bien = (id: number, title: string, quarter: string) => ({ id, title, slug: `b-${id}`, main_photo_url: null, price: 0, currency: 'XOF' as const, contract_type: 'rent' as const, location: { quarter } });
 
+/** TCK-3135 (ADR-0139) — « Annuler » est l'aptitude que la liste sert, jamais un statut relu ici. */
+const ANNULABLE = { cancel: true };
+
 /** Séjour confirmé, acompte de 33 000 F dû, arrivée jeudi 19. */
 const duplex: Partial<Booking> = {
-  id: 1, kind: 'stay', status: 'confirmed', total_amount: 110_000, deposit_amount: 33_000, amount_paid: 0, currency: 'XOF',
+  id: 1, abilities: ANNULABLE, kind: 'stay', status: 'confirmed', total_amount: 110_000, deposit_amount: 33_000, amount_paid: 0, currency: 'XOF',
   start_date: '2026-11-19', end_date: '2026-11-21', created_at: '2026-11-01T10:00:00Z', property: bien(1, 'Duplex vue mer', 'Ngor'),
 };
 /** Séjour confirmé, acompte payé, solde de 147 000 F. */
 const villa: Partial<Booking> = {
-  id: 2, kind: 'stay', status: 'confirmed', total_amount: 210_000, deposit_amount: 63_000, amount_paid: 63_000, currency: 'XOF',
+  id: 2, abilities: ANNULABLE, kind: 'stay', status: 'confirmed', total_amount: 210_000, deposit_amount: 63_000, amount_paid: 63_000, currency: 'XOF',
   start_date: '2026-12-05', end_date: '2026-12-08', created_at: '2026-11-02T10:00:00Z', property: bien(2, 'Villa blanche', 'Yoff'),
 };
 /** Candidature 3/4, il manque l'attestation de travail. */
@@ -76,6 +80,7 @@ const carte = (titre: string) => screen.getAllByRole('listitem').find((li) => te
 describe('MesReservations — gestes du client (TCK-2879)', () => {
   beforeEach(() => {
     etat.annuler.mockReset();
+    relire.mockClear();
     etat.repondre.mockReset();
     etat.comptes = { stay: { ...zero, confirmed: 2 }, application: { ...zero, pending: 1 }, offer: { ...zero } };
     etat.reservations = [duplex, villa, deuxPieces];
@@ -93,6 +98,32 @@ describe('MesReservations — gestes du client (TCK-2879)', () => {
     expect(within(c).getByRole('button', { name: /^Annuler la réservation/ })).toBeInTheDocument();
     // Un seul geste primaire : plus de « Voir la réservation » sur cette carte.
     expect(within(c).queryByRole('link', { name: fr.bookings.client.actions.voir })).toBeNull();
+  });
+
+  it.each(['sold', 'archived'])('bien %s (TCK-3769) : la contre-offre se décline et ne s’accepte plus', (status) => {
+    etat.reservations = [{ ...appartement, property: { ...appartement.property!, status } }];
+    rendre();
+    const a = fr.bookings.client.actions;
+    expect(screen.getByText(fr.bookings.client.bienSupprime)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: a.accepter })).toBeNull();
+    expect(screen.getByRole('button', { name: a.decliner })).toBeInTheDocument();
+  });
+
+  it('bien toujours en vente (TCK-3769) : la contre-offre s’accepte', () => {
+    etat.reservations = [{ ...appartement, property: { ...appartement.property!, status: 'available' } }];
+    rendre();
+    expect(screen.getByRole('button', { name: fr.bookings.client.actions.accepter })).toBeInTheDocument();
+  });
+
+  it('bien supprimé (TCK-3245) : la carte le dit, sans paiement, dossier ni acceptation', () => {
+    const supprime = { property: null as unknown as undefined, property_deleted: true, status: 'pending' as const };
+    etat.reservations = [{ ...duplex, ...supprime }, { ...deuxPieces, ...supprime }, { ...appartement, ...supprime }];
+    rendre();
+    const a = fr.bookings.client.actions;
+    expect(screen.getAllByText(fr.bookings.client.bienSupprime)).toHaveLength(3);
+    for (const nom of [a.payerAcompte, a.completerDossier]) expect(screen.queryByRole('link', { name: nom })).toBeNull();
+    expect(screen.queryByRole('button', { name: a.accepter })).toBeNull();
+    expect(screen.getByRole('button', { name: a.decliner })).toBeInTheDocument();
   });
 
   it('arrivée au-delà de six jours : « avant le 28 nov. »', () => {
@@ -146,8 +177,8 @@ describe('MesReservations — gestes du client (TCK-2879)', () => {
     expect(within(confirmee).queryByRole('button', { name: fr.bookings.client.actions.accepter })).toBeNull();
   });
 
-  it('« Annuler » absent d’un séjour commencé et d’une réservation terminée', () => {
-    etat.reservations = [{ ...duplex, start_date: '2026-11-15' }, { ...villa, status: 'completed' }];
+  it('TCK-3135 — « Annuler » suit `abilities.cancel` : ni statut ni date relus ici, rien sans aptitude servie', () => {
+    etat.reservations = [{ ...duplex, abilities: { cancel: false } }, { ...villa, abilities: undefined }];
     rendre();
     expect(screen.queryAllByRole('button', { name: /^Annuler la réservation/ })).toHaveLength(0);
   });
@@ -160,6 +191,8 @@ describe('MesReservations — gestes du client (TCK-2879)', () => {
     fireEvent.change(motif, { target: { value: 'Changement de dates' } });
     fireEvent.click(screen.getByRole('button', { name: fr.bookings.detail.decision.cancel.submit }));
     await waitFor(() => expect(etat.annuler).toHaveBeenCalledWith({ reason: 'Changement de dates' }));
+    // P322.04 — l'accueil gardé par Next est périmé.
+    await waitFor(() => expect(relire).toHaveBeenCalledTimes(1));
   });
 
   it('AC4 — le sous-titre du bureau : « 3 en cours, dont un acompte à payer avant jeudi »', () => {

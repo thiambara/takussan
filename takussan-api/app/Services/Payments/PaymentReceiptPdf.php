@@ -3,6 +3,7 @@
 namespace App\Services\Payments;
 
 use App\Models\BookingPayment;
+use App\Models\Enums\PaymentStatus;
 use App\Services\Pdf\DocumentPdfService;
 use App\Services\Pdf\PrintedIdentity;
 
@@ -55,6 +56,9 @@ class PaymentReceiptPdf
         return $this->documents->render('pdf.receipts.booking', [
             'reference' => $payment->receipt_number ?? $payment->reference_number,
             'amount' => (float) $payment->amount,
+            // TCK-3744 (P320.03) — ce qui a été rendu, et si c'est tout.
+            'refunded_amount' => (float) ($payment->refund_amount ?? 0),
+            'fully_refunded' => $payment->status === PaymentStatus::Refunded,
             'currency' => $payment->currency?->value ?? 'XOF',
             'paid_at' => $payment->paid_at,
             'method' => $payment->payment_method?->value,

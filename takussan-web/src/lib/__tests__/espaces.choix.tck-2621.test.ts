@@ -2,7 +2,7 @@
  * TCK-2621 — quand l'écran « Choisir un espace » se montre, et ce qu'une ligne d'espace affiche.
  */
 import { describe, expect, it } from 'vitest';
-import { doitChoisirUnEspace, nombreDAgences, sigleDAgence, sousLigneDEspace } from '@/lib/espaces';
+import { doitChoisirUnEspace, identiteDEspace, nombreDAgences, sigleDAgence, sousLigneDEspace } from '@/lib/espaces';
 import type { Profile } from '@/types/profile';
 
 const profil = (id: string, agencyId: number | null, nom = `Agence ${agencyId}`): Profile => ({
@@ -60,5 +60,15 @@ describe('ce qu’une ligne d’espace affiche', () => {
     expect(sigleDAgence('Keur Ndiaye & Fils')).toBe('KN');
     expect(sigleDAgence('l’Agence du Fleuve')).toBe('LA');
     expect(sigleDAgence('Teranga')).toBe('T');
+  });
+});
+
+describe('TCK-3883 — l’identité d’un espace', () => {
+  it('une agence : son nom, puis « rôle · ville »', () => {
+    expect(identiteDEspace({ agency: { id: 1, name: 'Dakar Immo', slug: 'd', city: 'Dakar' } }, 'Agent')).toEqual({ nom: 'Dakar Immo', sousLigne: 'Agent · Dakar' });
+  });
+
+  it('sans agence : le rôle est le nom, et aucune sous-ligne ne le répète', () => {
+    expect(identiteDEspace({}, 'Prestataire')).toEqual({ nom: 'Prestataire', sousLigne: null });
   });
 });

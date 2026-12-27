@@ -37,7 +37,7 @@ class AiModelController extends Controller
             $this->refuseIfInUse($data['provider'], $data['model']);
         }
         $before = $this->catalogue->priceOf($data['provider'], $data['model']);
-        $model = AiModel::query()->create($data + ['updated_by_id' => $request->user()->id]);
+        $model = AiModel::query()->create($data + ['kind' => $this->catalogue->kindOf($data['provider'], $data['model']), 'updated_by_id' => $request->user()->id]);
 
         activity('Admin')
             ->causedBy($request->user())
@@ -121,6 +121,6 @@ class AiModelController extends Controller
     /** @return array<string, mixed> */
     private function state(AiModel $model): array
     {
-        return [...$model->prices(), 'active' => (bool) ($model->active ?? true)];
+        return [...$model->prices(), 'active' => (bool) ($model->active ?? true), 'kind' => $model->kind->value];
     }
 }

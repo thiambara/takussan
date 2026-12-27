@@ -11,6 +11,7 @@
  * ses assertions mot pour mot — et s'il rougit, c'est que le libellé a réellement changé à
  * l'écran, ce qui est exactement le signal qu'on veut.
  */
+import { Toast } from '@base-ui/react/toast';
 import { NextIntlClientProvider } from 'next-intl';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -60,13 +61,17 @@ function fusionne(base: Arbre, surcharge: Arbre): Arbre {
  * render(withIntl(<AppSidebar user={user} />));
  * render(withIntl(<AppSidebar user={user} />, 'en'));   // pour vérifier une traduction anglaise
  * ```
+ *
+ * TCK-3678 — et sous un fournisseur de toasts, comme toute coque qui sert un formulaire : la fin d'un envoi en lève un
+ * (`useFinDEnvoi`). Celui de base-ui, sans passer par `ui/toast`, que des tests doublent ; un `ToastProvider` monté par le
+ * test l'emporte. Sans `<Toaster />`, rien ne s'affiche.
  */
 export function withIntl(ui: ReactNode, locale: LocaleDeTest = 'fr') {
   const fr = dictionnaire('fr');
   const messages = locale === 'fr' ? fr : fusionne(fr, dictionnaire(locale));
   return (
     <NextIntlClientProvider locale={locale} messages={messages} timeZone={TIMEZONE} now={new Date()}>
-      {ui}
+      <Toast.Provider>{ui}</Toast.Provider>
     </NextIntlClientProvider>
   );
 }

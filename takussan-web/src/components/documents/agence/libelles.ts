@@ -22,22 +22,12 @@ export function useLibellesDeLAgence(nomDeLAgence: string | null) {
 
   const documents = (n: number) => t('compte.documents', { n });
 
-  /** « 1 expire dans 42 jours · 1 à vérifier », « 2 expirent bientôt », ou `null`. */
+  /** « 1 expire dans 42 jours », « 2 expirent bientôt », ou `null`. */
   function alerte(c: ComptesDuCoffre, aujourdhui: string): string | null {
     const a = alerteDuDossier(c, aujourdhui);
     if (a === null) return null;
-    const morceaux: string[] = [];
-    if (a.expire) {
-      morceaux.push(
-        a.expire.n === 1 && a.expire.jours !== null
-          ? a.expire.jours === 0
-            ? t('alerte.uneExpireAujourdhui')
-            : t('alerte.uneExpireDans', { jours: a.expire.jours })
-          : t('alerte.expirent', { n: a.expire.n }),
-      );
-    }
-    if (a.aVerifier > 0) morceaux.push(t('alerte.aVerifier', { n: a.aVerifier }));
-    return morceaux.join(' · ');
+    if (a.expire.n > 1 || a.expire.jours === null) return t('alerte.expirent', { n: a.expire.n });
+    return a.expire.jours === 0 ? t('alerte.uneExpireAujourdhui') : t('alerte.uneExpireDans', { jours: a.expire.jours });
   }
 
   function dossier(d: Pick<DossierDAgence, 'key'>): string {
@@ -68,7 +58,6 @@ export function useLibellesDeLAgence(nomDeLAgence: string | null) {
   function sousTitre(c: ComptesDuCoffre): string {
     const morceaux = [documents(c.documents)];
     if (c.expiring_soon > 0) morceaux.push(t('compte.expirent', { n: c.expiring_soon }));
-    if (c.unverified > 0) morceaux.push(t('compte.aVerifier', { n: c.unverified }));
     return morceaux.join(' · ');
   }
 

@@ -15,7 +15,9 @@ import en from '@/messages/en.json';
 import fr from '@/messages/fr.json';
 import wo from '@/messages/wo.json';
 import { withIntl, type LocaleDeTest } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 import type { PropertyDetail, PropertyListItem } from '@/types/property';
+import { TOUS_LES_GESTES_DU_BIEN } from '@/test/gestes-du-bien';
 import { PropertyHeaderActions } from '../PropertyHeaderActions';
 import { PropertyRowActions } from '../PropertyRowActions';
 
@@ -36,6 +38,8 @@ vi.mock('@/components/ui/toast', async (original) => ({
   useToast: () => toast,
 }));
 vi.mock('@/components/documents/AddDocumentButton', () => ({ AddDocumentButton: () => null }));
+// TCK-3245 — les demandes en attente se lisent à l'ouverture : leur propre fichier les éprouve.
+vi.mock('../DemandesEnAttenteDuBien', () => ({ DemandesEnAttenteDuBien: () => null }));
 // Le membre tient `properties.delete` : le cloisonnement a son propre fichier (TCK-587).
 vi.mock('@/hooks/useCan', () => ({ useCan: () => ({ can: true, isLoading: false }) }));
 
@@ -47,7 +51,7 @@ const libelles = (locale: LocaleDeTest) => ({
   ...DICTIONNAIRES[locale].propertyDashboard.actions,
 });
 
-const BIEN = { id: 47, title: 'Studio à Ouakam', slug: 'studio-ouakam', status: 'available', visibility: 'public' } as const;
+const BIEN = { id: 47, title: 'Studio à Ouakam', slug: 'studio-ouakam', status: 'available', visibility: 'public', abilities: TOUS_LES_GESTES_DU_BIEN } as const;
 
 /**
  * Le texte EXACT que la modale doit dire, clé interpolée, écrit ici en clair et non relu du
@@ -82,7 +86,7 @@ describe.each(Object.entries(MENUS) as [keyof typeof MENUS, () => React.ReactEle
       async (locale) => {
         const user = userEvent.setup();
         const a = libelles(locale);
-        render(withIntl(menu(), locale));
+        render(avecRequetes(withIntl(menu(), locale)));
 
         await user.click(screen.getByRole('button', {
           // L'en-tête dit « Plus d'actions » ; la ligne de liste y ajoute le bien (TCK-1035).

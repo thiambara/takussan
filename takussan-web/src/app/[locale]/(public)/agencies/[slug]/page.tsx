@@ -417,7 +417,7 @@ export default async function Page({ params, searchParams }: Props) {
           {/* Colonne d'identité — collante en bureau, avec la carte de contact. */}
           {/* La marge négative est sur la COLONNE (comme la maquette), pas sur le logo : collée, la colonne
               se pose à 96 px, et le logo ne passe pas sous la barre du site. */}
-          <aside className="lg:sticky lg:top-[96px] lg:-mt-12 lg:self-start lg:pb-8">
+          <aside className="lg:sticky lg:top-[6rem] lg:-mt-12 lg:self-start lg:pb-8">
             <LogoDeFiche
               src={agency.logo_url}
               nom={agency.name}

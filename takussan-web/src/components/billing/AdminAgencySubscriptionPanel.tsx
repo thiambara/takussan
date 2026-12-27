@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState, type ReactNode } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { SlidersHorizontal } from 'lucide-react';
 
@@ -13,8 +13,14 @@ import {
   fetchAdminPlans,
   updateAdminAgencySubscriptionOverrides,
 } from '@/lib/queries/super-admin';
+import { attendreLaRelecture } from '@/lib/attendre-la-relecture';
 import { lireNombre } from '@/lib/clavier';
+import { erreursSansChamp } from '@/lib/erreurs-sans-champ';
+import { ApiError } from '@/lib/api';
+import { lectureManquante } from '@/lib/nature-de-l-erreur';
 import { cn } from '@/lib/utils';
+import { EchecDeLecture } from '@/components/feedback';
+import { RefusDansLaSurface } from '@/components/feedback/RefusDansLaSurface';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -26,24 +32,26 @@ import { useToast } from '@/components/ui/toast';
 import { SubscriptionSummary } from './SubscriptionSummary';
 import { ConfirmActionDialog } from '@/components/admin/super/ConfirmActionDialog';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
-import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { usePeutAgir } from '@/components/admin/super/briques/Geste';
 import { RecapitulatifDuGeste, type ChangementDuGeste } from '@/components/admin/super/briques/RecapitulatifDuGeste';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import type { AgencySubscription, AdminSubscriptionPreviewSide } from '@/types/super-admin';
 import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-contexte';
 import { avecGardeDoubleFacteur, codeDoubleFacteur } from '@/lib/double-facteur';
+import { REQUETE_SOUS_MD } from '@/lib/seuils-d-ecran';
 
 /** La clé de l'abonnement d'une agence : le panneau, les deux dialogues et le menu « ⋯ » de la fiche la partagent. */
 export const cleAbonnement = (agencyId: number) => ['super-admin', 'agency', agencyId, 'subscription'] as const;
+const cleDesDerogations = (agencyId: number) => [...cleAbonnement(agencyId), 'overrides'] as const;
 
 /**
  * TCK-3084 (audit 09, chantier E) — sous `md`, aucun des trois gestes d'abonnement n'est rendu (ni ici, ni dans le
- * menu « ⋯ ») : un geste d'argent ne se décide pas sur un téléphone. Le seuil est celui de `md:` (768 px).
+ * menu « ⋯ ») : un geste d'argent ne se décide pas sur un téléphone. Le seuil est celui de `md:`, en `rem`.
  */
 export function useGestesDAbonnementRendus(): boolean {
   const peutEcrire = usePeutAgir('super_admin');
-  const telephone = useMatchesMaxWidth(767);
+  const telephone = useMatchesMedia(REQUETE_SOUS_MD);
   return peutEcrire && !telephone;
 }
 
@@ -71,9 +79,15 @@ export function AdminAgencySubscriptionPanel({ agencyId, agencyName }: { agencyI
   // résumé en lecture, et `admin/plans` n'est pas lu.
   const peutEcrire = usePeutAgir('super_admin');
   const gestesRendus = useGestesDAbonnementRendus();
+  // P287.03 — fermé pendant l'envoi, le dialogue emporterait le refus : il se dit sur place.
+  const derogationsEnVol = useIsMutating({ mutationKey: cleDesDerogations(agencyId) }) > 0;
   const [ouvert, setOuvert] = useState<'derogations' | 'plan' | 'clore' | null>(null);
 
   if (subscriptionQuery.isLoading) return <Skeleton className="h-72 rounded-xl" />;
+
+  // P269.10 (TCK-3283) — l'API rend 200 et `data: null` à une agence sans abonnement : un échec n'en est pas une, et
+  // aucun geste d'argent ne s'offre sur un abonnement non lu.
+  if (lectureManquante(subscriptionQuery)) return <EchecDeLecture lectures={[subscriptionQuery]} />;
 
   const subscription = subscriptionQuery.data?.data ?? null;
 
@@ -108,14 +122,14 @@ export function AdminAgencySubscriptionPanel({ agencyId, agencyName }: { agencyI
       {gestesRendus ? (
         <>
           {subscription ? (
-            <Dialog open={ouvert === 'derogations'} onOpenChange={(o) => setOuvert(o ? 'derogations' : null)}>
+            <Dialog open={ouvert === 'derogations'} onOpenChange={(o) => !derogationsEnVol && setOuvert(o ? 'derogations' : null)}>
               <DialogContent>
                 <DialogHeader>
                   <DialogTitle>{t('overrides.title')}</DialogTitle>
                   <DialogDescription>{t('overrides.hint')}</DialogDescription>
                 </DialogHeader>
                 <OverridesCard
-                  key={`${subscription.id}-${subscription.updated_at ?? ''}`}
+                  key={cleDuFormulaire(subscription)}
                   agencyId={agencyId}
                   subscription={subscription}
                   onSaved={() => setOuvert(null)}
@@ -139,6 +153,15 @@ export function AdminAgencySubscriptionPanel({ agencyId, agencyName }: { agencyI
       ) : null}
     </div>
   );
+}
+
+/**
+ * TCK-3575 (P303.08) — l'identité du formulaire des dérogations : l'abonnement et ses quatre dérogations, jamais
+ * `updated_at`. Un renouvellement ou une fin d'essai écrit l'abonnement sans y toucher : la saisie en cours reste. Des
+ * dérogations changées par un autre remplacent le formulaire, qui renvoie toujours les quatre.
+ */
+function cleDuFormulaire({ id, platform_fee_pct_override: commission, limits_override: limites }: AgencySubscription): string {
+  return JSON.stringify([id, commission ?? null, ...LIMITES.map((cle) => limites?.[cle] ?? null)]);
 }
 
 /** Maquette (`BoutonConsole`) : 32 px, `px-3`, 13 px. */
@@ -357,8 +380,6 @@ export function DialogueChangerDePlan({ agencyId, agencyName, ouvert, surChangem
 export function DialogueClore({ agencyId, agencyName, ouvert, surChangementOuvert }: DialogueDAbonnementProps) {
   const t = useTranslations('superAdmin.ficheAgence.abonnement.clore');
   const tToast = useTranslations('billing.agencySubscription.toast');
-  const tBilling = useTranslations('billing');
-  const messageErreur = useMessageErreurApi();
   const toast = useToast();
   const fmt = useFormatteurs();
   const queryClient = useQueryClient();
@@ -376,8 +397,6 @@ export function DialogueClore({ agencyId, agencyName, ouvert, surChangementOuver
         queryClient.invalidateQueries({ queryKey: ['super-admin', 'agency', agencyId], exact: true }),
       ]);
     },
-    // TCK-3070 — une preuve annulée n'est pas un échec à annoncer.
-    onError: (error) => codeDoubleFacteur(error) === null && toast.add({ title: tToast('closeFailed'), description: messageErreur(error, tBilling('retryLater')), type: 'error' }),
   });
 
   const plan = courant?.plan?.label ?? '';
@@ -408,6 +427,7 @@ export function DialogueClore({ agencyId, agencyName, ouvert, surChangementOuver
       destructive
       pending={mutation.isPending}
       reason={{ label: t('motif'), maxLength: 500, minLength: 5 }}
+      // TCK-3070 — une preuve annulée n'est pas un échec à annoncer.
       error={codeDoubleFacteur(mutation.error) === null ? mutation.error : null}
       onConfirm={(reason) => mutation.mutate(reason)}
     />
@@ -421,6 +441,9 @@ const LIBELLE_LIMITE: Record<Limite, 'listings' | 'agents' | 'branches'> = {
   max_agents: 'agents',
   max_branches: 'branches',
 };
+
+/** Les clés de l'API qui ont leur champ ici : leur erreur se dit dessous, celle de toute autre au-dessus du bouton. */
+const CHAMPS_DES_DEROGATIONS = ['platform_fee_pct', ...LIMITES.map((cle) => `limits.${cle}`)];
 
 function enChamp(value: number | null | undefined): string {
   return value === null || value === undefined ? '' : String(value);
@@ -467,7 +490,10 @@ function OverridesCard({
     max_branches: enChamp(subscription.limits_override?.max_branches),
   });
 
+  const [erreurs, setErreurs] = useState<Record<string, string[]>>({});
+
   const mutation = useMutation({
+    mutationKey: cleDesDerogations(agencyId),
     mutationFn: () => avecGardeDoubleFacteur(() => updateAdminAgencySubscriptionOverrides(agencyId, {
       platform_fee_pct: enValeur(fee, false),
       limits: {
@@ -478,11 +504,31 @@ function OverridesCard({
     }), garde),
     onSuccess: async () => {
       toast.add({ title: t('toast.overridesSaved'), type: 'success' });
-      await queryClient.invalidateQueries({ queryKey: cleAbonnement(agencyId) });
+      // Le formulaire se remplit de la lecture : rouvert, il remontrerait les anciennes dérogations.
+      await attendreLaRelecture(queryClient, cleAbonnement(agencyId));
       onSaved?.();
     },
-    onError: (error) => codeDoubleFacteur(error) === null && toast.add({ title: t('toast.overridesFailed'), description: messageErreur(error, tBilling('retryLater')), type: 'error' }),
+    onMutate: () => setErreurs({}),
+    onError: (error) => setErreurs((error instanceof ApiError && error.validationErrors) || {}),
   });
+  // P287.03, P287.09 — un refus se dit sous son champ, sinon au-dessus du bouton ; une preuve annulée n'est pas un échec.
+  const deValidation = mutation.error instanceof ApiError && mutation.error.messagesDeValidation().length > 0;
+  const raisons = deValidation
+    ? erreursSansChamp(erreurs, CHAMPS_DES_DEROGATIONS)
+    : mutation.error && codeDoubleFacteur(mutation.error) === null
+      ? [messageErreur(mutation.error, tBilling('retryLater'))]
+      : [];
+  const corriger = (cle: string) => setErreurs((courantes) => ({ ...courantes, [cle]: [] }));
+  const reliure = (cle: string, id: string) => ({
+    'aria-invalid': Boolean(erreurs[cle]?.[0]),
+    'aria-describedby': erreurs[cle]?.[0] ? `${id}-erreur` : undefined,
+  });
+  const erreurDe = (cle: string, id: string) =>
+    erreurs[cle]?.[0] ? (
+      <p id={`${id}-erreur`} role="alert" className="text-xs text-destructive">
+        {erreurs[cle][0]}
+      </p>
+    ) : null;
 
   return (
     <Card role="region" aria-labelledby={idTitre} className="shadow-none ring-0">
@@ -497,8 +543,13 @@ function OverridesCard({
             profil="decimal"
             placeholder={t('overrides.planValue')}
             value={fee}
-            onChange={(event) => setFee(event.target.value)}
+            onChange={(event) => {
+              setFee(event.target.value);
+              corriger('platform_fee_pct');
+            }}
+            {...reliure('platform_fee_pct', `${idChamp}-fee`)}
           />
+          {erreurDe('platform_fee_pct', `${idChamp}-fee`)}
         </div>
         {LIMITES.map((cle) => (
           <div key={cle} className="space-y-1.5">
@@ -508,15 +559,22 @@ function OverridesCard({
               profil="entier"
               placeholder={t('overrides.planValue')}
               value={limits[cle]}
-              onChange={(event) => setLimits((courant) => ({ ...courant, [cle]: event.target.value }))}
+              onChange={(event) => {
+                setLimits((courant) => ({ ...courant, [cle]: event.target.value }));
+                corriger(`limits.${cle}`);
+              }}
+              {...reliure(`limits.${cle}`, `${idChamp}-${cle}`)}
             />
+            {erreurDe(`limits.${cle}`, `${idChamp}-${cle}`)}
           </div>
         ))}
+        <RefusDansLaSurface titre={t('toast.overridesFailed')} raisons={raisons} />
         <div className="flex justify-end">
           <Button
             type="button"
             variant="outline"
             disabled={mutation.isPending || !lisible(fee) || LIMITES.some((cle) => !lisible(limits[cle]))}
+            focusableWhenDisabled={mutation.isPending}
             onClick={() => mutation.mutate()}
           >
             <SlidersHorizontal className="mr-2 size-4 stroke-2" aria-hidden="true" />

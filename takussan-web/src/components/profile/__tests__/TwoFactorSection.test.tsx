@@ -90,6 +90,20 @@ describe('<TwoFactorSection>', () => {
     );
   });
 
+  // TCK-3677 (P317.05) — l'API refuse la coupure d'un facteur imposé (422 `two_factor_mandatory`).
+  it('imposée : une phrase à la place de « Désactiver », les deux autres gestes restent', () => {
+    render(withIntl(<TwoFactorSection enabled imposee />));
+
+    expect(
+      screen.getByText(
+        'La double authentification est obligatoire pour votre compte : elle se renouvelle, elle ne se désactive pas.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /désactiver/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: "Remplacer l'appareil" })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Régénérer les codes de récupération' })).toBeInTheDocument();
+  });
+
   it('surfaces error messages returned from the server action', async () => {
     const user = userEvent.setup();
     enableMock.mockResolvedValue({ ok: false, message: 'Boom.' });

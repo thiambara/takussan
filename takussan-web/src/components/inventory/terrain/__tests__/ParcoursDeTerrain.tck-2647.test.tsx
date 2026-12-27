@@ -17,6 +17,7 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { CONTENU_PRINCIPAL_ID } from '@/components/shared/contenu-principal';
 import { ApiError } from '@/lib/api';
 import { withIntl } from '@/test/intl';
 import type { Inventory, InventoryRoom } from '@/types/inventory';
@@ -24,7 +25,7 @@ import type { Inventory, InventoryRoom } from '@/types/inventory';
 const { etat, patch, upload, routeur, reduire, journal } = vi.hoisted(() => ({
   etat: { bureau: false, bail: null as unknown, entree: null as unknown, contexte: [] as unknown[] },
   patch: { mutateAsync: vi.fn(), isPending: false },
-  upload: { mutateAsync: vi.fn(), isPending: false },
+  upload: { mutateAsync: vi.fn(), relire: vi.fn(), isPending: false },
   routeur: { push: vi.fn(), replace: vi.fn() },
   reduire: vi.fn(),
   // L'ordre des appels au réseau, `PATCH` et `POST …/room-photos` mêlés.
@@ -42,7 +43,7 @@ vi.mock('@/lib/queries/inventory', () => ({
   useUploadInventoryRoomPhotos: () => upload,
 }));
 vi.mock('next/navigation', () => ({ useRouter: () => routeur }));
-vi.mock('@/hooks/useMatchesMedia', () => ({ useMatchesMedia: () => etat.bureau, useMatchesMaxWidth: () => !etat.bureau }));
+vi.mock('@/hooks/useMatchesMedia', () => ({ useMatchesMedia: () => etat.bureau }));
 // La réduction sous 5 Mo a ses propres tests (TCK-596) : ici, on vérifie qu'elle est APPELÉE, avec le
 // plafond de l'API, et que c'est sa sortie qui part.
 vi.mock('@/lib/reduire-photo', () => ({ reduirePhotosSousPlafond: reduire }));
@@ -50,7 +51,7 @@ vi.mock('@/lib/reduire-photo', () => ({ reduirePhotosSousPlafond: reduire }));
 import { ParcoursDeTerrain } from '../ParcoursDeTerrain';
 
 function piece(name: string, completed: boolean, labels: readonly string[] = ['Murs', 'Sol', 'Fenêtre']): InventoryRoom {
-  return { name, condition: 'good', notes: null, completed, elements: labels.map((label) => ({ label, state: null, notes: null })) };
+  return { id: `id-${name}`, name, condition: 'good', notes: null, completed, elements: labels.map((label) => ({ id: `id-${label}`, label, state: null, notes: null })) };
 }
 
 function brouillon(overrides: Partial<Inventory> = {}): Inventory {
@@ -88,9 +89,9 @@ function ouvrir(inventory: Inventory, pieceDemandee: number | null = null) {
   return render(withIntl(<QueryClientProvider client={client}><ParcoursDeTerrain inventory={inventory} pieceDemandee={pieceDemandee} /></QueryClientProvider>));
 }
 
-/** Le corps du dernier `PATCH` envoyé. */
-function dernierPatch(): { rooms: InventoryRoom[] } {
-  return patch.mutateAsync.mock.calls.at(-1)?.[0] as { rooms: InventoryRoom[] };
+/** Le corps du dernier `PATCH` envoyé : les seules pièces touchées (TCK-3864). */
+function dernierPatch(): { touched_rooms: InventoryRoom[]; removed_room_ids?: string[] } {
+  return patch.mutateAsync.mock.calls.at(-1)?.[0] as { touched_rooms: InventoryRoom[]; removed_room_ids?: string[] };
 }
 
 const titreDeLaPiece = () => screen.getByRole('heading', { level: 1 }).textContent;
@@ -135,11 +136,11 @@ describe('TCK-2647 — une pièce par écran (AC3)', () => {
 
     await user.click(screen.getByRole('button', { name: /Pièce suivante : Cuisine/ }));
     await waitFor(() => expect(patch.mutateAsync).toHaveBeenCalledTimes(1));
-    const [sejour] = dernierPatch().rooms;
+    const [sejour] = dernierPatch().touched_rooms;
     expect(sejour.elements).toEqual([
-      { label: 'Murs', state: null, notes: null },
-      { label: 'Sol', state: 'usé', notes: null },
-      { label: 'Fenêtre', state: null, notes: null },
+      { id: 'id-Murs', label: 'Murs', state: null, notes: null },
+      { id: 'id-Sol', label: 'Sol', state: 'usé', notes: null },
+      { id: 'id-Fenêtre', label: 'Fenêtre', state: null, notes: null },
     ]);
   });
 
@@ -172,7 +173,7 @@ describe('TCK-2647 — enregistrer avant d’avancer, et reprendre (AC5)', () =>
 
     await user.click(screen.getByRole('button', { name: /Pièce suivante : Cuisine/ }));
     expect(patch.mutateAsync).toHaveBeenCalledTimes(1);
-    expect(dernierPatch().rooms.map((r) => r.completed)).toEqual([true, false, false]);
+    expect(dernierPatch()).toEqual({ touched_rooms: [expect.objectContaining({ id: 'id-Séjour', completed: true })] });
     // La réponse n'est pas arrivée : l'écran reste sur la pièce.
     expect(titreDeLaPiece()).toBe('Séjour');
 
@@ -195,7 +196,7 @@ describe('TCK-2647 — enregistrer avant d’avancer, et reprendre (AC5)', () =>
     await user.click(screen.getByRole('button', { name: /^Réessayer/ }));
     await waitFor(() => expect(titreDeLaPiece()).toBe('Cuisine'));
     expect(patch.mutateAsync).toHaveBeenCalledTimes(2);
-    expect(dernierPatch().rooms[0].elements?.[0]).toMatchObject({ label: 'Murs', state: 'bon' });
+    expect(dernierPatch().touched_rooms[0].elements?.[0]).toMatchObject({ label: 'Murs', state: 'bon' });
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
@@ -218,12 +219,39 @@ describe('TCK-2647 — enregistrer avant d’avancer, et reprendre (AC5)', () =>
     }
   });
 
+  // TCK-3137 (P259.03) — sous `md`, c'est le document qui défile (ADR-0134) ; au bureau, le `<main>`.
+  it('changer de pièce, par « Pièce suivante » ou par la flèche, remonte ce qui défile : le document et le `<main>`', async () => {
+    const user = userEvent.setup();
+    let y = 0;
+    const haut = (o: ScrollToOptions) => void (y = o.top ?? y);
+    vi.stubGlobal('scrollTo', haut);
+    const main = document.createElement('main');
+    main.id = CONTENU_PRINCIPAL_ID;
+    main.scrollTo = ((o: ScrollToOptions) => void (main.scrollTop = o.top ?? 0)) as typeof main.scrollTo;
+    document.body.append(main);
+    try {
+      ouvrir(brouillon());
+      y = 305;
+      main.scrollTop = 305;
+      await user.click(screen.getByRole('button', { name: /Pièce suivante : Cuisine/ }));
+      await waitFor(() => expect(titreDeLaPiece()).toBe('Cuisine'));
+      expect([y, main.scrollTop]).toEqual([0, 0]);
+
+      y = 201;
+      await user.click(screen.getByRole('button', { name: 'Pièce précédente' }));
+      expect(titreDeLaPiece()).toBe('Séjour');
+      expect(y).toBe(0);
+    } finally {
+      main.remove();
+    }
+  });
+
   it('la dernière pièce « Terminer les pièces » enregistre puis mène au récapitulatif et aux signatures (TCK-2648)', async () => {
     const user = userEvent.setup();
     ouvrir(brouillon({ rooms: [piece('Séjour', true), piece('Cuisine', false)] }));
     await user.click(screen.getByRole('button', { name: /Terminer les pièces/ }));
     await waitFor(() => expect(routeur.replace).toHaveBeenCalledWith('/app/inventories/7?etape=signatures'));
-    expect(dernierPatch().rooms.map((r) => r.completed)).toEqual([true, true]);
+    expect(dernierPatch().touched_rooms.map((r) => [r.id, r.completed])).toEqual([['id-Cuisine', true]]);
   });
 });
 
@@ -307,7 +335,7 @@ describe('TCK-2647 — les photos sur le terrain (AC4)', () => {
     await user.upload(entrees[entrees.length - 1], photo(4));
 
     await waitFor(() => expect(journal).toEqual(['PATCH', 'PHOTO Séjour / Climatiseur']));
-    expect(dernierPatch().rooms[0].elements?.map((e) => e.label)).toEqual(['Murs', 'Sol', 'Fenêtre', 'Climatiseur']);
+    expect(dernierPatch().touched_rooms[0].elements?.map((e) => e.label)).toEqual(['Murs', 'Sol', 'Fenêtre', 'Climatiseur']);
   });
 
   it('sans changement depuis le dernier enregistrement, la photo part sans `PATCH`', async () => {
@@ -355,7 +383,7 @@ describe('TCK-2647 — les photos sur le terrain (AC4)', () => {
     await act(async () => liberer({ data: {} }));
     await waitFor(() => expect(upload.mutateAsync).toHaveBeenCalledTimes(2));
     expect(journal).toEqual(['PHOTO Séjour (en vol)', 'PATCH', 'PHOTO Séjour / Climatiseur']);
-    expect((dernierPatch().rooms[0].elements ?? []).map((e) => e.label)).toContain('Climatiseur');
+    expect((dernierPatch().touched_rooms[0].elements ?? []).map((e) => e.label)).toContain('Climatiseur');
   });
 
   it('tant qu’une photo n’est pas partie, quitter la page demande confirmation (q2 de 065941306)', async () => {
@@ -377,6 +405,27 @@ describe('TCK-2647 — les photos sur le terrain (AC4)', () => {
     await act(async () => liberer({ data: {} }));
     await waitFor(() => expect(screen.queryByAltText('Photo en attente d’envoi')).not.toBeInTheDocument());
     expect(quitter()).toBe(false);
+  });
+
+  // P331.10 (TCK-3811) — la saisie d'une pièce, non enregistrée, prévient comme une photo en file.
+  it('une saisie non enregistrée retient la fermeture, jusqu’à un enregistrement RÉUSSI', async () => {
+    const user = userEvent.setup();
+    ouvrir(brouillon());
+    const fermetureRetenue = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+    expect(fermetureRetenue()).toBe(false);
+
+    await user.click(within(screen.getByRole('radiogroup', { name: 'État : Murs' })).getByRole('radio', { name: 'Abîmé' }));
+    await user.type(screen.getByLabelText(/Précisez/), 'Fissure au plafond');
+    expect(fermetureRetenue()).toBe(true);
+
+    patch.mutateAsync.mockRejectedValueOnce(new ApiError(500, {}));
+    await user.click(screen.getByRole('button', { name: /Cuisine/ }));
+    const reessayer = await screen.findByRole('button', { name: 'Réessayer' });
+    expect(fermetureRetenue()).toBe(true);
+
+    await user.click(reessayer);
+    await waitFor(() => expect(titreDeLaPiece()).toMatch(/Cuisine/));
+    expect(fermetureRetenue()).toBe(false);
   });
 
   it('« Terminer les pièces » ne quitte pas le parcours tant qu’une photo attend le réseau', async () => {
@@ -416,7 +465,7 @@ describe('TCK-2647 — les photos sur le terrain (AC4)', () => {
     // La première est celle de la pièce, la seconde celle de l'élément.
     expect(entree).toHaveLength(2);
     await user.upload(entree[1], photo(9));
-    await waitFor(() => expect(upload.mutateAsync).toHaveBeenCalledWith({ files: [expect.any(File)], roomName: 'Séjour', elementLabel: 'Murs' }));
+    await waitFor(() => expect(upload.mutateAsync).toHaveBeenCalledWith({ files: [expect.any(File)], roomId: 'id-Séjour', roomName: 'Séjour', elementId: 'id-Murs', elementLabel: 'Murs' }));
   });
 });
 
@@ -472,7 +521,27 @@ describe('TCK-2647 — la sortie comparée à l’entrée (AC6)', () => {
 
     await user.click(screen.getByRole('button', { name: /Terminer les pièces/ }));
     await waitFor(() => expect(patch.mutateAsync).toHaveBeenCalled());
-    expect(dernierPatch().rooms[0].elements?.map((e) => e.retention_amount)).toEqual([35000, 50000]);
+    expect(dernierPatch().touched_rooms[0].elements?.map((e) => e.retention_amount)).toEqual([35000, 50000]);
+  });
+
+  it('TCK-4001 — ouvrir une pièce depuis le récapitulatif puis la quitter ne renvoie rien, retenue comprise', async () => {
+    const user = userEvent.setup();
+    etat.bureau = true;
+    const fiche = sortie([{ label: 'Murs', state: 'endommagé', notes: 'trou', entry_state: 'bon', retention_amount: '35000.00', retention_reason: 'Trou' }]);
+    ouvrir({ ...fiche, rooms: fiche.rooms.map((r) => ({ ...r, completed: true })) }, 1);
+    await user.click(screen.getByRole('button', { name: 'Enregistrer et quitter' }));
+    await waitFor(() => expect(routeur.push).toHaveBeenCalledWith('/app/inventories'));
+    expect(patch.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it.each([false, true])('P328.07 (TCK-3856) — un bail en euros dit sa caution et ses retenues en euros (bureau : %s)', (bureau) => {
+    etat.bureau = bureau;
+    etat.bail = { ...(etat.bail as object), deposit_amount: '1000.00', currency: 'EUR' };
+    ouvrir(sortie([{ label: 'Murs', state: 'endommagé', notes: 'trou', entry_state: 'bon', retention_amount: '150.00' }]));
+
+    const total = screen.getByText('Retenues proposées').closest('p') as HTMLElement;
+    expect(total).toHaveTextContent(/150,00\s€ sur (la caution de |une caution de )?1\s000,00\s€/);
+    expect(screen.getAllByText(/^150,00\s€$/)).toHaveLength(2);
   });
 });
 
@@ -569,7 +638,7 @@ describe('TCK-2903 — dicter la note de la pièce au téléphone', () => {
 
     await user.click(screen.getByRole('button', { name: /Pièce suivante : Cuisine/ }));
     await waitFor(() => expect(patch.mutateAsync).toHaveBeenCalled());
-    expect(dernierPatch().rooms[0].notes).toBe('Mur fissuré peinture refaite');
+    expect(dernierPatch().touched_rooms[0].notes).toBe('Mur fissuré peinture refaite');
   });
 
   it('deux phrases dans le même évènement s’ajoutent toutes deux', () => {
@@ -610,5 +679,169 @@ describe('TCK-2903 — dicter la note de la pièce au téléphone', () => {
     ouvrir(brouillon());
     expect(screen.getByLabelText(/Note de la pièce/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Dicter la note' })).toBeNull();
+  });
+});
+
+describe('TCK-3812 — la photo suit sa pièce et son élément renommés', () => {
+  const chambre: InventoryRoom = { id: 'piece-chambre', name: 'Chambre', condition: 'good', notes: null, completed: false, elements: [{ id: 'element-murs', label: 'Murs', state: 'endommagé', notes: null }] };
+  const fiche = () =>
+    brouillon({
+      rooms: [chambre, piece('Cuisine', false)],
+      room_photos: [
+        {
+          room_id: 'piece-chambre',
+          room_name: 'Chambre',
+          photos: [
+            { id: 1, url: 'https://x/vue', room_name: 'Chambre', element_label: null, element_id: null },
+            { id: 2, url: 'https://x/murs', room_name: 'Chambre', element_label: 'Murs', element_id: 'element-murs' },
+          ],
+        },
+        { room_id: null, room_name: 'Grenier', photos: [{ id: 3, url: 'https://x/grenier', room_name: 'Grenier' }] },
+      ],
+    });
+
+  it('à l’écran, avant même l’enregistrement, et l’identifiant part avec le `PATCH`', async () => {
+    const user = userEvent.setup();
+    ouvrir(fiche());
+    await user.click(screen.getByRole('button', { name: 'Modifier la pièce' }));
+    const nom = await screen.findByRole('textbox', { name: /Nom de la pièce/ });
+    await user.clear(nom);
+    await user.type(nom, 'Chambre parentale');
+    await user.keyboard('{Escape}');
+    await user.click(await screen.findByRole('button', { name: 'Modifier l’élément Murs' }));
+    const libelle = await screen.findByRole('textbox', { name: /Nom de l’élément/ });
+    await user.clear(libelle);
+    await user.type(libelle, 'Mur nord');
+    await user.keyboard('{Escape}');
+
+    expect(await screen.findByRole('img', { name: 'Photo 1 de la pièce Chambre parentale' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Photo de l’élément : Mur nord' })).toHaveAttribute('src', 'https://x/murs');
+    await user.click(screen.getByRole('button', { name: /Pièce suivante : Cuisine/ }));
+    await waitFor(() => expect(patch.mutateAsync).toHaveBeenCalled());
+    expect(dernierPatch().touched_rooms[0]).toMatchObject({ id: 'piece-chambre', name: 'Chambre parentale', elements: [{ id: 'element-murs', label: 'Mur nord' }] });
+  });
+
+  it('une photo part pour l’identifiant de sa pièce ; un élément ajouté en porte un aussitôt', async () => {
+    const user = userEvent.setup();
+    const { container } = ouvrir(fiche());
+    await user.upload(container.querySelector('[data-slot="entree-galerie"]') as HTMLInputElement, new File(['x'], 'a.jpg', { type: 'image/jpeg' }));
+    await waitFor(() => expect(upload.mutateAsync).toHaveBeenCalledWith(expect.objectContaining({ roomId: 'piece-chambre', roomName: 'Chambre' })));
+
+    await user.click(screen.getByRole('button', { name: 'Ajouter un élément' }));
+    await user.type(screen.getByRole('textbox', { name: 'Nom de l’élément' }), 'Plafond{Enter}');
+    await user.click(screen.getByRole('button', { name: /Pièce suivante : Cuisine/ }));
+    await waitFor(() => expect(patch.mutateAsync).toHaveBeenCalled());
+    expect(dernierPatch().touched_rooms[0].elements?.[1]).toMatchObject({ label: 'Plafond', id: expect.stringMatching(/^[0-9a-f-]{36}$/) });
+  });
+
+  it('une pièce neuve du même nom ne reprend pas la photo d’une pièce disparue', () => {
+    ouvrir({ ...fiche(), rooms: [{ ...chambre, id: 'piece-neuve', name: 'Grenier' }] });
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+  });
+});
+
+/** TCK-3864 (P330.01, ADR-0153 § 1) — deux personnes sur le même brouillon : la fiche se relit pendant la saisie. */
+describe('TCK-3864 — le brouillon rempli à deux', () => {
+  const avecEtat = (r: InventoryRoom, etatDuPremier: NonNullable<InventoryRoom['elements']>[number]['state'], notes: string | null = null): InventoryRoom => ({
+    ...r,
+    elements: r.elements?.map((e, i) => (i === 0 ? { ...e, state: etatDuPremier, notes } : e)),
+  });
+  /** Rend le parcours, et `relire` lui passe ce que l'API rendrait maintenant. */
+  const ouvrirADeux = (inventory: Inventory) => {
+    const client = new QueryClient();
+    const ui = (i: Inventory) => withIntl(<QueryClientProvider client={client}><ParcoursDeTerrain inventory={i} /></QueryClientProvider>);
+    const vue = render(ui(inventory));
+    return { ...vue, relire: (rooms: InventoryRoom[]) => vue.rerender(ui({ ...inventory, rooms })) };
+  };
+  const [sejour, cuisine] = [piece('Séjour', false), piece('Cuisine', false)];
+  const terrasse = piece('Terrasse', false);
+  const etatDe = (element: string) => within(screen.getByRole('radiogroup', { name: `État : ${element}` }));
+  const ligne = () => document.querySelector('[data-slot="valeur-changee-ailleurs"]');
+
+  it('les pièces non touchées suivent la relecture ; seule la pièce touchée part', async () => {
+    const user = userEvent.setup();
+    const { relire } = ouvrirADeux(brouillon({ rooms: [sejour, cuisine] }));
+    await user.click(etatDe('Murs').getByRole('radio', { name: 'Usé' }));
+
+    relire([sejour, avecEtat({ ...cuisine, completed: true }, 'endommagé', 'Fêlure'), terrasse]);
+    expect(screen.getByText('1', { selector: 'span' })).toHaveTextContent('1 / 3');
+    expect(etatDe('Murs').getByRole('radio', { name: 'Usé' })).toHaveAttribute('aria-checked', 'true');
+    expect(ligne()).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: /Pièce suivante : Cuisine/ }));
+    await waitFor(() => expect(titreDeLaPiece()).toBe('Cuisine'));
+    expect(dernierPatch()).toEqual({ touched_rooms: [expect.objectContaining({ id: 'id-Séjour', completed: true })] });
+    expect(etatDe('Murs').getByRole('radio', { name: 'Abîmé' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByDisplayValue('Fêlure')).toBeInTheDocument();
+  });
+
+  it('la même pièce changée des deux côtés garde la saisie, le dit, et n’arrête pas l’enregistrement', async () => {
+    const user = userEvent.setup();
+    const { relire } = ouvrirADeux(brouillon({ rooms: [sejour, cuisine] }));
+    await user.type(screen.getByLabelText(/Note de la pièce/), 'De A');
+    relire([avecEtat(sejour, 'endommagé', 'Trou'), cuisine]);
+
+    expect(ligne()).toHaveTextContent('La valeur enregistrée a changé entre-temps : Murs : Abîmé, Trou');
+    expect(screen.getByLabelText(/Note de la pièce/)).toHaveValue('De A');
+    await user.click(screen.getByRole('button', { name: /Pièce suivante : Cuisine/ }));
+    await waitFor(() => expect(titreDeLaPiece()).toBe('Cuisine'));
+    expect(dernierPatch().touched_rooms[0]).toMatchObject({ notes: 'De A', elements: [{ state: null }, {}, {}] });
+  });
+
+  it('« Reprendre cette valeur » rend la pièce enregistrée, et rien d’elle ne part plus', async () => {
+    const user = userEvent.setup();
+    const { relire } = ouvrirADeux(brouillon({ rooms: [sejour, cuisine] }));
+    await user.type(screen.getByLabelText(/Note de la pièce/), 'De A');
+    relire([avecEtat(sejour, 'usé'), cuisine]);
+    await user.click(screen.getByRole('button', { name: 'Reprendre cette valeur' }));
+
+    expect(ligne()).toBeNull();
+    expect(screen.getByLabelText(/Note de la pièce/)).toHaveValue('');
+    expect(etatDe('Murs').getByRole('radio', { name: 'Usé' })).toHaveAttribute('aria-checked', 'true');
+    expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true);
+  });
+
+  it('une pièce retirée ici part comme un retrait ; retirée ailleurs, elle quitte l’écran', async () => {
+    const user = userEvent.setup();
+    const { relire } = ouvrirADeux(brouillon({ rooms: [sejour, cuisine, terrasse] }));
+    await user.click(screen.getByRole('button', { name: 'Modifier la pièce' }));
+    await user.click(await screen.findByRole('button', { name: 'Retirer la pièce' }));
+    await waitFor(() => expect(titreDeLaPiece()).toBe('Cuisine'));
+
+    relire([sejour, cuisine]);
+    expect(await screen.findByRole('button', { name: /Terminer les pièces/ })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Terminer les pièces/ }));
+    await waitFor(() => expect(patch.mutateAsync).toHaveBeenCalled());
+    expect(dernierPatch()).toEqual({ touched_rooms: [expect.objectContaining({ id: 'id-Cuisine' })], removed_room_ids: ['id-Séjour'] });
+  });
+
+  it('notre propre envoi, relu avant sa réponse, n’est pas le travail d’un autre', async () => {
+    const user = userEvent.setup();
+    let repondre: (v: unknown) => void = () => undefined;
+    patch.mutateAsync.mockReturnValueOnce(new Promise((r) => (repondre = r)));
+    const { relire } = ouvrirADeux(brouillon({ rooms: [sejour, cuisine] }));
+    await user.type(screen.getByLabelText(/Note de la pièce/), 'Peinture ');
+    await user.click(screen.getByRole('button', { name: /Pièce suivante : Cuisine/ }));
+    await user.type(screen.getByLabelText(/Note de la pièce/), 'refaite');
+    relire([{ ...sejour, notes: 'Peinture', completed: true }, cuisine]);
+    expect(ligne()).toBeNull();
+    expect(screen.getByLabelText(/Note de la pièce/)).toHaveValue('Peinture refaite');
+
+    await act(async () => repondre({ data: {} }));
+    await user.click(await screen.findByRole('button', { name: /Terminer les pièces/ }));
+    await waitFor(() => expect(patch.mutateAsync).toHaveBeenCalledTimes(2));
+    expect(dernierPatch().touched_rooms.map((r) => [r.id, r.notes])).toEqual([['id-Séjour', 'Peinture refaite'], ['id-Cuisine', null]]);
+  });
+
+  it('chaque enregistrement relit la fiche, sans que le parcours l’attende : un échec aussi', async () => {
+    const user = userEvent.setup();
+    const relecture = vi.spyOn(QueryClient.prototype, 'invalidateQueries').mockReturnValue(new Promise(() => undefined));
+    patch.mutateAsync.mockRejectedValueOnce(new ApiError(422, {}));
+    ouvrirADeux(brouillon({ rooms: [sejour, cuisine] }));
+    await user.click(screen.getByRole('button', { name: /Pièce suivante : Cuisine/ }));
+    await user.click(await screen.findByRole('button', { name: 'Réessayer' }));
+    await waitFor(() => expect(titreDeLaPiece()).toBe('Cuisine'));
+    expect(relecture.mock.calls.map(([f]) => f?.queryKey)).toEqual([['inventory', 'detail', 7], ['inventory', 'detail', 7]]);
+    relecture.mockRestore();
   });
 });

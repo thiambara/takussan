@@ -1,6 +1,7 @@
 import { apiRequest } from '@/lib/api';
 import { cheminApi } from '@/lib/chemin-api';
 import type { ApiResponse } from '@/types/api';
+import type { AvecAutresDevises } from '@/lib/format/par-devise';
 
 /**
  * TCK-2928 — la fiche d'un membre de l'équipe (`GET /api/agencies/{agency}/team/{user}`, TCK-2926,
@@ -21,6 +22,9 @@ export interface FicheDuMembreApi {
   };
   readonly commissions_due: {
     readonly amount: number;
+    /** P268.07 — la devise de `amount` ; une autre devise suit dans `other_currencies`. */
+    readonly currency?: string;
+    readonly other_currencies?: AvecAutresDevises['other_currencies'];
     readonly leases: number;
     /** Date calendaire (jour de Dakar) de la plus ancienne ligne due, `null` sans dû. */
     readonly oldest_due_at: string | null;

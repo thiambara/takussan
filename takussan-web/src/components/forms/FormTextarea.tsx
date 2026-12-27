@@ -10,6 +10,7 @@ import {
 
 import { Textarea, type ProfilDeZone } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
+import { ConflitDuChampRelu } from './ConflitDuChampRelu';
 import { FormError } from './FormError';
 
 type NativeTextareaProps = Omit<
@@ -67,6 +68,7 @@ export function FormTextarea<TFieldValues extends FieldValues>({
               {...textareaProps}
             />
             <FormError id={errorId}>{fieldState.error?.message}</FormError>
+            <ConflitDuChampRelu name={name} champId={textareaId} />
           </div>
         );
       }}

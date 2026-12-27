@@ -51,6 +51,7 @@ const COMPTE: CompteDeLaFiche = {
   photo: 'https://cdn.exemple.sn/sokhna.jpg',
   presentation: 'Agent chez Dakar Immo depuis 2021.',
   telephoneVerifie: false,
+  surWhatsApp: false,
 };
 
 function rendre(compte: CompteDeLaFiche = COMPTE, faitsPublics: FaitsPublicsDeLaFiche | null = null) {
@@ -108,7 +109,7 @@ describe('TCK-2862 — la jauge de la fiche publique', () => {
 
   it('rien de rempli : 0 %', () => {
     PROFILS.current = profils({ languages: [], neighborhood_ids: [], neighborhoods: [] });
-    rendre({ nom: 'Sokhna Sène', photo: null, presentation: null, telephoneVerifie: false });
+    rendre({ nom: 'Sokhna Sène', photo: null, presentation: null, telephoneVerifie: false, surWhatsApp: false });
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
   });
 });
@@ -170,5 +171,21 @@ describe('TCK-2862 — l’aperçu de la carte publique', () => {
     const { container } = rendre();
     expect(container.textContent).not.toContain(COURRIEL);
     expect(apercu().queryByText('WhatsApp')).not.toBeInTheDocument();
+  });
+
+  // TCK-3310 (P278.09) — la règle de la fiche en ligne (`agents/[slug]`) : vérifié ET déclaré WhatsApp.
+  it.each([
+    [true, true, true],
+    [true, false, false],
+    [false, true, false],
+  ])('numéro vérifié %s, déclaré WhatsApp %s : bouton WhatsApp %s', (telephoneVerifie, surWhatsApp, attendu) => {
+    rendre({ ...COMPTE, telephoneVerifie, surWhatsApp });
+    expect(apercu().queryAllByText('WhatsApp')).toHaveLength(attendu ? 1 : 0);
+    expect(apercu().getByText('Voir ses biens').classList.contains('col-span-2')).toBe(!attendu);
+  });
+
+  it('un numéro vérifié sans WhatsApp suffit à la jauge', () => {
+    rendre({ ...COMPTE, telephoneVerifie: true, surWhatsApp: false });
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '80');
   });
 });

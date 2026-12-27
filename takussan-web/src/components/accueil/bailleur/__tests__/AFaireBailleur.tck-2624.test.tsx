@@ -9,6 +9,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 
 import { doublerLApi } from '@/test/api-simulee';
 import { rendre } from '@/test/rendu';
+import { usePendingVisitsCount } from '@/lib/queries/visits';
 import { lireLoyersDuMois } from '@/lib/accueil/loyers-du-mois';
 
 import { AFaireBailleur, type FilesDeLHote } from '../AFaireBailleur';
@@ -25,13 +26,16 @@ const etat = vi.hoisted(() => ({
   plafond: null as number | null,
   /** TCK-2869 — `can_confirm` de chaque visite servie (ADR-0112). */
   peutConfirmer: false,
+  /** Les notifications émises (titre). */
+  toasts: [] as string[],
+  aConfirmer: [] as object[],
 }));
 
 const COMPTE = { utilisateur: { id: 21, roles: ['owner'] }, jeton: 'jeton' } as const;
 vi.mock('@/hooks/useMatchesMedia', () => ({ useMatchesMedia: () => false }));
 vi.mock('@/components/ui/toast', async (original) => ({
   ...(await original<typeof import('@/components/ui/toast')>()),
-  useToast: () => ({ add: vi.fn() }),
+  useToast: () => ({ add: ({ title }: { title: string }) => etat.toasts.push(title) }),
 }));
 
 const VISITE = {
@@ -65,6 +69,7 @@ const EN_COURS = {
   title: 'Fuite sous évier',
   status: 'scheduled',
   scheduled_at: '2026-11-10T09:30:00Z',
+  accepted_at: '2026-11-06T08:00:00Z',
   assigned_to: 9,
   quote_amount: null,
   property: { id: 4, title: 'F2, Grand Yoff', slug: 'f2' },
@@ -98,12 +103,12 @@ const api = doublerLApi()
     'visites',
     () => [VISITE, { ...VISITE, id: 602, scheduled_at: '2026-11-16T17:00:00Z' }].map((v) => ({ ...v, can_confirm: etat.peutConfirmer })).slice(0, etat.visites),
     // TCK-3010 — la doublure ne filtre pas : ces filter[…] ne se jugent ici que sur la requête envoyée.
-    { meta: () => ({ total: etat.visites, per_page: 20 }), filtres: ['status', 'scheduled_at_min'] },
+    { meta: () => ({ total: etat.visites, per_page: 20 }), filtres: ['status', 'scheduled_at_min', 'as_landlord'] },
   )
   .sur('GET', '/api/maintenance-requests', ({ requete }) =>
     requete.get('filter[status]') === 'awaiting_owner'
       ? page([DEVIS], etat.devis)
-      : page([EN_COURS, { ...EN_COURS, id: 73, title: 'Peinture du salon', scheduled_at: null }, { ...EN_COURS, id: 74, title: 'Peinture écaillée', scheduled_at: '2026-11-07T14:25:00Z' }, { ...EN_COURS, id: 75, title: 'Serrure', scheduled_at: '2026-11-09T09:00:00Z' }], etat.enCours),
+      : page([EN_COURS, { ...EN_COURS, id: 73, title: 'Peinture du salon', scheduled_at: null }, { ...EN_COURS, id: 74, title: 'Peinture écaillée', scheduled_at: '2026-11-07T14:25:00Z' }, { ...EN_COURS, id: 75, title: 'Serrure', scheduled_at: '2026-11-09T09:00:00Z' }, ...etat.aConfirmer], etat.enCours),
   )
   .sur('GET', '/api/maintenance-requests/71', () => ({
     data: { ...DEVIS, quote_lines: [{ label: 'Chauffe-eau 100 L', total: 70_000 }, { label: 'Main-d’œuvre', total: 15_000 }], owner_approval_threshold: etat.plafond, abilities: { can_decide_quote: etat.peutDecider } },
@@ -113,6 +118,11 @@ const api = doublerLApi()
 
 function monter(contenu: React.ReactNode) {
   return rendre(contenu, { compte: COMPTE });
+}
+
+/** La pastille « Visites à confirmer » de la colonne : sa VRAIE lecture. */
+function Pastille() {
+  return <span>{usePendingVisitsCount().data?.meta.total ?? '…'}</span>;
 }
 
 const lectures = (route: string) => api.appels(route).filter((a) => a.methode === 'GET').map((a) => a.requete);
@@ -127,7 +137,7 @@ const MAINTENANT = new Date('2026-11-10T10:12:00Z');
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(MAINTENANT);
-  Object.assign(etat, { visites: 2, devis: 1, loyers: 4, enCours: 1, peutDecider: true, plafond: null, peutConfirmer: false });
+  Object.assign(etat, { visites: 2, devis: 1, loyers: 4, enCours: 1, peutDecider: true, plafond: null, peutConfirmer: false, toasts: [], aConfirmer: [] });
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -167,6 +177,26 @@ describe('les files du bailleur', () => {
     expect(lectures('/api/maintenance-requests').map((q) => q.get('filter[status]'))).toContain('awaiting_owner');
   });
 
+  it('TCK-3952 — visites, devis et « en cours » : sur les seuls biens dont il est le bailleur, au résumé comme au bloc ; la pastille garde sa portée', async () => {
+    etat.visites = 1; // la pastille demande une ligne
+    monter(
+      <>
+        <Pastille />
+        <ResumeDuBailleur jour="Mardi 10 novembre" landlordId={21} loyers={null} />
+        <AFaireBailleur landlordId={21} />
+        <EnCoursSurVosBiens landlordId={21} />
+      </>,
+    );
+    await waitFor(() => expect(groupe('Visites à confirmer')).toBeTruthy());
+    await api.auRepos();
+    const deLaPastille = (q: URLSearchParams) => q.get('per_page') === '1';
+    const visites = lectures('/api/property-visits');
+    // Une lecture partagée par le résumé et le bloc, une autre pour la pastille.
+    expect(visites.filter((q) => !deLaPastille(q)).map((q) => q.get('filter[as_landlord]'))).toEqual(['1']);
+    expect(visites.filter(deLaPastille).map((q) => q.has('filter[as_landlord]'))).toEqual([false]);
+    expect(lectures('/api/maintenance-requests').map((q) => q.get('filter[as_landlord]'))).toEqual(['1', '1']);
+  });
+
   it('bureau : les trois groupes, leurs comptes, la rangée d’un loyer en retard et « Voir les N autres »', async () => {
     monter(<AFaireBailleur landlordId={21} />);
     const loyers = await waitFor(() => groupe('Loyers en retard'));
@@ -198,6 +228,32 @@ describe('les files du bailleur', () => {
     fireEvent.click(within(telephone()).getAllByRole('button', { name: 'Confirmer' })[0]!);
     await waitFor(() => expect(gestes().map((g) => `${g.methode} ${g.chemin}`)).toEqual(['POST /api/property-visits/601/confirm']));
     await waitFor(() => expect(within(telephone()).getAllByRole('button', { name: 'Confirmer' })).toHaveLength(1));
+  });
+
+  // P336.01 (TCK-3914) — la carte part avec la relecture de la liste : ce qui se dit ne dépend pas d'elle.
+  it('la liste relue avant la pastille retire la carte : « Visite confirmée » et le SMS retenu se disent quand même', async () => {
+    Object.assign(etat, { visites: 1, peutConfirmer: true });
+    let lirePastille: (() => void) | null = null;
+    monter(
+      <>
+        <Pastille />
+        <AFaireBailleur landlordId={21} />
+      </>,
+    );
+    const bouton = await waitFor(() => within(telephone()).getByRole('button', { name: 'Confirmer' }));
+    await api.auRepos();
+    api.sur('POST', '/api/property-visits/601/confirm', () => {
+      etat.visites = 0;
+      return { data: {}, sms_sent: false };
+    });
+    const vide = page([], 0);
+    api.sur('GET', '/api/property-visits', ({ requete }) => (requete.get('per_page') === '1' ? new Promise<typeof vide>((r) => (lirePastille = () => r(vide))) : vide));
+    fireEvent.click(bouton);
+
+    await waitFor(() => expect(screen.queryByText('Visite à confirmer')).toBeNull());
+    await waitFor(() => expect(lirePastille).not.toBeNull());
+    lirePastille!();
+    await waitFor(() => expect(etat.toasts).toEqual([expect.stringMatching(/^Visite confirmée/), 'Le SMS au visiteur n’est pas parti.']));
   });
 
   it('téléphone : une carte par visite (« proposée par » l’agent) et par devis ; pas de loyers en retard (la maquette)', async () => {
@@ -261,7 +317,7 @@ describe('TCK-2869 (ADR-0112) — le bailleur à qui l’agence confie ses visit
     fireEvent.click(within(visites).getAllByRole('button', { name: 'Confirmer' })[0]!);
     await waitFor(() => expect(gestes().map((g) => `${g.methode} ${g.chemin}`)).toEqual(['POST /api/property-visits/601/confirm']));
     // Le corps n'invente pas d'heure : la visite à heure fixée se confirme à la sienne.
-    expect(gestes()[0]!.corps).toEqual({});
+    expect(gestes()[0]!.corps).toEqual({ expected_scheduled_at: '2026-11-14T11:00:00Z' });
     await waitFor(() => expect(within(groupe('Visites à confirmer')).getAllByRole('button', { name: 'Confirmer' })).toHaveLength(1));
     expect(within(groupe('Visites à confirmer')).getByText('1')).toBeTruthy();
   });
@@ -286,6 +342,7 @@ describe('AC5 — valider un devis sans quitter l’accueil', () => {
     const feuille = await screen.findByRole('dialog');
     expect(await within(feuille).findByText('Chauffe-eau 100 L')).toBeTruthy();
     fireEvent.click(await within(feuille).findByRole('button', { name: /^Approuver 85\s000\sF CFA$/u }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Confirmer : / }));
 
     await waitFor(() => expect(gestes().map((g) => `${g.methode} ${g.chemin}`)).toEqual(['POST /api/maintenance-requests/71/quote/approve']));
     await waitFor(() => expect(screen.queryByText('Remplacement d’un chauffe-eau', { exact: false })).toBeNull());
@@ -320,6 +377,7 @@ describe('AC5 — valider un devis sans quitter l’accueil', () => {
     await waitFor(() => expect(within(telephone()).getByRole('button', { name: 'Valider' })).toBeTruthy());
     fireEvent.click(within(telephone()).getByRole('button', { name: 'Valider' }));
     fireEvent.click(await within(await screen.findByRole('dialog')).findByRole('button', { name: /^Approuver 85\s000\sF CFA$/u }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Confirmer : / }));
     await waitFor(() => expect(within(telephone()).queryByRole('button', { name: 'Valider' })).toBeNull());
     expect(within(telephone()).getAllByRole('link', { name: 'Voir le devis' })[0]!.getAttribute('href')).toBe('/app/maintenance/71');
   });
@@ -369,6 +427,21 @@ describe('« En cours sur vos biens »', () => {
     monter(<EnCoursSurVosBiens landlordId={21} />);
     await waitFor(() => expect(lectures('/api/maintenance-requests').length).toBeGreaterThan(1));
     expect(document.querySelector('[data-slot="en-cours-sur-vos-biens"]')).toBeNull();
+  });
+
+  /** TCK-4046 (P354.05) — le prestataire n'a pas accepté : le passage reste à confirmer. */
+  it.each([
+    ['2026-11-10T09:30:00Z', 'assigned', 'Passage prévu aujourd’hui à 09:30, à confirmer par Astou Sy'],
+    ['2026-11-11T09:30:00Z', 'assigned', 'Passage prévu demain à 09:30, à confirmer par Astou Sy'],
+    ['2026-11-20T09:30:00Z', 'assigned', 'Passage prévu le 20 nov. à 09:30, à confirmer par Astou Sy'],
+    ['2026-11-09T09:30:00Z', 'assigned', 'Passage prévu hier à 09:30, à confirmer par Astou Sy'],
+    ['2026-11-11T09:30:00Z', 'in_progress', 'Astou Sy intervient demain à 09:30'],
+  ])('non acceptée, passage du %s, statut %s', async (scheduled_at, status, attendu) => {
+    etat.aConfirmer = [{ ...EN_COURS, id: 76, title: 'Porte', accepted_at: null, scheduled_at, status }];
+    monter(<EnCoursSurVosBiens landlordId={21} />);
+    const porte = (await screen.findByText('Porte · F2, Grand Yoff')).closest('li')!;
+    expect(porte.textContent).toContain(attendu);
+    expect(lectures('/api/maintenance-requests')[0]!.get('fields[maintenance_requests]')?.split(',')).toContain('accepted_at');
   });
 });
 

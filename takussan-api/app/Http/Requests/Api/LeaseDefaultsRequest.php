@@ -29,6 +29,8 @@ class LeaseDefaultsRequest extends BaseFormRequest
     {
         return [
             'property_id' => ['required', 'integer'],
+            // TCK-3540 — le brouillon que l'on s'apprête à faire signer : un renouvellement n'a pas de visites à annuler.
+            'lease_id' => ['nullable', 'integer', 'min:1'],
         ];
     }
 
@@ -36,5 +38,13 @@ class LeaseDefaultsRequest extends BaseFormRequest
     public function property(): Property
     {
         return $this->property ?? abort(403);
+    }
+
+    /** Le bail nommé, s'il est bien de ce bien ; `null` pour un bail neuf ou un identifiant d'ailleurs. */
+    public function lease(): ?Lease
+    {
+        $id = $this->validated('lease_id');
+
+        return $id === null ? null : Lease::query()->where('property_id', $this->property()->id)->find((int) $id);
     }
 }
