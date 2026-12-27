@@ -212,10 +212,16 @@ class KycWorkflowService
      */
     public function submit(KycDossier $dossier, User $actor): KycDossier
     {
-        $locked = DB::transaction(function () use ($dossier, $actor): KycDossier {
+        $dejaSoumis = false;
+        $locked = DB::transaction(function () use ($dossier, $actor, &$dejaSoumis): KycDossier {
             $locked = $this->lock($dossier);
             $this->assertNotVerified($locked);
             $this->assertRequiredDocuments($locked);
+
+            // P375.01 (TCK-4075) — un second envoi repoussait la date qui range la file, et prévenait de nouveau la plateforme.
+            if ($dejaSoumis = $locked->status === KycDossierStatus::Submitted) {
+                return $locked;
+            }
 
             $locked->update([
                 'status' => KycDossierStatus::Submitted,
@@ -232,7 +238,9 @@ class KycWorkflowService
             return $locked;
         });
 
-        $this->notifySubmitted($locked);
+        if (! $dejaSoumis) {
+            $this->notifySubmitted($locked);
+        }
 
         return $locked->refresh();
     }

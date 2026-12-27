@@ -11,6 +11,7 @@ use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
 
@@ -354,6 +355,25 @@ class KycWorkflowTest extends TestCase
 
         $this->actingAsRole('super_admin');
         $this->getJson('/api/admin/kyc')->assertOk()->assertJsonPath('meta.counts.pending', 2);
+    }
+
+    /**
+     * P375.01 (TCK-4075) — « Soumettre » deux fois : le dossier garde sa place dans la file, et la plateforme n'est
+     * prévenue qu'une fois.
+     */
+    public function test_un_second_envoi_ne_change_ni_la_date_ni_les_avis(): void
+    {
+        $agency = Agency::factory()->create();
+        $dossier = $this->submittedDossierWithDocuments($agency, now()->subDays(3)->startOfSecond());
+        $this->actingAsRole('super_admin');
+        $this->actingAsRole('agency_admin', ['agency' => $agency]);
+        Notification::fake();
+
+        $this->postJson("/api/agencies/{$agency->id}/kyc/submit")->assertOk()->assertJsonPath('data.status', 'submitted');
+
+        $this->assertTrue($dossier->submitted_at->equalTo($dossier->fresh()->submitted_at));
+        Notification::assertNothingSent();
+        $this->assertSame(0, Activity::query()->where('event', 'kyc_submitted')->where('subject_id', $dossier->id)->count());
     }
 
     private function submittedDossierWithDocuments(Agency $agency, mixed $submittedAt = null): KycDossier

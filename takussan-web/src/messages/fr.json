@@ -11191,7 +11191,8 @@
         "lease_payment_annulled": "Encaissement annulé",
         "late_fee_annulled": "Règlement de la pénalité annulé",
         "invoice_reopened": "Facture remise à payer",
-        "booking_payment_annulled": "Paiement de réservation annulé"
+        "booking_payment_annulled": "Paiement de réservation annulé",
+        "visit_report_changed": "Compte rendu de visite modifié"
       },
       "subjectWithId": "{label} n° {id}",
       "otherAction": "Autre action",

@@ -142,7 +142,7 @@ final class AuditFamilies
             'super_admin_job_bulk_retried', 'super_admin_job_deleted', 'super_admin_job_retried',
             'super_admin_report_exported', 'super_admin_webhook_replayed', 'tenant_checklist_completed',
             'tenant_checklist_created', 'tenant_checklist_item_completed', 'tenant_checklist_item_reopened',
-            'tenant_welcomed', 'visit.confirmed_by_owner', 'webhook_processing_failed',
+            'tenant_welcomed', 'visit.confirmed_by_owner', 'visit.report_changed', 'webhook_processing_failed',
         ],
     ];
 

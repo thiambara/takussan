@@ -11191,7 +11191,8 @@
         "lease_payment_annulled": "Payment cancelled",
         "late_fee_annulled": "Late fee payment cancelled",
         "invoice_reopened": "Invoice set back to unpaid",
-        "booking_payment_annulled": "Booking payment cancelled"
+        "booking_payment_annulled": "Booking payment cancelled",
+        "visit_report_changed": "Visit report changed"
       },
       "subjectWithId": "{label} #{id}",
       "otherAction": "Other action",
