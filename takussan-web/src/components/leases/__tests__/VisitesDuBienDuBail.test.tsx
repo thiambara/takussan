@@ -55,6 +55,7 @@ it('les montre, aucune cochée, et n’annule que la cochée', async () => {
   await waitFor(() => expect(within(liste).queryByText(/Awa Ndiaye/)).toBeNull());
   await api.auRepos();
   expect(api.appels().filter((a) => a.methode === 'POST').map((a) => a.chemin)).toEqual(['/api/property-visits/11/cancel']);
+  expect(api.appels('/api/property-visits/11/cancel')[0]!.corps).toEqual({ reason: 'Bien déjà attribué' });
   expect(within(liste).getByText(/Ibou Sarr/)).toBeInTheDocument();
 });
 

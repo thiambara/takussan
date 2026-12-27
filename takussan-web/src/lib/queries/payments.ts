@@ -534,13 +534,12 @@ export function usePayoutMarkFailed(payoutId: number) {
   );
 }
 
-/** TCK-2922 — `reason` : le motif du « Refuser » en ligne, gardé par l'API (`metadata.cancel_reason`). */
+/** TCK-2922, TCK-4091 — `reason` : le motif, exigé, gardé par l'API (`metadata.cancel_reason`). */
 export function usePayoutCancel(payoutId: number) {
-  return useApiMutation<ApiResponse<Payout>, { reason?: string } | void>(
+  return useApiMutation<ApiResponse<Payout>, { reason: string }>(
     {
       path: cheminApi`/api/payouts/${payoutId}/cancel`,
       method: 'POST',
-      body: (v) => v ?? undefined,
     },
     { relireSurErreur: true, invalidate: RELIRE_LE_REVERSEMENT },
   );

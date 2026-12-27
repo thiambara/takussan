@@ -133,7 +133,7 @@ class BookingRefundTaskTest extends TestCase
         $this->paidDeposit($booking);
         Sanctum::actingAs($this->landlord);
 
-        $this->postJson("/api/bookings/{$booking->id}/reject")->assertOk();
+        $this->postJson("/api/bookings/{$booking->id}/reject", ['reason_code' => 'property_unavailable'])->assertOk();
 
         $this->assertOneOpenTask($booking, $this->agent);
     }

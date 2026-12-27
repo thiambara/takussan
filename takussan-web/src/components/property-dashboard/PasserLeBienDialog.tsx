@@ -15,13 +15,22 @@ import { useEcriture } from '@/hooks/useEcriture';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { espaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import { pendantLeGeste, useGesteEnVol } from '@/lib/biens/gestes-en-vol';
-import { useDemandesOuvertesDuBien } from '@/lib/queries/demandes-ouvertes';
+import { type MotifDeCloture, useDemandesOuvertesDuBien } from '@/lib/queries/demandes-ouvertes';
 
 /** Les deux statuts qui retirent le bien parce qu'il a trouvé preneur. */
 export type StatutPris = 'rented' | 'sold';
 
 /** Les statuts qui retirent le bien, et que ce dialogue confirme. */
 export type StatutQuiRetire = StatutPris | 'archived' | 'unavailable' | 'under_maintenance';
+
+/** TCK-4091 (P391.04) — le motif transmis à chaque demande close : ce que le statut choisi dit déjà. */
+const MOTIF_DU_STATUT = {
+  rented: 'property_allocated',
+  sold: 'property_sold',
+  archived: 'property_unavailable',
+  unavailable: 'property_unavailable',
+  under_maintenance: 'property_unavailable',
+} as const satisfies Record<StatutQuiRetire, MotifDeCloture['code']>;
 
 interface PasserLeBienDialogProps {
   readonly propertyId: number;
@@ -72,7 +81,7 @@ function Contenu({ propertyId, title, statut = 'rented', fermer, onFait }: Conte
   const demandes = useDemandesOuvertes([
     ...(lecture.data?.data.bookings ?? []).map((d) => ({ ...d, type: 'reservation' as const })),
     ...(lecture.data?.data.visits ?? []).map((d) => ({ ...d, type: 'visite' as const })),
-  ]);
+  ], MOTIF_DU_STATUT[statut]);
 
   const passer = async () => {
     if (!(await demandes.cloreLesCochees())) {

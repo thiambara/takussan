@@ -119,7 +119,7 @@ export function MesDemandesDuLocataire() {
         ) : (
           <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
             <div className="min-w-0 space-y-6 xl:flex-[640_1_0%]">
-              {peutRepondre && detail ? <CarteAConfirmer demande={{ ...enTete, ...detail }} /> : null}
+              {peutRepondre && detail ? <CarteAConfirmer key={detail.id} demande={{ ...enTete, ...detail }} /> : null}
               {enCoursRendues.length > 0 ? (
                 <section aria-labelledby="demandes-en-cours" className="space-y-3">
                   <h2 id="demandes-en-cours" className="font-display text-lg font-semibold tracking-titre">

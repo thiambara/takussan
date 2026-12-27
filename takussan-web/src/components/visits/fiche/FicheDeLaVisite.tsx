@@ -1280,8 +1280,8 @@ function CarteVisiteurBureau({ p, l, message }: { readonly p: FicheDeLaVisitePro
 
 /**
  * « Biens correspondants » : la lecture et le flux de la fiche client (`CustomerMatches`, TCK-591 §5) —
- * mêmes biens, même message WhatsApp. « Partager (n) » envoie les biens publics listés ici,
- * « Proposer » un seul ; un bien privé reste listé, jamais envoyé.
+ * mêmes biens, même message WhatsApp. « Partager (n) » envoie les biens en ligne listés ici,
+ * « Proposer » un seul ; un bien hors ligne reste listé, jamais envoyé.
  */
 function BiensCorrespondants({ clientId, prenom, numero }: { readonly clientId: number; readonly prenom: string; readonly numero: string | null }) {
   const t = useTranslations('visits.fiche.bureau');
@@ -1297,7 +1297,7 @@ function BiensCorrespondants({ clientId, prenom, numero }: { readonly clientId: 
   if (biens.length === 0) return null;
   const joignable = isReachable(numero);
   const origine = typeof window === 'undefined' ? '' : window.location.origin;
-  const partageables = biens.filter((b) => b.visibility === 'public' && b.slug);
+  const partageables = biens.filter((b) => b.is_online && b.slug);
   const lien = (liste: typeof partageables) => (joignable && numero && liste.length > 0 ? whatsappHref(numero, messageDeSelection(tMatches('shareIntro', { firstName: prenom }), liste, origine)) : null);
   const tous = lien(partageables);
   return (
@@ -1314,7 +1314,7 @@ function BiensCorrespondants({ clientId, prenom, numero }: { readonly clientId: 
     >
       <ul className="divide-y divide-border">
         {biens.map((b) => {
-          const un = b.visibility === 'public' && b.slug ? lien([b]) : null;
+          const un = b.is_online && b.slug ? lien([b]) : null;
           const detail = detailDe({ price: b.price, currency: null, contract_type: b.contract_type, reference_number: null });
           return (
             <li key={b.id} className="flex items-center gap-3 px-4 py-3 text-sm">

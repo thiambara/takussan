@@ -143,7 +143,7 @@ class BookingPaymentRefundAuthorizationTest extends TestCase
 
         foreach (['confirm', 'reject', 'cancel'] as $gesture) {
             $booking = $this->bookingOfClient();
-            $this->postJson("/api/bookings/{$booking->id}/{$gesture}")->assertOk();
+            $this->postJson("/api/bookings/{$booking->id}/{$gesture}", $gesture === 'reject' ? ['reason_code' => 'property_unavailable'] : [])->assertOk();
         }
     }
 

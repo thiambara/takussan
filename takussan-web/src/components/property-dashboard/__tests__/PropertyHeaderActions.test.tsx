@@ -49,6 +49,18 @@ vi.mock('@/app/actions/publish-property', () => ({ publishPropertyAction: vi.fn(
  * dialogue).
  */
 describe('PropertyHeaderActions', () => {
+  // TCK-4091 (P391.01) — la page publique existe quand l'API dit le bien en ligne (ADR-0097), pas quand son statut le laisse croire.
+  it.each([
+    ['public et disponible, mais hors ligne', { status: 'available', is_online: false }, false],
+    ['réservé, et en ligne', { status: 'pending', is_online: true }, true],
+  ] as const)('%s : la page publique', (_cas, etat, offert) => {
+    const property = {
+      id: 47, title: 'Studio à Ouakam', slug: 'studio-ouakam', visibility: 'public', abilities: TOUS_LES_GESTES_DU_BIEN, ...etat,
+    } as unknown as PropertyDetail;
+    render(avecRequetes(withIntl(<PropertyHeaderActions property={property} />)));
+    expect(screen.queryAllByRole('link').filter((l) => l.getAttribute('href') === '/properties/studio-ouakam')).toHaveLength(offert ? 1 : 0);
+  });
+
   it('« Supprimer » du menu ouvre le dialogue de confirmation', async () => {
     const user = userEvent.setup();
     const property = {

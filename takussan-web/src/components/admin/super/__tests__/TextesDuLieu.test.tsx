@@ -340,6 +340,18 @@ describe('<TextesDuLieu /> — TCK-3027', () => {
     });
   });
 
+  it('P369.01 — passer à l’autre langue ne perd pas la saisie non enregistrée', async () => {
+    const user = userEvent.setup();
+    monter(texte());
+    await user.type(await screen.findByLabelText('Chapeau'), ' Au bord de la mer.');
+
+    await user.click(screen.getByRole('tab', { name: 'Anglais' }));
+    expect(await screen.findByText('Aucun texte dans cette langue.')).toBeVisible();
+    await user.click(screen.getByRole('tab', { name: 'Français' }));
+
+    expect(within(await screen.findByRole('tabpanel')).getByLabelText('Chapeau')).toHaveValue('Mermoz, quartier de Dakar. Au bord de la mer.');
+  });
+
   it('TCK-3057 — sans le geste du super_admin, aucune écriture n’est rendue (le texte se lit)', async () => {
     monter(texte(), SUPPORT);
 

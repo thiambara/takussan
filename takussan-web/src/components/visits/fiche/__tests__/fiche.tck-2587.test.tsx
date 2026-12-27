@@ -114,9 +114,9 @@ const CLIENT_45 = {
   budget_max: '500000.00',
 };
 const BIENS_45 = [
-  { id: 81, title: 'Local d’angle', slug: 'local-d-angle', type: 'shop', contract_type: 'rent', price: '480000.00', bedrooms: null, visibility: 'public', status: 'available', city: 'Dakar', neighborhood: 'Plateau', occupied: true, occupied_until: '2027-06-30' },
-  { id: 82, title: 'Boutique 45 m²', slug: 'boutique-45', type: 'shop', contract_type: 'rent', price: '300000.00', bedrooms: null, visibility: 'public', status: 'available', city: 'Dakar', neighborhood: 'Yoff' },
-  { id: 83, title: 'Bureau privé', slug: null, type: 'office', contract_type: 'rent', price: '420000.00', bedrooms: null, visibility: 'private', status: 'available', city: 'Dakar', neighborhood: 'Point E' },
+  { id: 81, title: 'Local d’angle', slug: 'local-d-angle', type: 'shop', contract_type: 'rent', price: '480000.00', bedrooms: null, visibility: 'public', is_online: true, status: 'available', city: 'Dakar', neighborhood: 'Plateau', occupied: true, occupied_until: '2027-06-30' },
+  { id: 82, title: 'Boutique 45 m²', slug: 'boutique-45', type: 'shop', contract_type: 'rent', price: '300000.00', bedrooms: null, visibility: 'public', is_online: true, status: 'available', city: 'Dakar', neighborhood: 'Yoff' },
+  { id: 83, title: 'Bureau hors ligne', slug: 'bureau-hors-ligne', type: 'office', contract_type: 'rent', price: '420000.00', bedrooms: null, visibility: 'public', is_online: false, status: 'available', city: 'Dakar', neighborhood: 'Point E' },
 ];
 /** La fiche du client 45 et ses biens correspondants (TCK-3010 : doublés à `fetch`). */
 const api = doublerLApi()
@@ -562,7 +562,7 @@ describe('TCK-2587 lot B — réponses du team-lead', () => {
     expect(document.querySelector('[data-slot="biens-correspondants"]')).toBeNull();
   });
 
-  it('1b — biens correspondants : trois biens, « Partager (2) » envoie les deux publics, « Proposer » un seul ; le privé n’est pas proposé', async () => {
+  it('1b — biens correspondants : trois biens, « Partager (2) » envoie les deux en ligne, « Proposer » un seul ; le bien public hors ligne n’est pas proposé (TCK-4091)', async () => {
     ecrans(false);
     etat.agence = 3;
     monter();
@@ -574,13 +574,13 @@ describe('TCK-2587 lot B — réponses du team-lead', () => {
     expect(within(carte).getByText('Local d’angle · Plateau')).toBeInTheDocument();
     // TCK-3544 (P300.10) — le bien sous bail reste proposé, son occupation écrite à côté.
     expect(within(carte).getAllByText(/^Occupé/).map((e) => e.textContent)).toEqual([expect.stringMatching(/^Occupé jusqu’au 30 juin 2027$/)]);
-    expect(within(carte).getByText('Bureau privé · Point E')).toBeInTheDocument();
+    expect(within(carte).getByText('Bureau hors ligne · Point E')).toBeInTheDocument();
     const partager = within(carte).getByRole('link', { name: 'Partager (2)' });
     const message = texteDe(partager.getAttribute('href'));
     expect(message).toContain('Bonjour Abdoulaye, voici des biens qui correspondent à votre recherche :');
     expect(message).toContain('/properties/local-d-angle');
     expect(message).toContain('/properties/boutique-45');
-    expect(message).not.toContain('Bureau privé');
+    expect(message).not.toContain('bureau-hors-ligne');
     expect(within(carte).getAllByRole('link', { name: /^Proposer « / })).toHaveLength(2);
     expect(texteDe(within(carte).getByRole('link', { name: 'Proposer « Boutique 45 m² » sur WhatsApp' }).getAttribute('href'))).not.toContain('local-d-angle');
   });

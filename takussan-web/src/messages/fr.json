@@ -3729,13 +3729,14 @@
       "emptyHint": "Renseignez ce que le prospect recherche dans l'aperçu : budget, type de bien, ville.",
       "count": "{count, plural, one {# bien correspond} other {# biens correspondent}} aux critères.",
       "select": "Choisir « {title} » pour l'envoi",
-      "notShareable": "« {title} » n'est pas public : il ne peut pas être envoyé",
+      "notShareable": "« {title} » n'est pas en ligne : il ne peut pas être envoyé",
       "private": "non public",
       "shareIntro": "Bonjour {firstName}, voici des biens qui correspondent à votre recherche :",
       "share": "{count, plural, =0 {Choisissez des biens à envoyer} one {Envoyer # bien sur WhatsApp} other {Envoyer # biens sur WhatsApp}}",
       "noWhatsapp": "Sans numéro joignable, la sélection ne peut pas être envoyée par WhatsApp.",
       "occupiedUntil": "Occupé jusqu’au {jour}",
-      "occupied": "Occupé"
+      "occupied": "Occupé",
+      "horsLigne": "hors ligne"
     },
     "referent": {
       "title": "Référent",
@@ -5451,7 +5452,13 @@
       "offsetByClawback": "Compensé par une reprise de {amount} : aucun argent n'est à verser.",
       "nothingToPay": "Net à zéro : aucun argent n'est à verser.",
       "clawback": "Reprise",
-      "credit": "Rendu au bailleur"
+      "credit": "Rendu au bailleur",
+      "annulation": {
+        "titre": "Annuler le reversement",
+        "effet": "Rien ne sera versé. Les montants qu'il regroupe pourront entrer dans un autre reversement.",
+        "confirmer": "Annuler le reversement",
+        "fait": "Reversement annulé."
+      }
     },
     "customer": {
       "nextTitle": "Prochain paiement",
@@ -6850,7 +6857,11 @@
       "abandonne": "Brouillon abandonné.",
       "abandonneEtFerme": "Brouillon abandonné, et candidature fermée.",
       "fermetureEchouee": "Brouillon abandonné, mais la candidature n'a pas pu être fermée. Fermez-la depuis sa fiche.",
-      "motifExemple": "Ex. : Le locataire s’est désisté avant la signature"
+      "motifExemple": "Ex. : Le locataire s’est désisté avant la signature",
+      "motifDeFermeture": "Motif de la fermeture",
+      "motifDeFermetureAide": "Le candidat lira ce motif.",
+      "motifDeFermetureAideSansCompte": "Ce client n'a pas de compte : ce motif reste sur la candidature.",
+      "motifDeFermetureExemple": "Ex. : Le logement n’est plus proposé à la location"
     },
     "liste": {
       "titre": "Baux",
@@ -24637,7 +24648,9 @@
         "remplacer": "Remplacer",
         "remplacerAria": "Remplacer la pièce : {piece}",
         "photoAria": "Prendre en photo : {piece}",
-        "fichierAria": "Choisir un fichier : {piece}"
+        "fichierAria": "Choisir un fichier : {piece}",
+        "retirer": "Retirer",
+        "retirerAria": "Retirer le fichier choisi : {piece}"
       },
       "soumettreBloque": "Ajoutez d’abord : {liste}.",
       "envoi": {
@@ -24653,7 +24666,8 @@
       },
       "soumission": {
         "echec": "Le dossier n’a pas été soumis.",
-        "reussie": "Dossier soumis : Takussan l’examine."
+        "reussie": "Dossier soumis : Takussan l’examine.",
+        "piecesChoisies": "{n, plural, one {Une pièce choisie n’est pas encore envoyée ({liste}) : envoyez-la, ou retirez le fichier.} other {Des pièces choisies ne sont pas encore envoyées ({liste}) : envoyez-les, ou retirez les fichiers.}}"
       },
       "numero": {
         "rccm": "Numéro RCCM",
@@ -30936,6 +30950,12 @@
       "afternoon": "l’après-midi",
       "evening": "en fin de journée"
     },
-    "echec": "Cette demande n’a pas pu être close."
+    "echec": "Cette demande n’a pas pu être close.",
+    "motifTransmis": "Motif transmis : {motif}.",
+    "motifs": {
+      "attribue": "Bien déjà attribué",
+      "vendu": "Bien déjà vendu",
+      "indisponible": "Bien indisponible"
+    }
   }
 }

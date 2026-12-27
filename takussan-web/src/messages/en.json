@@ -3772,13 +3772,14 @@
       "emptyHint": "Fill in what the prospect is looking for in the overview: budget, property type, city.",
       "count": "{count, plural, one {# property matches} other {# properties match}} the criteria.",
       "select": "Pick “{title}” to send",
-      "notShareable": "“{title}” is not public: it cannot be sent",
+      "notShareable": "“{title}” is not online: it cannot be sent",
       "private": "not public",
       "shareIntro": "Hello {firstName}, here are properties that match your search:",
       "share": "{count, plural, =0 {Pick properties to send} one {Send # property on WhatsApp} other {Send # properties on WhatsApp}}",
       "noWhatsapp": "Without a reachable number, the selection cannot be sent on WhatsApp.",
       "occupiedUntil": "Occupied until {jour}",
-      "occupied": "Occupied"
+      "occupied": "Occupied",
+      "horsLigne": "offline"
     },
     "referent": {
       "title": "Account owner",
@@ -5494,7 +5495,13 @@
       "offsetByClawback": "Offset by a clawback of {amount}: no money is to be paid out.",
       "nothingToPay": "The net is zero: no money is to be paid out.",
       "clawback": "Clawback",
-      "credit": "Returned to the landlord"
+      "credit": "Returned to the landlord",
+      "annulation": {
+        "titre": "Cancel the payout",
+        "effet": "Nothing will be paid. The amounts it groups can go into another payout.",
+        "confirmer": "Cancel the payout",
+        "fait": "Payout cancelled."
+      }
     },
     "customer": {
       "nextTitle": "Next payment",
@@ -6893,7 +6900,11 @@
       "abandonne": "Draft abandoned.",
       "abandonneEtFerme": "Draft abandoned, and application closed.",
       "fermetureEchouee": "Draft abandoned, but the application could not be closed. Close it from its page.",
-      "motifExemple": "e.g. The tenant withdrew before signing"
+      "motifExemple": "e.g. The tenant withdrew before signing",
+      "motifDeFermeture": "Reason for closing",
+      "motifDeFermetureAide": "The applicant will read this reason.",
+      "motifDeFermetureAideSansCompte": "This client has no account: the reason stays on the application.",
+      "motifDeFermetureExemple": "E.g. The home is no longer for rent"
     },
     "liste": {
       "titre": "Leases",
@@ -24637,7 +24648,9 @@
         "remplacer": "Replace",
         "remplacerAria": "Replace the document: {piece}",
         "photoAria": "Take a photo: {piece}",
-        "fichierAria": "Choose a file: {piece}"
+        "fichierAria": "Choose a file: {piece}",
+        "retirer": "Remove",
+        "retirerAria": "Remove the selected file: {piece}"
       },
       "soumettreBloque": "First add: {liste}.",
       "envoi": {
@@ -24653,7 +24666,8 @@
       },
       "soumission": {
         "echec": "The file was not submitted.",
-        "reussie": "File submitted: Takussan is reviewing it."
+        "reussie": "File submitted: Takussan is reviewing it.",
+        "piecesChoisies": "{n, plural, one {A selected document has not been sent yet ({liste}): send it, or remove the file.} other {Some selected documents have not been sent yet ({liste}): send them, or remove the files.}}"
       },
       "numero": {
         "rccm": "RCCM number",
@@ -30936,6 +30950,12 @@
       "afternoon": "in the afternoon",
       "evening": "in the evening"
     },
-    "echec": "This request could not be closed."
+    "echec": "This request could not be closed.",
+    "motifTransmis": "Reason sent: {motif}.",
+    "motifs": {
+      "attribue": "Property already taken",
+      "vendu": "Property already sold",
+      "indisponible": "Property unavailable"
+    }
   }
 }

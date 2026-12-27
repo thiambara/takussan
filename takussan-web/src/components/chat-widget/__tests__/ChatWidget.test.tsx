@@ -52,15 +52,23 @@ vi.mock('@/components/messages/ChatView', () => ({
   ),
 }));
 
-vi.mock('@/components/messages/PropertyDraftChatView', () => ({
-  PropertyDraftChatView: ({ onBack }: { onBack?: () => void }) => (
-    <div data-testid="chat-draft">
-      <button type="button" onClick={onBack}>
-        retour-brouillon
-      </button>
-    </div>
-  ),
-}));
+vi.mock('@/components/messages/PropertyDraftChatView', async () => {
+  const { useState } = await import('react');
+  return {
+    // Le vrai composant tient son texte depuis le montage : la doublure aussi (P368.01).
+    PropertyDraftChatView: ({ onBack, property }: { onBack?: () => void; property: { slug: string } }) => {
+      const [texte, setTexte] = useState(property.slug);
+      return (
+        <div data-testid="chat-draft">
+          <input aria-label="texte-du-brouillon" value={texte} onChange={(e) => setTexte(e.target.value)} />
+          <button type="button" onClick={onBack}>
+            retour-brouillon
+          </button>
+        </div>
+      );
+    },
+  };
+});
 
 const cibleMock = vi.fn<() => unknown>(() => null);
 const consommerCible = vi.fn();
@@ -223,6 +231,18 @@ describe('<ChatWidget> ouvert depuis une fiche de bien', () => {
 
     expect(screen.getByTestId('chat-widget-panel')).toBeInTheDocument();
     expect(screen.getByTestId('chat-draft')).toBeInTheDocument();
+  });
+
+  it('P368.01 — contacter pour un second bien repart du brouillon de CE bien, pas du texte tapé pour le premier', () => {
+    const pour = (slug: string) => ({ conversation_id: null, can_message: true, property: { ...BIEN, slug }, recipient: null });
+    cibleMock.mockReturnValue(pour('villa-almadies'));
+    const { rerender } = render(wrap(<ChatWidget />));
+    fireEvent.change(screen.getByLabelText('texte-du-brouillon'), { target: { value: 'La villa est-elle libre ?' } });
+
+    cibleMock.mockReturnValue(pour('studio-ngor'));
+    rerender(wrap(<ChatWidget />));
+
+    expect(screen.getByLabelText('texte-du-brouillon')).toHaveValue('studio-ngor');
   });
 
   it('ouvre le fil EXISTANT plutôt que le brouillon quand il y en a un', () => {

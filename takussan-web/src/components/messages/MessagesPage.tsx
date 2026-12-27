@@ -462,6 +462,7 @@ export function MessagesPage({ titre, sousTitre }: MessagesPageProps) {
                 />
               ) : brouillon ? (
                 <PropertyDraftChatView
+                  key={brouillon.property.slug}
                   property={brouillon.property}
                   recipientName={brouillon.recipient?.name ?? null}
                   recipientAvatarUrl={brouillon.recipient?.avatar_url ?? null}

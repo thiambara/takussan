@@ -7,22 +7,26 @@ import { useTranslations } from 'next-intl';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
-import { useCloreUneDemande } from '@/lib/queries/demandes-ouvertes';
+import { type MotifDeCloture, useCloreUneDemande } from '@/lib/queries/demandes-ouvertes';
 import type { DemandeOuverte } from '@/types/demande-ouverte';
 
 /** TCK-3775 — un séjour confirmé se lit et ne se clôt pas d'ici. */
 export const seClot = (d: DemandeOuverte) => d.type === 'visite' || d.gesture !== null;
+
+const CLE_DU_MOTIF = { property_allocated: 'attribue', property_sold: 'vendu', property_unavailable: 'indisponible' } as const;
 
 const cleDe = (d: DemandeOuverte) => `${d.type}-${d.id}`;
 
 /**
  * TCK-3540 (P300.07 et P300.08, validé sur délégation) — les demandes que l'agent COCHE, closes une par une. Aucune n'est cochée
  * d'avance. Une demande close quitte la liste sans attendre sa relecture ; un refus se dit sous sa ligne, qui reste cochée.
+ * TCK-4091 (P391.04) — `code` : le motif que chaque personne reçoit ; {@link ListeDesDemandes} le dit avant l'envoi.
  */
-export function useDemandesOuvertes(demandes: readonly DemandeOuverte[]) {
+export function useDemandesOuvertes(demandes: readonly DemandeOuverte[], code: MotifDeCloture['code']) {
   const t = useTranslations('demandesOuvertes');
   const messageErreur = useMessageErreurApi();
   const clore = useCloreUneDemande();
+  const motif = t(`motifs.${CLE_DU_MOTIF[code]}`);
   const [cochees, setCochees] = useState<readonly string[]>([]);
   const [closes, setCloses] = useState<readonly string[]>([]);
   const [refus, setRefus] = useState<Readonly<Record<string, string>>>({});
@@ -38,7 +42,7 @@ export function useDemandesOuvertes(demandes: readonly DemandeOuverte[]) {
     setEnCours(true);
     for (const demande of choisies) {
       try {
-        await clore.mutateAsync(demande);
+        await clore.mutateAsync({ demande, motif: { code, texte: motif } });
         setCloses((avant) => [...avant, cleDe(demande)]);
       } catch (e) {
         echecs[cleDe(demande)] = messageErreur(e, t('echec'));
@@ -55,7 +59,7 @@ export function useDemandesOuvertes(demandes: readonly DemandeOuverte[]) {
   /** Au moins une demande a été close depuis l'ouverture de la liste. */
   const dejaCloses = closes.length > 0;
 
-  return { visibles, choisies, dejaCloses, refus, enCours, basculer, cloreLesCochees };
+  return { visibles, choisies, motif, dejaCloses, refus, enCours, basculer, cloreLesCochees };
 }
 
 /** La liste à cocher ; l'appelant porte le bouton. */
@@ -71,7 +75,7 @@ export function ListeDesDemandes({ etat, desactive = false }: { readonly etat: R
     if (d.preferred_window) return t('quandTranche', { jour: f.jourMois(d.scheduled_at), tranche: t(`tranches.${d.preferred_window}`) });
     return t('quandHeure', { jour: f.jourMois(d.scheduled_at), heure: f.heure(d.scheduled_at) });
   };
-  return (
+  const liste = (
     <ul className="divide-y divide-border rounded-lg border border-border">
       {etat.visibles.map((d) => {
         const cle = cleDe(d);
@@ -112,5 +116,11 @@ export function ListeDesDemandes({ etat, desactive = false }: { readonly etat: R
         );
       })}
     </ul>
+  );
+  return (
+    <div className="space-y-2">
+      {etat.visibles.some(seClot) ? <p className="text-sm text-muted-foreground">{t('motifTransmis', { motif: etat.motif })}</p> : null}
+      {liste}
+    </div>
   );
 }

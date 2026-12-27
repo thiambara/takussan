@@ -496,7 +496,7 @@ function PanneauDIntegration({
           integration && peutAgir ? (
             // Passe de fidélité (TCK-3076) : les deux gestes au pied du panneau, comme la maquette.
             <>
-              <IntegrationTestButton integrationId={integration.id} className="flex-1" />
+              <IntegrationTestButton key={integration.id} integrationId={integration.id} className="flex-1" />
               <Button type="button" variant="outline" className="flex-1" onClick={() => setRemplacer(true)}>
                 <Replace className="size-3.5" aria-hidden="true" />
                 {t('panneau.remplacer')}
