@@ -22,6 +22,7 @@ use App\Services\Model\BookingService;
 use App\Services\Model\LeaseService;
 use App\Services\Payments\DuplicatePayments;
 use App\Services\Payments\PaymentGatewayService;
+use App\Services\Payout\EncaissementDuBailleur;
 use App\Services\Review\ReviewEligibility;
 use Illuminate\Support\Collection;
 
@@ -60,6 +61,7 @@ final class GestesDeLaReservation
     public const GESTES = [
         'confirm', 'reject', 'cancel', 'counter_offer', 'answer_counter_offer', 'record_payment', 'refund',
         'create_lease', 'pay', 'upload_dossier_piece', 'request_dossier_piece', 'manage_guarantors', 'leave_review',
+        'choose_refund_payer',
     ];
 
     /** Les statuts d'un dossier (pièces et garants) encore ouvert (`booking.dossier_closed` sinon). */
@@ -87,6 +89,8 @@ final class GestesDeLaReservation
             'request_dossier_piece' => $this->peutDemanderUnePiece($lecteur, $booking),
             'manage_guarantors' => $this->peutGererLesGarants($lecteur, $booking),
             'leave_review' => $this->peutLaisserUnAvis($lecteur, $booking),
+            // P351.03 (ADR-0159, point 5) — le bailleur dit qui rend l'argent : lui, ou l'agence (`returned_by` exigé).
+            'choose_refund_payer' => $this->peutRembourser($lecteur, $booking) && EncaissementDuBailleur::recuPar($lecteur, $booking),
         ];
     }
 

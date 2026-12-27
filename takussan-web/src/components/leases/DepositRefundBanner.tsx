@@ -73,6 +73,10 @@ export function DepositRefundBanner({ lease, canRefund, ouvert, onOuvertChange }
               })}
             </p>
           )}
+          {/* P351.02 (ADR-0159, point 4) — chez le bailleur, l'agence ne la rend pas. */}
+          {state?.held_by_landlord && state.deposit_remaining > 0 && (
+            <p className="text-xs">{t(canRefund ? 'banner.held_by_you' : 'banner.held_by_landlord')}</p>
+          )}
           {state?.deposit_refund_reason && status === 'partial' && (
             <p className="text-xs italic">
               {t('banner.reason_prefix')}: {state.deposit_refund_reason}

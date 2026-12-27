@@ -17,6 +17,7 @@ import {
   LogOut,
   MoreHorizontal,
   PenLine,
+  Percent,
   Plus,
   RefreshCw,
   ScrollText,
@@ -78,6 +79,7 @@ import { useRelanceDeLaFiche } from './fiche/RelanceDuLoyer';
 import { LoyersManquants } from './fiche/LoyersManquants';
 import { FeuilleDeRevision } from './fiche/FeuilleDeRevision';
 import { FeuilleDesTermes } from './fiche/FeuilleDesTermes';
+import { FeuilleDeLaCommission } from './fiche/FeuilleDeLaCommission';
 import { FeuilleDesGarants, nomDuGarant, useEtatDeLaPiece } from './fiche/FeuilleDesGarants';
 import { OngletDocumentsDuBail, OngletHistoriqueDuBail } from './fiche/OngletsDuBail';
 import { Carte, Partie, TitreBloc, type PartieDuBail } from './fiche/PiecesDuBail';
@@ -659,6 +661,7 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
         />
       ) : null}
       {ouvert === 'termes' ? <FeuilleDesTermes lease={lease} onFermer={fermerLeGeste} /> : null}
+      {ouvert === 'commission' ? <FeuilleDeLaCommission lease={lease} onFermer={fermerLeGeste} /> : null}
       {ouvert === 'reviser' ? (
         <FeuilleDeRevision
           lease={lease}
@@ -812,6 +815,7 @@ function BoutonPrincipal({
 
 const ICONES: Record<GesteSecondaire, typeof Wallet> = {
   termes: SlidersHorizontal,
+  commission: Percent,
   reviser: TrendingUp,
   renouveler: RefreshCw,
   document: Plus,

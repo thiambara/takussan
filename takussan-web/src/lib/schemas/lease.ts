@@ -188,6 +188,16 @@ export function schemaDesTermes(depart: TermesDuBail, debut: string): z.ZodType<
   });
 }
 
+/** P351.07 (ADR-0049) — la commission et l'agent d'un bail que le bailleur a activé ; 0 si l'agence ne perçoit rien. */
+export const schemaDeLaCommission = z.object({
+  commission_amount: z
+    .number({ error: msgValidation('lease.commissionRequired') })
+    .min(0, msgValidation('lease.commissionNonNegative')),
+  agent_id: z.string(),
+});
+
+export type CommissionDuBail = z.infer<typeof schemaDeLaCommission>;
+
 /**
  * TCK-681 (P13.01) — le loyer reçu règle une échéance EXISTANTE (`mark-paid`) : on choisit
  * l'échéance, pas un montant ni une période. La référence part en `transaction_id`.

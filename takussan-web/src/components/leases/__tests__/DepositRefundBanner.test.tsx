@@ -50,4 +50,15 @@ describe('DepositRefundBanner', () => {
 
     expect(screen.getByRole('button', { name: 'Solder le remboursement' })).toBeInTheDocument();
   });
+
+  it('P351.02 — chez le bailleur : l’agence le lit sans bouton, lui la rend', () => {
+    state = { ...partial(400_000), deposit_refunded_amount: 0, state: 'none', held_by_landlord: true };
+    const { rerender } = render(withIntl(<DepositRefundBanner lease={lease} canRefund={false} />));
+    expect(screen.getByText(/Le bailleur détient cette caution/)).toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+
+    rerender(withIntl(<DepositRefundBanner lease={lease} canRefund />));
+    expect(screen.getByText(/Vous détenez cette caution/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Rembourser la caution' })).toBeInTheDocument();
+  });
 });

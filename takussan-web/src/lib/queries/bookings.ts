@@ -265,6 +265,8 @@ export type RefundBookingPaymentPayload = {
   paymentId: number;
   refund_amount: number;
   refund_reason?: string;
+  /** P351.03 — qui rend l'argent : exigé du bailleur, jamais envoyé par le personnel. */
+  returned_by?: 'landlord' | 'agency';
 };
 
 /**
@@ -312,7 +314,7 @@ export function useRefundBookingPayment(bookingId: number) {
     {
       path: ({ paymentId }) => cheminApi`/api/booking-payments/${paymentId}/refund`,
       method: 'POST',
-      body: ({ refund_amount, refund_reason }) => ({ refund_amount, refund_reason }),
+      body: ({ refund_amount, refund_reason, returned_by }) => ({ refund_amount, refund_reason, returned_by }),
     },
     {
       invalidate: [

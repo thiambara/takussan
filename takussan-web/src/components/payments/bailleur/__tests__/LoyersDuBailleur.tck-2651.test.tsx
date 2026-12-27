@@ -24,6 +24,8 @@ import { LoyersDuBailleur } from '../LoyersDuBailleur';
 const ADRESSE = vi.hoisted(() => ({ courante: '' }));
 // Décision 18 : des biens ajoutés au relevé simulé par un test, vidés avant chacun.
 const BIENS_EN_PLUS = vi.hoisted(() => ({ liste: [] as Record<string, unknown>[] }));
+// P351.01 — ce que le bailleur a reçu lui-même, ajouté au relevé simulé par un test.
+const RECUS = vi.hoisted(() => ({ liste: [] as Record<string, unknown>[] }));
 const ROUTEUR = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn(), prefetch: vi.fn() }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ROUTEUR,
@@ -60,7 +62,7 @@ function releveDe(period: string): Releve {
       { property_id: 13, title: 'Garage Ouest Foire', tenant_name: 'Ibou Sarr', expected_rent: 255000, collected: 0, commission: 0, fees: 0, net: 0, has_movements: false, month_status: 'late', days_late: 6 },
       ...(BIENS_EN_PLUS.liste as unknown as NonNullable<OwnerStatement['properties']>),
     ],
-    lines: { lease_payments: [{ commission_rate: 7.5 }, { commission_rate: 7.5 }] },
+    lines: { lease_payments: [{ commission_rate: 7.5 }, { commission_rate: 7.5 }], received_by_landlord: RECUS.liste as never },
     payouts: [{ id: 70, reference_number: null, status: 'completed', net_amount: 832500, transaction_id: null, processed_at: '2026-11-06T10:00:00Z', paid_in_period: true }],
     late_fees_outstanding: { count: 0, amount: 0 },
     snapshot: null,
@@ -284,5 +286,19 @@ describe('LoyersDuBailleur — la page « Loyers » du bailleur (TCK-2651)', () 
     expect(APPELS.releve.every((args) => args.length === 1)).toBe(true);
     const registre = APPELS.historique.find((p) => p.per_page === 20);
     expect(registre).toMatchObject({ landlord_id: 41, include: ['property', 'payer'] });
+  });
+});
+
+describe('P351.01 — ce que le bailleur a reçu lui-même', () => {
+  afterEach(() => {
+    RECUS.liste = [];
+  });
+
+  it('se dit sous la ventilation, avec la commission due, hors de l’encaissé', () => {
+    ADRESSE.courante = '';
+    RECUS.liste = [{ amount: 200000, commission: 15000, currency: 'XOF' }];
+    render(withIntl(<LoyersDuBailleur />));
+    const mention = screen.getAllByTestId('recu-par-le-bailleur')[0]!;
+    expect((mention.textContent ?? '').replace(/\s/g, '')).toMatch(/^Reçuparvous:200000F.*15000F/);
   });
 });

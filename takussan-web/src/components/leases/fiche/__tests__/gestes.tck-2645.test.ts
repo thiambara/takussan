@@ -186,6 +186,11 @@ describe('gestesSecondaires — « Modifier les termes » (TCK-3578, P304.03)', 
     expect(gestesSecondaires(bail({ status: 'draft', abilities: { ...GESTION, edit_terms: false } }))).not.toContain('termes');
     expect(gestesSecondaires(bail({ status: 'draft' }))).not.toContain('termes');
   });
+
+  it('P351.07 — « Compléter la commission » quand l’API le permet, et seulement alors', () => {
+    expect(gestesSecondaires(bail({ abilities: { ...GESTION, complete_commission: true } }))[0]).toBe('commission');
+    expect(gestesSecondaires(bail())).not.toContain('commission');
+  });
 });
 
 describe('une vente signée (TCK-3780, ADR-0151)', () => {

@@ -281,6 +281,15 @@ class ArgentRecuParLeBailleurTest extends ApiTestCase
         $this->reverser([])->assertCreated()->assertJsonPath('data.net_amount', 30_000);
     }
 
+    public function test_la_fiche_dit_a_qui_se_pose_la_question(): void
+    {
+        $acompte = $this->acompte($this->agent);
+        $lu = fn (User $lecteur): mixed => $this->actingAs($lecteur)->getJson("/api/bookings/{$acompte->booking_id}")->assertOk()->json('data.abilities');
+
+        $this->assertSame([true, true], [$lu($this->bailleur)['refund'], $lu($this->bailleur)['choose_refund_payer']]);
+        $this->assertSame([true, false], [$lu($this->admin)['refund'], $lu($this->admin)['choose_refund_payer']]);
+    }
+
     public function test_rendu_par_l_agence_l_acompte_verse_se_reprend(): void
     {
         $acompte = $this->acompte($this->agent);
