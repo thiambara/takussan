@@ -40,14 +40,12 @@ return [
         'individual_no_custom_roles' => 'Ajance ind amul rol yu ñu defar ci boppam.',
         'individual_no_owner_invites' => 'Ajance ind doxoo mën inviter borom kër.',
         'individual_no_team' => 'Ajance ind amul kuréel mu mën a toppatoo.',
-        'kyc_not_verified' => 'KYC agence bi war nañu ko dëggal balaa ñuy dëggal agence bi.',
         // TCK-3738 (P318.06) — rouvrir une agence fermée, puis lui nommer un administrateur.
         'not_closed' => 'Cette agence n\'est pas fermée.',
         'reopen_kyc_not_verified' => 'Le dossier de vérification de l\'agence n\'est plus valide : elle rouvre par une nouvelle décision sur ce dossier.',
         'not_active' => 'Cette agence n\'est pas active : rouvrez-la d\'abord.',
         'has_administrator' => 'Cette agence a déjà un administrateur : c\'est à lui de nommer les autres.',
         'not_suspended' => 'Ajaans bii taxawaluñu ko.',
-        'reinstate_first' => 'Ajaans bii dañu ko taxawal : neddi taxawal bi ci kanam, ak ab lay.',
         'staff_only' => 'Xibaar yii, liggéeykati ajaans bi rekk ñoo ko moom.',
         'standard_only' => 'Fonctionnalité bii, agence standard yi rekk ñoo ko am.',
         'suspended' => 'Ajaans bii dañu ko taxawal : sa bataaxal yi mën nañu leen jàng ak génne, waaye dara mënul soppiku.',
@@ -55,14 +53,12 @@ return [
         'suspended_tiers' => "L'agence qui gère ce dossier est suspendue : ce geste n'est pas possible tant que la suspension dure. Vous pouvez toujours consulter le dossier, payer en ligne ce qui est dû, annuler votre visite ou votre réservation et donner votre préavis.",
     ],
     'agency_member' => [
-        'already_in_other_agency' => 'Jàngalekat bi nekk na ci beneen agence.',
         'cannot_remove_last_admin' => 'Du ñu mën digal mujj admin bi ci agence bi.',
         'cannot_remove_primary_admin' => 'Mën nañu digal admin bu njëkk bi.',
         'not_in_agency' => 'Jàngalekat bi nekkul ci agence bi.',
         'not_staff' => 'Ajaŋ walla njiitu ajaans bi rekk lañu mën a génne ci ekip bi ; boroom kër bokkul ci.',
         'portfolio_not_empty' => 'Ki nga bëgg a génne am na liggéey yu mu yor : jox ko keneen, walla nangu génne ko te kenn du ko jël.',
         'handover_conflict' => 'Liggéey yi mu yor soppiku nañu bi ñuy jox : dara jaxasul, def ko ba ñaareel.',
-        'user_not_found_by_email' => 'Ngemb bu email bi, jàngalekat amul.',
     ],
     'agency_role' => [
         'capability_not_held' => 'Vous ne pouvez accorder que les droits que vous tenez vous-même.',
@@ -168,7 +164,6 @@ return [
         'kind_mismatch' => 'Cette nature de demande ne correspond pas au bien : une candidature vise une location au mois, une offre un bien à vendre.',
         // TCK-2893 (ADR-0110 § 3)
         'max_guarantors' => 'Une demande ne peut pas avoir plus de 3 garants.',
-        'not_found' => 'Wootu bi gisuñu ko.',
         'not_in_active_agency' => 'Wootu bii bokkul ci sa agence bu dox bi.',
         'not_pending_confirm' => 'Wootu buy xaar rekk lañu mën a dëggal.',
         'not_pending_reject' => 'Wootu buy xaar rekk lañu mën a bañ.',
@@ -214,10 +209,6 @@ return [
         'product_inactive' => 'Jaay gii amatul.',
         'property_not_public' => 'Kër gu ñu siiwal te ñu koy gis rekk lañu mën a yokk gis-gis.',
         'stats_window_too_wide' => 'Diir bi mënul ëpp 92 fan.',
-    ],
-    'business_enum' => [
-        'value_in_use' => 'Valeur bii dañu koy jëfandikoo, mënuñu ko far.',
-        'value_not_found' => 'Valeur bi gisuñu ko.',
     ],
     'calendar' => [
         'feed_agency_required' => "Choisissez l'agence de votre lien d'agenda : vous travaillez pour plusieurs agences.",
@@ -449,6 +440,8 @@ return [
         'signatory_unavailable' => 'Cette personne ne peut pas signer pour le moment.',
     ],
     'invitation' => [
+        // P382.01 (TCK-4082) — lu par l'invité.
+        'agency_team_full' => "L'agence a atteint le nombre d'agents de son offre. Demandez-lui de faire de la place, puis rouvrez ce lien.",
         // TCK-3857 (ADR-0123, amendement du 2026-12-26) — un lien partagé que le code ne peut pas ouvrir.
         'share_country_not_allowed' => 'Les codes par SMS ne sont pas envoyés vers cet indicatif : ce lien ne pourrait pas être ouvert. Invitez cette personne par e-mail.',
         // TCK-3859 (ADR-0033, amendement du 2026-12-26) — un compte ne naît pas sans voie d'entrée.
@@ -536,7 +529,6 @@ return [
         'abandon_has_payments' => 'Une échéance de ce brouillon est saisie : de l\'argent saisi ne disparaît pas avec un brouillon. Annulez-la, puis abandonnez le brouillon.',
         // TCK-2764 4a — seul un état des lieux engagé retient le brouillon ; un brouillon d'état des lieux part avec lui.
         'abandon_has_inventory' => 'Un état des lieux engagé — envoyé en signature, signé ou contesté — est établi sur ce brouillon : il ne disparaît pas avec lui. Ce brouillon ne peut donc pas être abandonné.',
-        'not_found' => 'Bail bi gisuñu ko.',
         // ADR-0148 (TCK-3479)
         'own_tenant' => 'Vous êtes le locataire de ce bail : un autre membre de l\'agence doit l\'établir.',
         'property_already_leased' => 'Un autre bail est en cours sur ce bien à ces dates : celui-ci ne peut pas prendre effet. Changez ses dates, ou attendez la fin de l\'autre bail.',
@@ -623,7 +615,6 @@ return [
         'type_from_schedule' => 'Un loyer ou une caution naît de l\'échéancier du bail : cette saisie ne prend que les charges, régularisations et pénalités.',
     ],
     'mail' => [
-        'invitation_not_sent' => 'E-mail invitation bi mënuñu ko yónni.',
         'password_reset_not_sent' => 'E-mail soppi baatu jàll bi mënuñu ko yónni.',
     ],
     'maintenance' => [
@@ -715,7 +706,6 @@ return [
         'invalid_link' => 'Ce lien de réinitialisation est invalide ou a expiré. Demandez-en un nouveau.',
     ],
     'payment' => [
-        'amount_not_positive' => 'Xaalis bi ñuy fay war na ëpp tus.',
         'amount_short' => 'Xaalis bi ñu jot moo gën a tuuti xaalis bi ñu xaaroon.',
         'amount_unresolved' => 'Xaalis bi ñuy fay, mënuñu ko xam.',
         'checkout_in_progress' => 'Fey ci internet mungi dox ci bii échéance : jéemaatal ci ay simili.',
@@ -730,15 +720,11 @@ return [
         'filter_payment_method_invalid' => 'Filtre de moyen de paiement invalide.',
         'filter_status_invalid' => 'Filtre statut bi baaxul.',
         'integration_agency_missing' => 'Intégration fay bi méngoowul ak benn agence.',
-        'integration_credential_missing' => 'Intégration fay bi matul: benn identifiant amul.',
-        'integration_missing' => 'Amul benn intégration fay buy dox ci prestataire bii.',
         // TCK-2778 — le lien de la pénalité seule, pour une agence qui ne l'encaisse pas en ligne.
         'late_fee_not_collected_online' => 'Votre agence n\'encaisse pas ses pénalités de retard en ligne : relancez sans lien, la pénalité se règle à l\'agence.',
         'not_payable' => 'Fey bii mënatul a fey ci internet : fey nañ ko ba noppi, delloo nañ ko, walla amul dara lu ñu war a fey.',
         'paid_amount_invalid' => 'Xaalis bi ñu fay mënul a nekk ci suufu tus.',
-        'provider_failed' => 'Prestataire fay :provider mënul def laaj bi.',
         'provider_invalid_response' => 'Prestataire fay bi delloo na tontu bu baaxul.',
-        'provider_unknown' => 'Prestataire fay bii xamuñu ko.',
         'provider_unsupported' => 'Prestataire fay bii nangouñu ko.',
         'refund_amount_invalid' => 'Xaalis bi ñuy delloo war na nekk diggante 0 ak xaalisu fay bi.',
         'status_transition_invalid' => 'Soppi statut fay bii nangouñu ko.',
@@ -772,7 +758,6 @@ return [
         'cannot_process' => 'Reversement bii mënuñu ko màndargaal ni lu ñu def ni mu nekke léegi.',
         'failure_reason_required' => 'Waxal lu tax mu daanu.',
         'items_changed' => 'Une pièce de ce reversement n\'est plus payée depuis sa préparation : annulez-le, puis préparez-le à nouveau.',
-        'issuer_forbidden' => 'Way agence walla administrateur yi rekk ñoo mën a génne reversement.',
         'landlord_not_in_agency' => 'Boroom kër gii bokkul ci sa agence.',
         'individual_third_party' => 'Agence bu benn nit du fey kenn ku dul boroom bi : platform bi mooy fey ñeneen ñi.',
         'mixed_currencies' => 'Reversement du boole ñaari devise.',
@@ -895,7 +880,9 @@ return [
         'phone_unverified' => 'Vérifiez d\'abord votre nouveau numéro : il prendra ensuite la place de l\'ancien.',
     ],
     'quota' => [
-        'agents_exceeded' => 'Quota agent yi ci sa offre yegg na.',
+        'agents_exceeded' => "Votre offre n'a plus de place pour un agent de plus. Suspendez ou retirez un agent, ou demandez une offre plus grande.",
+        // P382.01 (TCK-4082)
+        'agents_and_invitations_exceeded' => 'Vos agents et vos invitations en attente remplissent déjà votre offre. Annulez une invitation, ou demandez une offre plus grande.',
         'listings_exceeded' => 'Quota annonce yuy dox ci sa offre yegg na.',
     ],
     'reconciliation' => [
@@ -929,14 +916,10 @@ return [
         'moderation_decision_invalid' => 'Dogal modération bi baaxul.',
         'no_reply' => 'Xalaat bii amul tontu buñu mën a far.',
         'property_already_reviewed' => 'Joxe nga xalaat ci kër gii ba noppi.',
-        'reason_required' => 'War nga wax lu tax.',
         'reply_rejected' => 'Mënuñu tontu xalaat bu ñu bañ.',
         'status_transition_invalid' => 'Soppi statut xalaat bii nangouñu ko.',
         'agent_already_reviewed' => 'Joxe nga xalaat ci agent bii ba noppi.',
         'intervention_already_reviewed' => 'Joxe nga xalaat ci prestataire bii ci liggéey bii ba noppi.',
-    ],
-    'role' => [
-        'super_admin_grant_forbidden' => 'Super admin rekk mën na jox super_admin.',
     ],
     // TCK-2666 — une délégation liée à une absence ne se révoque que par elle.
     'role_delegation' => [
@@ -1021,7 +1004,6 @@ return [
     ],
     'task' => [
         'assignee_not_staff' => 'Ki nga jox liggéey bi war na doon yaw walla kenn ci liggéeykat yu ajaans bi.',
-        'assignee_other_agency' => 'Ki ñu dénk liggéey bi war na bokk ci sa agence.',
         // TCK-3697 (P309.04)
         'parent_unavailable' => 'Ce bien ou cette fiche client n\'existe pas, ou vous n\'y avez pas accès.',
     ],
@@ -1039,7 +1021,6 @@ return [
         'suspension_self' => 'Mënoo taxawal sa bopp.',
     ],
     'two_factor' => [
-        'already_enabled' => 'Double authentification bi doxal nañu ko ba noppi.',
         'code_invalid' => 'Code bi baaxul.',
         'enable_first' => 'Njëkkal doxal double authentification bi.',
         'not_enabled' => 'Double authentification bi doxaluñu ko.',

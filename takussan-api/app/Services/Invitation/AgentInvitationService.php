@@ -10,6 +10,7 @@ use App\Models\RoleDelegation;
 use App\Models\User;
 use App\Policies\AgentProfilePolicy;
 use App\Services\Agency\AgencyMemberRemovalService;
+use App\Services\Billing\QuotaResolver;
 use App\Services\Calendar\CalendarFeedService;
 use App\Support\AgencyKindGuard;
 use App\Support\CaseInsensitive;
@@ -105,6 +106,7 @@ class AgentInvitationService
         }
 
         return DB::transaction(function () use ($agency, $inviter, $email, $role, $data): Invitation {
+            app(QuotaResolver::class)->assertCanInviteAgent($agency);
             $profile = AgentProfile::query()->create([
                 'user_id' => null,
                 'agency_id' => $agency->id,
@@ -202,6 +204,10 @@ class AgentInvitationService
             : AgentProfileStatus::Suspended->value;
 
         DB::transaction(function () use ($profile, $actor, $newStatus, $active): void {
+            // P382.01 (TCK-4082) — réactiver reprend une place de l'offre.
+            if ($active && $profile->agency_id !== null && $profile->status !== AgentProfileStatus::Active) {
+                app(QuotaResolver::class)->assertCanAddAgent((int) $profile->agency_id);
+            }
             $profile->forceFill(['status' => $newStatus])->save();
             // TCK-617 (décision du porteur, 2026-11-16) — suspendu, il n'est plus personnel de
             // l'agence : son lien d'agenda tombe par écriture, et ne revit pas à la réactivation.
