@@ -124,7 +124,7 @@ class FacturesDuBailleurTest extends ApiTestCase
         // Reversée, elle ne se remet pas à payer.
         $this->postJson("/api/invoices/{$facture->id}/reopen", ['reason' => 'Erreur'])->assertStatus(422)->assertJsonPath('code', 'invoice.reopen_paid_out');
 
-        $this->postJson("/api/payouts/{$id}/cancel")->assertOk();
+        $this->postJson("/api/payouts/{$id}/cancel", ['reason' => 'Erreur'])->assertOk();
         $this->assertSame([$facture->id], array_column($this->preparation()['lines']['lease_invoices'], 'id'));
     }
 
@@ -139,6 +139,9 @@ class FacturesDuBailleurTest extends ApiTestCase
 
         // La remettre à payer puis la noter lui-même ne lui écrit pas de second avis.
         app(InvoiceService::class)->reopen($facture, $this->admin, 'Erreur');
+        // TCK-4090 (P355.08) — l'avis « réglée » était faux : il est démenti.
+        $dementi = AppNotification::query()->where('code', 'lease_payment.annulled_landlord')->sole();
+        $this->assertSame([$this->bailleur->id, '400000.00'], [$dementi->user_id, $dementi->params['amount']['amount']]);
         app(InvoiceService::class)->markPaid($facture->refresh(), par: $this->bailleur);
         $this->assertSame(1, AppNotification::query()->where('code', 'lease.exit_penalty_received_landlord')->count());
         // Réglée en ligne : le même avis.

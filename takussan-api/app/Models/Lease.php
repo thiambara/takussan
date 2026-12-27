@@ -751,7 +751,7 @@ class Lease extends AbstractModel implements HasMedia
 
     /**
      * P351.02 (ADR-0159, point 4) — la caution du bail, ou du bail qu'il renouvelle, est-elle détenue par le bailleur ? Oui
-     * quand tout ce qui en a été encaissé l'a été par lui. Une part reçue par l'agence, ou versée avant Takussan, la lui laisse.
+     * quand tout ce qui en a été encaissé l'a été par lui, les parts du prix d'une vente comprises. Une part reçue par l'agence, ou versée avant Takussan, la lui laisse.
      */
     public function cautionChezLeBailleur(): bool
     {
@@ -763,7 +763,7 @@ class Lease extends AbstractModel implements HasMedia
         $cautions = LeasePayment::query()
             ->whereIn('lease_id', $leaseIds)
             ->paidDepositMovements()
-            ->where('payment_type', LeasePaymentType::Deposit->value)
+            ->where('payment_type', '!=', LeasePaymentType::DepositRefund->value)
             ->pluck('received_by_landlord');
 
         return $cautions->isNotEmpty() && $cautions->every(fn ($chezLui): bool => (bool) $chezLui)

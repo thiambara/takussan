@@ -330,6 +330,15 @@ describe('TCK-2644 — la file « À traiter » de l’agence', () => {
       expect(within(c).getByRole('link', { name: libelle })).toHaveAttribute('href', `/app/leases/4?geste=${geste}`);
     });
 
+    it('une vente annulée ne parle ni de caution ni de sortie (TCK-4090)', async () => {
+      baux = [bail(4, { motif: 'deposit_to_refund', since: '2026-11-01', amount: 5_000_000 }, { type: 'sale', status: 'terminated' })];
+      rendre();
+      const c = await carte('Mamadou Seck4');
+      expect(within(c).getByText(/^Somme à rendre à l’acheteur · annulée le /)).toBeInTheDocument();
+      expect(within(c).getByRole('link', { name: 'Rendre à l’acheteur' })).toHaveAttribute('href', '/app/leases/4?geste=restituer');
+      expect(within(c).queryByText(/aution/)).not.toBeInTheDocument();
+    });
+
     describe('TCK-2912 (AC9) — « Réviser » ouvre la feuille de révision SUR la liste', () => {
       const RIEN = {
         renew: false, review_rent: false, record_payment: false, refund_deposit: false, request_early_termination: false,

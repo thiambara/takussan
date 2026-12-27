@@ -55,7 +55,7 @@ final class GestesDuBien
     public function pourLaPage(User $lecteur, array $ids): array
     {
         return $this->juger($lecteur, Property::query()->withTrashed()->whereKey($ids)
-            ->get(['id', 'agency_id', 'user_id', 'held_by_agency', 'status', 'visibility', 'metadata']));
+            ->get(['id', 'agency_id', 'user_id', 'held_by_agency', 'status', 'visibility', 'metadata', 'platform_hold_at']));
     }
 
     /** Pourquoi ce bien ne se publie pas, hors droits — le code du 422, ou `null`. */
@@ -68,6 +68,8 @@ final class GestesDuBien
     private static function refusDePublier(Property $bien, array $retires): ?string
     {
         return match (true) {
+            // TCK-4090 (P279.09) — retiré par la plateforme : elle seule le rend, et la fiche le dit.
+            $bien->platform_hold_at !== null => 'moderation.platform_hold',
             in_array((int) $bien->getKey(), $retires, true) => MandatedProperty::OPTED_OUT,
             in_array($bien->status, self::NON_PUBLIABLES, true) => 'property.cannot_publish',
             default => null,
@@ -190,7 +192,7 @@ final class GestesDuBien
                 // Tout statut posable à la main ; `available` et `published` sont le geste suivant.
                 'change_status' => $droit['update'],
                 // {@see UpdateStatusPropertyRequest} : passer au catalogue, c'est modifier ET publier.
-                'make_available' => $droit['update'] && $droit['publish'] && ! in_array((int) $bien->getKey(), $retires, true),
+                'make_available' => $droit['update'] && $droit['publish'] && $bien->platform_hold_at === null && ! in_array((int) $bien->getKey(), $retires, true),
                 'archive' => $droit['update'] && $bien->status !== PropertyStatus::Archived && ! in_array((int) $bien->getKey(), $loues, true),
                 'publish' => $droit['publish'] && self::refusDePublier($bien, $retires) === null,
                 'unpublish' => $droit['publish'] && $this->publication->canUnpublish($bien),

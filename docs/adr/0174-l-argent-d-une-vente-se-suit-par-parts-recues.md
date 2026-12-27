@@ -25,7 +25,7 @@ caution pouvait se rendre. Le vendeur et l'acheteur lisaient « caution », « l
 ## Conséquences
 
 - La fiche de la vente dit « Versé » et « Reste ».
-- **Le reversement au vendeur n'est pas fait** : après la conclusion, l'argent ne figure ni au relevé du bailleur ni aux versements. L'agence le règle hors de
+- *(Remplacé par l'amendement du 2026-12-27 ci-dessous.)* **Le reversement au vendeur n'est pas fait** : après la conclusion, l'argent ne figure ni au relevé du bailleur ni aux versements. L'agence le règle hors de
   Takussan. C'est un reste assumé, à reprendre dans `PayoutCalculator`.
 - Un échéancier du prix demanderait une autre décision.
 
@@ -38,3 +38,18 @@ caution pouvait se rendre. Le vendeur et l'acheteur lisaient « caution », « l
 
 `App\Services\Lease\PrixDeVente`, `Lease::collectedDeposit()`, `LeasePayment::scopeHeldDepositMovements()`. Tests : `ArgentDUneVenteTest`,
 `LeaseDetail.argent-de-la-vente.test.tsx`.
+
+## Amendement du 2026-12-27 — le reversement au vendeur (TCK-4090)
+
+*Choix de réalisation, sur délégation du porteur.*
+
+6. **Conclue, la vente se reverse au vendeur** par le même geste qu'un loyer : l'acompte et les parts du prix entrent dans la préparation, le relevé et les
+   sommes que l'agence lui doit, à la date de leur encaissement.
+   - **La commission est celle du contrat** (`commission_amount`, à défaut `commission_rate`, à défaut aucune), jamais le taux de gestion de l'agence. Son
+     taux se déduit d'un montant : les copies de reversement et de reprise le gardent à huit décimales.
+   - **Avant la conclusion, rien n'est reversable.** Un reversement déjà préparé ne se verse plus si la vente s'annule ou si le bien quitte « Vendu »
+     (`payout.items_changed`).
+   - **Annulée après le reversement**, la vente rend tout à l'acheteur, et ce que le vendeur a reçu se reprend au net sur ses versements suivants.
+   - **Le prix que le vendeur a reçu lui-même** ne se reverse pas (ADR-0159). Sa commission naît à la conclusion et tombe si la vente se défait. Lui seul
+     le rend à l'acheteur.
+   - Conséquence : le relevé d'un mois déjà envoyé porte une rectification quand la vente se conclut plus tard, puisque la somme a été encaissée ce mois-là.

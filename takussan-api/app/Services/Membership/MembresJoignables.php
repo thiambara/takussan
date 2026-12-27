@@ -27,10 +27,14 @@ final class MembresJoignables
             ->whereHas('user', static fn (Builder $compte) => $compte->quiPeutOuvrirUneSession());
     }
 
-    /** Reste-t-il un administrateur joignable, hors ce membre ? */
+    /**
+     * Reste-t-il un administrateur joignable, hors ce membre ? TCK-4090 (P313.04) — pas celui qui a demandé l'effacement de son
+     * compte : à l'échéance, l'agence n'aurait plus personne.
+     */
     public static function unAutreAdministrateur(int $agencyId, User $membre): bool
     {
-        return self::profils(AgencyRoleBaseType::AgencyAdmin, $agencyId)->where('user_id', '!=', $membre->id)->exists();
+        return self::profils(AgencyRoleBaseType::AgencyAdmin, $agencyId)->where('user_id', '!=', $membre->id)
+            ->whereHas('user', static fn (Builder $compte) => $compte->whereNull('deletion_requested_at'))->exists();
     }
 
     /**

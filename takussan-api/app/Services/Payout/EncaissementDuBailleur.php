@@ -7,6 +7,7 @@ use App\Models\Booking;
 use App\Models\BookingPayment;
 use App\Models\Enums\BookingPaymentType;
 use App\Models\Enums\Currency;
+use App\Models\Enums\PaymentStatus;
 use App\Models\Enums\PayoutStatus;
 use App\Models\Lease;
 use App\Models\LeasePayment;
@@ -14,6 +15,7 @@ use App\Models\Property;
 use App\Models\User;
 use App\Services\Property\BailleurDuBien;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -46,14 +48,6 @@ final class EncaissementDuBailleur
         return $dossier instanceof Lease
             ? BailleurDuBien::faceALAgence($auteur, $dossier)
             : BailleurDuBien::faceALAgence($auteur, Property::withTrashed()->find($dossier->property_id), $dossier->agency_id);
-    }
-
-    /** Une caution ne porte pas de commission, et les frais sont à l'agence : seules les pièces reversables en portent. */
-    public static function concerne(BookingPaymentType|string|null $type): bool
-    {
-        $type = $type instanceof BookingPaymentType ? $type : BookingPaymentType::tryFrom((string) $type);
-
-        return $type !== null && in_array($type, PayoutCalculator::BOOKING_TYPES, true);
     }
 
     public function retenirLaCommission(LeasePayment|BookingPayment $payment, bool $penalite = false): void
@@ -108,7 +102,8 @@ final class EncaissementDuBailleur
                 $dejaRendu = (float) DB::table(PayoutCredits::TABLE)->where('payout_clawback_id', $reprise->id)->sum('amount');
                 $this->credits->record(
                     $payment, (int) $reprise->agency_id, (int) $reprise->landlord_id, PayoutCredits::PART_COMMISSION,
-                    $retenu - $due - $dejaRendu, Currency::from($reprise->currency), now(), (int) $reprise->id,
+                    // Soldée à la main, elle a été payée autrement : ce règlement se rend comme une retenue.
+                    $retenu + (float) ($reprise->settled_amount ?? 0) - $due - $dejaRendu, Currency::from($reprise->currency), now(), (int) $reprise->id,
                 );
             }
             // Soldée à la main : close, elle garde son montant.
@@ -129,6 +124,32 @@ final class EncaissementDuBailleur
     }
 
     /**
+     * P362.02 (ADR-0174, point 6) — la vente se conclut (son bien passe « Vendu »), ou cesse de l'être. Ce que le vendeur a reçu
+     * lui-même doit alors la commission du contrat, ou ne la doit plus. Une commission déjà retenue ne se retient pas deux fois.
+     */
+    public function suivreLaVente(Lease $vente): void
+    {
+        $conclue = Lease::withTrashed()->ventesConclues()->whereKey($vente->getKey())->exists();
+        $pieces = LeasePayment::query()->where('lease_id', $vente->getKey())
+            ->whereIn('payment_type', array_column(PayoutCalculator::SALE_TYPES, 'value'))
+            ->where('status', PaymentStatus::Paid->value)->where('received_by_landlord', true)
+            ->orderBy('id')->lockForUpdate()->get();
+        foreach ($pieces as $piece) {
+            if (! $conclue) {
+                $this->ajusterLaCommission($piece, annule: true);
+
+                continue;
+            }
+            $reprises = DB::table(PayoutClawbacks::TABLE)->where('refunded_payment_type', LeasePayment::class)
+                ->where('refunded_payment_id', $piece->id)->where('part', self::PART_COMMISSION)->pluck('amount', 'id');
+            $rendu = (float) DB::table(PayoutCredits::TABLE)->whereIn('payout_clawback_id', $reprises->keys())->sum('amount');
+            if ((float) $reprises->sum() - $rendu <= 0) {
+                $this->retenirLaCommission($piece);
+            }
+        }
+    }
+
+    /**
      * P351.03 (ADR-0159, point 5) — le remboursement d'un acompte, une fois écrit sur sa ligne, quand le bailleur l'a rendu
      * lui-même ou l'avait reçu. Rendu par lui : l'agence lui doit ce qu'elle en a gardé, tout ou sa seule commission selon que
      * l'acompte lui était reversé ou non, rien s'il l'avait reçu. Reçu par lui et rendu par l'agence : elle le lui reprend.
@@ -142,7 +163,8 @@ final class EncaissementDuBailleur
         $devise = $payment->currency instanceof Currency ? $payment->currency : Currency::default();
 
         if ($payment->received_by_landlord) {
-            $this->ajusterLaCommission($payment, rendre: ! $parLeBailleur);
+            // Des frais qu'il avait dus à l'agence et qu'il a rendus lui-même au client : elle les lui rend.
+            $this->ajusterLaCommission($payment, rendre: ! $parLeBailleur || $payment->payment_type === BookingPaymentType::Fee);
             if (! $parLeBailleur) {
                 $this->clawbacks->recordInFull($payment, (int) $parties['agency']->id, $parties['landlord_id'], $montant, $devise, now());
             }
@@ -218,14 +240,22 @@ final class EncaissementDuBailleur
     }
 
     /**
-     * La pièce lue par LE calcul du reversement : mêmes taux, même arrondi.
+     * La pièce lue par LE calcul du reversement : mêmes taux, même arrondi. Les frais d'un séjour sont à l'agence (P351.03) :
+     * reçus par le bailleur, il les lui doit en entier. Une caution et un paiement « autre » ne portent rien.
      *
      * @return array<string, mixed>|null
      */
     private function ligne(LeasePayment|BookingPayment $payment, Agency $agency, bool $penalite): ?array
     {
-        $types = $payment instanceof LeasePayment ? PayoutCalculator::LEASE_TYPES : PayoutCalculator::BOOKING_TYPES;
-        if (! in_array($payment->payment_type, $types, true)) {
+        if ($payment instanceof BookingPayment && $payment->payment_type === BookingPaymentType::Fee) {
+            $reste = max(0.0, (float) $payment->amount - (float) ($payment->refund_amount ?? 0));
+
+            return ['amount' => $reste, 'commission_rate' => 100.0, 'commission' => $reste, 'paid_at' => $payment->paid_at, 'currency' => PayoutCalculator::currencyCodeOf($payment->currency, $agency)];
+        }
+        $reversable = $payment instanceof LeasePayment
+            ? LeasePayment::query()->whereKey($payment->getKey())->where(fn (Builder $q) => $this->calculator->whereReversable($q))->exists()
+            : in_array($payment->payment_type, PayoutCalculator::BOOKING_TYPES, true);
+        if (! $reversable) {
             return null;
         }
         /** @var LeasePayment|BookingPayment $lue */

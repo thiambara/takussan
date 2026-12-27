@@ -8,14 +8,17 @@ use App\Models\Agency;
 use App\Models\Enums\MaintenanceStatus;
 use App\Models\Enums\PropertyStatus;
 use App\Models\Enums\PropertyVisibility;
+use App\Models\Lease;
 use App\Models\MaintenanceRequest;
 use App\Models\Property;
 use App\Models\PropertyPriceHistory;
 use App\Models\User;
 use App\Services\Billing\QuotaResolver;
 use App\Services\Boost\BoostLifecycle;
+use App\Services\Lease\BauxEnCours;
 use App\Services\Maintenance\MaintenanceStateMachine;
 use App\Services\Model\MaintenanceRequestService;
+use App\Services\Payout\EncaissementDuBailleur;
 use App\Services\Property\PropertyModerationNotifier;
 use App\Services\Property\PropertyRewriteModeration;
 use App\Services\Property\SimilarPropertiesService;
@@ -254,6 +257,12 @@ class PropertyObserver
 
     public function updated(Property $property): void
     {
+        // P362.02 (ADR-0174, point 6) — passer « Vendu » conclut la vente, le quitter la défait : la commission de ce que le
+        // vendeur a reçu lui-même suit.
+        if ($property->wasChanged('status') && in_array(PropertyStatus::Sold, [$property->status, $property->getOriginal('status')], true)) {
+            BauxEnCours::ventesActives((int) $property->id)->get()->each(fn (Lease $vente) => app(EncaissementDuBailleur::class)->suivreLaVente($vente));
+        }
+
         if ($property->wasChanged('price') && $property->getOriginal('price') !== null) {
             PropertyPriceHistory::create([
                 'property_id' => $property->id,

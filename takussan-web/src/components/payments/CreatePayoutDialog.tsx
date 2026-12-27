@@ -202,6 +202,8 @@ export function CreatePayoutDialog({ open, onOpenChange, onCreated, bailleurInit
       setError(messageErreur(e, t('verifyFailed')));
     }
   };
+  // P362.02 (ADR-0174) — l'argent d'une vente conclue n'est ni un loyer ni une caution, et son taux se déduit d'un montant.
+  const deVente = (l: { payment_type: string | null }) => l.payment_type === 'sale_price' || l.payment_type === 'deposit';
   // P281.10 (TCK-3477) — ce que le calcul écarte se dit sous lui, avec sa raison.
   const LIGNE_EN_ATTENTE = { lease_payment: 'leaseLine', booking_payment: 'bookingLine', late_fee: 'lateFeeLine', lease_invoice: 'leaseInvoiceLine' } as const;
   const retenues = prep
@@ -363,7 +365,7 @@ export function CreatePayoutDialog({ open, onOpenChange, onCreated, bailleurInit
                       {prep.lines.lease_payments.map((l) => (
                         <tr key={`lp-${l.id}`} className="border-t border-border">
                           <td className="px-3 py-2">
-                            <span>{t('leaseLine', { reference: l.lease_reference ?? `#${l.lease_id}` })}</span>
+                            <span>{t(deVente(l) ? 'saleLine' : 'leaseLine', { reference: l.lease_reference ?? `#${l.lease_id}` })}</span>
                             {settledByPlatformLabel(l)}
                           </td>
                           <td className="px-3 py-2">{l.paid_at ? formatDate(l.paid_at, locale) : '—'}</td>
@@ -371,8 +373,8 @@ export function CreatePayoutDialog({ open, onOpenChange, onCreated, bailleurInit
                           <td className="px-3 py-2 text-right">
                             {money(l.commission)}{' '}
                             <span className="text-xs text-muted-foreground">
-                              {t(l.commission_rate_source === 'lease' ? 'rateFromLease' : 'rateFromAgency', {
-                                rate: l.commission_rate,
+                              {t(deVente(l) ? 'rateFromContract' : l.commission_rate_source === 'lease' ? 'rateFromLease' : 'rateFromAgency', {
+                                rate: Math.round(l.commission_rate * 100) / 100,
                               })}
                             </span>
                             {platformFeeNote(l)}

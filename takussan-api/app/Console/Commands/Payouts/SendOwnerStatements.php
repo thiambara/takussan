@@ -69,7 +69,7 @@ class SendOwnerStatements extends Command
         $pairs = LeasePayment::query()
             ->join('leases', 'leases.id', '=', 'lease_payments.lease_id')
             ->where('lease_payments.status', PaymentStatus::Paid->value)
-            ->whereIn('lease_payments.payment_type', array_map(fn ($t) => $t->value, PayoutCalculator::LEASE_TYPES))
+            ->where(fn (Builder $q) => app(PayoutCalculator::class)->whereReversable($q))
             ->whereBetween('lease_payments.paid_at', [$start, $end])
             ->whereNotNull('leases.agency_id')
             // TCK-3982 — un bailleur ne reçoit pas de relevé pour un bien que l'agence garde.

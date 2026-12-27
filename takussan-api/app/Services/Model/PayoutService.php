@@ -472,9 +472,10 @@ class PayoutService
         // TCK-1158 (P76.03) — `assertItemsInScope()` a lu le statut hors transaction : une pièce
         // remboursée depuis ne se reverse pas. Relu sous les verrous des lignes parentes.
         $leasePayments = LeasePayment::query()->whereIn('id', $leaseIds)->get();
+        $reversables = LeasePayment::query()->whereIn('lease_payments.id', $leaseIds)->where(fn ($q) => $this->calculator->whereReversable($q))->pluck('id')->all();
         $bookingPayments = BookingPayment::query()->whereIn('id', $bookingIds)->get();
         foreach ($leasePayments as $payment) {
-            if ($payment->status !== PaymentStatus::Paid || $payment->received_by_landlord) {
+            if ($payment->status !== PaymentStatus::Paid || $payment->received_by_landlord || ! in_array($payment->id, $reversables, true)) {
                 $this->ineligibleItem('lease_payment_ids', (int) $payment->id);
             }
         }
@@ -518,11 +519,11 @@ class PayoutService
 
         $computation = $this->calculator->compute(
             $agency,
-            $leasePayments->load('lease:id,reference_number,property_id,commission_rate'),
+            $leasePayments->load(PayoutCalculator::BAIL),
             $bookingPayments->load('booking:id,reference_number,property_id'),
             $bills,
             [],
-            $lateFees->load('lease:id,reference_number,property_id,commission_rate'),
+            $lateFees->load(PayoutCalculator::BAIL),
             [],
             $invoices,
         );
@@ -663,7 +664,7 @@ class PayoutService
      */
     private function assertItemsInScope(Agency $agency, User $landlord, array $leaseIds, array $bookingIds, array $billIds): void
     {
-        $leaseTypes = array_map(fn ($t) => $t->value, PayoutCalculator::LEASE_TYPES);
+        $reversables = LeasePayment::query()->whereIn('lease_payments.id', $leaseIds)->where(fn ($q) => $this->calculator->whereReversable($q))->pluck('id')->all();
         $leasePayments = LeasePayment::query()->with('lease:id,agency_id,landlord_id,held_by_agency')->whereIn('id', $leaseIds)->get()->keyBy('id');
         foreach ($leaseIds as $id) {
             $payment = $leasePayments->get($id);
@@ -673,7 +674,7 @@ class PayoutService
                 || ! PiecesGardees::reversableA($landlord, (int) $agency->id, $payment->lease)) {
                 $this->foreignItem('lease_payment_ids', $id);
             }
-            if ($payment->status !== PaymentStatus::Paid || $payment->received_by_landlord || ! in_array($payment->payment_type?->value, $leaseTypes, true)) {
+            if ($payment->status !== PaymentStatus::Paid || $payment->received_by_landlord || ! in_array($id, $reversables, true)) {
                 $this->ineligibleItem('lease_payment_ids', $id);
             }
         }
@@ -806,6 +807,8 @@ class PayoutService
     private function assertItemsStillPaid(Payout $payout): void
     {
         $changed = $payout->leasePayments()->where('lease_payments.status', '!=', PaymentStatus::Paid->value)->exists()
+            // P362.02 (ADR-0174, point 6) — une vente annulée, ou un bien qui n'est plus « Vendu » : l'argent est à l'acheteur.
+            || $payout->leasePayments()->whereNot(fn ($q) => $this->calculator->whereReversable($q))->exists()
             || $payout->bookingPayments()->where('booking_payments.status', '!=', PaymentStatus::Paid->value)->exists()
             || Invoice::query()->where('landlord_payout_id', $payout->id)->where('status', '!=', InvoiceStatus::Paid->value)->exists();
 

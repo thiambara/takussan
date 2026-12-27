@@ -5445,7 +5445,9 @@
       "receivedByLandlordCommission": "Commission due to the agency: {amount}",
       "exitPenaltyLine": "Early-exit penalty — lease {reference}",
       "depositRetentionLine": "Withheld part of the deposit — lease {reference}",
-      "leaseInvoiceLine": "Lease invoice — {reference}"
+      "leaseInvoiceLine": "Lease invoice — {reference}",
+      "saleLine": "Sale — contract {reference}",
+      "rateFromContract": "({rate}% from the contract)"
     },
     "payoutDetail": {
       "title": "Payout {reference}",
@@ -6960,7 +6962,8 @@
         "deposit_to_refund": "Deposit to refund · moved out {date}",
         "ending_soon": "Lease ends {date}",
         "onboarding_incomplete": "Move-in incomplete",
-        "onboarding_incomplete_n": "{n, plural, one {# move-in step missing} other {# move-in steps missing}}"
+        "onboarding_incomplete_n": "{n, plural, one {# move-in step missing} other {# move-in steps missing}}",
+        "venteARendre": "Money to return to the buyer · cancelled {date}"
       },
       "ages": {
         "depuis": "for {n} d",
@@ -6976,7 +6979,8 @@
         "rent_review_open": "Review",
         "ending_soon": "Offer a renewal",
         "deposit_to_refund": "Refund the deposit",
-        "onboarding_incomplete": "Remind the tenant"
+        "onboarding_incomplete": "Remind the tenant",
+        "rendreALAcheteur": "Return to the buyer"
       },
       "gestesCourts": {
         "signature_pending": "Chase signature",
