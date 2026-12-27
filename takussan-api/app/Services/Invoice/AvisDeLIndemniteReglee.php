@@ -24,4 +24,18 @@ class AvisDeLIndemniteReglee
             'amount' => NotificationRenderer::money($facture->total_amount, $facture->currency),
         ], $par);
     }
+
+    /** TCK-4090 (P355.08) — le règlement était une erreur de saisie : le bailleur, à qui il avait été annoncé, l'apprend. */
+    public function dementir(Invoice $facture, float $montant, ?string $payeLe, ?User $par = null): void
+    {
+        $facture->loadMissing('invoiceable');
+        if ($facture->invoiceable === null || $payeLe === null) {
+            return;
+        }
+        $this->avis->auBailleur($facture->invoiceable, NotificationCode::LeasePaymentAnnulledLandlord, [
+            'amount' => NotificationRenderer::money($montant, $facture->currency),
+            'paid_at' => substr($payeLe, 0, 10),
+            'due_date' => $facture->due_date?->toDateString(),
+        ], $par);
+    }
 }

@@ -21,6 +21,7 @@ use App\Services\Invoice\OverdueReminderService;
 use App\Services\Maintenance\CurrencyUnit;
 use App\Services\Payments\EncaissementSaisi;
 use App\Services\Payments\PaymentGatewayService;
+use App\Services\Payout\FacturesDuBailleur;
 use Illuminate\Support\Facades\DB;
 
 class InvoiceService
@@ -223,6 +224,9 @@ class InvoiceService
                 'recorded_by_id' => EncaissementSaisi::auteurId($locked),
             ];
 
+            if ($locked->landlord_share === FacturesDuBailleur::INDEMNITE) {
+                DB::afterCommit(fn () => rescue(fn () => app(AvisDeLIndemniteReglee::class)->dementir($locked, $perdu['amount'], $perdu['paid_at'], $par)));
+            }
             $locked->remiseAPayer = true;
             $locked->update([
                 // `overdue` est l'état d'une facture déjà relancée ({@see OverdueReminderService}) ; sinon son retard se lit de sa date.

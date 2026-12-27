@@ -84,14 +84,15 @@ class AnnulationDeLaPenalite
             return [$locked->refresh(), $perdu];
         });
 
-        // P351.09 (ADR-0158, amendement du 2026-12-26) — au bailleur auteur de la saisie, quand un autre l'annule.
-        $bailleurId = (int) $annulee->loadMissing('lease')->lease?->landlord_id;
-        if ($perdu['recorded_by_id'] === $bailleurId && $bailleurId !== $par->id) {
+        // P351.09 (ADR-0158, amendement du 2026-12-26) — au bailleur, auteur de la saisie ou averti du règlement (P355.08), quand un
+        // autre l'annule.
+        $annulee->loadMissing('lease');
+        if ($annulee->lease !== null) {
             rescue(fn () => $this->avis->auBailleur($annulee->lease, NotificationCode::LeasePaymentAnnulledLandlord, [
                 'amount' => NotificationRenderer::money($perdu['late_fee_amount'], $annulee->currency),
                 'paid_at' => substr($perdu['paid_at'], 0, 10),
                 'due_date' => $annulee->due_date?->toDateString(),
-            ]));
+            ], $par));
         }
 
         return $annulee;

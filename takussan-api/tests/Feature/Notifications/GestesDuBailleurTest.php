@@ -178,6 +178,17 @@ class GestesDuBailleurTest extends TestCase
         $this->assertSame([$this->landlord->id], self::avises(NotificationCode::BookingPaymentAnnulledLandlord));
     }
 
+    /** TCK-4090 (P355.08) — la pénalité saisie par l'agence lui avait été annoncée : l'annulation la dément. */
+    public function test_la_penalite_saisie_par_l_agence_puis_annulee_est_dementie_au_bailleur(): void
+    {
+        $loyer = $this->echeance($this->bail(), champs: ['late_fee_amount' => 10_000, 'late_fee_applied_at' => '2026-12-08', 'status' => PaymentStatus::Late]);
+        $this->en($this->admin)->postJson("/api/lease-payments/{$loyer->id}/late-fee/mark-paid", ['payment_method' => 'cash'])->assertOk();
+        $this->assertSame([$this->landlord->id], self::avises(NotificationCode::LeasePaymentLateFeeReceivedLandlord));
+
+        $this->postJson("/api/lease-payments/{$loyer->id}/late-fee/annul", ['reason' => 'Saisi par erreur.'])->assertOk();
+        $this->assertSame([$this->landlord->id], self::avises(NotificationCode::LeasePaymentAnnulledLandlord));
+    }
+
     /* ─── P351.05 : la réservation tranchée ─── */
 
     #[TestWith(['confirm', NotificationCode::BookingConfirmedStakeholder])]
@@ -201,7 +212,7 @@ class GestesDuBailleurTest extends TestCase
     public function test_un_refus_sans_motif_ne_laisse_pas_de_tiret(): void
     {
         $demande = $this->bookingOfClient(['status' => BookingStatus::Pending]);
-        $this->en($this->landlord)->postJson("/api/bookings/{$demande->id}/reject")->assertOk();
+        $this->en($this->landlord)->postJson("/api/bookings/{$demande->id}/reject", ['reason_code' => 'other'])->assertOk();
 
         $this->assertStringNotContainsString('—', AppNotification::query()->where('code', 'booking.rejected_stakeholder')->sole()->body);
     }
