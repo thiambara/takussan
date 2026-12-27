@@ -811,6 +811,11 @@
       "owner": "Propriétaire",
       "listings": "{count, plural, one {# bien} other {# biens}}",
       "rating": "Note {note}/5 ({count, plural, one {# avis} other {# avis}})"
+    },
+    "onboarding": {
+      "agencyAdmin": "Premiers pas — espace agence",
+      "superAdmin": "Activer votre accès à la console",
+      "securite": "Sécuriser votre compte"
     }
   },
   "auth": {

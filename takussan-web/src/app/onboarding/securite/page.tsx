@@ -1,4 +1,6 @@
+import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
+import { getTranslations } from 'next-intl/server';
 
 import { getMeAction } from '@/app/actions/auth';
 import { EnrolementDoubleFacteurExige } from '@/components/auth/EnrolementDoubleFacteurExige';
@@ -14,6 +16,11 @@ import { getToken } from '@/lib/session';
  * envoient ici. Un compte qui n'a rien à configurer repart vers son espace.
  */
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('meta.onboarding');
+  return { title: t('securite') };
+}
 
 export default async function EnrolementDoubleFacteurPage() {
   const token = await getToken();

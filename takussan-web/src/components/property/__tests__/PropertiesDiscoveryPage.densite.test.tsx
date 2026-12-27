@@ -41,7 +41,7 @@ vi.mock('@/components/favorites/SaveSearchButton', () => ({ SaveSearchButton: ()
 // La carte elle-même (et sa disposition « ligne ») est éprouvée par `PropertyCard.ligne.test.tsx`.
 vi.mock('@/components/property/PropertyCard', () => ({
   PropertyCard: ({ property, robe, disposition }: { property: { id: number }; robe?: string; disposition?: string }) => (
-    <article data-testid={`carte-${property.id}`} data-robe={robe} data-disposition={disposition} />
+    <article data-testid={`carte-${property.id}`} data-robe={robe} data-disposition={disposition}><a href={`/fr/properties/${property.id}`}>bien {property.id}</a></article>
   ),
 }));
 
@@ -179,6 +179,30 @@ describe('TCK-2499 — « Voir N biens de plus » et le retour à la même place
     // Il en reste dix : le bouton ne promet jamais plus que ce qui reste.
     expect(screen.getByText('50 sur 60 biens')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Voir 10 biens de plus' })).toBeInTheDocument();
+  });
+
+  it('TCK-4079 — le focus va au premier bien ajouté, bouton resté ou parti', async () => {
+    monter(page(1, ids(1, 25)));
+    const voirPlus = async (nom: string, attendu: number) => {
+      const bouton = screen.getByRole('link', { name: nom });
+      bouton.focus();
+      fireEvent.click(bouton);
+      await waitFor(() => expect(screen.getByRole('link', { name: `bien ${attendu}` })).toHaveFocus());
+    };
+    mockApiFetch.mockResolvedValueOnce(page(2, ids(26, 50)));
+    await voirPlus('Voir 25 biens de plus', 26);
+    mockApiFetch.mockResolvedValueOnce(page(3, ids(51, 60)));
+    await voirPlus('Voir 10 biens de plus', 51);
+    expect(screen.queryByRole('link', { name: /de plus/ })).toBeNull();
+  });
+
+  it('TCK-4079 — la personne partie ailleurs pendant la lecture garde son focus', async () => {
+    monter(page(1, ids(1, 25)));
+    mockApiFetch.mockResolvedValueOnce(page(2, ids(26, 50)));
+    fireEvent.click(screen.getByRole('link', { name: 'Voir 25 biens de plus' }));
+    screen.getByRole('link', { name: 'bien 3' }).focus();
+    await waitFor(() => expect(screen.getByTestId('carte-50')).toBeInTheDocument());
+    expect(screen.getByRole('link', { name: 'bien 3' })).toHaveFocus();
   });
 
   it('au retour sur la MÊME entrée d’historique, les biens chargés reviennent sans requête', async () => {
