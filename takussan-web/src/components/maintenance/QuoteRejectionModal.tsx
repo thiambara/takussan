@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { neufAChaqueOuverture } from '@/components/ui/neuf-a-chaque-ouverture';
 import { FormTextarea, FormGlobalError } from '@/components/forms';
 import { useApiForm } from '@/hooks/useApiForm';
 import { useRejectMaintenanceQuote } from '@/lib/queries/maintenance';
@@ -28,7 +29,9 @@ function construireSchema(t: (cle: string) => string) {
 
 type FormValues = z.infer<ReturnType<typeof construireSchema>>;
 
-export function QuoteRejectionModal({ 
+export const QuoteRejectionModal = neufAChaqueOuverture(QuoteRejectionModalContenu);
+
+function QuoteRejectionModalContenu({ 
   id, 
   open, 
   onClose,
@@ -63,7 +66,8 @@ export function QuoteRejectionModal({
   });
 
   return (
-    <Dialog open={open} onOpenChange={(val) => !val && onClose()}>
+    // P287.09 — fermé pendant l'envoi, le dialogue emporterait le refus : « Annuler » y est déjà inerte.
+    <Dialog open={open} onOpenChange={(val) => !val && !isSubmitting && onClose()}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('title')}</DialogTitle>

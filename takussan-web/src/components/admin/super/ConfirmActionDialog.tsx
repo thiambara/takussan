@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { neufAChaqueOuverture } from '@/components/ui/neuf-a-chaque-ouverture';
 import { Textarea } from '@/components/ui/textarea';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { ObligationsOuvertes } from './ObligationsOuvertes';
@@ -54,7 +55,9 @@ interface ConfirmActionDialogProps {
  * suspend / impersonate). The operator must re-type the confirm phrase
  * before the primary action is enabled.
  */
-export function ConfirmActionDialog({
+export const ConfirmActionDialog = neufAChaqueOuverture(ConfirmActionDialogContenu);
+
+function ConfirmActionDialogContenu({
   open,
   onOpenChange,
   title,
@@ -86,10 +89,6 @@ export function ConfirmActionDialog({
         // P287.09 — fermé pendant l'envoi, le dialogue emporterait le refus et la saisie : « Annuler » y est déjà inerte.
         if (pending) return;
         onOpenChange(o);
-        if (!o) {
-          setTyped('');
-          setMotif('');
-        }
       }}
     >
       <DialogContent finalFocus={finalFocus}>

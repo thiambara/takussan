@@ -242,14 +242,13 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
   const router = useRouter();
   const generer = useGenerateSchedule(lease.id);
   const [gesteOuvert, setGesteOuvert] = useState<GesteSecondaire | null>(null);
-  // P322.06 — le dialogue ne lit l'échéance visée qu'à son montage : chaque ouverture en monte un neuf (`ouverture`).
-  const [encaisser, setEncaisser] = useState<{ readonly paiement: number | null; readonly ouverture: number; readonly ouvert: boolean }>({ paiement: null, ouverture: 0, ouvert: false });
+  const [encaisser, setEncaisser] = useState<{ readonly paiement: number | null; readonly ouvert: boolean }>({ paiement: null, ouvert: false });
   // P322.07 — la fiche du bien, gardée par Next, dirait encore « Vacant » au retour.
   const activeDIci = () => {
     setPasserLeBien(true);
     router.refresh();
   };
-  const ouvrirLEncaissement = (paiement: number | null) => setEncaisser((e) => ({ paiement, ouverture: e.ouverture + 1, ouvert: true }));
+  const ouvrirLEncaissement = (paiement: number | null) => setEncaisser({ paiement, ouvert: true });
   const [feuilleGestes, setFeuilleGestes] = useState(false);
   // TCK-3536 — vrai dès l'activation d'ici : le dialogue s'ouvre quand le bail relu porte le geste.
   const [passerLeBien, setPasserLeBien] = useState(false);
@@ -671,7 +670,6 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
       {ouvert === 'loyersManquants' ? <LoyersManquants leaseId={lease.id} mois={lease.missing_rent_months ?? []} onFermer={fermerLeGeste} /> : null}
       {a?.record_payment ? (
         <LeasePaymentDialog
-          key={encaisser.ouverture}
           leaseId={lease.id}
           open={encaisser.ouvert}
           onOpenChange={(o) => (o ? undefined : setEncaisser((e) => ({ ...e, ouvert: false })))}

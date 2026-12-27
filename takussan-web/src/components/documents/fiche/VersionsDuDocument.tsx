@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import { neufAChaqueOuverture } from '@/components/ui/neuf-a-chaque-ouverture';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/context/AuthContext';
@@ -180,7 +181,9 @@ function tailleLisible(octets: number, f: ReturnType<typeof useFormatteurs>, t: 
  * préremplie de l'actuelle (validé par le chef d'équipe, 2026-11-13) : l'API pose celle qu'on envoie
  * et vide l'ancienne sans elle — une pièce renouvelée perdait son échéance en silence.
  */
-function AjouterUneVersion({
+const AjouterUneVersion = neufAChaqueOuverture(AjouterUneVersionContenu);
+
+function AjouterUneVersionContenu({
   open,
   documentId,
   echeanceActuelle,
@@ -201,8 +204,7 @@ function AjouterUneVersion({
   const entree = useRef<HTMLInputElement | null>(null);
   const [fichier, setFichier] = useState<File | null>(null);
   const [commentaire, setCommentaire] = useState('');
-  const echeanceInitiale = echeanceActuelle?.slice(0, 10) ?? '';
-  const [expiration, setExpiration] = useState(echeanceInitiale);
+  const [expiration, setExpiration] = useState(echeanceActuelle?.slice(0, 10) ?? '');
   const [erreurFichier, setErreurFichier] = useState<string | null>(null);
 
   function choisir(liste: FileList | null) {
@@ -216,14 +218,9 @@ function AjouterUneVersion({
     setFichier(choisi);
   }
 
+  // P287.09 — fermé pendant l'envoi, le dialogue emporterait le refus, et rouvert il laisserait envoyer deux fois.
   function fermer(suivant: boolean) {
-    if (!suivant) {
-      setFichier(null);
-      setCommentaire('');
-      setExpiration(echeanceInitiale);
-      setErreurFichier(null);
-      envoi.reset();
-    }
+    if (envoi.isPending) return;
     onOpenChange(suivant);
   }
 
@@ -239,7 +236,7 @@ function AjouterUneVersion({
       comment: commentaire || undefined,
       expiry_date: expiration || undefined,
     });
-    fermer(false);
+    onOpenChange(false);
   }
 
   return (
@@ -334,7 +331,7 @@ function AjouterUneVersion({
           </div>
 
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="ghost" onClick={() => fermer(false)}>
+            <Button type="button" variant="ghost" onClick={() => fermer(false)} disabled={envoi.isPending}>
               {tCommon('actions.cancel')}
             </Button>
             <Button type="submit" disabled={envoi.isPending || !fichier}>

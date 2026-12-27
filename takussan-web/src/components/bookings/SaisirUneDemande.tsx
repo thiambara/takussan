@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import { FeuilleDuBas } from '@/components/ui/feuille-du-bas';
 import { Input } from '@/components/ui/input';
 import { LigneDeListe } from '@/components/ui/ligne-de-liste';
+import { neufAChaqueOuverture } from '@/components/ui/neuf-a-chaque-ouverture';
 import { PanneauDroit } from '@/components/ui/panneau-droit';
 import { useToast } from '@/components/ui/toast';
 import { useApiQuery } from '@/hooks/useApiQuery';
@@ -109,20 +110,9 @@ interface ValeursDuFormulaire {
  * voile, la liste lisible à côté. De `md` à `xl`, la feuille du bas prend déjà la place et la
  * largeur du panneau (TCK-2688) — modal, voile compris.
  *
- * Chaque ouverture repart des valeurs posées par l'appelant : l'état vit dans une SESSION refaite à
- * chaque ouverture (`key`), la fermeture garde la sienne le temps de son animation.
+ * Chaque ouverture repart des valeurs posées par l'appelant (`neufAChaqueOuverture`).
  */
-export function SaisirUneDemande({ open, ...props }: SaisirUneDemandeProps) {
-  const [session, setSession] = useState(0);
-  const [ouvertAvant, setOuvertAvant] = useState(open);
-  // L'état dérivé d'une prop, ajusté PENDANT le rendu (et non dans un effet) : une nouvelle session
-  // à chaque ouverture, aucune à la fermeture.
-  if (open !== ouvertAvant) {
-    setOuvertAvant(open);
-    if (open) setSession((s) => s + 1);
-  }
-  return <Session key={session} open={open} {...props} />;
-}
+export const SaisirUneDemande = neufAChaqueOuverture(Session);
 
 function Session({ open, onOpenChange, client: clientDonne, bien: bienDonne, visiteSource, onSuccess }: SaisirUneDemandeProps) {
   const t = useTranslations('saisieDemande');

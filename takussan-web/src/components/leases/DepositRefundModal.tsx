@@ -17,6 +17,7 @@ import { attendreLaRelecture } from '@/lib/attendre-la-relecture';
 import { lireNombre } from '@/lib/clavier';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { neufAChaqueOuverture } from '@/components/ui/neuf-a-chaque-ouverture';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/context/AuthContext';
 import { useResolveurValidation } from '@/hooks/useApiForm';
@@ -56,7 +57,9 @@ interface DepositRefundModalProps {
  * `lib/schemas/lease.ts`) — l'idée n'est pas de remplacer la validation
  * Laravel mais d'éviter un round-trip pour les erreurs triviales.
  */
-export function DepositRefundModal({
+export const DepositRefundModal = neufAChaqueOuverture(DepositRefundModalContenu);
+
+function DepositRefundModalContenu({
   open,
   onOpenChange,
   leaseId,
@@ -88,7 +91,6 @@ export function DepositRefundModal({
     register,
     handleSubmit,
     control,
-    reset,
     setError,
     formState: { errors },
   } = useForm<DepositRefundFormValues>({
@@ -125,10 +127,8 @@ export function DepositRefundModal({
       );
       marquerUneEcriture();
 
-      // Le montant proposé vient de la lecture : rouvert, le dialogue proposerait de rendre deux fois la même caution.
+      // Le montant proposé vient de la lecture : rouvert avant elle, le dialogue proposerait de rendre deux fois la même caution.
       await attendreLaRelecture(queryClient, ['leases', 'detail', leaseId], ['leases', 'deposit-refund', leaseId]);
-      reset();
-      resetFiles();
       onOpenChange(false);
     } catch (err) {
       if (err instanceof ApiError) {
@@ -173,24 +173,16 @@ export function DepositRefundModal({
     setSelectedFiles(tooMany || tooHeavy ? [] : accepted);
   }
 
-  function resetFiles(): void {
-    setSelectedFiles([]);
-    setTooLargeFiles([]);
-    setTooManyFiles(false);
-    setTotalTooLarge(false);
+  // P287.09 — fermé pendant l'envoi, le dialogue rouvert laisserait rendre la même caution deux fois.
+  function changerOuverture(suivant: boolean): void {
+    if (submitting) return;
+    onOpenChange(suivant);
   }
 
   return (
     <Dialog
       open={open}
-      onOpenChange={(next) => {
-        if (!next) {
-          reset();
-          resetFiles();
-          setGlobalError(null);
-        }
-        onOpenChange(next);
-      }}
+      onOpenChange={changerOuverture}
     >
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
@@ -306,7 +298,7 @@ export function DepositRefundModal({
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
+            <Button type="button" variant="ghost" onClick={() => changerOuverture(false)} disabled={submitting}>
               {t('modal.cancel')}
             </Button>
             <Button type="submit" disabled={submitting}>
