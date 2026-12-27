@@ -115,6 +115,21 @@ class PropertyOccupancyTest extends ApiTestCase
         $this->assertSame('occupied', $rows['Occupé']['occupancy']['state']);
     }
 
+    /** P372.04 (TCK-4072) — la sortie d'un bien en préavis est la date du congé, pas le terme du bail, ni rien s'il n'en a pas. */
+    public function test_la_sortie_d_un_bien_en_preavis_est_la_date_du_conge(): void
+    {
+        $conge = ['status' => LeaseStatus::Terminating, 'early_termination_effective_date' => '2026-11-30'];
+        $this->bail($this->bienLoue($this->agency, $this->owner, 'À terme'), 'Moussa Fall', $conge);
+        $this->bail($this->bienLoue($this->agency, $this->owner, 'Sans terme'), 'Fatou Diop', [...$conge, 'end_date' => null]);
+        $this->bail($this->bienLoue($this->agency, $this->owner, 'Occupé'), 'Ibou Sarr');
+
+        $rows = $this->rows();
+        $fins = fn (string $t) => [$rows[$t]['occupancy']['lease']['end_date'], $rows[$t]['occupancy']['lease']['effective_end_date']];
+        $this->assertSame(['2026-12-31', '2026-11-30'], $fins('À terme'));
+        $this->assertSame([null, '2026-11-30'], $fins('Sans terme'));
+        $this->assertSame(['2026-12-31', '2026-12-31'], $fins('Occupé'));
+    }
+
     /** `vacant_since` : la fin effective du dernier bail — résiliation, sinon terme ; jamais loué : `null`. */
     public function test_vacant_depuis_la_fin_du_dernier_bail_et_jamais_loue(): void
     {

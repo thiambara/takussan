@@ -55,8 +55,10 @@ function defaultStartDate(parent: Lease): string {
   return decalerJour(parent.end_date.slice(0, 10), 1);
 }
 
-function defaultEndDate(start: string): string {
-  if (!start) return '';
+// P372.03 (TCK-4072) — un bail sans date de fin se renouvelle sans date de fin : un an proposé d'office en faisait, sans le
+// dire, un bail à durée fixe. Seule une location saisonnière exige une fin (TCK-4092).
+function defaultEndDate(start: string, parent: Lease): string {
+  if (!start || (!parent.end_date && parent.type !== 'seasonal_rent')) return '';
   return decalerAnnees(start.slice(0, 10), 1);
 }
 
@@ -130,7 +132,7 @@ export function LeaseRenewalDialog({
   const initialStart = useMemo(() => defaultStartDate(parent), [parent]);
   const [form, setForm] = useState<FormState>({
     start_date: initialStart,
-    end_date: defaultEndDate(initialStart),
+    end_date: defaultEndDate(initialStart, parent),
     monthly_rent: parent.monthly_rent !== null ? String(parent.monthly_rent) : '',
     deposit_amount: parent.deposit_amount !== null ? String(parent.deposit_amount) : '',
     late_fee_percent: texteOuVide(parent.late_fee_percent),
@@ -174,7 +176,7 @@ export function LeaseRenewalDialog({
     const start = defaultStartDate(parent);
     setForm({
       start_date: start,
-      end_date: defaultEndDate(start),
+      end_date: defaultEndDate(start, parent),
       monthly_rent: parent.monthly_rent !== null ? String(parent.monthly_rent) : '',
       deposit_amount: parent.deposit_amount !== null ? String(parent.deposit_amount) : '',
       late_fee_percent: texteOuVide(parent.late_fee_percent),
@@ -280,7 +282,8 @@ export function LeaseRenewalDialog({
                     setForm((s) => ({
                       ...s,
                       start_date: value,
-                      end_date: defaultEndDate(value),
+                      // Rien n'est proposé pour un bail sans fin : la date saisie à la main reste.
+                      end_date: defaultEndDate(value, parent) || s.end_date,
                     }));
                   }}
                 />

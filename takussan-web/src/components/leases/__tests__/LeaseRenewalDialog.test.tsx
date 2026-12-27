@@ -118,6 +118,21 @@ describe('<LeaseRenewalDialog>', () => {
     expect(screen.getByRole('button', { name: /Confirmer/i })).toBeInTheDocument();
   });
 
+  // P372.03 (TCK-4072) — un an proposé d'office changeait la nature du bail sans le dire.
+  it('bail sans date de fin : aucune fin proposée, ni au changement de début, et aucune n’est envoyée', async () => {
+    render(withProviders(<LeaseRenewalDialog open onOpenChange={() => {}} parent={{ ...parent, end_date: null }} />));
+    const fin = () => (document.getElementById('renew-end') as HTMLInputElement).value;
+    expect(fin()).toBe('');
+    fireEvent.change(document.getElementById('renew-start') as HTMLInputElement, { target: { value: '2027-02-01' } });
+    expect(fin()).toBe('');
+    fireEvent.click(screen.getByRole('button', { name: /Suivant/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Suivant/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Confirmer/i }));
+    await waitFor(() => expect(renouveler).toHaveBeenCalledTimes(1));
+    expect(renouveler.mock.calls[0]![0]).toMatchObject({ start_date: '2027-02-01' });
+    expect(renouveler.mock.calls[0]![0]).not.toHaveProperty('end_date');
+  });
+
   // P392.01 (TCK-4092) — l'API refuse un renouvellement saisonnier sans fin : la première étape le retient.
   it('location saisonnière : pas d’étape suivante sans date de fin', () => {
     render(withProviders(<LeaseRenewalDialog open onOpenChange={() => {}} parent={{ ...parent, type: 'seasonal_rent' }} />));

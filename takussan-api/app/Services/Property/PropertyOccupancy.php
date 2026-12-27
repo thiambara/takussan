@@ -7,6 +7,7 @@ use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\Property;
 use App\Models\User;
+use App\Services\Lease\BauxEnCours;
 use App\Services\Payments\NextDueNotice;
 use App\Services\Payments\PaymentGatewayService;
 use App\Services\Payments\RentMonthStatus;
@@ -124,6 +125,8 @@ final class PropertyOccupancy
                 'status' => $lease->status?->value,
                 'start_date' => $lease->start_date,
                 'end_date' => $lease->end_date,
+                // TCK-4072 (P372.04) — le jour de la sortie : la date du congé d'un bail en préavis, sinon le terme.
+                'effective_end_date' => BauxEnCours::finEffective($lease),
             ],
             'tenant' => $this->tenantBlock($lease),
             'rent' => [

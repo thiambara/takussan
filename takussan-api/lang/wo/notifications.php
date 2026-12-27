@@ -210,6 +210,7 @@ return [
         'greeting' => 'Salaam,',
         'intro' => 'Avenant am na ci sa luwé (:reference). Conditions yu bees yi tàmbali nañ.',
         'period' => 'Période : :start ba :end.',
+        'period_open' => 'Période : à partir du :start, sans date de fin.',
     ],
 
     // TCK-265 — one-shot welcome notification fired on Lease.activated.

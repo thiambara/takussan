@@ -118,6 +118,20 @@ class LeaseRenewedNotificationTest extends TestCase
         $this->assertStringNotContainsString('—', $avis->body);
     }
 
+    /** P372.01 (TCK-4072) — l'e-mail du locataire écrivait « du 1 janvier au . » : sans date de fin, il le dit. */
+    public function test_l_e_mail_au_locataire_sans_date_de_fin(): void
+    {
+        [$parent, $child, $tenantUser] = $this->scaffold();
+        $child->forceFill(['start_date' => '2027-01-01', 'end_date' => null])->save();
+
+        $lignes = implode("\n", (new LeaseRenewedNotification($parent, $child, []))->toMail($tenantUser)->introLines);
+        $this->assertStringContainsString('sans date de fin', $lignes);
+        $this->assertStringNotContainsString(' au .', $lignes);
+
+        $child->forceFill(['end_date' => '2027-12-31'])->save();
+        $this->assertStringNotContainsString('sans date de fin', implode("\n", (new LeaseRenewedNotification($parent, $child, []))->toMail($tenantUser)->introLines));
+    }
+
     public function test_le_bailleur_qui_renouvelle_n_est_pas_prevenu_de_son_geste(): void
     {
         Notification::fake();

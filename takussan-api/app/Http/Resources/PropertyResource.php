@@ -430,6 +430,7 @@ class PropertyResource extends BaseResource
         if (is_array($block['lease'] ?? null)) {
             $block['lease']['start_date'] = $this->calendarDate($block['lease']['start_date']);
             $block['lease']['end_date'] = $this->calendarDate($block['lease']['end_date']);
+            $block['lease']['effective_end_date'] = $this->calendarDate($block['lease']['effective_end_date']);
         }
         if (is_array($block['current_month'] ?? null)) {
             $block['current_month']['due_date'] = $this->calendarDate($block['current_month']['due_date']);

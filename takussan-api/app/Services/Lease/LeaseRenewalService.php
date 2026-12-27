@@ -289,7 +289,8 @@ class LeaseRenewalService
     /**
      * La relève du parent par un enfant en vigueur, sous le verrou du parent :
      * - continuité des dates (TCK-089) : un chevauchement ramène la fin du parent à la veille du
-     *   début de l'enfant ;
+     *   début de l'enfant ; un parent sans date de fin reçoit la même (TCK-4072), sinon il compterait
+     *   le bien occupé pour toujours ;
      * - VERIF-596 passe 5 (M-E) : les échéances de loyer du parent encore dues à partir du début
      *   de l'enfant passent `cancelled`, tracées ; l'échéancier de l'enfant les remplace. Avant,
      *   chaque mois du chevauchement était facturé deux fois, pénalités de retard comprises ;
@@ -302,7 +303,7 @@ class LeaseRenewalService
         $parentEnd = $parent->end_date ? Carbon::parse($parent->end_date) : null;
 
         $attributes = ['status' => LeaseStatus::Renewed];
-        if ($parentEnd !== null && $startDate->lt($parentEnd)) {
+        if ($parentEnd === null || $startDate->lt($parentEnd)) {
             $adjusted = $startDate->copy()->subDay();
             if ($parentStart !== null && $adjusted->lt($parentStart)) {
                 $adjusted = $parentStart->copy();

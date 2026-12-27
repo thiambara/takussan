@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { prochainLoyerDe } from '@/components/property-dashboard/fiche/useLocationDuBien';
 import type { OccupationDuBien, PropertyListItem } from '@/types/property';
 
 import { etatDuMois, ligneOccupant, loyerDuBien, publicationProposee } from '../etat-locatif';
@@ -119,6 +120,14 @@ describe('etatDuMois', () => {
 
   it('préavis : la sortie, à la fin du bail', () => {
     expect(etatDuMois(bien({}, { state: 'notice', lease: BAIL }), AUJOURDHUI)).toEqual({ ton: 'info', cle: 'preavis', date: '2027-06-30' });
+  });
+
+  // P372.04 (TCK-4072) — le terme du bail n'est pas la sortie, et un bail sans terme en a une.
+  it.each(['2027-06-30', null])('préavis, bail de terme %s : la sortie est la date du congé', (end_date) => {
+    const lease = { ...BAIL, status: 'terminating', end_date, effective_end_date: '2026-12-31' };
+    expect(etatDuMois(bien({}, { state: 'notice', lease }), AUJOURDHUI)).toEqual({ ton: 'info', cle: 'preavis', date: '2026-12-31' });
+    const occupation = { state: 'notice', lease, current_month: { status: 'paid', due_date: '2026-12-05' }, rent: { payment_frequency: 'monthly' } } as OccupationDuBien;
+    expect(prochainLoyerDe(occupation)).toBeNull();
   });
 
   it('vacant depuis N jours, en ambre ; jamais loué : « Vacant »', () => {
