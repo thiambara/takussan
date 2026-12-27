@@ -1,5 +1,6 @@
 'use client';
 
+import { useMesPaiements } from '@/lib/navigation/mes-paiements';
 import { usePaymentsHistory } from '@/lib/queries/payments';
 
 /**
@@ -29,5 +30,7 @@ export function horizonDesDus(maintenant: Date = new Date()): string {
 
 /** `enabled` ne change pas la clé (`usePaymentsHistory` l'en retire) : le cache reste partagé. */
 export function useDusDuLocataire(options: { readonly enabled?: boolean } = {}) {
-  return usePaymentsHistory({ status: STATUTS_DUS, sort: 'date', per_page: 50, date_to: horizonDesDus(), enabled: options.enabled });
+  // P376.01 (TCK-4076) — un agent qui loue un logement lit aussi les loyers de son agence : ici, les siens seuls.
+  const { aPart } = useMesPaiements();
+  return usePaymentsHistory({ ...(aPart ? { as_payer: true } : {}), status: STATUTS_DUS, sort: 'date', per_page: 50, date_to: horizonDesDus(), enabled: options.enabled });
 }

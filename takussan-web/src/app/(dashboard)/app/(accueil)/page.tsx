@@ -27,6 +27,7 @@ import { EntreeDansLesLieux } from '@/components/accueil/locataire/EntreeDansLes
 import { ErreurDeLaSituation } from '@/components/accueil/locataire/ErreurDeLaSituation';
 import { InterventionsEnCours } from '@/components/accueil/locataire/InterventionsEnCours';
 import { CeQuiMAttend, DocumentsRecents } from '@/components/accueil/locataire/MaSituation';
+import { LoyerDuLocataireAussi } from '@/components/accueil/locataire/LoyerDuLocataireAussi';
 import { MonLogement } from '@/components/accueil/locataire/MonLogement';
 import { ResumeDuLocataire } from '@/components/accueil/locataire/ResumeDuLocataire';
 import { AChiffrer, JourneeDuPrestataire, ResumeDuPrestataire } from '@/components/accueil/prestataire/AccueilDuPrestataire';
@@ -186,7 +187,17 @@ export default async function DashboardPage() {
   // chiffres en bas. Le rôle est celui du profil ACTIF (`dashboard/me`) ; si la lecture a échoué, le
   // persona décide, et la journée montre ses chiffres en « — ».
   if (payload ? payload.data.role === 'agent' : lecture === 'echec' && persona === 'agent') {
-    return <MaJournee chiffres={payload?.data.metrics ?? {}} bandeau={<WizardDraftsBanner />} />;
+    // P376.02 (TCK-4076) — l'agent qui loue un logement : son loyer dû et son entrée dans les lieux, comme les autres personas.
+    const bandeau = isTenant(user.roles) ? (
+      <>
+        <LoyerDuLocataireAussi />
+        <TenantOnboardingChecklistWidget />
+        <WizardDraftsBanner />
+      </>
+    ) : (
+      <WizardDraftsBanner />
+    );
+    return <MaJournee chiffres={payload?.data.metrics ?? {}} bandeau={bandeau} />;
   }
 
   const prenom = prenomDe(user);
@@ -254,6 +265,7 @@ export default async function DashboardPage() {
         <>
           {interventionQuiAttend ? <InterventionQuiAttend {...interventionQuiAttend} /> : null}
           {showBrandingBanner ? <BrandingBanner /> : null}
+          {isTenant(user.roles) && !accueilLocataire ? <LoyerDuLocataireAussi /> : null}
           {/* TCK-250 — Resumable wizard drafts banner. Renders nothing when no drafts. */}
           <WizardDraftsBanner />
           {/* TCK-266 / TCK-492 — la check-list d'entrée dans les lieux. `tenant` est le prédicat JUSTE

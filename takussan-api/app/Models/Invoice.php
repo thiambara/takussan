@@ -10,12 +10,14 @@ use App\Models\Enums\InvoiceStatus;
 use App\Models\Enums\PaymentMethod;
 use App\Models\Enums\PaymentProvider;
 use App\Services\Payout\FacturesDuBailleur;
+use App\Support\Http\ParametreUnique;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Spatie\QueryBuilder\AllowedFilter;
 
 class Invoice extends AbstractModel
 {
@@ -85,6 +87,18 @@ class Invoice extends AbstractModel
         'notes', 'last_reminder_sent_at', 'reminders_sent_count',
         'created_at', 'updated_at',
     ];
+
+    /** P376.01 (TCK-4076) — `filter[as_customer]=1` : les seules factures adressées au lecteur, dont il est le client. */
+    protected static function customQueryFilters(): array
+    {
+        return [
+            AllowedFilter::callback('as_customer', function (Builder $q, mixed $value): void {
+                if (filter_var(ParametreUnique::valeur($value), FILTER_VALIDATE_BOOL)) {
+                    $q->whereHas('customer', fn (Builder $c) => $c->where('user_id', request()->user()?->getKey()));
+                }
+            }),
+        ];
+    }
 
     protected static function booted(): void
     {

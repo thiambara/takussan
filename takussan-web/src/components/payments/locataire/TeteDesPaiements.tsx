@@ -78,11 +78,14 @@ function TeteDu({ resume, dus, historique, onCommentPayerALAgence }: Omit<TetePr
         : t('morceaux.penalites', { n: c.penalites })
       : null,
   ].filter((m): m is string => m !== null);
-  const agence = resume.lease?.agency?.name ?? null;
+  // TCK-4077 — les agences où il reste un dû, jamais celle du seul bail montré.
+  const debitrices = (resume.agencies ?? []).filter((a) => a.payable_at_agency > 0).map((a) => a.name);
+  const agence = debitrices.length > 0 ? liste(debitrices) : (resume.lease?.agency?.name ?? null);
+  const plusieursBaux = new Set(resume.items.map((i) => i.lease_id)).size > 1;
   const lieu =
     c.lieu === 'agence'
       ? agence
-        ? t('lieu.agenceNommee', { agence })
+        ? t('lieu.agenceNommee', { agence, n: Math.max(1, debitrices.length) })
         : t('lieu.agence')
       : c.lieu === 'en_ligne'
         ? t('lieu.enLigne')
@@ -108,7 +111,7 @@ function TeteDu({ resume, dus, historique, onCommentPayerALAgence }: Omit<TetePr
       <div className="mt-4 min-w-0 flex-1 lg:mt-0">
         <ul className="divide-y divide-warning/20 border-y border-warning/20" data-slot="detail-du-du">
           {lignesDuDetail(resume.items).map((ligne) => (
-            <LigneDuDetail key={`${ligne.kind}-${ligne.lease_payment_id}`} ligne={ligne} dus={dus} historique={historique} devise={devise} aLAgence={resume.parts.payable_at_agency} />
+            <LigneDuDetail key={`${ligne.kind}-${ligne.lease_payment_id}`} ligne={ligne} dus={dus} historique={historique} devise={devise} aLAgence={resume.parts.payable_at_agency} logement={plusieursBaux ? (ligne.property_title ?? null) : null} />
           ))}
         </ul>
         {resume.parts.payable_at_agency > 0 ? (
@@ -132,8 +135,11 @@ function LigneDuDetail({
   historique,
   devise,
   aLAgence,
+  logement,
 }: {
   readonly ligne: LigneDuDu;
+  /** TCK-4077 — le logement de la ligne, quand le dû couvre plusieurs baux. */
+  readonly logement: string | null;
   readonly dus: readonly PaymentHistoryRow[];
   readonly historique: readonly PaymentHistoryRow[];
   readonly devise: string | null;
@@ -181,6 +187,7 @@ function LigneDuDetail({
     <li className="flex items-start gap-3 py-2.5">
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-medium text-foreground">{titre}</span>
+        {logement ? <span className="block text-ui text-encre-douce">{logement}</span> : null}
         {detail ? <span className="block text-ui text-encre-douce">{detail}</span> : null}
       </span>
       <span className="flex flex-none flex-col items-end gap-1.5">

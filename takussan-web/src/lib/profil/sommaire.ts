@@ -79,7 +79,7 @@ export interface FaitsDuSommaire {
     'roles' | 'phone' | 'phone_verified_at' | 'two_factor_enabled' | 'listed_in_public_directory' | 'timezone'
   > &
     // TCK-2862 — la photo et la présentation, deux des cinq critères de la complétude de la fiche.
-    Partial<Pick<User, 'avatar_url' | 'bio'>>;
+    Partial<Pick<User, 'avatar_url' | 'bio' | 'phone_code_available'>>;
   /** `GET /api/me/profiles`, `null` s'il n'a pas pu être lu : rien n'en est alors déduit. */
   readonly profils: readonly Profile[] | null;
   /**
@@ -177,7 +177,8 @@ export function completudeDuSommaire({ user, profils }: FaitsDuSommaire): Comple
  */
 export function aRegler({ user, profils, pieces, typeDesPieces, versements }: FaitsDuSommaire): readonly ARegler[] {
   const liste: ARegler[] = [];
-  if (user.phone && !user.phone_verified_at) {
+  // P366.03 (TCK-4066) — un numéro qu'aucun code n'atteint ne se vérifie pas : rien à régler.
+  if (user.phone && !user.phone_verified_at && user.phone_code_available !== false) {
     liste.push({ id: 'telephone', rangee: 'coordonnees', href: HREF_DE_LA_RANGEE.securite.href });
   }
   if (!user.two_factor_enabled && (isAgent(user.roles) || isAdmin(user.roles))) {

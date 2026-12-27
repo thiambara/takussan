@@ -8,6 +8,7 @@ import { CheckCircle2 } from 'lucide-react';
 import { ErrorState } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useMesPaiements } from '@/lib/navigation/mes-paiements';
 import { HORIZON_DES_DUS_MOIS, useDusDuLocataire } from '@/lib/queries/dus-du-locataire';
 import { usePaymentsHistory, useResumeDuLoyer } from '@/lib/queries/payments';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
@@ -78,21 +79,23 @@ export function CustomerPayments() {
   const [agenceOuverte, setAgenceOuverte] = useState(() => parametres?.get('moyen') === 'agence');
   const aujourdHui = aujourdHuiADakar();
 
+  const { aPart } = useMesPaiements();
   const resumeQ = useResumeDuLoyer();
   const dus = useDusDuLocataire();
-  const historique = usePaymentsHistory({ sort: '-date', page, per_page: PAR_PAGE });
+  const historique = usePaymentsHistory({ ...(aPart ? { as_payer: true } : {}), sort: '-date', page, per_page: PAR_PAGE });
 
   const resume: ResumeDuLoyer | null = resumeQ.data?.data ?? null;
   const etat = resume?.schedule_state ?? null;
   const lignesDues = dus.data?.data ?? [];
   const lignes = historique.data?.data ?? [];
   const dernierePage = historique.data?.meta?.last_page ?? 1;
-  const aVenir = etat === 'none' ? [] : echeancesAVenir(lignesDues, aujourdHui);
+  // TCK-4077 — `none` parle d'UN bail sans échéancier : les échéances d'un autre bail restent montrées.
+  const aVenir = etat === 'none' && !resume?.next_rent ? [] : echeancesAVenir(lignesDues, aujourdHui);
   // La caution versée, si elle est sur la page d'historique chargée (« Mon bail »).
   // TCK-2916 — un bail lu (résumé servi) et un historique non vide : le geste ne dépend pas de la page affichée
   // (une page sans ligne payée ne le cache pas) ; sans quittance, l'API répond `archive_empty`, que le geste dit.
   const aDesQuittances = etat !== null && (historique.data?.meta?.total ?? 0) > 0;
-  const caution = lignes.find((row) => row.source === 'lease' && row.payment_type === 'deposit' && row.status === 'paid')?.amount ?? null;
+  const caution = lignes.find((row) => row.source === 'lease' && row.payment_type === 'deposit' && row.status === 'paid' && (!resume?.lease || row.lease_id === resume.lease.id))?.amount ?? null;
 
   return (
     // Bureau (maquette) : la colonne de 720 px et « Mon bail » à droite dès 1280 ; dessous entre `lg` et 1280.

@@ -322,7 +322,8 @@
         },
         "epingler": "Glisser {libelle} vers les épingles (flèche haut)"
       },
-      "reports": "Rapports"
+      "reports": "Rapports",
+      "myPayments": "Mes paiements"
     },
     "admin": {
       "team": "Ekib",
@@ -4362,7 +4363,7 @@
         },
         "lieu": {
           "agence": "à régler à l’agence",
-          "agenceNommee": "à régler à l’agence {agence}",
+          "agenceNommee": "{n, plural, one {à régler à l’agence {agence}} other {à régler aux agences {agence}}}",
           "enLigne": "à régler en ligne",
           "mixte": "dont {enLigne} en ligne et {aLAgence} à l’agence"
         },
@@ -6994,7 +6995,9 @@
       "bedroomsShort": "{count} neeg",
       "alsoAlert": "Xamal ma bés bu nekk kër yu bees yu ko méngoo",
       "alsoAlertHint": "Doo ko war. Mën nga ko fay walla soppi ni muy faral di ñëw ci say seet yu ñu denc.",
-      "savedWithAlert": "Denc nañu seet gi, ak ab xamle bés bu nekk : {channels}."
+      "savedWithAlert": "Denc nañu seet gi, ak ab xamle bés bu nekk : {channels}.",
+      "sessionFermee": "Votre session est fermée.",
+      "seReconnecter": "Se reconnecter"
     },
     "alertChannels": {
       "inapp": "ci appli bi",
@@ -8225,7 +8228,9 @@
         "verification": "Vérification…",
         "aideContinuer": "Le bouton s’allume au sixième chiffre.",
         "trop": "Le SMS n’est pas parti : trop d’envois vers ce numéro. Réessayez dans {minutes} min, ou vérifiez le numéro.",
-        "verifie": "Numéro vérifié · <chiffres>{numero}</chiffres>"
+        "verifie": "Numéro vérifié · <chiffres>{numero}</chiffres>",
+        "sansCode": "Les codes par SMS ne partent pas vers ce pays. Gardez ce numéro et continuez : vous vous connecterez avec votre e-mail.",
+        "continuerSansCode": "Continuer sans code"
       },
       "bailleur": {
         "titre": "Vos biens chez {agence}",
@@ -23753,6 +23758,11 @@
         "forbidden_title": "Accès au bailleur refusé",
         "forbidden_message": "Votre profil actif ne permet pas d’ouvrir la fiche de ce bailleur.",
         "back_cta": "Revenir aux bailleurs"
+      },
+      "myPayments": {
+        "title": "Mes paiements",
+        "metaTitle": "Mes paiements",
+        "subtitle": "Ce que vous devez vous-même : votre loyer, vos factures et vos quittances."
       }
     },
     "welcome": "Salaam, {name}",

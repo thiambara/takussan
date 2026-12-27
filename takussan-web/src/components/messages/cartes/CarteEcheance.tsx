@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
 import { buttonVariants } from '@/components/ui/button';
+import { useMesPaiements } from '@/lib/navigation/mes-paiements';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import type { ProjectionEcheance } from '@/types/message';
 
@@ -35,6 +36,7 @@ interface CarteEcheanceProps {
 export function CarteEcheance({ objet, conversationId }: CarteEcheanceProps) {
   const t = useTranslations('messaging.cartes.echeance');
   const f = useFormatteurs();
+  const mesPaiements = useMesPaiements();
   const [encaisser, setEncaisser] = useState(false);
 
   const paye = objet.status === 'paid';
@@ -53,7 +55,7 @@ export function CarteEcheance({ objet, conversationId }: CarteEcheanceProps) {
 
   const payer =
     gestes.pay === true && du !== null ? (
-      <Link href="/app/payments" className={cn(buttonVariants(), CLASSE_DU_GESTE)}>
+      <Link href={mesPaiements.href} className={cn(buttonVariants(), CLASSE_DU_GESTE)}>
         {t('payer')}
       </Link>
     ) : undefined;

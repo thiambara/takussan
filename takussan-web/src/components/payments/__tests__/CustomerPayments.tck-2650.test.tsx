@@ -419,3 +419,51 @@ describe('TCK-2650 — « Mon bail » au bureau', () => {
     expect(texte(aside.textContent)).not.toContain('Caution versée');
   });
 });
+
+describe('TCK-4077 — des baux chez deux agences', () => {
+  const AUTRE = { id: 7, name: 'Thiès Habitat', phone: '+221339990000' };
+  const DEUX: ResumeDuLoyer = {
+    ...DU,
+    items: [
+      { ...PENALITE(21, '2026-07'), property_title: 'Villa 4 chambres' },
+      { ...PENALITE(24, '2026-10'), lease_id: 12, property_title: 'Studio Thiès' },
+    ],
+    offline_payment: { wave_number: '+221770000001', agency_phone: AGENCE.phone },
+    agencies: [
+      { ...AGENCE, lease_ids: [9], ongoing: true, payable_at_agency: 67_750, offline_payment: { wave_number: '+221770000001', agency_phone: AGENCE.phone } },
+      { ...AUTRE, lease_ids: [12], ongoing: true, payable_at_agency: 67_750, offline_payment: { wave_number: '+221770000002', agency_phone: AUTRE.phone } },
+    ],
+  };
+
+  it('la feuille donne à chaque agence son montant et SON numéro Wave, jamais le total chez une seule', () => {
+    recherche = 'moyen=agence';
+    poser(DEUX);
+    rendre();
+    const blocs = [...document.querySelectorAll('[data-slot="moyens-d-une-agence"]')].map((b) => texte(b.textContent));
+    expect(blocs).toHaveLength(2);
+    expect(blocs[0]).toContain('À régler à l’agence Dakar Immo : 67 750 F.');
+    expect(blocs[0]).toContain('77 000 00 01');
+    expect(blocs[1]).toContain('À régler à l’agence Thiès Habitat : 67 750 F.');
+    expect(blocs[1]).toContain('77 000 00 02');
+    expect(blocs[1]).not.toContain('77 000 00 01');
+  });
+
+  it('la tête nomme les deux agences, et chaque ligne son logement', () => {
+    poser(DEUX);
+    const { container } = rendre();
+    const tete = container.querySelector('[data-slot="tete-des-paiements"]') as HTMLElement;
+    expect(texte(tete.textContent)).toContain('à régler aux agences Dakar Immo et Thiès Habitat.');
+    expect(within(tete).getByText('Studio Thiès')).toBeInTheDocument();
+  });
+
+  it('« Mon bail » ne prend ni le jour ni la caution d’un autre bail', () => {
+    poser(
+      { ...A_JOUR, next_rent: { ...A_JOUR.next_rent!, lease_id: 12 } },
+      { historique: [{ ...CAUTION, lease_id: 12 }] },
+    );
+    const { container } = rendre();
+    const bail = container.querySelector('[data-slot="mon-bail"]') as HTMLElement;
+    expect(within(bail).queryByText(fr.payments.locataire.monBail.echeance)).toBeNull();
+    expect(within(bail).queryByText(fr.payments.locataire.monBail.cautionVersee)).toBeNull();
+  });
+});

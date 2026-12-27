@@ -71,25 +71,38 @@ final class TenantRentSummary
         $items = [];
         $total = 0.0;
         $online = 0.0;
+        /** @var array<int, float> $owedBy bail → reste dû ; $onlineBy → sa part en ligne (TCK-4077) */
+        $owedBy = [];
+        $onlineBy = [];
         foreach ($dues as $due) {
             $isOnline = $this->payableOnline($due);
             $remaining = (float) $due->remaining_amount;
             $total += $remaining;
+            $owedBy[$due->lease_id] = ($owedBy[$due->lease_id] ?? 0.0) + $remaining;
             if ($isOnline) {
                 // `amountDue` = le reste dû, plus la pénalité quand l'agence l'encaisse en ligne.
-                $online += (float) $this->gateway->amountDue($due);
+                $amount = (float) $this->gateway->amountDue($due);
+                $online += $amount;
+                $onlineBy[$due->lease_id] = ($onlineBy[$due->lease_id] ?? 0.0) + $amount;
             }
             $items[] = $this->item($due, $due->payment_type->value, $remaining, $isOnline);
         }
         foreach ($fees as $due) {
             $fee = $due->lateFeeOutstanding();
             $total += $fee;
+            $owedBy[$due->lease_id] = ($owedBy[$due->lease_id] ?? 0.0) + $fee;
             $items[] = $this->item($due, 'late_fee', $fee, $this->payableOnline($due) && $this->gateway->lateFeeIncluded($due));
         }
 
         $total = round($total, 2);
         $online = round(min($online, $total), 2);
-        $lease = $ongoing->first() ?? $leases->first();
+        $scheduleState = $this->scheduleState($leases, $ongoing, $total);
+        // TCK-4077 — « premier loyer pas encore programmé » parle du bail SANS échéancier, pas du plus récent.
+        $lease = ($scheduleState === 'none' ? $ongoing->first(fn (Lease $l) => $this->withoutSchedule($l)) : null)
+            ?? $ongoing->first() ?? $leases->first();
+        $next = $this->nextRent($customerIds, $today);
+        // TCK-4077 — les moyens en ligne sont ceux de l'échéance que l'accueil propose de payer.
+        $payable = $dues->first(fn (LeasePayment $due) => $this->payableOnline($due))?->lease_id ?? $next['lease_id'] ?? null;
 
         return [
             'currency' => $lease?->currency?->value ?? $dues->first()?->currency?->value,
@@ -99,8 +112,8 @@ final class TenantRentSummary
                 'payable_at_agency' => round($total - $online, 2),
             ],
             'items' => $items,
-            'next_rent' => $this->nextRent($customerIds, $today),
-            'schedule_state' => $this->scheduleState($leases, $ongoing, $total),
+            'next_rent' => $next,
+            'schedule_state' => $scheduleState,
             'lease' => $lease === null ? null : [
                 'id' => $lease->id,
                 'reference_number' => $lease->reference_number,
@@ -128,8 +141,45 @@ final class TenantRentSummary
             'offline_payment' => OfflinePaymentMeans::of($lease?->agency),
             // TCK-2851 — les moyens EN LIGNE ouverts pour l'agence et la devise du bail, par la règle de
             // la passerelle (`availableProviders`), sans attendre une échéance due.
-            'online_means' => $this->onlineMeans($lease),
+            'online_means' => $this->onlineMeans($leases->firstWhere('id', $payable) ?? $lease),
+            'agencies' => $this->agencies($leases, $ongoing, $owedBy, $onlineBy),
         ];
+    }
+
+    /**
+     * TCK-4077 — le dû agence par agence : le montant à régler chez CHACUNE et ses propres moyens hors
+     * ligne. `offline_payment`, au premier niveau, est celui du seul bail montré : un locataire de deux
+     * agences y lisait le total des deux avec le numéro Wave d'une seule.
+     *
+     * @param  Collection<int, Lease>  $leases
+     * @param  Collection<int, Lease>  $ongoing
+     * @param  array<int, float>  $owedBy
+     * @param  array<int, float>  $onlineBy
+     * @return list<array<string, mixed>>
+     */
+    private function agencies(Collection $leases, Collection $ongoing, array $owedBy, array $onlineBy): array
+    {
+        return $leases
+            ->filter(fn (Lease $lease) => $lease->agency !== null)
+            ->groupBy('agency_id')
+            ->map(function (Collection $group) use ($ongoing, $owedBy, $onlineBy): array {
+                $agency = $group->first()->agency;
+                $ids = $group->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+                $owed = array_sum(array_intersect_key($owedBy, array_flip($ids)));
+                $online = array_sum(array_intersect_key($onlineBy, array_flip($ids)));
+
+                return [
+                    'id' => $agency->id,
+                    'name' => $agency->name,
+                    'phone' => $agency->phone,
+                    'lease_ids' => $ids,
+                    'ongoing' => $ongoing->whereIn('id', $ids)->isNotEmpty(),
+                    'payable_at_agency' => round($owed - min($online, $owed), 2),
+                    'offline_payment' => OfflinePaymentMeans::of($agency),
+                ];
+            })
+            ->values()
+            ->all();
     }
 
     /**
@@ -256,7 +306,7 @@ final class TenantRentSummary
         return $query
             ->select('lease_payments.*')
             ->whereHas('lease', fn ($q) => $q->whereIn('tenant_id', $customerIds))
-            ->with(['lease.agency']);
+            ->with(['lease.agency', 'lease.property:id,title']);
     }
 
     /** La porte du paiement en ligne, celle du lien de paiement : payable, et un fournisseur actif. */
@@ -272,6 +322,8 @@ final class TenantRentSummary
             'kind' => $kind,
             'lease_payment_id' => $due->id,
             'lease_id' => $due->lease_id,
+            // TCK-4077 — de quel logement : deux baux rendent deux « Loyer de novembre ».
+            'property_title' => $due->lease?->property?->title,
             'payment_type' => $due->payment_type?->value,
             'due_date' => $due->due_date?->toDateString(),
             'period_start' => $due->period_start?->toDateString(),
@@ -339,11 +391,15 @@ final class TenantRentSummary
             return null;
         }
 
-        $withoutSchedule = $ongoing->contains(fn (Lease $lease) => ! $lease->payments()
+        return $ongoing->contains(fn (Lease $lease) => $this->withoutSchedule($lease)) ? 'none' : 'up_to_date';
+    }
+
+    /** Aucune échéance de loyer non annulée : le premier loyer de ce bail n'est pas programmé. */
+    private function withoutSchedule(Lease $lease): bool
+    {
+        return ! $lease->payments()
             ->where('payment_type', LeasePaymentType::Rent->value)
             ->where('status', '!=', PaymentStatus::Cancelled->value)
-            ->exists());
-
-        return $withoutSchedule ? 'none' : 'up_to_date';
+            ->exists();
     }
 }

@@ -26,7 +26,8 @@ export function useBookingRequest(slug: string) {
       idempotence.apres(res);
       if (!res.ok) {
         setError(res.message);
-        throw new Error(res.message);
+        // TCK-4083 — le statut suit : un 401 mène à la connexion, saisie gardée.
+        throw Object.assign(new Error(res.message), { status: res.status });
       }
     } finally {
       setSubmitting(false);

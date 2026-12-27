@@ -38,7 +38,8 @@ export function MonBail({ resume, caution }: { readonly resume: ResumeDuLoyer; r
   const devise = bail.currency ?? resume.currency;
   const agence = bail.agency;
   const telephone = telephoneDeLAgence(resume);
-  const jour = resume.next_rent ? Number(resume.next_rent.due_date.slice(8, 10)) : null;
+  // TCK-4077 — le prochain loyer peut être celui d'un autre bail du compte.
+  const jour = resume.next_rent?.lease_id === bail.id ? Number(resume.next_rent.due_date.slice(8, 10)) : null;
   const echeance = resume.schedule_state === 'none' ? t('pasEncoreEmise') : jour ? t('leJour', { jour }) : null;
 
   return (
@@ -77,7 +78,7 @@ export function MonBail({ resume, caution }: { readonly resume: ResumeDuLoyer; r
           ) : null}
           <div className="mt-4 border-t border-border pt-3">
             <p className="text-ui font-semibold text-foreground">{t('payerALAgence')}</p>
-            <MoyensDeLAgence resume={resume} className="mt-2" />
+            <MoyensDeLAgence moyens={resume.offline_payment} telephone={telephone} className="mt-2" />
           </div>
         </div>
       ) : null}

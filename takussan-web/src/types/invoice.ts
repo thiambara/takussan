@@ -567,6 +567,8 @@ export interface LigneDuDu {
   readonly kind: 'rent' | 'charges' | 'late_fee' | string;
   readonly lease_payment_id: number;
   readonly lease_id: number;
+  /** TCK-4077 — le logement de l'échéance, montré quand le dû couvre plusieurs baux. */
+  readonly property_title?: string | null;
   readonly payment_type: string | null;
   readonly due_date: string | null;
   readonly period_start: string | null;
@@ -634,6 +636,22 @@ export interface ResumeDuLoyer {
    * (`wave`, `orange_money`…, codes de `PaymentProvider`) ; `[]` sans bail.
    */
   readonly online_means?: readonly string[];
+  /**
+   * TCK-4077 — le dû agence par agence : `lease` et `offline_payment` ne parlent que d'UN bail, alors que
+   * les montants réunissent tous ceux du compte.
+   */
+  readonly agencies?: readonly AgenceDuDu[];
+}
+
+export interface AgenceDuDu {
+  readonly id: number;
+  readonly name: string;
+  readonly phone: string | null;
+  readonly lease_ids: readonly number[];
+  /** Un bail en cours chez elle. */
+  readonly ongoing: boolean;
+  readonly payable_at_agency: number;
+  readonly offline_payment: MoyensHorsLigne | null;
 }
 
 /** TCK-4012 (ADR-0039, amendement du 2026-10-24, point 2.9) — une reprise que le bailleur doit encore. */

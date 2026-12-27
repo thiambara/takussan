@@ -955,7 +955,7 @@ return [
     'secondary_phone' => [
         'capacity_reached' => "L'envoi de codes est momentanément suspendu. Réessayez plus tard.",
         'code_invalid' => 'Code de vérification invalide ou expiré.',
-        'country_not_allowed' => 'Aucun code ne peut être envoyé vers ce pays.',
+        'country_not_allowed' => 'Les codes par SMS ne partent pas vers cet indicatif. Mettez un numéro en :indicatifs où vous êtes joignable.',
         'same_as_primary' => 'Ce numéro est déjà votre numéro principal.',
         'taken' => 'Ce numéro est déjà vérifié sur un autre compte.',
     ],

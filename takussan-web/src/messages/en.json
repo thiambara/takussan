@@ -332,7 +332,8 @@
         },
         "epingler": "Drag {libelle} to the pins (up arrow)"
       },
-      "reports": "Reports"
+      "reports": "Reports",
+      "myPayments": "My payments"
     },
     "admin": {
       "team": "Team",
@@ -2379,6 +2380,11 @@
         "forbidden_title": "Landlord access denied",
         "forbidden_message": "Your active profile cannot open this landlord profile.",
         "back_cta": "Back to landlords"
+      },
+      "myPayments": {
+        "title": "My payments",
+        "metaTitle": "My payments",
+        "subtitle": "What you owe yourself: your rent, your invoices and your receipts."
       }
     },
     "empty": {
@@ -5663,7 +5669,7 @@
         },
         "lieu": {
           "agence": "payable at the agency",
-          "agenceNommee": "payable at {agence}",
+          "agenceNommee": "{n, plural, one {payable at {agence}} other {payable at {agence}}}",
           "enLigne": "payable online",
           "mixte": "{enLigne} online and {aLAgence} at the agency"
         },
@@ -8295,7 +8301,9 @@
       "bedroomsShort": "{count} bd",
       "alsoAlert": "Notify me daily of new matching properties",
       "alsoAlertHint": "Optional. You can turn the alert off or change its frequency in your saved searches.",
-      "savedWithAlert": "Search saved, with a daily alert: {channels}."
+      "savedWithAlert": "Search saved, with a daily alert: {channels}.",
+      "sessionFermee": "Your session has ended.",
+      "seReconnecter": "Sign in again"
     },
     "alertChannels": {
       "inapp": "in the app",
@@ -9526,7 +9534,9 @@
         "verification": "Checking…",
         "aideContinuer": "The button lights up at the sixth digit.",
         "trop": "The SMS was not sent: too many messages to this number. Try again in {minutes} min, or check the number.",
-        "verifie": "Number verified · <chiffres>{numero}</chiffres>"
+        "verifie": "Number verified · <chiffres>{numero}</chiffres>",
+        "sansCode": "Codes are not sent by SMS to this country. Keep this number and continue: you will sign in with your email.",
+        "continuerSansCode": "Continue without a code"
       },
       "bailleur": {
         "titre": "Your properties with {agence}",

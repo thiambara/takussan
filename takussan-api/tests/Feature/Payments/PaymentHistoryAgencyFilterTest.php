@@ -5,6 +5,7 @@ namespace Tests\Feature\Payments;
 use App\Models\Agency;
 use App\Models\Customer;
 use App\Models\Enums\PaymentStatus;
+use App\Models\Invoice;
 use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\Property;
@@ -46,6 +47,22 @@ class PaymentHistoryAgencyFilterTest extends ApiTestCase
         $loue = $this->bail($this->b, User::factory()->create(), $soi);
         $this->echeance($loue, 777_000, PaymentStatus::Paid);
         $this->echeance($loue, 888_000, PaymentStatus::Late);
+    }
+
+    /** P376.01 (TCK-4076) — « Mes paiements » du personnel qui loue un logement : ce qu'il paie, jamais les encaissements de A. */
+    public function test_as_payer_ne_rend_que_ce_que_le_lecteur_paie_lui_meme(): void
+    {
+        $this->actingAsApi($this->admin);
+
+        $this->assertEqualsCanonicalizing(
+            [777_000, 888_000],
+            array_map('intval', $this->getJson('/api/payments/history?filter[as_payer]=1')->assertOk()->json('data.*.amount')),
+        );
+        $this->assertCount(3, $this->getJson('/api/payments/history')->json('data'));
+
+        $sienne = Invoice::factory()->create(['agency_id' => $this->b->id, 'customer_id' => Customer::query()->where('user_id', $this->admin->id)->value('id'), 'status' => 'sent']);
+        Invoice::factory()->create(['agency_id' => $this->a->id, 'customer_id' => Customer::factory()->create(['agency_id' => $this->a->id])->id, 'status' => 'sent']);
+        $this->assertSame([$sienne->id], $this->getJson('/api/invoices?filter[as_customer]=1')->assertOk()->json('data.*.id'));
     }
 
     private function bail(Agency $agency, User $landlord, ?Customer $tenant = null): Lease

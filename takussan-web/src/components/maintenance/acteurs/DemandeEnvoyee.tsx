@@ -18,6 +18,7 @@ import { estTuileDuLocataire } from '@/lib/maintenance/signalement';
 import { useMaintenanceRequest } from '@/lib/queries/maintenance';
 import { useResumeDuLoyer } from '@/lib/queries/payments';
 import { cn } from '@/lib/utils';
+import { telephoneDuBail } from '@/components/payments/locataire/resume';
 
 import { EtapesDeLaDemande } from './EtapesDeLaDemande';
 
@@ -69,8 +70,7 @@ export function DemandeEnvoyee({ id }: { readonly id: number }) {
   }
 
   const agence = d.property?.agency?.name ?? null;
-  const bail = resume.data?.data.lease ?? null;
-  const telephone = bail !== null && d.lease_id !== null && bail.id === d.lease_id ? (bail.agency?.phone ?? null) : null;
+  const telephone = telephoneDuBail(resume.data?.data, d.lease_id);
   const photos = d.media?.photos ?? [];
   const premiere = photos[0] ?? null;
   const categorie = estTuileDuLocataire(d.category) ? tTuiles(d.category) : tCategorie(d.category);

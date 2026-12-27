@@ -79,12 +79,12 @@ class AgentOnboardingService
                 'agent_profile' => $agent->refresh(),
                 'first_lead' => $firstLead,
             ];
-        }));
+        }), invite: true);
     }
 
     protected function markPhoneVerified(User $user): void
     {
-        if ($user->phone_verified_at !== null) {
+        if ($user->phone_verified_at !== null || $this->phoneVerification->codeImpossible($user)) {
             return;
         }
 
