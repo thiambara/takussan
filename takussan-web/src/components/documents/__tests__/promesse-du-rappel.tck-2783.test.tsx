@@ -24,7 +24,7 @@ vi.mock('@/lib/queries/documents', async () => {
     useCreateShareLink: () => ({ mutateAsync: vi.fn(), isPending: false }),
     useRevokeShareLink: () => ({ mutateAsync: vi.fn(), isPending: false }),
     useDeleteDocument: () => ({ mutateAsync: vi.fn(), isPending: false }),
-    useUploadDocument: () => ({ mutateAsync: vi.fn(), isPending: false }),
+    useUploadDocument: () => ({ mutateAsync: vi.fn(), renouvelerCleIdempotence: vi.fn(), isPending: false }),
     // TCK-2898 — l'ajout du coffre peut envoyer une version (« Remplace … qui expire »).
     useUploadDocumentVersion: () => ({ mutateAsync: vi.fn(), isPending: false }),
   };

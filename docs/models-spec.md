@@ -3242,6 +3242,7 @@ aussi d'une ligne de crédit, mais ne passe pas par `matched_payment` : il porte
 | payable_id | bigint | | | Identifiant du paiement |
 | reason | IgnoredPaymentReason (string 32) | | | `cash_kept`, `other_account`, `other` ; chaîne sans `enum()` SQL ([ADR-0007](adr/0007-pas-d-enum-sql.md)) |
 | note | text | oui | null | Texte libre, exigé pour `other` (500 caractères au plus) |
+| released_lines | jsonb | oui | null | Les lignes de banque proposées que le geste a libérées, `[{id, confidence}]` : l'annuler les rend au paiement si elles sont encore libres (TCK-4096, `2026_12_27_396010`) |
 | ignored_by_id | FK users | oui | null | Qui a ignoré (`nullOnDelete`). `_id` : une colonne `ignored_by` heurterait la relation `ignoredBy` (TCK-986) |
 | created_at | datetime | | auto | Quand |
 | updated_at | datetime | | auto | |

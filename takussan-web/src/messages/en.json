@@ -1880,6 +1880,14 @@
         "precedent": "Previous field",
         "suivant": "Next field",
         "position": "{partie} · {current}/{total}"
+      },
+      "dejaCreee": {
+        "titre": "This listing has already been created",
+        "texte": "The property is saved. Open its page to add what is missing, such as photos, or to publish it.",
+        "ouvrir": "Open its page",
+        "recommencer": "Start another listing",
+        "echec": "We can’t start another listing right now. Please try again.",
+        "supprimee": "The property created from this draft was deleted. You can publish it again from here."
       }
     },
     "titleTypes": {
@@ -25141,7 +25149,8 @@
       "assigned": "Request assigned.",
       "error": "The action did not go through.",
       "handledShort": "Request handled.",
-      "undo": "Undo"
+      "undo": "Undo",
+      "handledByColleague": "A colleague had already handled this request."
     },
     "shortTitle": "Requests",
     "inbox": {

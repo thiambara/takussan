@@ -241,6 +241,8 @@ export function AjoutAuCoffre({ open, onOpenChange, coffre, vu, impose, onAjoute
     setSource(null);
     setErreurFichier(null);
     form.reset(valeursInitiales());
+    // TCK-4097 — la feuille reste montée : la pièce suivante est un autre envoi.
+    upload.renouvelerCleIdempotence();
     onOpenChange(false);
   }
 

@@ -219,12 +219,15 @@ export async function createCustomer(
   token: string,
   payload: CustomerFormPayload,
   activeProfileId?: string | null,
+  /** ADR-0072 § 7 — reçue du composant, jamais engendrée ici : elle serait neuve à chaque essai. */
+  cleIdempotence?: string,
 ): Promise<CustomerDetail> {
   const res = await apiRequest<ApiResponse<CustomerDetail>>('/api/customers', {
     method: 'POST',
     body: payload,
     token,
     activeProfileId,
+    ...(cleIdempotence ? { headers: { 'Idempotency-Key': cleIdempotence } } : {}),
   });
   return res.data;
 }
@@ -262,6 +265,8 @@ export async function createCustomerNote(
   /** TCK-2589 — épinglée dès sa création (« Épingler » de la saisie du fil). */
   pinned = false,
   activeProfileId?: string | null,
+  /** ADR-0072 § 7 — reçue du composant (TCK-4097). */
+  cleIdempotence?: string,
 ): Promise<CustomerNote> {
   const res = await apiRequest<ApiResponse<CustomerNote>>(
     cheminApi`/api/customers/${customerId}/notes`,
@@ -270,6 +275,7 @@ export async function createCustomerNote(
       body: pinned ? { body, pinned: true } : { body },
       token,
       activeProfileId,
+      ...(cleIdempotence ? { headers: { 'Idempotency-Key': cleIdempotence } } : {}),
     },
   );
   return res.data;

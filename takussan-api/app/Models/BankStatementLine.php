@@ -68,6 +68,43 @@ class BankStatementLine extends AbstractModel implements HasAuditAgency
     }
 
     /**
+     * TCK-4096 (P396.04) — les lignes proposées sur ce paiement entier, et leur confiance : ce que
+     * {@see self::libererLesPropositionsSur()} va effacer.
+     *
+     * @return list<array{id: int, confidence: int|null}>
+     */
+    public static function propositionsSur(Model $payment): array
+    {
+        return self::query()
+            ->where('match_status', BankStatementLineMatchStatus::Suggested)
+            ->where('matched_payment_type', $payment::class)
+            ->where('matched_payment_id', $payment->getKey())
+            ->whereNull('matched_part')
+            ->orderBy('id')
+            ->get(['id', 'match_confidence'])
+            ->map(fn (self $line): array => ['id' => (int) $line->id, 'confidence' => $line->match_confidence])
+            ->all();
+    }
+
+    /**
+     * TCK-4096 — l'inverse : les lignes reprennent leur proposition. Une ligne prise ailleurs depuis (proposée, confirmée ou
+     * ignorée) ne bouge pas. L'appelant tient le verrou du paiement.
+     *
+     * @param  list<array{id: int, confidence: int|null}>  $lignes
+     */
+    public static function rendreLesPropositions(Model $payment, array $lignes): void
+    {
+        foreach ($lignes as $ligne) {
+            self::query()->unmatched()->whereKey($ligne['id'])->update([
+                'match_status' => BankStatementLineMatchStatus::Suggested,
+                'matched_payment_type' => $payment::class,
+                'matched_payment_id' => $payment->getKey(),
+                'match_confidence' => $ligne['confidence'],
+            ]);
+        }
+    }
+
+    /**
      * Les lignes proposées sur ce paiement (ou sur cette part) repassent `unmatched` : il est rapproché ailleurs
      * (TCK-1919), ignoré (TCK-3198), ou c'est une facture annulée (TCK-3461). Une ligne confirmée ne bouge pas.
      * L'appelant tient déjà le verrou du paiement (l'ordre des verrous de `ReconciliationManager`).

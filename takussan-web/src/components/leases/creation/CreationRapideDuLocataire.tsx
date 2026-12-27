@@ -8,6 +8,7 @@ import { createCustomerAction, type CustomerDuplicateMatch } from '@/app/actions
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PhoneInput } from '@/components/ui/phone-input';
+import { useCleIdempotence } from '@/hooks/useCleIdempotence';
 import { useEcriture } from '@/hooks/useEcriture';
 import type { CustomerListItem } from '@/types/customer';
 import { espaceDeLOnglet } from '@/lib/espace-de-l-onglet';
@@ -50,6 +51,8 @@ export function CreationRapideDuLocataire({
   const tRacine = useTranslations();
   const id = useId();
   const ecrire = useEcriture('client');
+  // TCK-4097 (ADR-0072) — la même fiche renvoyée après une réponse perdue ne se crée pas deux fois.
+  const idempotence = useCleIdempotence();
   const [ouvert, setOuvert] = useState(false);
   const [prenom, setPrenom] = useState('');
   const [nom, setNom] = useState('');
@@ -87,7 +90,8 @@ export function CreationRapideDuLocataire({
       phone: telephone.trim() || null,
       email: email.trim().toLowerCase() || null,
       ...(malgreLeDoublon ? { allow_duplicate: true } : {}),
-    }, espaceDeLOnglet()), { relirePage: false });
+    }, espaceDeLOnglet(), idempotence.cle()), { relirePage: false });
+    idempotence.apres(resultat);
     setEnCours(false);
 
     if (resultat.ok && resultat.data) {

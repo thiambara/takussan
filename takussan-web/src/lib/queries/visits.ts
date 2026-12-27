@@ -330,7 +330,11 @@ export function usePlanVisit() {
   return useApiMutation<VisitActionResponse, PlanVisitPayload>(
     { path: '/api/property-visits', method: 'POST' },
     // TCK-2586 — la demande traitée et la fiche née d'elle bougent aussi.
-    { invalidate: [['visits'], ['calendar'], ['contact-leads'], ['customers'], FIL_QUERY_KEY.tousLesClients()] },
+    // TCK-4097 (ADR-0072) — rejouée après une réponse perdue, la visite se rend au lieu de buter sur son propre créneau.
+    {
+      idempotence: true,
+      invalidate: [['visits'], ['calendar'], ['contact-leads'], ['customers'], FIL_QUERY_KEY.tousLesClients()],
+    },
   );
 }
 

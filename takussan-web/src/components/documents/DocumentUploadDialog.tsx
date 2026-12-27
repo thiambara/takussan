@@ -66,6 +66,7 @@ export function DocumentUploadDialog({
   const tEntities = useTranslations('documents.entities');
   const tCommon = useTranslations('common');
   const uploadDocument = useUploadDocument();
+  const { renouvelerCleIdempotence } = uploadDocument;
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
@@ -118,6 +119,8 @@ export function DocumentUploadDialog({
   const handleOpenChange = useCallback(
     (next: boolean) => {
       if (!next) {
+        // TCK-4097 — le dialogue reste monté : la pièce suivante est un autre envoi.
+        renouvelerCleIdempotence();
         setFile(null);
         setFileError(null);
         setVisibleParLeClient(false);
@@ -132,7 +135,7 @@ export function DocumentUploadDialog({
       }
       onOpenChange(next);
     },
-    [defaultDocumentable, form, onOpenChange],
+    [defaultDocumentable, form, onOpenChange, renouvelerCleIdempotence],
   );
 
   const handleFiles = useCallback(

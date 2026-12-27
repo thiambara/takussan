@@ -95,11 +95,12 @@ async function requireToken(): Promise<
 export async function createCustomerAction(
   payload: CustomerFormPayload,
   espace: EspaceDeLOnglet,
+  cleIdempotence?: string,
 ): Promise<ActionResult<CustomerDetail>> {
   const auth = await requireToken();
   if (!auth.ok) return auth.result;
   try {
-    const data = await createCustomer(auth.token, payload, await espaceDEcriture(espace));
+    const data = await createCustomer(auth.token, payload, await espaceDEcriture(espace), cleIdempotence);
     revalidatePath('/app/customers');
     return { ok: true, data };
   } catch (e) {

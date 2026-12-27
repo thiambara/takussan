@@ -11,6 +11,7 @@ import {
   deleteProperty,
   deletePropertyMedia,
   duplicateProperty,
+  fetchDashboardProperty,
   fetchListingQuota,
   fetchPropertyMedia,
   reorderPropertyMedia,
@@ -104,6 +105,21 @@ export async function createPropertyAction(
     return { ok: true, data };
   } catch (e) {
     return { ok: false, ...(await mapError(e)) };
+  }
+}
+
+/**
+ * TCK-4054 (P350.01) — le bien qu'un brouillon a déjà créé existe-t-il encore ? Seul un 404 dit `supprime` ; un refus, une
+ * coupure ou l'absence de session ne prouvent rien.
+ */
+export async function fetchBienDuBrouillonAction(propertyId: number): Promise<'present' | 'supprime' | 'inconnu'> {
+  const token = await getToken();
+  if (!token) return 'inconnu';
+  try {
+    await fetchDashboardProperty(token, propertyId);
+    return 'present';
+  } catch (e) {
+    return e instanceof ApiError && e.status === 404 ? 'supprime' : 'inconnu';
   }
 }
 

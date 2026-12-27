@@ -33,8 +33,8 @@ describe("graphe client de la création d’un bien", () => {
     const modules = modulesDuGrapheClient(PAGE);
     expect(
       [
+        // `useAvertissementDepart` y était aussi : l'assistant s'en sert désormais (TCK-4054).
         "components/property-form/PropertyForm.tsx",
-        "hooks/useAvertissementDepart.ts",
       ].filter((m) => modules.has(m)),
     ).toEqual([]);
   });

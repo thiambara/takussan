@@ -63,6 +63,18 @@ describe('la création rapide du locataire et la fiche complète', () => {
       expect(creer.mock.calls[0]![0]).toMatchObject({ first_name: 'Awa', last_name: 'Diop', ...attendu });
     });
 
+    it('TCK-4097 — renvoyée après une réponse perdue, la fiche part sous la même clé', async () => {
+      creer.mockResolvedValueOnce({ ok: false, message: 'La connexion a été interrompue.' });
+      const onCree = await saisir(ecran, { telephone: '771234567' });
+      await screen.findByText('La connexion a été interrompue.');
+      await userEvent.click(screen.getByRole('button', { name: ecran === 'bail' ? 'Créer le locataire' : 'Créer le client' }));
+
+      await waitFor(() => expect(onCree).toHaveBeenCalledTimes(1));
+      const cles = creer.mock.calls.map((appel) => appel[2]);
+      expect(cles[0]).toEqual(expect.any(String));
+      expect(cles[1]).toBe(cles[0]);
+    });
+
     it('un e-mail mal formé est refusé au champ', async () => {
       await saisir(ecran, { email: 'awa.diop' });
 
