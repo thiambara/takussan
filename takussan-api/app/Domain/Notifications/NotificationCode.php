@@ -302,6 +302,9 @@ enum NotificationCode: string
 
     /** TCK-3357 (P279.01, P279.02) — approuvé, mais pas en ligne (`is_online` faux) : il reste à le publier. */
     case PropertyApprovedOffline = 'property.approved_offline';
+
+    /** P357.01 (TCK-4057) — le même, à qui ne peut pas publier (le bailleur) : c'est l'agence qui le fera. */
+    case PropertyApprovedOfflineOwner = 'property.approved_offline_owner';
     case PropertyRejected = 'property.rejected';
 
     /** TCK-782 (P15.10) — un bien passe en `pending_review` : les admins actifs de son agence. */
@@ -566,6 +569,18 @@ enum NotificationCode: string
      */
     public const PARAM_BOOKING_REJECTION_REASON = 'booking_rejection_reason';
 
+    /**
+     * TCK-4074 — la PARTIE qui a fait le geste, CODÉE ({@see self::PARTIES}), traduite au rendu sous
+     * `notifications.parties.<code>`. La cloche du front reçoit le code brut, que son texte ICU lit par un `select`.
+     */
+    public const PARAM_PARTY = 'party';
+
+    /** TCK-4074 — le paramètre facultatif qui porte l'auteur d'un geste que plusieurs parties peuvent faire. */
+    public const AUTEUR = 'by';
+
+    /** @var list<string> */
+    public const PARTIES = ['client', 'requester', 'provider', 'tenant', 'landlord', 'agency', 'holder'];
+
     /** P324.07 (TCK-3762) — l'avis au bailleur d'une échéance encaissée, à la main ou en ligne : la caution a le sien. */
     public static function encaissementDuBailleur(?LeasePaymentType $type, ?LeaseType $contrat = null): self
     {
@@ -634,7 +649,7 @@ enum NotificationCode: string
             self::DocumentArchiveReady, self::DocumentArchiveFailed /* TCK-2812 */,
             self::GovernanceRoleCapabilitiesChanged, self::GovernanceRoleAssigned, self::GovernanceAdminAdded, self::GovernanceDataExported,
             self::GovernanceIntegrationChanged, self::GovernanceApprovalThresholdChanged,
-            self::PropertyApproved, self::PropertyApprovedOffline, self::PropertyRejected, self::PropertySubmittedForReview,
+            self::PropertyApproved, self::PropertyApprovedOffline, self::PropertyApprovedOfflineOwner, self::PropertyRejected, self::PropertySubmittedForReview,
             self::PropertyAssignedToOwner, self::PropertyOwnerNotTransferred,
             self::ReviewToModerate, self::ReviewReceived,
             self::ModerationPropertyHidden, self::ModerationPropertyRemoved,
@@ -733,7 +748,7 @@ enum NotificationCode: string
             self::RoleDelegationExpired, self::RoleDelegationExpiredDelegator,
             self::RoleDelegationRevoked, self::RoleDelegationRevokedDelegator,
             self::BankStatementImported, self::BankStatementFinalized,
-            self::PropertyApproved, self::PropertyApprovedOffline, self::PropertyRejected, self::ProspectMatchDigest,
+            self::PropertyApproved, self::PropertyApprovedOffline, self::PropertyApprovedOfflineOwner, self::PropertyRejected, self::ProspectMatchDigest,
             // TCK-782 — comme l'approbation et le refus : non désactivable.
             self::PropertySubmittedForReview,
             self::PropertyCalendarConflict, self::PropertyCalendarFeedFailing,
@@ -957,7 +972,7 @@ enum NotificationCode: string
             self::MaintenanceStepAcknowledgedScheduled, self::MaintenanceStepAssignedScheduled,
             self::MaintenanceStepInProgressScheduled,
             self::MaintenanceScheduleChanged, self::MaintenanceScheduleDropped => ['request' => self::PARAM_TEXT, 'scheduled_at' => self::PARAM_DATETIME],
-            self::PropertyApproved, self::PropertyApprovedOffline => ['property' => self::PARAM_TEXT],
+            self::PropertyApproved, self::PropertyApprovedOffline, self::PropertyApprovedOfflineOwner => ['property' => self::PARAM_TEXT],
             self::PropertySubmittedForReview => ['property' => self::PARAM_TEXT],
             self::PropertyAssignedToOwner => ['property' => self::PARAM_TEXT],
             self::PropertyOwnerNotTransferred => ['property' => self::PARAM_TEXT, 'owner' => self::PARAM_TEXT],
@@ -1081,7 +1096,12 @@ enum NotificationCode: string
             // refus d'avant ou sans motif (le texte de base, sans « Motif : »).
             // TCK-3619 — `contact_reason` : le motif codé seul, vers un client sans compte (variante `contact`).
             // TCK-4026 — le motif partagé d'une annulation, à un client avec compte.
-            self::BookingCancelled => ['reason' => self::PARAM_TEXT],
+            self::BookingCancelled => ['reason' => self::PARAM_TEXT, self::AUTEUR => self::PARAM_PARTY],
+            // TCK-4074 — qui a fait le geste ; absent d'un avis d'avant, ou d'un geste du système.
+            self::MaintenanceCancelled, self::MaintenanceCancelledWithReason, self::MaintenanceStepCancelled,
+            self::MaintenanceStepCancelledWithReason, self::MaintenanceCompleted, self::MaintenanceConfirmed,
+            self::MaintenanceContested, self::InventoryDisputed,
+            self::CommitmentRescheduled, self::CommitmentCancelled => [self::AUTEUR => self::PARAM_PARTY],
             self::BookingRejected => ['reason_code' => self::PARAM_BOOKING_REJECTION_REASON, 'message' => self::PARAM_TEXT, 'contact_reason' => self::PARAM_BOOKING_REJECTION_REASON],
             default => [],
         };
@@ -1148,10 +1168,15 @@ enum NotificationCode: string
      * TCK-3619 — `contact` : le refus d'une demande annoncé à un client sans compte, dont le SMS dit le motif
      * codé ; celui d'un compte ne le dit pas, l'e-mail et la cloche le portent.
      *
+     * TCK-4074 — `by` : l'avis dit quelle partie a fait le geste.
+     *
      * @param  array<string, mixed>  $params
      */
     public function variant(array $params): ?string
     {
+        if (array_key_exists(self::AUTEUR, $this->optionalParams())) {
+            return in_array($params[self::AUTEUR] ?? null, self::PARTIES, true) ? self::AUTEUR : null;
+        }
         if ($this === self::BookingRejected) {
             return is_string($params['contact_reason'] ?? null) ? 'contact' : null;
         }
@@ -1183,7 +1208,7 @@ enum NotificationCode: string
             self::LeasePaymentOverdueLandlord => ['rent', 'charges'],
             self::BookingRejected => ['contact_reason'],
             self::LeasePaymentWrittenOff, self::LeasePaymentWrittenOffLandlord => ['late_fee'],
-            default => [],
+            default => array_key_exists(self::AUTEUR, $this->optionalParams()) ? [self::AUTEUR] : [],
         };
     }
 

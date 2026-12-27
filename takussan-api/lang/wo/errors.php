@@ -443,6 +443,7 @@ return [
         'sms_not_sent' => 'Le code n\'a pas pu partir par SMS : réessayez dans une minute, ou faites signer le locataire depuis son compte.',
         'sms_limit_reached' => 'Trop de codes demandés par SMS en une heure : redemandez-en un dans :minutes min, ou faites signer depuis son propre compte.',
         'tenant_without_phone' => 'Le locataire n\'a pas de compte avec un numéro vérifié : il signe depuis son compte.',
+        'tenant_without_account' => 'Le locataire n\'a pas encore de compte : invitez-le depuis sa fiche, il pourra ensuite signer.',
         // TCK-2913 (ADR-0098, amendement A) — le code du bailleur part au numéro vérifié de son compte.
         'landlord_without_phone' => 'Le bailleur n\'a pas de compte avec un numéro vérifié : il signe depuis son compte, ou vous signez pour son compte.',
         'signatory_unavailable' => 'Cette personne ne peut pas signer pour le moment.',
@@ -544,7 +545,7 @@ return [
         'notice_cancel_property_leased' => 'Un nouveau bail a été signé sur ce bien depuis le préavis : le départ ne s\'annule plus.',
         'notice_cancel_property_sold' => 'Une autre vente de ce bien a été signée depuis : cette annulation ne se reprend plus.',
         'rent_review_above_contract_cap' => 'Kontra bi ñu xaatim dafa tëj soppi lowe bi ci :max % : mënuñu ko forcer. Jaaral ci yeesal bayle bi walla ab yokk bu ñu xaatim.',
-        'renewal_overlaps_paid_schedule' => 'Ab fey ci bayle bi am, ci jamono ji yeesal bi di jël, fey nañu ko ba noppi walla ñu ngi koy fey : yeesal bi du ko far. Delloo ko, walla nga tàmbali yeesal bi ginnaaw ko ; yeesal buy xaar xaatim, dañu koy dakkal, ba noppi defar beneen.',
+        'renewal_overlaps_paid_schedule' => 'Une échéance du bail en cours, dans la période que le renouvellement reprend, est déjà réglée ou en cours de règlement : le renouvellement ne l\'annule pas. Faites commencer le renouvellement après elle ; si elle a été marquée payée par erreur, annulez d\'abord cet encaissement. Un renouvellement déjà en attente de signature se résilie, puis s\'en crée un autre.',
         'termination_overlaps_paid_schedule' => 'Une échéance de loyer postérieure à la date de sortie est déjà réglée ou en cours de règlement : la résiliation ne l\'annule pas. Remboursez-la, puis résiliez.',
         'renewal_parent_not_renewable' => 'Bayle bi ñuy yeesal du dox ba tey (yégle walla dakkal) : yeesal bii mënul a am doole. Dakkal ko, ba noppi defar beneen su soxlawee.',
         // TCK-2753 (r0) — un bail échu ne se renouvelle ni sur un bien supprimé, ni au nom d'un bailleur parti.

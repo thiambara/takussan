@@ -41,8 +41,8 @@ interface CarteEngagementProps {
  * · en retard : le retard en jours, dans l'encre d'alerte ;
  * · clos (tenu ou annulé) : une ligne, qui garde « Ce n'est pas fait » quand `reopen` est permis.
  *
- * Aucun texte n'est lu de l'API : seul le titre, saisie libre, s'affiche tel quel. Le motif d'une
- * réouverture n'est pas montré.
+ * Aucun texte n'est lu de l'API : seul le titre, saisie libre, s'affiche tel quel — et le motif d'une
+ * réouverture (P394.01), que « Ce n'est pas fait » exige.
  */
 export function CarteEngagement({ objet, conversationId, code }: CarteEngagementProps) {
   const t = useTranslations('messaging.engagements.carte');
@@ -171,6 +171,9 @@ export function CarteEngagement({ objet, conversationId, code }: CarteEngagement
         <p data-slot="retard-de-l-engagement" className="mt-1 text-corps font-medium text-destructive">
           {t('enRetard', { jours })}
         </p>
+      ) : null}
+      {objet.reopened_at && objet.reopen_reason ? (
+        <TexteDeCarte>{t('rouvert', { date: f.date(objet.reopened_at), motif: objet.reopen_reason })}</TexteDeCarte>
       ) : null}
       <TexteDeCarte className="text-muted-foreground">{objet.beneficiary ? t('envers', { nom: beneficiaire ? t('vous') : objet.beneficiary.name }) : t('enversLAgence')}</TexteDeCarte>
       {feuilles}

@@ -482,6 +482,8 @@ function useLignesDuCreneau(p: FicheDeLaVisiteProps, l: Lecture, bureau: boolean
   const t = useTranslations('visits.fiche.creneau');
   const tTranche = useTranslations('visits.fiche.tranches');
   const tDetail = useTranslations('visits.detail');
+  const tPar = useTranslations('visits.fiche.annuleePar');
+  const tClient = useTranslations('visits.client.annulee');
   const locale = useLocale();
   const v = p.visite;
   const lignes: (readonly [string, ReactNode])[] = [
@@ -500,10 +502,19 @@ function useLignesDuCreneau(p: FicheDeLaVisiteProps, l: Lecture, bureau: boolean
     [t('accompagnement'), v.agent ? nomAffichable(v.agent, tDetail('assignedAgent')) : t('nonAttribuee')],
     [t('reference'), `#${v.id}`],
   ];
-  const motif = v.cancellation_reason?.trim() ? (
+  // P394.02 — qui a annulé (`cancelled_by`), et pas seulement pourquoi ; inconnu d'une annulation d'avant la colonne.
+  const auteur = v.status === 'cancelled' ? (v.cancelled_by ?? null) : null;
+  const annuleePar = auteur === null ? null : auteur === 'visitor' && p.visiteur ? tClient('parVous') : tPar(auteur);
+  const raison = v.cancellation_reason?.trim() || null;
+  const motif = annuleePar || raison ? (
     <div className="mt-4 border-t border-border/70 pt-4">
-      <p className="text-ui text-muted-foreground">{tDetail('cancellationReason')}</p>
-      <p className="mt-0.5 text-corps text-pretty text-foreground">{v.cancellation_reason}</p>
+      {annuleePar ? <p className="text-corps text-foreground">{annuleePar}</p> : null}
+      {raison ? (
+        <>
+          <p className={cn('text-ui text-muted-foreground', annuleePar && 'mt-2')}>{tDetail('cancellationReason')}</p>
+          <p className="mt-0.5 text-corps text-pretty text-foreground">{raison}</p>
+        </>
+      ) : null}
     </div>
   ) : null;
   return { lignes, motif };

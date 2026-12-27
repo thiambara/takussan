@@ -36,6 +36,8 @@ export interface BankStatement {
   skipped_lines_count: number | null;
   status: BankStatementStatus | null;
   finalized_at: string | null;
+  /** Rendu sur `include=finalizedBy` (P394.04). */
+  finalized_by?: { id: number; first_name: string | null; last_name: string | null } | null;
   reconciled_ratio: ReconciledRatio | null;
   created_at: string | null;
 }

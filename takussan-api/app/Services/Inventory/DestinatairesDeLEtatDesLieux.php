@@ -44,12 +44,12 @@ final class DestinatairesDeLEtatDesLieux
     }
 
     /** @param iterable<User> $destinataires */
-    public function avertir(Inventory $inventory, NotificationCode $code, iterable $destinataires): void
+    public function avertir(Inventory $inventory, NotificationCode $code, iterable $destinataires, array $facultatifs = []): void
     {
         $params = [
             'reference' => (string) ($inventory->lease?->reference_number ?? $inventory->lease_id),
             'property' => (string) (Property::withTrashed()->find($inventory->property_id)?->title ?? ''),
-        ];
+        ] + $facultatifs;
         $target = NotificationTarget::of('inventory', (int) $inventory->id);
 
         foreach ($destinataires as $user) {

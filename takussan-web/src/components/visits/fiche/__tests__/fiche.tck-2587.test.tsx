@@ -837,3 +837,28 @@ describe('TCK-2882 — la vignette de carte, « Absent » qui prévient, le chev
     expect(bulle).toHaveTextContent(texteDe(bulle.getAttribute('href')));
   });
 });
+
+describe('P394.02 (TCK-4094) — la fiche d’une visite annulée dit qui l’a annulée', () => {
+  it.each([
+    ['visitor', 'Annulée par le visiteur'],
+    ['agency', 'Annulée par l’agence'],
+  ] as const)('%s', (cancelled_by, attendu) => {
+    etat.visite = visite({ status: 'cancelled', cancelled_by, cancellation_reason: 'Empêchement' });
+    monter();
+    expect(screen.getByText(attendu)).toBeInTheDocument();
+    expect(screen.getByText('Empêchement')).toBeInTheDocument();
+  });
+
+  it('le visiteur lit « par vous », même sans motif', () => {
+    etat.visite = visite({ status: 'cancelled', visitor_id: 7, cancelled_by: 'visitor', cancellation_reason: null, abilities: {} as PropertyVisit['abilities'] });
+    monter();
+    expect(screen.getByText('Annulée par vous')).toBeInTheDocument();
+  });
+
+  it('sans auteur connu, le motif seul', () => {
+    etat.visite = visite({ status: 'cancelled', cancelled_by: null, cancellation_reason: 'Empêchement' });
+    monter();
+    expect(screen.queryByText(/^Annulée par/)).toBeNull();
+    expect(screen.getByText('Empêchement')).toBeInTheDocument();
+  });
+});

@@ -123,6 +123,20 @@ export function varianteDe(code: string, params: AppNotification['params']): 're
   return estMontant(params?.rent) ? 'rent_charges' : 'charges';
 }
 
+const estTexte = (valeur: NotificationParam | undefined): boolean => typeof valeur === 'string' && valeur !== '';
+
+/**
+ * TCK-4074 — l'avis d'un geste que plusieurs parties peuvent faire porte `by` (« l'agence », « le bailleur »…) et se lit
+ * sous `body_by` ; un avis d'avant, sans `by`, garde `body`. `booking.cancelled` porte aussi, au client, le motif
+ * partagé (`reason`) : le suffixe `_link` de `NotificationRenderer`.
+ */
+function clesDuGeste(code: string, params: AppNotification['params']): string[] {
+  const parQui = estTexte(params?.by) ? ['_by'] : [];
+  return code === 'booking.cancelled' && estTexte(params?.reason)
+    ? [...parQui.map((suffixe) => `${suffixe}_link`), '_link', ...parQui]
+    : parQui;
+}
+
 /**
  * P235.03 (TCK-2369) — un paramètre de nature `person` (`PARAM_PERSON`) vide — compte ou fiche créés
  * par téléphone — se lit par ce libellé traduit, comme dans le courriel (`NotificationRenderer`).
@@ -216,11 +230,12 @@ export function useTexteNotification(): (notification: AppNotification) => Texte
     );
     const variante = varianteDe(code, notification.params);
     const cleTitre = variante && t.has(`${code}.title_${variante}`) ? `${code}.title_${variante}` : `${code}.title`;
-    const cleCorps = variante && t.has(`${code}.body_${variante}`)
+    const cleDuGeste = clesDuGeste(code, notification.params).map((suffixe) => `${code}.body${suffixe}`).find((cle) => t.has(cle));
+    const cleCorps = cleDuGeste ?? (variante && t.has(`${code}.body_${variante}`)
       ? `${code}.body_${variante}`
       : nomAbsent(code, notification.params) && t.has(`${code}.body_unnamed`)
         ? `${code}.body_unnamed`
-        : `${code}.body`;
+        : `${code}.body`);
     return {
       titre: t(cleTitre, valeurs),
       corps: t.has(cleCorps) ? t(cleCorps, valeurs) : repli.corps,

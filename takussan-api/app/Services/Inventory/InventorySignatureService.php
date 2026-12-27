@@ -333,6 +333,8 @@ class InventorySignatureService
 
         $signer = $this->partyAccount($inventory, $party);
         self::assertSignatoryAvailable($signer);
+        // P357.03 (TCK-4057) — sans compte, le locataire ne peut pas « signer depuis son compte » : il est à inviter.
+        abort_code_if($signer === null && $party === InventorySignRequest::ROLE_TENANT, 422, 'inventory_signature.tenant_without_account');
         abort_code_if(
             $signer === null || ! is_string($signer->phone) || $signer->phone === '' || $signer->phone_verified_at === null,
             422,
@@ -445,7 +447,7 @@ class InventorySignatureService
         abort_code_if(
             $signer === null,
             422,
-            $role === InventorySignRequest::ROLE_LANDLORD ? 'inventory_signature.landlord_without_phone' : 'inventory_signature.tenant_without_phone'
+            $role === InventorySignRequest::ROLE_LANDLORD ? 'inventory_signature.landlord_without_phone' : 'inventory_signature.tenant_without_account'
         );
         if (! is_string($code) || trim($code) === '') {
             throw ValidationException::withMessages(['code' => __('errors.inventory_signature.code_required')]);

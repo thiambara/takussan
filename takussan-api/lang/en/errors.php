@@ -443,6 +443,7 @@ return [
         'sms_not_sent' => 'The code could not be sent by SMS: try again in a minute, or have the tenant sign from their account.',
         'sms_limit_reached' => 'Too many codes requested by SMS within an hour: request a new one in :minutes min, or have the person sign from their own account.',
         'tenant_without_phone' => 'The tenant has no account with a verified phone number: they sign from their account.',
+        'tenant_without_account' => 'The tenant has no account yet: invite them from their page, then they can sign.',
         // TCK-2913 (ADR-0098, amendement A) — le code du bailleur part au numéro vérifié de son compte.
         'landlord_without_phone' => 'The landlord has no account with a verified phone number: they sign from their account, or you sign on their behalf.',
         'signatory_unavailable' => 'This person cannot sign at the moment.',
@@ -544,7 +545,7 @@ return [
         'notice_cancel_property_leased' => 'A new lease on this property has been signed since the notice was given: it can no longer be withdrawn.',
         'notice_cancel_property_sold' => 'Another sale of this property has been signed since: this cancellation can no longer be undone.',
         'rent_review_above_contract_cap' => 'The signed contract caps the rent review at :max %: this cap cannot be forced. Use a renewal or a signed amendment.',
-        'renewal_overlaps_paid_schedule' => 'A due of the current lease, in the period the renewal takes over, is already paid or being paid: the renewal does not cancel it. Refund it, or start the renewal after it; a renewal already awaiting signature must be terminated, then a new one created.',
+        'renewal_overlaps_paid_schedule' => 'A due of the current lease, in the period the renewal takes over, is already paid or being paid: the renewal does not cancel it. Start the renewal after it; if it was marked as paid by mistake, cancel that payment first. A renewal already awaiting signature must be terminated, then a new one created.',
         'termination_overlaps_paid_schedule' => 'A rent due after the move-out date is already paid or being paid: the termination does not cancel it. Refund it, then terminate.',
         'renewal_parent_not_renewable' => 'The renewed lease is no longer in force (notice given or terminated): this renewal can no longer take effect. Terminate it, then create another one if needed.',
         // TCK-2753 (r0) — un bail échu ne se renouvelle ni sur un bien supprimé, ni au nom d'un bailleur parti.

@@ -176,7 +176,7 @@ class ReporterUnEngagementTest extends TestCase
 
         $avis = AppNotification::query()->sole();
         $this->assertSame([$this->voisin->id, 'commitment.rescheduled'], [$avis->user_id, $avis->code]);
-        $this->assertSame(['due_at' => $nouvelle->copy()->utc()->toIso8601String(), 'title' => 'Repasser jeudi'], collect($avis->params)->sortKeys()->all());
+        $this->assertSame(['by' => 'holder', 'due_at' => $nouvelle->copy()->utc()->toIso8601String(), 'title' => 'Repasser jeudi'], collect($avis->params)->sortKeys()->all());
         $this->assertSame(['conversation', $this->fil->id], [$avis->target['kind'], $avis->target['id']]);
         Notification::assertSentTo($this->voisin, CodedNotification::class, fn (CodedNotification $n, array $canaux) => $canaux === ['mail']);
 
@@ -213,6 +213,20 @@ class ReporterUnEngagementTest extends TestCase
         $this->postJson("/api/commitments/{$engagement->id}/cancel")->assertOk();
 
         $avis = AppNotification::query()->sole();
-        $this->assertSame([$this->voisin->id, 'commitment.cancelled', ['title' => 'Repasser jeudi']], [$avis->user_id, $avis->code, $avis->params]);
+        $this->assertSame([$this->voisin->id, 'commitment.cancelled', ['by' => 'holder', 'title' => 'Repasser jeudi']], [$avis->user_id, $avis->code, $avis->params]);
+    }
+
+    /** P374.06 (TCK-4074) — le porteur ou l'agence reporte et annule : le bénéficiaire lit lequel. */
+    public function test_le_beneficiaire_lit_qui_a_reporte_ou_annule(): void
+    {
+        foreach ([[$this->locataire, 'par la personne qui l’avait pris'], [$this->agent, 'par l\'agence']] as [$auteur, $libelle]) {
+            $engagement = $this->ouvert(['title' => 'Repasser jeudi', 'created_by_id' => $auteur->id]);
+
+            $this->reporter($engagement, $auteur, ['due_at' => self::iso(now()->addDays(6))])->assertOk();
+            $this->assertStringContainsString("a été reporté {$libelle} au ", (string) AppNotification::query()->latest('id')->firstOrFail()->body);
+
+            $this->postJson("/api/commitments/{$engagement->id}/cancel")->assertOk();
+            $this->assertStringContainsString("a été annulé {$libelle}.", (string) AppNotification::query()->latest('id')->firstOrFail()->body);
+        }
     }
 }

@@ -111,6 +111,12 @@ class SmsSegmentsTest extends TestCase
 
             return $jeux;
         }
+        // TCK-4074 — l'auteur du geste ne se dit que dans le corps : le SMS reste celui du code.
+        if ($code->variantParams() === [NotificationCode::AUTEUR]) {
+            $jeux[] = [$this->params($code, true) + [NotificationCode::AUTEUR => 'requester'], self::MAX_SEGMENTS];
+
+            return $jeux;
+        }
         $avecLiens = array_key_exists('payment_url', $code->optionalParams());
         $argent = NotificationRenderer::money(1250000, 'XOF');
         foreach (['rent_charges' => ['rent' => $argent, 'charges' => $argent], 'charges' => ['charges' => $argent]] as $variante => $detail) {
