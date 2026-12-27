@@ -12,6 +12,7 @@ import { QueryProvider } from '@/components/providers/QueryProvider';
 import { FeatureFlagProvider } from '@/components/providers/FeatureFlagProvider';
 import { UserLocationProvider } from '@/components/providers/UserLocationProvider';
 import { BandeauxDuSite } from '@/components/announcements/BandeauxDuSite';
+import { AnnonceDeLaPage } from '@/components/layout/changement-de-page/AnnonceDeLaPage';
 import { AvisDeMaintenance } from '@/components/maintenance/AvisDeMaintenance';
 import { ChatWidget } from '@/components/chat-widget/ChatWidget';
 import { IndicateurDeNavigation } from '@/components/shared/IndicateurDeNavigation';
@@ -193,6 +194,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                           s'efface. Ici, ils passaient sous la barre publique fixe. */}
                       <BandeauxDuSite emplacement="racine" />
                       {children}
+                      {/* ADR-0156 § 1 — la page neuve, dite une fois, sur toutes les surfaces. */}
+                      <AnnonceDeLaPage />
                       {/* TCK-2485 — APRÈS `{children}`, et ce n'est pas un détail : ouvert, le
                           panneau vaut le z des dialogues et de la barre publique fixe (50), et
                           à z égal c'est l'ordre du document qui pose le panneau sur la barre.

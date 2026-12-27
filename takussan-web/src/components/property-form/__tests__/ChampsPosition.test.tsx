@@ -195,4 +195,16 @@ describe('ChampsPosition', () => {
 
     expect(screen.getByTestId('carte')).toHaveAttribute('data-centre', '14.7215,-17.4728');
   });
+
+  it('TCK-4081 — taper « -17,4 » : le seul « - » n’est pas une position, la carte ne le reçoit pas', async () => {
+    harnais({ latitude: 14.7 });
+    const longitude = screen.getByLabelText(/^longitude$/i);
+
+    await userEvent.type(longitude, '-');
+    expect(longitude).toHaveValue('-');
+    expect(screen.getByTestId('carte')).toHaveAttribute('data-position', '');
+
+    await userEvent.type(longitude, '17,4');
+    expect(screen.getByTestId('carte')).toHaveAttribute('data-position', '14.7,-17.4');
+  });
 });

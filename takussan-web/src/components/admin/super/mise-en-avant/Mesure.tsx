@@ -158,7 +158,8 @@ function Lecture({ donnees, aujourdhui, telephone, fmt }: { readonly donnees: Bo
         ) : null}
       </section>
 
-      <div className="flex flex-col gap-5 lg:flex-row">
+      {/* Dès `xl` seulement : à 1024 px, le panneau laissait 66 px à la colonne du jour (TCK-4080). */}
+      <div className="flex flex-col gap-5 xl:flex-row">
         {telephone ? null : (
           <div className="min-w-0 flex-1 space-y-2">
             <DataTable
@@ -168,6 +169,7 @@ function Lecture({ donnees, aujourdhui, telephone, fmt }: { readonly donnees: Bo
               rowKey={(r) => r.date}
               rowProps={(r) => ({ 'data-testid': `mesure-jour-${r.date}`, className: cn('h-[2.5rem] [&>td]:align-middle [&>td]:whitespace-nowrap', estUnJourAZero(r, aujourdhui) && 'bg-warning/[0.05]') })}
               density="compact"
+              colonneLibre={8}
               className={CLASSES_DE_TABLE}
               data-testid="mesure-table"
             />
@@ -176,7 +178,7 @@ function Lecture({ donnees, aujourdhui, telephone, fmt }: { readonly donnees: Bo
         )}
         {/* TCK-2525 — hors de l'état vide des emplacements : une période sans impression peut avoir vendu des places. */}
         {spotlights ? (
-          <section className="self-start rounded-xl border border-border bg-card lg:w-[18.75rem] lg:flex-none" aria-labelledby="mesure-places" data-testid="mesure-places">
+          <section className="self-start rounded-xl border border-border bg-card xl:w-[18.75rem] xl:flex-none" aria-labelledby="mesure-places" data-testid="mesure-places">
             <h2 id="mesure-places" className="border-b border-border px-4 py-3 text-[0.9375rem] font-semibold">
               {t('places.titre')}
             </h2>

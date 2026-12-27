@@ -812,6 +812,11 @@
       "owner": "Owner",
       "listings": "{count, plural, one {# listing} other {# listings}}",
       "rating": "Rated {note}/5 ({count, plural, one {# review} other {# reviews}})"
+    },
+    "onboarding": {
+      "agencyAdmin": "Getting started — agency space",
+      "superAdmin": "Activate your console access",
+      "securite": "Secure your account"
     }
   },
   "homepage": {

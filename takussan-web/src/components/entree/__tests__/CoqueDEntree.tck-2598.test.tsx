@@ -307,8 +307,8 @@ describe('ce que les segments gardent', () => {
   it('`noindex` sur les quatre segments', async () => {
     const auth = await (await import('@/app/(auth)/layout')).generateMetadata();
     const invitations = await (await import('@/app/invitations/layout')).generateMetadata();
-    const { metadata: onboarding } = await import('@/app/onboarding/layout');
-    const { metadata: publish } = await import('@/app/publish/layout');
+    const onboarding = await (await import('@/app/onboarding/layout')).generateMetadata();
+    const publish = await (await import('@/app/publish/layout')).generateMetadata();
     for (const meta of [auth, invitations, onboarding, publish]) expect(meta.robots).toEqual({ index: false, follow: false });
   });
 

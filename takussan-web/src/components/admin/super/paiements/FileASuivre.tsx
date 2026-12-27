@@ -477,6 +477,7 @@ export function FileASuivre({ jours, telephone, resume, resumeEtat, aJourA }: Fi
               density="compact"
               pied={pied}
               // Maquette : lignes de 40 px, en-tête de 36 px, colonnes à largeur fixe ; « Bien · locataire » tronque.
+              colonneLibre={10.5}
               className="hidden md:block [&_table]:table-fixed [&_thead_tr]:h-[2.25rem] [&_thead]:bg-transparent [&_th]:text-[0.6875rem] [&_th]:font-semibold [&_th]:tracking-[0.05em] [&_th]:uppercase [&_th]:leading-normal [&_tbody_td]:text-ui [&_td]:leading-normal [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:last-child]:pr-4"
               data-testid="paiements-table"
             />

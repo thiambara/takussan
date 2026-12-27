@@ -190,7 +190,11 @@ describe('<PayLinkReception> (TCK-602, TCK-2505)', () => {
     const horsLigne = await screen.findByTestId('pay-offline');
     expect(texte(horsLigne)).toContain(T.payerALAgence);
     expect(texte(horsLigne)).toContain('+221 77 123 45 67');
-    expect(within(horsLigne).getByRole('link', { name: /Appeler/ })).toHaveAttribute('href', 'tel:+221338200000');
+    const appeler = within(horsLigne).getByRole('link', { name: /Appeler/ });
+    expect(appeler).toHaveAttribute('href', 'tel:+221338200000');
+    // TCK-4081 — à grande police, le geste passe sous le numéro au lieu de l'écraser à 5 px.
+    for (const ligne of within(horsLigne).getAllByRole('listitem')) expect(ligne).toHaveClass('flex-wrap');
+    expect(appeler.previousElementSibling).toHaveClass('min-w-30');
   });
 
   it('AC3 — paiement en ligne fermé, moyens déclarés : chaque moyen copiable, l’agence joignable, aucun bouton de paiement', async () => {
@@ -252,7 +256,9 @@ describe('<PayLinkReception> (TCK-602, TCK-2505)', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: T.reglee })).toBeInTheDocument();
     expect(corpsDeLaPage()).toContain('Réglée le 2 nov. 2026');
-    expect(screen.getByRole('button', { name: T.quittance })).toBeInTheDocument();
+    // TCK-4081 — les deux gestes gardent la largeur de leur texte, et se replient.
+    expect(screen.getByRole('button', { name: T.quittance })).toHaveClass('min-w-fit');
+    expect(screen.getByRole('button', { name: T.quittance }).parentElement).toHaveClass('flex-wrap');
     expect(screen.getByRole('button', { name: T.partager })).toBeInTheDocument();
     expect(screen.queryByTestId('pay-amount')).toBeNull();
     expect(screen.queryByRole('button', { name: /Payer avec/ })).toBeNull();

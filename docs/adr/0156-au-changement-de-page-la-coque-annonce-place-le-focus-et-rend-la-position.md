@@ -47,3 +47,14 @@ région ne nous appartient pas.
 `AppShell.tsx`, `SuperAdminShell.tsx`, `useListeDeLaPalette.ts` et `NavigationDeConsole.tsx` (`takussan-web/src/components/layout`). À livrer
 avec le commentaire de `RouteSkeleton.tsx`, qui s'en remet à Next, et des tests de coque : titre arrivé après le squelette → une seule annonce ;
 focus par voie d'arrivée ; retour contre lien. La position se vérifie aussi dans un navigateur, jsdom ne calculant pas de hauteur.
+
+## Amendement du 2026-12-27 — l'annonce est tenue par le layout racine (TCK-4079)
+
+La règle 1 ne valait que dans les deux coques. Mesuré sur le site public par un vrai navigateur : la liste des biens, ouverte depuis une
+autre page, ne s'annonçait jamais, et la connexion s'annonçait sous le nom d'un de ses titres cachés. Aucune coque ne peut tenir le passage
+de l'une à l'autre surface.
+
+- `AnnonceDeLaPage` est montée une fois, par le layout racine, et sert toutes les surfaces ; la règle 1 est la même. Les coques ne la montent
+  plus : `ChangementDePage` garde le focus et la position.
+- La règle 2 (le focus) reste propre aux coques. Sur le site public, chaque page porte sa barre : le lien choisi disparaît avec la page
+  quittée, le premier Tab mène à « Aller au contenu principal », comme après un chargement entier (mesuré).

@@ -415,8 +415,8 @@ export function WizardShell({
                 </div>
               ) : null}
 
-              {/* Sous 390 px, l'écart passe de 12 à 8 : a-4 (trois gestes) finissait à 346 px sur 360, dans la marge. */}
-              <div className={cn('flex items-center gap-3 px-4 pt-2.5 max-[389px]:gap-2 sm:px-8 lg:gap-2 lg:pt-3 xl:px-14', cadreDEntree && 'lg:px-0 xl:px-0')}>
+              {/* Sous 24,3125 rem (389 px à la police normale), l'écart passe de 12 à 8 : a-4 (trois gestes) finissait à 346 px sur 360, dans la marge. */}
+              <div className={cn('flex items-center gap-3 px-4 pt-2.5 max-[24.3125rem]:gap-2 sm:px-8 lg:gap-2 lg:pt-3 xl:px-14', cadreDEntree && 'lg:px-0 xl:px-0')}>
                 {/*
                   Maquette a-0 : le départ n'a pas de « Précédent » (rien avant lui), plutôt qu'un geste
                   éteint — au téléphone aux deux entrées (TCK-2819), dès `lg` dans le cadre d'entrée seul.
@@ -443,7 +443,8 @@ export function WizardShell({
                 <div
                   className={cn(
                     // TCK-2988 — sous `lg`, le reste de la ligne : « Plus tard » à sa largeur, « Continuer » au reste.
-                    'ml-auto flex items-center gap-3 max-lg:min-w-0 max-lg:flex-1 max-[389px]:gap-2 lg:gap-2',
+                    // TCK-4081 — à grande police, « Continuer » passe à la ligne plutôt que d'être coupé.
+                    'ml-auto flex flex-wrap items-center gap-3 max-lg:min-w-0 max-lg:flex-1 max-[24.3125rem]:gap-2 lg:gap-2',
                     cadreDEntree && 'lg:gap-0',
                   )}
                 >
@@ -462,7 +463,7 @@ export function WizardShell({
                       // TCK-2988 — sous `lg`, « Continuer » prend le reste de la ligne (maquette « L'écran économe ») ;
                       // sous 390 px avec « Plus tard », son retrait cède (a-4 à 360, TCK-2819). Dès `lg`, 176 px au moins.
                       'max-lg:min-w-0 max-lg:flex-1 max-lg:px-6 lg:min-w-44',
-                      etape.skippable && !derniere && 'max-[389px]:px-5',
+                      etape.skippable && !derniere && 'max-lg:min-w-fit max-[24.3125rem]:px-5',
                       cadreDEntree && [GESTE_D_ENTREE, 'lg:min-w-[11rem]'],
                     )}
                     disabled={busy || !peutAvancer}

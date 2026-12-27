@@ -105,7 +105,8 @@ export function TuilesDuRapport({ chiffres, colonnes = 4, visiblesAuTelephone, c
     <>
       <ul
         data-slot="tuiles-du-rapport"
-        className={cn('grid grid-cols-2 gap-3', colonnes === 4 ? 'xl:grid-cols-4' : colonnes === 5 ? 'lg:grid-cols-3 xl:grid-cols-5' : 'lg:grid-cols-3 xl:grid-cols-6', className)}
+        // TCK-4081 — une par ligne sous 18 rem : 390 px à grande police, où deux tuiles coupaient le montant.
+        className={cn('grid gap-3 min-[18rem]:grid-cols-2', colonnes === 4 ? 'xl:grid-cols-4' : colonnes === 5 ? 'lg:grid-cols-3 xl:grid-cols-5' : 'lg:grid-cols-3 xl:grid-cols-6', className)}
       >
         {chiffres.map((c, i) => {
           const cache = replie && !deplie && i >= (visiblesAuTelephone ?? 0);

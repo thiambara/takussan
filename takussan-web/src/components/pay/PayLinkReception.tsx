@@ -771,9 +771,9 @@ function MoyensHorsLigne({ moyens, titre }: { readonly moyens: PayLinkOfflinePay
       {titre ? <p className="text-[0.9375rem] font-medium text-foreground">{titre}</p> : null}
       <ul className={cn('divide-y divide-border rounded-2xl border border-border bg-card', titre && 'mt-2.5')}>
         {lignes.map((m) => (
-          <li key={m.cle} className="flex items-center gap-3 p-3.5">
+          <li key={m.cle} className="flex flex-wrap items-center gap-3 p-3.5">
             <IconeDeMoyen>{m.icone}</IconeDeMoyen>
-            <span className="min-w-0 flex-1">
+            <span className="min-w-30 flex-1">
               <span className="block text-[0.8125rem] text-muted-foreground">{m.nom}</span>
               <span
                 className={cn(
@@ -788,11 +788,11 @@ function MoyensHorsLigne({ moyens, titre }: { readonly moyens: PayLinkOfflinePay
           </li>
         ))}
         {telephone ? (
-          <li className="flex items-center gap-3 p-3.5">
+          <li className="flex flex-wrap items-center gap-3 p-3.5">
             <IconeDeMoyen>
               <Phone className="size-5" />
             </IconeDeMoyen>
-            <span className="min-w-0 flex-1">
+            <span className="min-w-30 flex-1">
               <span className="block text-[0.8125rem] text-muted-foreground">{t('moyens.telephone')}</span>
               <span className="block text-[0.9375rem] font-medium tabular-nums text-foreground">{formaterTelephone(telephone)}</span>
             </span>
@@ -962,12 +962,12 @@ function Quittance({
       </dl>
       {erreur ? <ErrorState className="mt-4" message={t('quittanceErreur')} /> : null}
       {link.receipt_available ? (
-        <div className="mt-4 grid grid-cols-2 gap-2.5">
-          <Button variant="outline" size="lg" onClick={() => void telecharger()} disabled={enCours !== null}>
+        <div className="mt-4 flex flex-wrap gap-2.5">
+          <Button variant="outline" size="lg" className="min-w-fit flex-1" onClick={() => void telecharger()} disabled={enCours !== null}>
             {enCours === 'telecharger' ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Download aria-hidden="true" />}
             {t('quittance')}
           </Button>
-          <Button variant="outline" size="lg" onClick={() => void partager()} disabled={enCours !== null}>
+          <Button variant="outline" size="lg" className="min-w-fit flex-1" onClick={() => void partager()} disabled={enCours !== null}>
             {enCours === 'partager' ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Share2 aria-hidden="true" />}
             {t('partager')}
           </Button>
