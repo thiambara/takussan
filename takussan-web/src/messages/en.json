@@ -9416,7 +9416,9 @@
         "verification": "Checking…",
         "aideContinuer": "The button lights up at the sixth digit.",
         "trop": "The SMS was not sent: too many messages to this number. Try again in {minutes} min, or check the number.",
-        "verifie": "Number verified · <chiffres>{numero}</chiffres>"
+        "verifie": "Number verified · <chiffres>{numero}</chiffres>",
+        "sansCode": "Codes are not sent by SMS to this country. Keep this number and continue: you will sign in with your email.",
+        "continuerSansCode": "Continue without a code"
       },
       "bailleur": {
         "titre": "Your properties with {agence}",

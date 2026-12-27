@@ -7,6 +7,7 @@
 - **Amendé aussi le 2026-12-25** : à qui et où le second facteur s'impose (cf. le dernier amendement)
 - **Amendé le 2026-12-26** : un numéro que les codes ne servent pas s'invite avec une adresse e-mail (cf. le dernier amendement)
 - **Amendé le 2026-12-26** : ce qui se dit avant l'envoi d'un code d'effacement (cf. le dernier amendement)
+- **Amendé le 2026-12-27** : l'accueil d'un invité ne demande pas un code qui ne peut pas partir (cf. le dernier amendement)
 - **Date** : 2026-10-07
 - **Tickets** : [TCK-589](../backlog/tickets/done/TCK-589-entree-telephone-2fa-sessions-onboarding.md)
 - **Amendé** : §6 par [TCK-622](../backlog/tickets/done/TCK-622-borne-sms-compte-les-envois.md) (2026-10-10) — la
@@ -453,3 +454,14 @@ Exception au § 3 de l'amendement du 2026-12-25, pour le seul compte qui se prou
    cause : bail, paiement, réservation, reversement. Ni référence, ni nom, ni montant.
 2. La liste complète reste derrière la preuve, et le contrôle s'y rejoue.
 3. Le code d'effacement dit son canal réel et sa destination masquée.
+
+## Amendement du 2026-12-27 — un accueil n'exige pas un code qui ne peut pas partir
+
+*Piste P366.01, TCK-4066.*
+
+L'invité à l'étranger, invité par e-mail comme le veut l'amendement du 2026-12-26, butait sur la première étape de son accueil : elle exigeait un
+code que l'API refuse d'envoyer à son indicatif. Son profil restait en brouillon.
+
+1. Dans l'accueil du bailleur, de l'agent et du prestataire invités, un compte qui a une adresse électronique et un numéro hors des
+   indicatifs servis termine sans code. Son numéro est gardé, **non vérifié** : il n'ouvre pas de session et n'est pas servi au public.
+2. Publier une annonce, ouvrir son agence et devenir hôte exigent toujours un numéro vérifié. Le refus nomme les indicatifs servis.

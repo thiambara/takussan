@@ -33,7 +33,7 @@ class SecondaryPhoneController extends Controller
         $phone = (string) $request->validated('phone');
 
         abort_code_if($this->service->isPrimaryOf($user, $phone), 422, 'secondary_phone.same_as_primary');
-        abort_code_unless(PhoneVerificationService::countryAllowed($phone), 422, 'secondary_phone.country_not_allowed');
+        abort_code_unless(PhoneVerificationService::countryAllowed($phone), 422, 'secondary_phone.country_not_allowed', ['indicatifs' => PhoneVerificationService::indicatifsServis()]);
 
         $scope = $this->service->secondaryScope($user);
         $this->refuseWhileCoolingDown($this->service->sendToAvailableIn($scope, $phone));

@@ -11,6 +11,13 @@ vi.mock('@/app/actions/security', () => ({
   phoneVerifyOtpAction: (...args: unknown[]) => phoneVerifyOtpAction(...args),
 }));
 
+const updateContactPreferencesAction = vi.fn();
+vi.mock('@/app/actions/contact-preferences', () => ({
+  updateContactPreferencesAction: (...args: unknown[]) => updateContactPreferencesAction(...args),
+}));
+const compte = vi.hoisted(() => ({ email: 'awa@exemple.sn' as string | null }));
+vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ user: compte }) }));
+
 import { EtapeDuNumero } from '../EtapeDuNumero';
 
 /**
@@ -35,6 +42,7 @@ async function vider() {
 describe('<EtapeDuNumero> (TCK-2613)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    compte.email = 'awa@exemple.sn';
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -87,6 +95,30 @@ describe('<EtapeDuNumero> (TCK-2613)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Recevoir le code' }));
     await vider();
     expect(screen.getByRole('alert')).toHaveTextContent('Numéro invalide.');
+  });
+
+  // P366.01 (TCK-4066) — l'invité à l'étranger n'avait aucune sortie : le code était refusé, et l'étape l'exigeait.
+  it('un indicatif non servi laisse l’invité garder son numéro et continuer sans code', async () => {
+    phoneSendOtpAction.mockResolvedValue({ ok: false, code: 'phone_country_not_allowed', message: 'Refus.' });
+    updateContactPreferencesAction.mockResolvedValue({ ok: true, user: {} });
+    const { onVerifie } = monter('+33612345678');
+    fireEvent.click(screen.getByRole('button', { name: 'Recevoir le code' }));
+    await vider();
+    expect(screen.getByRole('status')).toHaveTextContent('vous vous connecterez avec votre e-mail');
+    fireEvent.click(screen.getByRole('button', { name: 'Continuer sans code' }));
+    await vider();
+    expect(updateContactPreferencesAction).toHaveBeenCalledWith({ phone: '+33612345678' });
+    expect(onVerifie).toHaveBeenCalledTimes(1);
+  });
+
+  it('sans adresse sur le compte, le refus de l’indicatif reste un refus', async () => {
+    compte.email = null;
+    phoneSendOtpAction.mockResolvedValue({ ok: false, code: 'phone_country_not_allowed', message: 'Refus.' });
+    monter('+33612345678');
+    fireEvent.click(screen.getByRole('button', { name: 'Recevoir le code' }));
+    await vider();
+    expect(screen.getByRole('alert')).toHaveTextContent('Refus.');
+    expect(screen.queryByRole('button', { name: 'Continuer sans code' })).not.toBeInTheDocument();
   });
 
   it('le numéro TAPÉ part avec la demande ; le renvoi se compte sur `retry_after`', async () => {

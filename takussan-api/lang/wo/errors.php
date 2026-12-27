@@ -933,7 +933,7 @@ return [
     'secondary_phone' => [
         'capacity_reached' => 'Yónnee kood yi taxaw na ci kanam. Jéemaatal ci kanam.',
         'code_invalid' => 'Code dëggal bi baaxul walla jeex na.',
-        'country_not_allowed' => 'Mënuñu yónne benn kood ci réew mii.',
+        'country_not_allowed' => 'Les codes par SMS ne partent pas vers cet indicatif. Mettez un numéro en :indicatifs où vous êtes joignable.',
         'same_as_primary' => 'Nimero bii mooy sa nimero bu njëkk.',
         'taken' => 'Nimero bii, beneen kont la ko wóor.',
     ],

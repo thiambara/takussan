@@ -9416,7 +9416,9 @@
         "verification": "Vérification…",
         "aideContinuer": "Le bouton s’allume au sixième chiffre.",
         "trop": "Le SMS n’est pas parti : trop d’envois vers ce numéro. Réessayez dans {minutes} min, ou vérifiez le numéro.",
-        "verifie": "Numéro vérifié · <chiffres>{numero}</chiffres>"
+        "verifie": "Numéro vérifié · <chiffres>{numero}</chiffres>",
+        "sansCode": "Les codes par SMS ne partent pas vers ce pays. Gardez ce numéro et continuez : vous vous connecterez avec votre e-mail.",
+        "continuerSansCode": "Continuer sans code"
       },
       "bailleur": {
         "titre": "Vos biens chez {agence}",

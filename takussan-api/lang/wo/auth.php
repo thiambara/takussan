@@ -32,6 +32,8 @@ return [
         // TCK-3602 — lier ou détacher Google ou Facebook.
         'linked_account_code' => 'Takussan : code :code pour modifier vos comptes connectés. Il expire dans :minutes min.',
         'country_not_allowed' => 'Duñu yónne kood ci SMS ci indicatif bii.',
+        // P366.02 — le compte connecté : la sortie est un autre numéro.
+        'country_not_allowed_account' => 'Les codes par SMS ne partent pas vers cet indicatif. Mettez un numéro en :indicatifs où vous êtes joignable.',
         'capacity_reached' => 'Sistemu yónnee kood yi fees na leegi. Jéemaatal ci kanam.',
     ],
     'oauth' => [

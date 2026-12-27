@@ -58,7 +58,7 @@ class PhoneVerificationController extends Controller
             $incoming = $incoming === '' ? null : $incoming;
             // Vérification adverse M3 — hors des indicatifs servis, rien n'est écrit ni envoyé.
             if ($incoming !== null && ! PhoneVerificationService::countryAllowed($incoming)) {
-                return AuthRefusal::response(422, 'phone_country_not_allowed', 'auth.phone.country_not_allowed');
+                return $this->indicatifNonServi();
             }
             // Passe 2 (p2-1) — un numéro vérifié AILLEURS s'écrit aussi, non vérifié, comme par le
             // chemin réel : sinon `GET /auth/me` relisait `phone: null` et trahissait le numéro
@@ -101,7 +101,7 @@ class PhoneVerificationController extends Controller
         $this->refuseWhileCoolingDown($this->service->resendAvailableIn($user));
 
         if (! PhoneVerificationService::countryAllowed((string) $user->phone)) {
-            return AuthRefusal::response(422, 'phone_country_not_allowed', 'auth.phone.country_not_allowed');
+            return $this->indicatifNonServi();
         }
         $this->quota->ensureAvailable((string) $user->phone);
 
@@ -158,6 +158,14 @@ class PhoneVerificationController extends Controller
         $this->service->holdResendCooldown($user);
 
         return $this->sent();
+    }
+
+    /** P366.02 (TCK-4066) — le compte peut mettre un autre numéro : le refus nomme les indicatifs qui reçoivent un code. */
+    private function indicatifNonServi(): JsonResponse
+    {
+        return AuthRefusal::response(422, 'phone_country_not_allowed', 'auth.phone.country_not_allowed_account', params: [
+            'indicatifs' => PhoneVerificationService::indicatifsServis(),
+        ]);
     }
 
     /** TCK-622 — un envoi réussi dit quand le suivant sera possible (compte à rebours du bouton). */

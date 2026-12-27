@@ -110,7 +110,8 @@ class PhoneVerificationService
 
     /**
      * TCK-3642 (P308.07, ADR-0033, amendement du 2026-12-25) — la fin d'un assistant d'accueil : `$geste` se joue sous le code
-     * du compte, consommé s'il réussit, rendu s'il échoue. Un numéro déjà vérifié ne demande aucun code.
+     * du compte, consommé s'il réussit, rendu s'il échoue. Un numéro déjà vérifié ne demande aucun code. `$invite` : l'accueil
+     * d'un invité, où un numéro qu'aucun code n'atteint n'en demande pas non plus ({@see self::codeImpossible()}).
      *
      * @template T
      *
@@ -120,9 +121,9 @@ class PhoneVerificationService
      *
      * @throws ValidationException sur `phone_otp.code`
      */
-    public function withAccountCode(User $user, string $code, string $refus, Closure $geste): mixed
+    public function withAccountCode(User $user, string $code, string $refus, Closure $geste, bool $invite = false): mixed
     {
-        if ($user->phone_verified_at !== null) {
+        if ($user->phone_verified_at !== null || ($invite && $this->codeImpossible($user))) {
             return $geste();
         }
 
@@ -132,6 +133,16 @@ class PhoneVerificationService
         }
 
         return $reserve->pendant($geste);
+    }
+
+    /**
+     * P366.01 (TCK-4066, ADR-0033, amendement du 2026-12-27) — aucun code ne peut partir vers le numéro non vérifié de ce
+     * compte, qui entre par son adresse électronique. Le numéro reste alors non vérifié.
+     */
+    public function codeImpossible(User $user): bool
+    {
+        return $user->phone_verified_at === null && (string) $user->phone !== '' && (string) $user->email !== ''
+            && ! self::countryAllowed((string) $user->phone);
     }
 
     // -----------------------------------------------------------------
@@ -426,6 +437,15 @@ class PhoneVerificationService
         }
 
         return false;
+    }
+
+    /** P366.02 (TCK-4066) — les indicatifs servis, tels qu'un refus les nomme : « +221 », « +221, +33 ». */
+    public static function indicatifsServis(): string
+    {
+        return implode(', ', array_map(
+            fn (string $indicatif): string => '+'.$indicatif,
+            array_filter((array) config('sms.otp_allowed_country_codes', [])),
+        ));
     }
 
     /**
