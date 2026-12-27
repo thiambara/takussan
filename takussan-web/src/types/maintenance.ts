@@ -151,6 +151,8 @@ export interface MaintenanceAbilities {
   readonly can_view_journal?: boolean;
   /** TCK-2917 — « Changer le créneau » : le demandeur au bail en cours, demande ni close ni rendue. */
   readonly can_request_reschedule?: boolean;
+  /** TCK-4052 — poser le créneau : le donneur d'ordre, et le prestataire qui a accepté. */
+  readonly can_set_schedule?: boolean;
   /** Les seules cibles de `PUT …/status` que cet utilisateur peut demander. */
   readonly transitions: readonly MaintenanceStatus[];
 }

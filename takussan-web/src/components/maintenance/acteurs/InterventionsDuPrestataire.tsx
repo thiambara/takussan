@@ -13,6 +13,7 @@ import { ACorriger, AFacturer } from '@/components/maintenance/acteurs/AFacturer
 import { ReleveDesFactures } from '@/components/maintenance/acteurs/ReleveDesFactures';
 import { directionsUrl } from '@/components/maintenance/MaintenanceAccessKit';
 import { SERVICE_PROVIDER_BILL_STATUS_TONE } from '@/components/payments/constants';
+import { ProposerUnCreneau, refusDuCreneau } from '@/components/maintenance/ProposerUnCreneau';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
@@ -201,6 +202,7 @@ function CarteAAccepter({ ligne }: { readonly ligne: InterventionEnFile }) {
   const accepter = useAcceptMaintenance(ligne.id);
   const refuser = useDeclineMaintenance(ligne.id);
   const [refus, setRefus] = useState(false);
+  const [propose, setPropose] = useState(false);
   const [motif, setMotif] = useState('');
 
   const fiche = useFicheDUneCarte(ligne.id);
@@ -217,7 +219,8 @@ function CarteAAccepter({ ligne }: { readonly ligne: InterventionEnFile }) {
         heure: f.heure(ligne.scheduled_at),
       })
     : null;
-  const erreur = accepter.error ?? refuser.error;
+  // Sous le champ quand le créneau est refusé, en bas de la carte sinon.
+  const erreur = (propose && refusDuCreneau(accepter.error) ? null : accepter.error) ?? refuser.error;
   const enCours = accepter.isPending || refuser.isPending;
 
   return (
@@ -261,11 +264,25 @@ function CarteAAccepter({ ligne }: { readonly ligne: InterventionEnFile }) {
             </Button>
           </div>
         </form>
+      ) : propose && peutAccepter ? (
+        <ProposerUnCreneau
+          acceptation={accepter}
+          passageLu={ligne.scheduled_at}
+          onRetour={() => {
+            accepter.reset();
+            setPropose(false);
+          }}
+        />
       ) : peutAccepter || peutRefuser ? (
-        <div className="mt-3 flex gap-2">
+        <div className="mt-3 flex flex-wrap gap-2">
           {peutAccepter ? (
-            <Button type="button" size="lg" className="min-w-0 flex-1" disabled={enCours} onClick={() => accepter.mutate()}>
+            <Button type="button" size="lg" className="min-w-0 basis-full" disabled={enCours} onClick={() => accepter.mutate({ expected_scheduled_at: ligne.scheduled_at })}>
               {tReponse('accept')}
+            </Button>
+          ) : null}
+          {peutAccepter ? (
+            <Button type="button" variant="outline" size="lg" className="flex-1" disabled={enCours} onClick={() => setPropose(true)}>
+              {tReponse('propose')}
             </Button>
           ) : null}
           {peutRefuser ? (

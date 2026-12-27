@@ -42,8 +42,11 @@ final class CodesDuFil
     /** TCK-2967 — un devis qui attend sa décision : clos quand il est approuvé ou refusé. */
     private const DEVIS_EN_ATTENTE = ['maintenance.quote_submitted', 'maintenance.quote_awaiting_owner', 'maintenance.quote_reopened'];
 
+    /** Le locataire propose d'autres créneaux : attendu jusqu'à ce qu'une date soit posée (TCK-4052). */
+    public const SLOT_REQUESTED = 'maintenance.slot_requested';
+
     /** TCK-2967 — tout geste attendu d'une intervention, clos quand le travail est fait, confirmé ou clos d'office. */
-    private const GESTES_D_INTERVENTION = ['maintenance.slot_requested', ...self::DEVIS_EN_ATTENTE];
+    private const GESTES_D_INTERVENTION = [self::SLOT_REQUESTED, ...self::DEVIS_EN_ATTENTE];
 
     /**
      * TCK-2969 (ADR-0130 § 2) — ce qu'un engagement attend de son porteur : clos par le report, le « tenu » et
@@ -75,11 +78,11 @@ final class CodesDuFil
     private const CATALOGUE = [
         'maintenance.transition' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_INTERVENTION],
         'maintenance.assigned' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_INTERVENTION],
-        // TCK-2967 (décision du porteur) — un prestataire retiré, ou qui refuse, n'a plus de créneau à poser, et son
-        // devis n'attend plus personne : la réaffectation écrit ses propres événements.
-        'maintenance.unassigned' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_DU_DEPART, 'eteint' => self::GESTES_D_INTERVENTION],
+        // TCK-2967 — le devis d'un prestataire retiré, ou qui refuse, n'attend plus personne. TCK-4052 (ADR-0118, amendement
+        // du 2026-12-26) — la demande de créneau, elle, s'adresse aussi à l'agence : elle attend jusqu'à ce qu'une date soit posée.
+        'maintenance.unassigned' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_DU_DEPART, 'eteint' => self::DEVIS_EN_ATTENTE],
         'maintenance.accepted' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_INTERVENTION],
-        'maintenance.declined' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_DU_DEPART, 'eteint' => self::GESTES_D_INTERVENTION],
+        'maintenance.declined' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_DU_DEPART, 'eteint' => self::DEVIS_EN_ATTENTE],
         'maintenance.quote_requested' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_INTERVENTION],
         'maintenance.quote_submitted' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_INTERVENTION, 'attend' => true],
         'maintenance.quote_approved' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_INTERVENTION, 'eteint' => self::DEVIS_EN_ATTENTE],

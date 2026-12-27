@@ -20,6 +20,7 @@ import {
   MaintenancePriorityBadge,
   MaintenanceStatusBadge,
 } from './MaintenanceStatusBadge';
+import { LeLocatairePropose } from './LeLocatairePropose';
 import { MaintenanceAccessKit } from './MaintenanceAccessKit';
 import { MaintenanceAssignmentBlock } from './MaintenanceAssignmentBlock';
 import { MaintenanceCompleteForm } from './MaintenanceCompleteForm';
@@ -122,6 +123,7 @@ function MaintenanceDetailBody({ request }: { readonly request: MaintenanceReque
         </dl>
       </header>
 
+      <LeLocatairePropose request={request} />
       {/* Le prestataire : « J'accepte / Je refuse » d'abord, puis son kit de terrain. */}
       <MaintenanceProviderResponse request={request} />
       <MaintenanceAccessKit request={request} />

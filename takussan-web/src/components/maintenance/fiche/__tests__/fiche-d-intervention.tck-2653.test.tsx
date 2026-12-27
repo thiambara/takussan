@@ -23,11 +23,12 @@ const reseau = vi.hoisted(() => ({
   demande: null as unknown as InterventionEnFile,
   suggestions: [] as unknown[] | null, // `null` : leur lecture échoue.
   carnet: [] as unknown[] | null, // `null` : sa lecture échoue.
+  recherche: '',
 }));
 
 const relire = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({
-  useSearchParams: () => new URLSearchParams(''),
+  useSearchParams: () => new URLSearchParams(reseau.recherche),
   useRouter: () => ({ replace: vi.fn(), push: vi.fn(), refresh: relire }),
   usePathname: () => '/app/maintenance/8',
 }));
@@ -50,6 +51,11 @@ vi.mock('@/lib/api', async (importOriginal) => {
       if (url.pathname === `/api/maintenance-requests/${d.id}` && methode === 'GET') return { data: d };
       if (url.pathname === `/api/maintenance-requests/${d.id}` && methode === 'PATCH') {
         const corps = options.body as { assigned_to: number; scheduled_at: string | null };
+        // Le créneau posé clôt la demande du locataire (ADR-0118 § 3).
+        if (corps.assigned_to === undefined) {
+          reseau.demande = { ...d, ...corps, pending_reschedule_request: null };
+          return { data: reseau.demande };
+        }
         // Ce que fait l'API (`MaintenanceRequestService::assign()`) : la demande quitte « À dispatcher ».
         reseau.demande = {
           ...d,
@@ -164,6 +170,9 @@ beforeEach(() => {
   reseau.demande = demande();
   reseau.suggestions = [SUGGESTION];
   reseau.carnet = [];
+  reseau.recherche = '';
+  // jsdom ne sait pas défiler.
+  Element.prototype.scrollIntoView = vi.fn();
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -368,6 +377,43 @@ describe('Fiche — le carnet où l’on choisit (TCK-3367)', () => {
     reseau.demande = demande({ status: 'assigned', file: 'en_retard', assigned_to: 20, assignee: { id: 20, name: 'Oumy Samb' }, slot_overdue_days: 3 });
     rendre();
     await waitFor(() => expect(carnetsLus()).toEqual([null]));
+  });
+});
+
+describe('Fiche — le locataire propose, et réassigner un passage à venir (TCK-4052)', () => {
+  const confiee = { status: 'assigned', file: 'en_cours', assigned_to: 20, assignee: { id: 20, name: 'Oumy Samb' }, scheduled_at: '2026-11-15T09:00:00Z' } as const;
+
+  it('les créneaux du locataire se lisent en tête ; « Fixer ce créneau » envoie l’instant choisi et le bloc disparaît', async () => {
+    reseau.demande = demande({
+      ...confiee,
+      pending_reschedule_request: { id: 1, proposed_slots: ['2026-11-17T09:30:00Z', '2026-11-18T15:00:00Z'], note: null, requested_at: '2026-11-13T08:00:00Z' },
+      abilities: { ...ABILITIES, can_set_schedule: true },
+    });
+    const u = rendre();
+    const bloc = await waitFor(() => {
+      const b = document.querySelector<HTMLElement>('[data-slot="le-locataire-propose"]');
+      expect(b).not.toBeNull();
+      return b!;
+    });
+    expect(within(bloc).getByText(/mardi 17 novembre 2026.*09:30/)).toBeInTheDocument();
+    await u.click(within(bloc).getByRole('button', { name: /^Fixer ce créneau : mercredi 18 novembre 2026/ }));
+    await waitFor(() => expect(document.querySelector('[data-slot="le-locataire-propose"]')).toBeNull());
+    expect(ecritures().map((e) => e.corps)).toEqual([{ scheduled_at: '2026-11-18T15:00:00Z' }]);
+  });
+
+  it('`?geste=reassigner` ouvre le choix d’un autre prestataire sur un passage à venir, à qui peut assigner', async () => {
+    reseau.recherche = 'geste=reassigner';
+    reseau.demande = demande(confiee);
+    rendre();
+    await waitFor(() => expect(within(geste()).getByRole('heading', { name: new RegExp(FI.choix.titreReassigner) })).toBeInTheDocument());
+    expect(await suggestion()).toHaveTextContent('Cheikh Gueye');
+  });
+
+  it('sans le droit d’assigner, `?geste=reassigner` n’ouvre rien', async () => {
+    reseau.recherche = 'geste=reassigner';
+    reseau.demande = demande({ ...confiee, abilities: { ...ABILITIES, can_assign: false } });
+    rendre();
+    await waitFor(() => expect(geste().querySelector('[data-slot="panneau-du-geste"]')).not.toBeNull());
   });
 });
 

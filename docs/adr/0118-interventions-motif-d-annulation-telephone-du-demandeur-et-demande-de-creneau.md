@@ -79,3 +79,14 @@ Table `maintenance_reschedule_requests` : `maintenance_request_id` (cascade), `r
 3. **Changer de prestataire vide un passage dépassé** et garde un passage à venir (précise TCK-3749). L'ancienne date reste au journal.
 4. **Le prestataire peut accepter en proposant son créneau** depuis l'application, comme dans l'assistant d'entrée.
 5. **Avant de mettre un prestataire en pause**, l'agence lit ses passages prévus et peut les confier à quelqu'un d'autre. La pause garde ses effets.
+
+*Précisé le 2026-12-27, à l'application (TCK-4052) :*
+
+- **Point 1.** `abilities.can_set_schedule` dit à qui s'affiche « Fixer ce créneau » ; c'est la règle du `PATCH {scheduled_at}`
+  (`MaintenanceRequestPolicy::setSchedule`).
+- **Point 2.** Un devis soumis après la demande de créneau ne la périme plus dans le fil : seule une date posée, la fin ou l'annulation de l'intervention la
+  clôt.
+- **Point 3.** « Dépassé » : l'heure du passage est derrière nous, pas seulement son jour.
+- **Point 4.** `POST …/accept` reçoit aussi `expected_scheduled_at`, la date que l'écran montrait : changée entre-temps, 409, comme sur la page du lien.
+- **Point 5.** Aucun écran ne mettait un prestataire en pause, seule l'API le faisait. Le geste, son dialogue et la reprise (filtre « En pause ») entrent dans
+  le carnet ; les passages se lisent par `GET /api/agencies/{agency}/service-providers/{sp_profile}/upcoming-visits`.

@@ -133,6 +133,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::patch('agencies/{agency}/service-providers/{sp_profile}/collaboration', [ServiceProviderCollaborationController::class, 'updateForAgency'])
         ->whereNumber('sp_profile')
         ->name('agencies.serviceProviders.collaboration.update');
+    // TCK-4052 — ses passages à venir, lus avant de le mettre en pause.
+    Route::get('agencies/{agency}/service-providers/{sp_profile}/upcoming-visits', [ServiceProviderCollaborationController::class, 'upcomingVisits'])
+        ->whereNumber('sp_profile')
+        ->name('agencies.serviceProviders.upcomingVisits');
 
     // TCK-267 — agency-side upgrade request flow (`individual → standard`).
     // Submission is multipart (statuts_doc upload). Revoke is reachable

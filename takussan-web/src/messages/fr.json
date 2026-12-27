@@ -7173,7 +7173,14 @@
         "reason_placeholder": "Indisponible ce jour-là, hors de ma zone…",
         "confirm_decline": "Confirmer le refus",
         "back": "Retour",
-        "failed": "La réponse n'a pas été enregistrée. Réessayez."
+        "failed": "La réponse n'a pas été enregistrée. Réessayez.",
+        "propose": "Proposer un créneau",
+        "slot": {
+          "label": "Date et heure de passage",
+          "hint": "Heure de Dakar. L’agence et le locataire la verront.",
+          "send": "Accepter avec ce créneau",
+          "required": "Choisissez une date et une heure."
+        }
       },
       "access": {
         "title": "Accès au logement",
@@ -7277,6 +7284,14 @@
       },
       "list": {
         "agency": "Agence {name}"
+      },
+      "tenantSlots": {
+        "title": "Le locataire propose",
+        "note": "Son mot : « {note} »",
+        "past": "{date} (déjà passé)",
+        "pick": "Fixer ce créneau",
+        "pickFor": "Fixer ce créneau : {date}",
+        "failed": "Le créneau n’a pas pu être fixé. Réessayez."
       }
     },
     "files": {
@@ -9315,6 +9330,21 @@
       "creneauxDepasses": "{count, plural, one {# créneau dépassé} other {# créneaux dépassés}}",
       "menu": {
         "ouvrir": "Plus d’actions pour {nom}"
+      },
+      "pause": {
+        "action": "Mettre en pause",
+        "titre": "Mettre {nom} en pause ?",
+        "texte": "Vous ne pourrez plus lui confier d’intervention, et celles qui sont en cours lui seront fermées. Vous pourrez reprendre plus tard, avec le filtre « En pause ».",
+        "passages": "{count, plural, one {# passage est prévu avec ce prestataire. Confiez-le à quelqu’un d’autre avant la pause :} other {# passages sont prévus avec ce prestataire. Confiez-les à quelqu’un d’autre avant la pause :}}",
+        "autres": "{count, plural, one {et # autre passage} other {et # autres passages}}",
+        "lectureEchouee": "Les passages prévus n’ont pas pu être lus.",
+        "confirmer": "Mettre en pause",
+        "faite": "{nom} est en pause.",
+        "echec": "La pause n’a pas été enregistrée. Réessayez.",
+        "reprendre": "Reprendre",
+        "reprise": "{nom} peut de nouveau recevoir des interventions.",
+        "repriseEchec": "La reprise n’a pas été enregistrée. Réessayez.",
+        "enPause": "En pause"
       }
     }
   },
