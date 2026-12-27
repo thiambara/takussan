@@ -4915,8 +4915,8 @@
       "fromBookingHint": "Le bien et le locataire sont ceux de la réservation. À la création du bail, elle passe à « terminée » et libère ses dates.",
       "fromBookingError": "La réservation n'a pas pu être chargée.",
       "candidatureClose": {
-        "message": "La candidature {reference} est close (annulée, refusée ou expirée) : le bail peut se créer sans elle.",
-        "sansElle": "Créer un bail sans candidature"
+        "message": "La demande {reference} est close (annulée, refusée ou expirée) : le contrat peut se créer sans elle.",
+        "sansElle": "Créer un contrat sans elle"
       },
       "titre": "Nouveau bail",
       "etapes": {
@@ -12843,7 +12843,8 @@
         "accept": "Nangu",
         "reject": "Bañ",
         "cancel": "Neenal réservasioŋ bi",
-        "createLease": "Créer le bail"
+        "createLease": "Créer le bail",
+        "createSale": "Créer le contrat de vente"
       },
       "toasts": {
         "accepted": {

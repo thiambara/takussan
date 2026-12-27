@@ -362,6 +362,8 @@ function valeursDeLaReservation(reservation: Booking): Partial<CreateLeaseFormVa
     start_date: reservation.start_date?.slice(0, 10) ?? '',
     end_date: reservation.end_date?.slice(0, 10) ?? '',
     ...(bien?.contract_type === 'rent' && typeof bien.price === 'number' ? { monthly_rent: bien.price } : {}),
+    // TCK-4089 — une offre d'achat ne mène qu'à une vente.
+    ...(reservation.kind === 'offer' ? { type: 'sale' as const } : {}),
     ...termes,
   };
 }

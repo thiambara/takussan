@@ -557,7 +557,7 @@ return [
         // TCK-3697 (P309.04)
         'tenant_unavailable' => 'This customer record does not belong to the property\'s agency, or you do not have access to it.',
         'tenant_not_booking_customer' => 'The tenant of a lease created from a booking is the customer of that booking.',
-        'booking_closed' => 'This application is closed (cancelled, rejected or expired): the lease can be created without it.',
+        'booking_closed' => 'This request is closed (cancelled, rejected or expired): the contract can be created without it.',
         // TCK-3783 (P327.09)
         'property_closed' => 'This property is archived or sold: this contract cannot be concluded. Put the property back online first.',
     ],

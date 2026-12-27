@@ -52,6 +52,8 @@ vi.mock('@/lib/queries/leases', async () => ({
 vi.mock('@/lib/queries/bookings', () => ({ useBooking: () => RESERVATION }));
 
 import { ApiError } from '@/lib/api';
+import { termesDuBailRepris } from '@/lib/reservations/candidature';
+import type { Booking } from '@/types/booking';
 import { CreateLeaseForm } from '../CreateLeaseForm';
 
 describe('CreateLeaseForm — depuis une réservation (P48.03)', () => {
@@ -122,12 +124,17 @@ describe('CreateLeaseForm — depuis une candidature close (P281.09)', () => {
     RESERVATION.data = initiale;
   });
 
-  it.each(['cancelled', 'rejected', 'expired'])('%s : le dit dès l’ouverture et mène au formulaire vierge', (status) => {
-    candidature(status);
+  it.each([
+    ['cancelled', 'application'],
+    ['rejected', 'application'],
+    ['expired', 'application'],
+    ['cancelled', 'offer'],
+  ])('%s (%s) : le dit dès l’ouverture et mène au formulaire vierge', (status, kind) => {
+    candidature(status, kind);
     render(withIntl(<CreateLeaseForm bookingId={7} />));
 
-    expect(avis()).toHaveTextContent('La candidature BK-7 est close');
-    expect(screen.getByRole('link', { name: 'Créer un bail sans candidature' })).toHaveAttribute('href', '/app/leases/new');
+    expect(avis()).toHaveTextContent('La demande BK-7 est close');
+    expect(screen.getByRole('link', { name: 'Créer un contrat sans elle' })).toHaveAttribute('href', '/app/leases/new');
     expect(screen.queryByRole('button', { name: 'Créer le brouillon' })).toBeNull();
   });
 
@@ -167,5 +174,28 @@ describe('CreateLeaseForm — depuis une candidature close (P281.09)', () => {
     await user.click(screen.getByRole('button', { name: 'Créer le brouillon' }));
 
     expect(await screen.findByText('Cette candidature est close.')).toBeInTheDocument();
+  });
+});
+
+/** TCK-4089 (P389.03) — l'offre acceptée donne au contrat son prix convenu, jamais celui de l'annonce. */
+describe('CreateLeaseForm — depuis une offre d’achat acceptée', () => {
+  const initiale = RESERVATION.data;
+  afterEach(() => {
+    RESERVATION.data = initiale;
+  });
+
+  it('le prix de vente est celui de l’offre', () => {
+    const offre = {
+      ...initiale.data,
+      kind: 'offer',
+      total_amount: 42_000_000,
+      property: { ...initiale.data.property, price: 45_000_000, contract_type: 'sale' },
+    };
+    RESERVATION.data = { data: offre } as unknown as typeof initiale;
+
+    expect(termesDuBailRepris(offre as unknown as Booking)).toEqual({ sale_price: 42_000_000 });
+    expect(termesDuBailRepris({ ...offre, status: 'pending' } as unknown as Booking)).toEqual({});
+    render(withIntl(<CreateLeaseForm bookingId={7} />));
+    expect((document.getElementById('field-sale_price') as HTMLInputElement | null)?.value.replace(/\D/g, '')).toBe('42000000');
   });
 });

@@ -6216,8 +6216,8 @@
       "fromBookingHint": "The property and the tenant are those of the booking. When the lease is created, the booking becomes “completed” and frees its dates.",
       "fromBookingError": "The booking could not be loaded.",
       "candidatureClose": {
-        "message": "Application {reference} is closed (cancelled, rejected or expired): the lease can be created without it.",
-        "sansElle": "Create a lease without an application"
+        "message": "Request {reference} is closed (cancelled, rejected or expired): the contract can be created without it.",
+        "sansElle": "Create a contract without it"
       },
       "titre": "New lease",
       "etapes": {
@@ -13442,7 +13442,8 @@
         "accept": "Accept",
         "reject": "Reject",
         "cancel": "Cancel the booking",
-        "createLease": "Create the lease"
+        "createLease": "Create the lease",
+        "createSale": "Create the sale contract"
       },
       "toasts": {
         "accepted": {

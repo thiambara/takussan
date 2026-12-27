@@ -195,16 +195,23 @@ final class GestesDeLaReservation
     /**
      * La candidature ACCEPTÉE d'un bien à louer mène au bail (P48.03, TCK-2594) : qui crée un bail sur ce
      * bien (`LeasePolicy::createOn` — le bailleur, ou le personnel sous `leases.create`). TCK-3783 — pas sur un bien archivé ou
-     * vendu, que la création refuse (`lease.property_closed`).
+     * vendu, que la création refuse (`lease.property_closed`). TCK-4089 — l'offre acceptée d'un bien à vendre mène de même à
+     * son contrat de vente.
      */
     public function peutCreerLeBail(User $lecteur, Booking $booking): bool
     {
         $bien = $booking->property;
 
-        return $booking->kind === BookingKind::Application
+        $contrat = match ($booking->kind) {
+            BookingKind::Application => ContractType::Rent,
+            BookingKind::Offer => ContractType::Sale,
+            default => null,
+        };
+
+        return $contrat !== null
             && $booking->status === BookingStatus::Confirmed
             && $bien !== null
-            && $bien->contract_type === ContractType::Rent
+            && $bien->contract_type === $contrat
             && ! self::bienRetire($booking)
             && $lecteur->can('createOn', [Lease::class, $bien]);
     }
@@ -289,7 +296,8 @@ final class GestesDeLaReservation
 
     /**
      * Annuler : hors des états terminaux, et pas un séjour confirmé dont le premier jour est arrivé
-     * (TCK-1301 : il reste au calendrier et passe `completed` au lendemain de sa fin).
+     * (TCK-1301 : il reste au calendrier et passe `completed` au lendemain de sa fin). TCK-4089 — la date d'une candidature
+     * ou d'une offre est une entrée souhaitée : acceptée et restée sans contrat, elle s'annule toujours.
      */
     public static function annulable(Booking $booking): bool
     {
@@ -297,7 +305,8 @@ final class GestesDeLaReservation
             return false;
         }
 
-        return ! ($booking->status === BookingStatus::Confirmed
+        return ! ($booking->kind === BookingKind::Stay
+            && $booking->status === BookingStatus::Confirmed
             && $booking->start_date !== null
             && $booking->start_date->toDateString() <= now()->toDateString());
     }
