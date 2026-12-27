@@ -86,6 +86,8 @@ export function useBankStatement(id: number) {
   return useApiQuery<ApiResponse<BankStatement>>(
     reconciliationKeys.statement(id),
     cheminApi`/api/bank-statements/${id}`,
+    // P394.04 — qui a finalisé le relevé.
+    { params: { include: 'finalizedBy' } },
   );
 }
 

@@ -346,6 +346,7 @@ return [
         'tenant' => 'le locataire',
         'landlord' => 'le bailleur',
         'agency' => 'l\'agence',
+        'holder' => 'la personne qui l’avait pris',
     ],
 
     // TCK-588 (ADR-0032) — une notification est un CODE rendu par surface dans la langue du destinataire : `codes.<code>.<surface>` (title, body, sms ; mail_subject/mail_body retombent sur title/body ; `_link` quand le lien de paiement est fourni). LangGroupParityTest garde les trois langues.
@@ -1311,12 +1312,14 @@ return [
             'cancelled' => [
                 'title' => 'Engagement annulé : « :title »',
                 'body' => 'L’engagement « :title » est annulé. Il n’est plus attendu.',
+                'body_by' => 'L’engagement « :title » a été annulé par :by. Il n’est plus attendu.',
                 'sms' => 'Takussan : l’engagement « :title » est annulé.',
             ],
             // TCK-3755 (P321.08) — au bénéficiaire, quand une personne reporte ou annule l'engagement.
             'rescheduled' => [
                 'title' => 'Engagement reporté : « :title »',
                 'body' => 'L’engagement « :title » est reporté au :due_at.',
+                'body_by' => 'L’engagement « :title » a été reporté par :by au :due_at.',
                 'sms' => 'Takussan : l’engagement « :title » est reporté au :due_at.',
             ],
         ],

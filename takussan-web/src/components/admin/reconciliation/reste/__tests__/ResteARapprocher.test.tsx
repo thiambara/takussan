@@ -588,6 +588,16 @@ describe('TCK-2933 — « Ignorer » un paiement sans ligne de banque', () => {
     expect(await screen.findByRole('button', { name: 'Espèces gardées à l’agence' })).toBeInTheDocument();
   });
 
+  it('P394.03 — un paiement ignoré dit qui l’a ignoré', async () => {
+    etat.apercu = { ...APERCU, ignored: 1 };
+    etat.ignores = [{ id: 71, reason: 'cash_kept', note: null, ignored_at: '2026-11-12T10:00:00Z', ignored_by: { id: 4, first_name: 'Awa', last_name: 'Diop' }, payment: paiement(9, null) }];
+    const user = userEvent.setup();
+    monter();
+    const bloc = await screen.findByTestId('paiements-ignores');
+    await user.click(within(bloc).getByRole('button', { name: 'Voir' }));
+    expect(await within(bloc).findByTestId('ignore-71')).toHaveTextContent(/Espèces gardées à l’agence · le .*, par Awa Diop/);
+  });
+
   it('les ignorés du mois se rouvrent et se rétablissent par l’`id` du geste (après le toast)', async () => {
     etat.apercu = { ...APERCU, ignored: 1 };
     etat.ignores = [{ id: 71, reason: 'cash_kept', note: null, ignored_at: '2026-11-12T10:00:00Z', ignored_by: null, payment: paiement(9, null) }];

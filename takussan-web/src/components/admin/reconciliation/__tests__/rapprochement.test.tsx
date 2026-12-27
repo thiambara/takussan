@@ -337,6 +337,20 @@ describe('StatementDetail — rapprocher ligne à ligne', () => {
   });
 });
 
+describe('P394.04 (TCK-4094) — un relevé finalisé dit quand et par qui', () => {
+  it('la date et le nom, puis la date seule quand le nom manque', () => {
+    const fini = { status: 'reconciled', finalized_at: '2026-10-02T09:00:00Z' } as const;
+    q.useBankStatement.mockReturnValue(ok({ data: releve({ ...fini, finalized_by: { id: 4, first_name: 'Awa', last_name: 'Diop' } }) }));
+    const { unmount } = render(withIntl(<StatementDetail agencyId={3} statementId={1} />));
+    expect(screen.getByText(/^Finalisé le .*2026 par Awa Diop$/)).toBeInTheDocument();
+    unmount();
+
+    q.useBankStatement.mockReturnValue(ok({ data: releve(fini) }));
+    render(withIntl(<StatementDetail agencyId={3} statementId={1} />));
+    expect(screen.getByText(/^Finalisé le .*2026$/)).toBeInTheDocument();
+  });
+});
+
 describe('TCK-2675 — un relevé introuvable', () => {
   it.each([404, 403])('AC3 — %i : « Ce relevé n’existe pas », un lien vers la liste, sans « Réessayer »', (statut) => {
     q.useBankStatement.mockReturnValue({ data: undefined, isLoading: false, isError: true, error: new ApiError(statut, { message: 'x' }), refetch: vi.fn() });

@@ -139,6 +139,14 @@ describe('TCK-2972 — les gestes de la carte, sur leurs seules abilities', () =
     );
   });
 
+  it('P394.01 — un engagement rouvert dit quand et pourquoi « ce n’est pas fait »', () => {
+    const { unmount } = monter(carte(engagement({ reopened_at: '2026-11-20T09:00:00+00:00', reopen_reason: 'La fuite est revenue' })));
+    expect(screen.getByText(/^Rouvert le .*2026 : « La fuite est revenue »$/)).toBeTruthy();
+    unmount();
+    monter(carte(engagement()));
+    expect(screen.queryByText(/^Rouvert/)).toBeNull();
+  });
+
   it('un autre lecteur lit « Engagement de … », et le retard en jours dans l’encre d’alerte', () => {
     moi = 40;
     const hier = new Date(Date.now() - 5 * 86_400_000 - 3_600_000).toISOString();

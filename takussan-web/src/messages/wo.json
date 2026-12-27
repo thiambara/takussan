@@ -3646,7 +3646,8 @@
           "kept": "Tenu",
           "cancelled": "Annulé",
           "question": "Tenu ?"
-        }
+        },
+        "rouvert": "Rouvert le {date} : « {motif} »"
       },
       "feuille": {
         "enregistrer": "Enregistrer",
@@ -11335,7 +11336,9 @@
         "metaTitle": "Relevé bànk bi",
         "introuvable": "Ce relevé n’existe pas",
         "introuvableTexte": "Il a peut-être été supprimé, ou il appartient à une autre agence.",
-        "versLaListe": "Retour au rapprochement"
+        "versLaListe": "Retour au rapprochement",
+        "finaliseLe": "Finalisé le {date}",
+        "finaliseLePar": "Finalisé le {date} par {nom}"
       },
       "search": {
         "title": "Seet fey bi",
@@ -11480,7 +11483,8 @@
           "retablir": "Rétablir",
           "retablirPour": "Rétablir le paiement de {qui}",
           "quand": "{motif} · le {date}",
-          "erreur": "Les paiements ignorés n’ont pas pu être lus."
+          "erreur": "Les paiements ignorés n’ont pas pu être lus.",
+          "quandPar": "{motif} · le {date}, par {nom}"
         }
       },
       "vide": {
@@ -14078,6 +14082,10 @@
         "morning": "matin",
         "afternoon": "après-midi",
         "evening": "soir"
+      },
+      "annuleePar": {
+        "visitor": "Annulée par le visiteur",
+        "agency": "Annulée par l’agence"
       }
     },
     "client": {
@@ -26100,11 +26108,13 @@
       "commitment": {
         "rescheduled": {
           "title": "Engagement reporté : « {title} »",
-          "body": "L’engagement « {title} » est reporté au {due_at}."
+          "body": "L’engagement « {title} » est reporté au {due_at}.",
+          "body_by": "L’engagement « {title} » a été reporté {by, select, holder {par la personne qui l’avait pris} agency {par l’agence} other {}} au {due_at}."
         },
         "cancelled": {
           "title": "Engagement annulé : « {title} »",
-          "body": "L’engagement « {title} » est annulé. Il n’est plus attendu."
+          "body": "L’engagement « {title} » est annulé. Il n’est plus attendu.",
+          "body_by": "L’engagement « {title} » a été annulé {by, select, holder {par la personne qui l’avait pris} agency {par l’agence} other {}}. Il n’est plus attendu."
         }
       }
     },

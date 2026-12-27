@@ -35,6 +35,7 @@ describe('NotificationRow — qui a fait le geste (TCK-4074)', () => {
     ['maintenance.contested', { ...FUITE, comment: 'Coule encore', by: 'requester' }, 'La réparation de « Fuite » est contestée par le demandeur : le problème persiste. Commentaire : Coule encore'],
     ['inventory.disputed', { ...RESERVATION, by: 'tenant' }, 'L’état des lieux du bail BK-1 pour Villa Ngor a été contesté par le locataire. Ouvrez sa fiche pour lire la contestation.'],
     ['booking.cancelled', { ...RESERVATION, by: 'client' }, 'La réservation BK-1 pour Villa Ngor a été annulée par le client.'],
+    ['commitment.cancelled', { title: 'Repasser jeudi', by: 'holder' }, 'L’engagement « Repasser jeudi » a été annulé par la personne qui l’avait pris. Il n’est plus attendu.'],
   ] as const)('%s', (code, params, attendu) => {
     ligne(code, params);
     expect(screen.getByText(attendu)).toBeInTheDocument();

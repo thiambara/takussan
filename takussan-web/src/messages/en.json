@@ -4947,7 +4947,8 @@
           "kept": "Kept",
           "cancelled": "Cancelled",
           "question": "Kept?"
-        }
+        },
+        "rouvert": "Reopened on {date}: “{motif}”"
       },
       "feuille": {
         "enregistrer": "Save",
@@ -12636,7 +12637,9 @@
         "metaTitle": "Bank statement",
         "introuvable": "This statement does not exist",
         "introuvableTexte": "It may have been deleted, or it belongs to another agency.",
-        "versLaListe": "Back to reconciliation"
+        "versLaListe": "Back to reconciliation",
+        "finaliseLe": "Finalised on {date}",
+        "finaliseLePar": "Finalised on {date} by {nom}"
       },
       "search": {
         "title": "Find the payment",
@@ -12781,7 +12784,8 @@
           "retablir": "Restore",
           "retablirPour": "Restore the payment from {qui}",
           "quand": "{motif} · on {date}",
-          "erreur": "Ignored payments could not be loaded."
+          "erreur": "Ignored payments could not be loaded.",
+          "quandPar": "{motif} · on {date}, by {nom}"
         }
       },
       "vide": {
@@ -14677,6 +14681,10 @@
         "morning": "morning",
         "afternoon": "afternoon",
         "evening": "evening"
+      },
+      "annuleePar": {
+        "visitor": "Cancelled by the visitor",
+        "agency": "Cancelled by the agency"
       }
     },
     "client": {
@@ -26100,11 +26108,13 @@
       "commitment": {
         "rescheduled": {
           "title": "Commitment postponed: \"{title}\"",
-          "body": "The commitment \"{title}\" has been postponed to {due_at}."
+          "body": "The commitment \"{title}\" has been postponed to {due_at}.",
+          "body_by": "The commitment \"{title}\" was postponed {by, select, holder {by the person who made it} agency {by the agency} other {}} to {due_at}."
         },
         "cancelled": {
           "title": "Commitment cancelled: \"{title}\"",
-          "body": "The commitment \"{title}\" has been cancelled. It is no longer expected."
+          "body": "The commitment \"{title}\" has been cancelled. It is no longer expected.",
+          "body_by": "The commitment \"{title}\" was cancelled {by, select, holder {by the person who made it} agency {by the agency} other {}}. It is no longer expected."
         }
       }
     },

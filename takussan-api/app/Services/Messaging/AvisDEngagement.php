@@ -6,6 +6,7 @@ use App\Domain\Notifications\NotificationCode;
 use App\Domain\Notifications\NotificationTarget;
 use App\Models\Commitment;
 use App\Models\User;
+use App\Policies\CommitmentPolicy;
 use App\Services\Model\NotificationService;
 
 /**
@@ -39,10 +40,17 @@ final class AvisDEngagement
             return;
         }
 
+        // P374.06 (TCK-4074) — celui qui s'était engagé, ou l'agence : le bénéficiaire lit lequel.
+        $auteur = match (true) {
+            (int) $engagement->holder_id === (int) $acteur->id => [NotificationCode::AUTEUR => 'holder'],
+            CommitmentPolicy::estPersonnel($acteur, $engagement) => [NotificationCode::AUTEUR => 'agency'],
+            default => [],
+        };
+
         $this->notifications->send(
             $beneficiaire,
             $code,
-            ['title' => (string) $engagement->title] + $params,
+            ['title' => (string) $engagement->title] + $params + $auteur,
             NotificationTarget::of('conversation', (int) $engagement->conversation_id),
         );
     }

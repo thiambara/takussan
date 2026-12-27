@@ -512,7 +512,7 @@ enum NotificationCode: string
     public const AUTEUR = 'by';
 
     /** @var list<string> */
-    public const PARTIES = ['client', 'requester', 'provider', 'tenant', 'landlord', 'agency'];
+    public const PARTIES = ['client', 'requester', 'provider', 'tenant', 'landlord', 'agency', 'holder'];
 
     /** P324.07 (TCK-3762) — l'avis au bailleur d'une échéance encaissée, à la main ou en ligne : la caution a le sien. */
     public static function encaissementDuBailleur(?LeasePaymentType $type): self
@@ -981,7 +981,8 @@ enum NotificationCode: string
             // TCK-4074 — qui a fait le geste ; absent d'un avis d'avant, ou d'un geste du système.
             self::MaintenanceCancelled, self::MaintenanceCancelledWithReason, self::MaintenanceStepCancelled,
             self::MaintenanceStepCancelledWithReason, self::MaintenanceCompleted, self::MaintenanceConfirmed,
-            self::MaintenanceContested, self::InventoryDisputed => [self::AUTEUR => self::PARAM_PARTY],
+            self::MaintenanceContested, self::InventoryDisputed,
+            self::CommitmentRescheduled, self::CommitmentCancelled => [self::AUTEUR => self::PARAM_PARTY],
             self::BookingRejected => ['reason_code' => self::PARAM_BOOKING_REJECTION_REASON, 'message' => self::PARAM_TEXT, 'contact_reason' => self::PARAM_BOOKING_REJECTION_REASON],
             default => [],
         };
