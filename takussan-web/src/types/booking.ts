@@ -65,6 +65,10 @@ export type BookingPayment = {
   abilities?: { pay: boolean; refund_duplicate?: boolean; annul?: boolean };
   /** TCK-3742 (P320.02) — un encaissement en ligne de cette ligne n'a rien soldé et attend d'être rendu au client. */
   duplicate_refund_pending?: boolean;
+  /** ADR-0159, point 7 — Takussan a encaissé cette somme : l'agence n'a pas de geste. */
+  duplicate_refund_by_platform?: boolean;
+  /** ADR-0159, point 9 — ce qui reste à rendre, un remboursement partiel déduit ; `null` s'il n'y a rien. */
+  duplicate_refund_amount?: number | null;
   /** TCK-2877 — le cumul déjà remboursé (TCK-1214 : un remboursement partiel laisse la ligne `paid`). */
   refund_amount?: number | null;
   refund_reason?: string | null;

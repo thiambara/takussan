@@ -14,7 +14,7 @@ import type { Locale } from '@/i18n/config';
 import type { Booking, BookingPayment } from '@/types/booking';
 import { useNomDuClient } from './liste/pieces';
 import { DoublonARendre } from './DoublonARendre';
-import { doublonsARendre, gestesDeLaReservation, paiementsRemboursables, plafondDuRemboursement } from './detail/gestes';
+import { doublonsARendre, doublonsRendusParTakussan, gestesDeLaReservation, paiementsRemboursables, plafondDuRemboursement } from './detail/gestes';
 import { Avertissement, FeuilleOuPanneau, PastillesDeChoix, useEnPanneau } from './feuilles/pieces-des-feuilles';
 
 interface BookingRefundPanelProps {
@@ -46,12 +46,13 @@ export function BookingRefundPanel({ booking, locale, isCustomer }: BookingRefun
   const paid = paiementsRemboursables(booking);
   // TCK-3742 — un paiement arrivé après la fermeture : l'argent se rend hors de la plateforme, et se constate ici.
   const doublons = toProcess ? doublonsARendre(booking) : [];
+  const parTakussan = toProcess ? doublonsRendusParTakussan(booking) : [];
 
   const title = refunded ? t('refundedTitle') : toProcess ? t('toProcessTitle') : t('pendingTitle');
   const description = refunded
     ? t('refundedDescription')
     : toProcess
-      ? t(doublons.length > 0 && paid.length === 0 ? 'doublonDescription' : 'toProcessDescription')
+      ? t(paid.length > 0 ? 'toProcessDescription' : doublons.length > 0 ? 'doublonDescription' : parTakussan.length > 0 ? 'doublonParTakussan' : 'toProcessDescription')
       : t('pendingDescription');
 
   return (

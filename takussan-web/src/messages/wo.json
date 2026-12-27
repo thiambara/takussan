@@ -2685,7 +2685,14 @@
         },
         "resendCodeCta": "Yónneeti kod",
         "agenceFermera": "Votre agence {agence} fermera avec votre compte.",
-        "espaceFermera": "Votre espace {agence} fermera avec votre compte."
+        "espaceFermera": "Votre espace {agence} fermera avec votre compte.",
+        "sommeDue": {
+          "lease": "{montant} doivent encore vous être remboursés (bail {reference}).",
+          "booking": "{montant} doivent encore vous être remboursés (réservation {reference}).",
+          "invoice": "{montant} doivent encore vous être remboursés (facture {reference})."
+        },
+        "sommeDueSansReference": "{montant} doivent encore vous être remboursés.",
+        "sommesDuesEffet": "{count, plural, one {Supprimer votre compte n’annule pas cette somme, mais vous ne pourrez plus la suivre ici.} other {Supprimer votre compte n’annule pas ces sommes, mais vous ne pourrez plus les suivre ici.}}"
       },
       "banner": {
         "title": "Suufeel bi tëju ci waxtu",
@@ -4044,7 +4051,9 @@
         "action": "Remettre à payer",
         "effet": "La facture {reference} redevient due et garde son numéro ; la date et le moyen du paiement s’effacent. À utiliser si elle a été notée payée par erreur : si vous avez rendu de l’argent, ce n’est pas ce geste.",
         "fait": "La facture est de nouveau à payer."
-      }
+      },
+      "remboursementParTakussan": "Un paiement en ligne a été reçu en trop sur cette facture. Le remboursement passe par Takussan.",
+      "resteARembourser": "Reste à rembourser : {montant}"
     },
     "payoutDialog": {
       "viewStatement": "Voir le relevé du mois",
@@ -5458,6 +5467,10 @@
           "effet": "{periode}, {montant} : l’échéance redevient due, sans date ni moyen, et sa quittance ne se télécharge plus. Le locataire et le bailleur qui avaient reçu l’avis du paiement recevront un avis rectificatif. Si la part du bailleur lui a déjà été versée, elle sera reprise sur son prochain reversement. Aucun argent n’est rendu : si vous avez rendu une somme, ce n’est pas ce geste.",
           "fait": "Encaissement annulé : l’échéance est de nouveau due.",
           "echec": "L’encaissement n’a pas pu être annulé."
+        },
+        "tropPaye": {
+          "aRembourser": "Payé en trop, à rembourser : {montant}",
+          "parTakussan": "Payé en trop : {montant}. Le remboursement passe par Takussan."
         }
       },
       "types": {
@@ -11186,7 +11199,10 @@
         "invoice": "Faktiir",
         "payout": "Delloo",
         "platform_payout": "Reversement de la plateforme",
-        "lease_payment_late_fee": "Pénalité de retard payée seule"
+        "lease_payment_late_fee": "Pénalité de retard payée seule",
+        "lease_payment_duplicate": "Loyer payé en trop",
+        "booking_payment_duplicate": "Paiement de réservation payé en trop",
+        "invoice_duplicate": "Facture payée en trop"
       },
       "import": {
         "title": "Yebal ab relevé",
@@ -11517,6 +11533,10 @@
           "csv": "CSV — colonnes réglables",
           "ofx": "OFX"
         }
+      },
+      "statutDuDoublon": {
+        "to_refund": "Payé en trop, à rembourser",
+        "refunded": "Payé en trop, remboursé"
       }
     },
     "agencyPublicProfile": {
@@ -12921,7 +12941,8 @@
         "submitting": "Mu ngi bind…",
         "doublonDescription": "Un paiement en ligne est arrivé après la fermeture de cette réservation. Rendez-le au client, puis constatez-le ici.",
         "doublonAction": "Doublon remboursé",
-        "doublonEchec": "Le remboursement n'a pas pu être enregistré."
+        "doublonEchec": "Le remboursement n'a pas pu être enregistré.",
+        "doublonParTakussan": "Un paiement en ligne est arrivé en trop. Le remboursement passe par Takussan : vous n’avez rien à faire."
       },
       "saisiParErreur": {
         "action": "Saisi par erreur",
@@ -15440,7 +15461,8 @@
           "settle_payment": "L'agence ou le bailleur enregistre le paiement, ou l'agence l'abandonne si c'est un loyer.",
           "settle_invoice": "L'agence enregistre le règlement ou annule la facture.",
           "close_booking": "L'agence mène la réservation à son terme, ou l'annule.",
-          "make_payout": "L'agence prépare et verse le reversement."
+          "make_payout": "L'agence prépare et verse le reversement.",
+          "refund_duplicate": "L'agence rembourse le payeur, puis marque « Doublon remboursé »."
         },
         "finDeBail": {
           "action": "Mettre fin au bail",
@@ -19777,6 +19799,11 @@
             "nom": "Liens de réclamation qui expirent",
             "contenu": "{count, plural, one {# accord dont le lien expire bientôt} other {# accords dont le lien expire bientôt}}",
             "verbe": "Voir"
+          },
+          "duplicate_refunds": {
+            "nom": "Trop-payés à rembourser",
+            "contenu": "{count, plural, one {# paiement reçu en trop} other {# paiements reçus en trop}} · {montant}",
+            "verbe": "Voir"
           }
         },
         "videDetailVerifie": "Dernière vérification à {heure}. Les nouvelles files apparaîtront ici."
@@ -20516,7 +20543,9 @@
         "toutesRattachees": "Toutes les notifications rattachées",
         "plusAncien": "{montant} · plus ancien : {age}",
         "recuA": "reçu à {heure} · voir l’onglet",
-        "voirLOnglet": "Voir l’onglet"
+        "voirLOnglet": "Voir l’onglet",
+        "duplicate_refund": "Trop-payés à rembourser",
+        "aucunTropPaye": "Aucun trop-payé à rembourser"
       },
       "barre": {
         "tout": "Tout ce qui est à suivre",
@@ -20525,7 +20554,8 @@
         "detail": {
           "late": "{count, plural, =0 {aucune échéance en retard} one {# échéance en retard, triée par retard puis par montant} other {# échéances en retard, triées par retard puis par montant}}",
           "failed": "{count, plural, =0 {aucun paiement en échec} one {# paiement en échec} other {# paiements en échec}}",
-          "refund_due": "{count, plural, =0 {aucune caution à rendre} one {# caution à rendre, comptée à part du total à suivre} other {# cautions à rendre, comptées à part du total à suivre}}"
+          "refund_due": "{count, plural, =0 {aucune caution à rendre} one {# caution à rendre, comptée à part du total à suivre} other {# cautions à rendre, comptées à part du total à suivre}}",
+          "duplicate_refund": "{count, plural, =0 {aucun trop-payé à rembourser} one {# trop-payé encaissé par Takussan, à rembourser} other {# trop-payés encaissés par Takussan, à rembourser}}"
         }
       },
       "fournisseur": {
@@ -20547,12 +20577,14 @@
         "fournisseur": "Fournisseur",
         "montant": "Montant",
         "ouvrir": "Ouvrir",
-        "ouvrirLaFiche": "Ouvrir la fiche de {agence}"
+        "ouvrirLaFiche": "Ouvrir la fiche de {agence}",
+        "rembourse": "Remboursement"
       },
       "types": {
         "lease_payment": "Loyer",
         "booking_payment": "Réservation",
-        "refund": "Caution"
+        "refund": "Caution",
+        "invoice": "Facture"
       },
       "retard": "{jours} j",
       "echec": "échec",
@@ -20566,7 +20598,8 @@
         "failed": "Aucun paiement en échec sur les {jours} derniers jours",
         "refund_due": "Aucune restitution échue sur les {jours} derniers jours",
         "fournisseur": "Rien à suivre chez {fournisseur} sur les {jours} derniers jours",
-        "revenir": "Voir tout ce qui est à suivre"
+        "revenir": "Voir tout ce qui est à suivre",
+        "duplicate_refund": "Aucun trop-payé à rembourser"
       },
       "tel": {
         "aJour": "{jours} derniers jours · à jour à {heure}",
@@ -20636,6 +20669,11 @@
             "sansCorrespondance": "aucun paiement ne lui correspondait à la réception"
           }
         }
+      },
+      "doublonRembourse": {
+        "action": "Doublon remboursé",
+        "titre": "Marquer ce doublon remboursé ?",
+        "effet": "{montant} payés en trop par {payeur} pour {reference}. Confirmez seulement si Takussan lui a déjà rendu cette somme : ce geste n’envoie pas d’argent."
       }
     },
     "ficheAgence": {
@@ -25349,6 +25387,22 @@
         "duplicate_booking_overpaid": {
           "title": "À rembourser : réservation {reference}",
           "body": "Un paiement en ligne de {amount} est arrivé en trop pour la réservation {reference} ({property}), déjà réglée. Remboursez cette somme au client, puis marquez « Doublon remboursé » sur la réservation."
+        },
+        "duplicate_platform": {
+          "title": "À rembourser : {reference}",
+          "body": "Un paiement en ligne de {amount} est arrivé en trop pour {reference}. Takussan a encaissé cette somme : remboursez le payeur, puis marquez « Doublon remboursé » dans Paiements."
+        },
+        "duplicate_via_platform": {
+          "title": "Paiement reçu en trop : {reference}",
+          "body": "Un paiement en ligne de {amount} est arrivé en trop pour {reference}. Takussan a encaissé cette somme : le remboursement passe par Takussan, vous n’avez rien à faire."
+        },
+        "duplicate_agency_unstaffed": {
+          "title": "Trop-payé sans personne pour le rendre : {agency}",
+          "body": "Un paiement en ligne de {amount} est arrivé en trop pour {reference}. L’agence {agency} l’a encaissé, mais elle n’a plus d’administrateur joignable pour rembourser le payeur."
+        },
+        "duplicate_refunded": {
+          "title": "Trop-payé remboursé",
+          "body": "La somme de {amount} que vous aviez payée en trop pour {reference} vous a été rendue. Vos autres paiements ne changent pas."
         }
       },
       "platform_payout": {
@@ -26169,7 +26223,8 @@
         "duplicate_late_fee": "Régler",
         "duplicate_booking_closed": "Régler",
         "duplicate_invoice_cancelled": "Régler",
-        "duplicate_booking_overpaid": "Régler"
+        "duplicate_booking_overpaid": "Régler",
+        "duplicate_platform": "Régler"
       },
       "booking": {
         "created": "Répondre",

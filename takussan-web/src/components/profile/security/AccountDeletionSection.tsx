@@ -8,11 +8,12 @@ import {
   cancelAccountDeletionAction,
   getAccountDeletionRequestAction,
   getAgencesQuiFermentAction,
+  getSommesDuesAuCompteAction,
   getVoieDuCodeDeSuppressionAction,
 } from '@/app/actions/account-deletion';
 import { AccountDeletionDialog } from './AccountDeletionDialog';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
-import type { AccountDeletionRequest, AgenceQuiFerme, VoieDuCode } from '@/lib/account-deletion';
+import type { AccountDeletionRequest, AgenceQuiFerme, SommeDueAuCompte, VoieDuCode } from '@/lib/account-deletion';
 
 interface Props {
   twoFactorEnabled: boolean;
@@ -45,6 +46,7 @@ export function AccountDeletionSection({ twoFactorEnabled, hasUsablePassword }: 
   const [erreurLecture, setErreurLecture] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [agencesQuiFerment, setAgencesQuiFerment] = useState<AgenceQuiFerme[]>([]);
+  const [sommesDues, setSommesDues] = useState<SommeDueAuCompte[]>([]);
   const [voieDuCode, setVoieDuCode] = useState<VoieDuCode | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -67,6 +69,10 @@ export function AccountDeletionSection({ twoFactorEnabled, hasUsablePassword }: 
     getAgencesQuiFermentAction().then(
       (lues) => setAgencesQuiFerment(lues.ok ? lues.data : []),
       () => setAgencesQuiFerment([]),
+    );
+    getSommesDuesAuCompteAction().then(
+      (lues) => setSommesDues(lues.ok ? lues.data : []),
+      () => setSommesDues([]),
     );
     // P339.07 (TCK-4013) — sans réponse, l'écran ne nomme aucun canal.
     if (hasUsablePassword) return;
@@ -142,6 +148,7 @@ export function AccountDeletionSection({ twoFactorEnabled, hasUsablePassword }: 
         twoFactorEnabled={twoFactorEnabled}
         hasUsablePassword={hasUsablePassword}
         agencesQuiFerment={agencesQuiFerment}
+        sommesDues={sommesDues}
         voieDuCode={voieDuCode}
         onScheduled={handleScheduled}
       />

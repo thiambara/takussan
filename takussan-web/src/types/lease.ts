@@ -341,6 +341,10 @@ export type LeasePayment = {
    * gestion le constate par « Doublon remboursé ». Optionnel : une réponse antérieure ne le porte pas.
    */
   duplicate_refund_pending?: boolean;
+  /** ADR-0159, point 7 — Takussan a encaissé cette somme : l'agence n'a pas de geste. */
+  duplicate_refund_by_platform?: boolean;
+  /** ADR-0159, point 9 — ce qui reste à rendre, un remboursement partiel déduit ; `null` s'il n'y a rien. */
+  duplicate_refund_amount?: number | null;
   /**
    * TCK-2958 (ADR-0128 § 4) — les gestes du lecteur sur l'échéance, jugés par l'API ; rendus par
    * l'échéancier du bail et repris par la carte du fil. Optionnel : une réponse antérieure ne les porte pas.

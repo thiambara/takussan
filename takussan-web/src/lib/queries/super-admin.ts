@@ -34,6 +34,7 @@ import type {
   IntegrationTestResponse,
   IntegrationWebhooksResponse,
   PaymentSupervisionResponse,
+  PaymentSupervisionRow,
   WebhookLog,
   WebhookLogsResponse,
   MaintenanceStatusResponse,
@@ -701,7 +702,7 @@ export async function fetchIntegrationWebhooks(id: number): Promise<IntegrationW
 
 export type PaymentSupervisionFilters = {
   // TCK-3042 — `failed,late` : « tout ce qui est à suivre » (sans les restitutions, comptées à part).
-  status?: 'failed' | 'late' | 'refund_due' | 'failed,late';
+  status?: 'failed' | 'late' | 'refund_due' | 'duplicate_refund' | 'failed,late';
   /** `none` : « sans fournisseur ». */
   provider?: string;
   // TCK-3042 — la fenêtre des chiffres-filtres (les bornes de `summary`), et le tri de la liste blanche.
@@ -720,6 +721,11 @@ export async function fetchPaymentSupervision(filters: PaymentSupervisionFilters
   if (filters.days) qs.set('filter[days]', String(filters.days)); // TCK-3042
   if (filters.sort) qs.set('sort', filters.sort); // TCK-3042
   return appelBff<PaymentSupervisionResponse>(cheminApi`/api/super-admin/payments${requete(qs)}`);
+}
+
+/** ADR-0159, point 7 — la plateforme a rendu ce qu'elle avait encaissé en trop : le geste le constate, il n'envoie rien. */
+export async function postDoublonRembourse(piece: Pick<PaymentSupervisionRow, 'type' | 'id'>): Promise<unknown> {
+  return appelBff<unknown>(cheminApi`/api/super-admin/payments/duplicate-refunded`, { method: 'POST', body: { payable_type: piece.type, payable_id: piece.id } });
 }
 
 // TCK-3042 — le résumé des paiements est lu par la coque (pastille de la colonne) : `fetchResumeDesPaiements` de

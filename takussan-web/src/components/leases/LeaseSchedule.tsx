@@ -310,7 +310,8 @@ export function LeaseSchedule({
             const marquerPenalite = canRecordPayment && !annulee && p.late_fee_outstanding > 0;
             const copierLien = canManage && due && !locataire;
             // TCK-608 — un encaissement en double attend d'être rendu : la gestion constate le remboursement.
-            const doublonARendre = canManage && !locataire && p.duplicate_refund_pending === true;
+            const doublonARendre = canManage && !locataire && p.duplicate_refund_pending === true && p.duplicate_refund_by_platform !== true;
+            const tropPaye = p.duplicate_refund_pending === true ? (p.duplicate_refund_amount ?? null) : null;
             const abandonnable = p.abilities?.write_off === true;
             const annulable = p.abilities?.annul_payment === true;
             const penaliteAnnulable = p.abilities?.annul_late_fee === true;
@@ -353,6 +354,11 @@ export function LeaseSchedule({
                   <p className={cn('font-medium text-foreground lg:text-right lg:font-normal', annulee && 'text-muted-foreground line-through')}>
                     {montant(p.amount)}
                   </p>
+                  {tropPaye !== null ? (
+                    <p className="text-ui text-muted-foreground lg:text-right lg:text-sm lg:text-encre-douce" data-testid="trop-paye">
+                      {tFiche(p.duplicate_refund_by_platform ? 'tropPaye.parTakussan' : 'tropPaye.aRembourser', { montant: montant(tropPaye) })}
+                    </p>
+                  ) : null}
                   {penalite !== null ? (
                     <p className="text-ui text-muted-foreground lg:text-right lg:text-sm lg:text-encre-douce" data-testid="penalite">
                       {p.late_fee_paid_at

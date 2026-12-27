@@ -254,6 +254,20 @@ describe('StatementDetail — rapprocher ligne à ligne', () => {
     );
   });
 
+  it('un doublon se dit « payé en trop, à rembourser », et sa part repart à la confirmation (P352.03)', async () => {
+    q.match.mockResolvedValue({});
+    q.useBankStatementLines.mockReturnValue(
+      ok({
+        data: [ligne({ id: 105, matched_payment_type: 'lease_payment_duplicate', matched_part: 'duplicate:0', matched_payment_status: 'to_refund' })],
+        meta: { current_page: 1, last_page: 1, per_page: 50, total: 1 },
+      }),
+    );
+    render(withIntl(<StatementDetail agencyId={3} statementId={1} />));
+    expect(screen.getByTestId('statut-payable-105')).toHaveTextContent('Payé en trop, à rembourser');
+    fireEvent.click(within(screen.getByTestId('ligne-105')).getByRole('button', { name: fr.admin.reconciliation.detail.validate }));
+    await waitFor(() => expect(q.match).toHaveBeenCalledWith({ lineId: 105, payment_type: 'lease_payment_duplicate', payment_id: 12, part: 'duplicate:0' }));
+  });
+
   it('ignore, délie, finalise', async () => {
     q.ignore.mockResolvedValue({});
     q.unmatch.mockResolvedValue({});

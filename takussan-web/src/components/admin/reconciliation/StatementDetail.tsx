@@ -258,6 +258,7 @@ export function StatementDetail({
                               lineId: l.id,
                               payment_type: l.matched_payment_type!,
                               payment_id: l.matched_payment_id!,
+                              part: l.matched_part,
                             }),
                           t('detail.matchFailed'),
                         )
@@ -330,6 +331,7 @@ export function StatementDetail({
               lineId: recherche.id,
               payment_type: candidat.type,
               payment_id: candidat.id,
+              part: candidat.part,
             });
             setRecherche(null);
           }}

@@ -33,6 +33,10 @@ export type Invoice = {
   created_at: string | null;
   /** TCK-3742 (P320.02) — un encaissement en ligne n'a rien soldé et attend d'être rendu au client. */
   duplicate_refund_pending?: boolean;
+  /** ADR-0159, point 7 — Takussan a encaissé cette somme : l'agence n'a pas de geste. */
+  duplicate_refund_by_platform?: boolean;
+  /** ADR-0159, point 9 — ce qui reste à rendre, un remboursement partiel déduit ; `null` s'il n'y a rien. */
+  duplicate_refund_amount?: number | null;
   /** TCK-3750 (P320.05) — quand elle a été réglée ; `null` avant, ou réglée avant que la date soit gardée. */
   paid_at?: string | null;
   /** Le moyen du règlement EN LIGNE ; `null` pour un règlement enregistré à la main. */

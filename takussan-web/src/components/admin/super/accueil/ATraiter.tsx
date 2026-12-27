@@ -14,6 +14,7 @@ import {
   RotateCw,
   Scale,
   ShieldAlert,
+  Undo2,
   Webhook,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -41,6 +42,7 @@ const FILES: Record<CleDeFile, { readonly icone: LucideIcon; readonly href: stri
   privacy_requests: { icone: Scale, href: '/super-admin/privacy-requests?echeance=7' },
   kyc: { icone: IdCard, href: '/super-admin/kyc' },
   payments_failed: { icone: CreditCard, href: '/super-admin/payments' },
+  duplicate_refunds: { icone: Undo2, href: '/super-admin/payments?motif=duplicate_refund' },
   webhooks_unmatched: { icone: Webhook, href: '/super-admin/payments' },
   payouts_to_approve: { icone: Landmark, href: '/super-admin/payouts' },
   upgrade_requests: { icone: BriefcaseBusiness, href: '/super-admin/agency-upgrade-requests?status=pending' },
@@ -89,6 +91,8 @@ function contenu(file: FileDeLAccueil, t: T, f: Formatteurs, lecture: boolean): 
   switch (file.key) {
     case 'payments_failed':
       return t('files.payments_failed.contenu', { count, montant });
+    case 'duplicate_refunds':
+      return t('files.duplicate_refunds.contenu', { count, montant });
     case 'payouts_to_approve': {
       const periode = typeof d.period === 'string' ? f.date(`${d.period}-01T12:00:00Z`, { dateStyle: undefined, month: 'long', year: 'numeric' }) : '';
       return t('files.payouts_to_approve.contenu', { periode, agences: nombre('agencies'), montant });
