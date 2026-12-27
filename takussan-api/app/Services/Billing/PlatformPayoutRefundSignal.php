@@ -5,6 +5,7 @@ namespace App\Services\Billing;
 use App\Events\Payments\PlatformPayoutLineRefunded;
 use App\Models\BookingPayment;
 use App\Models\Enums\PlatformPayoutStatus;
+use App\Models\Invoice;
 use App\Models\LeasePayment;
 use App\Models\PlatformPayout;
 use Carbon\CarbonInterface;
@@ -27,7 +28,7 @@ final class PlatformPayoutRefundSignal
      * À appeler DANS la transaction qui écrit le remboursement, après la ligne de la pièce. Une
      * ligne n'est notée qu'une fois, même remboursée en plusieurs parts.
      */
-    public function record(LeasePayment|BookingPayment $payment, CarbonInterface $at): void
+    public function record(LeasePayment|BookingPayment|Invoice $payment, CarbonInterface $at): void
     {
         $this->signal($payment, $payment->platform_payout_id, $at);
     }
@@ -42,7 +43,7 @@ final class PlatformPayoutRefundSignal
         $this->signal($payment, $payment->late_fee_platform_payout_id, $at);
     }
 
-    private function signal(LeasePayment|BookingPayment $payment, mixed $platformPayoutId, CarbonInterface $at): void
+    private function signal(LeasePayment|BookingPayment|Invoice $payment, mixed $platformPayoutId, CarbonInterface $at): void
     {
         if ($platformPayoutId === null) {
             return;
@@ -53,7 +54,11 @@ final class PlatformPayoutRefundSignal
             return;
         }
 
-        $type = $payment instanceof LeasePayment ? 'lease_payment' : 'booking_payment';
+        $type = match (true) {
+            $payment instanceof LeasePayment => 'lease_payment',
+            $payment instanceof Invoice => 'invoice',
+            default => 'booking_payment',
+        };
         $entries = self::of($payout);
         foreach ($entries as $entry) {
             if ($entry['payment_type'] === $type && $entry['payment_id'] === (int) $payment->getKey()) {

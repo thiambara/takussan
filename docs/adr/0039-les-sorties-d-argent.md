@@ -1402,3 +1402,24 @@ règle du § 4 ne change pas : deux personnes, et les mêmes approbateurs.
 - Une facture déjà prise par un reversement ne se remet plus à payer : 422 `invoice.reopen_paid_out`.
 - « Renoncer à l'indemnité » suit la règle de l'échéance abandonnée : capacité `invoices.write_off`, que l'administrateur détient seul par défaut, second
   facteur, motif au journal.
+
+## Amendement du 2026-12-27 — les factures payées en ligne à la plateforme, et le plafond de sa commission
+
+*Décisions du porteur du 2026-12-27 : « Même commission que les loyers en ligne », puis « cette commission doit être configurable, ce qui permet de la
+mettre à 0 %, et aussi on la plafonne ». TCK-4098.*
+
+1. **Une facture d'agence payée en ligne à la plateforme est versée à l'agence par la même clôture qu'un loyer** (§ 4), moins la même commission. Son
+   taux se fige au règlement (`invoices.platform_fee_pct_at_payment`), et le reversement qui l'a prise se note (`invoices.platform_payout_id`).
+2. **Remboursée avant le versement**, elle le bloque (422 `platform_payout.items_changed`) et la clôture suivante la recompte ; après, elle est signalée
+   et l'agence avertie, comme un loyer. Un avoir et une facture entièrement remboursée n'y entrent pas.
+3. **La part du bailleur attend le versement.** L'indemnité de départ et la retenue sur caution payées à la plateforme deviennent dues au bailleur quand le
+   reversement de la plateforme est `paid`.
+4. **Le taux reste réglé au plan, ou par dérogation pour une agence** ; 0 % est permis. **Un plafond en FCFA s'y ajoute, aux deux mêmes endroits**
+   (`plans.platform_fee_cap_xof`, `agency_subscriptions.platform_fee_cap_xof_override`). Il vaut pour tous les paiements en ligne : loyers, réservations,
+   factures. Vide, il n'y a pas de plafond ; un plafond de 0 est refusé, car ne rien prélever se dit par le taux.
+5. **Le plafond vaut pour un paiement.** La pénalité réglée avec le loyer partage son plafond ; payée seule, elle a le sien. Il se fige au paiement avec le
+   taux : le changer ne retouche aucun paiement passé. Il ne s'applique qu'aux paiements en XOF, aucune conversion n'existant.
+6. **Pas de commission rétroactive.** Une facture payée avant la mise en service n'a pas de taux figé : elle est versée en entier, la règle de TCK-223.
+
+**Reste.** L'« Encaissé » et les frais du rapport de la plateforme comptent toujours les loyers et les réservations seuls (ADR-0057) : les factures n'y
+entrent pas encore.

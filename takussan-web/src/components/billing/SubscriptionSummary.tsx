@@ -47,6 +47,8 @@ export function SubscriptionSummary({
     );
   }
 
+  const plafond = subscription.effective_platform_fee_cap_xof;
+
   return (
     <Card>
       <CardHeader>
@@ -66,7 +68,7 @@ export function SubscriptionSummary({
           </span>
         </div>
         <div className="grid gap-3 sm:grid-cols-3 md:grid-cols-1 lg:grid-cols-3">
-          <Metric icon={ShieldCheck} label={t('platformFee')} value={`${subscription.effective_platform_fee_pct}%`} />
+          <Metric icon={ShieldCheck} label={t('platformFee')} value={`${subscription.effective_platform_fee_pct}%${typeof plafond === 'number' ? ` · ${t('capped', { amount: fmt.montantCourt(plafond, 'XOF') })}` : ''}`} />
           <Metric
             icon={Gauge}
             label={t('activeListings')}
@@ -86,10 +88,14 @@ export function SubscriptionSummary({
 
 function ActiveOverrides({ subscription }: { readonly subscription: AgencySubscription }) {
   const t = useTranslations('billing.subscription');
+  const fmt = useFormatteurs();
   const limits = subscription.limits_override ?? {};
   const items: { label: string; value: string }[] = [];
   if (subscription.platform_fee_pct_override !== null) {
     items.push({ label: t('platformFee'), value: `${subscription.platform_fee_pct_override}%` });
+  }
+  if (typeof subscription.platform_fee_cap_xof_override === 'number') {
+    items.push({ label: t('platformFeeCap'), value: fmt.montant(subscription.platform_fee_cap_xof_override, 'XOF') });
   }
   const libelles = { max_active_listings: t('activeListings'), max_agents: t('agents'), max_branches: t('branches') };
   for (const [cle, label] of Object.entries(libelles)) {

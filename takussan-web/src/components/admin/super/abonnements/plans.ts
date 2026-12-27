@@ -12,6 +12,12 @@ export function commissionLue(pct: number | null | undefined, fmt: Formatteurs):
   return fmt.pourcentage(pct === null || pct === undefined ? null : pct / 100, { maximumFractionDigits: 2 });
 }
 
+/** TCK-4098 — « 3 % », ou « 3 % · max 5 000 F » quand la commission est plafonnée par paiement. */
+export function commissionPlafonnee(plan: Pick<Plan, 'platform_fee_pct' | 'platform_fee_cap_xof'>, fmt: Formatteurs, plafond: (montant: string) => string): string {
+  const taux = commissionLue(plan.platform_fee_pct, fmt);
+  return typeof plan.platform_fee_cap_xof === 'number' ? `${taux} · ${plafond(fmt.montantCourt(plan.platform_fee_cap_xof, 'XOF'))}` : taux;
+}
+
 /** « 25 000 F », ou « Gratuit » pour un plan sans prix. */
 export function prixLu(prix: number, fmt: Formatteurs, gratuit: string): string {
   return Number(prix) === 0 ? gratuit : fmt.montantCourt(Number(prix), 'XOF');

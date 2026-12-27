@@ -20,6 +20,7 @@ class UpdateAgencySubscriptionOverridesRequest extends BaseFormRequest
     {
         return [
             'platform_fee_pct' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:100'],
+            'platform_fee_cap_xof' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:999999999'],
             'limits' => ['sometimes', 'array:max_active_listings,max_agents,max_branches'],
             'limits.max_active_listings' => ['nullable', 'integer', 'min:0'],
             'limits.max_agents' => ['nullable', 'integer', 'min:0'],

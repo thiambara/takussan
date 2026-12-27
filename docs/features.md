@@ -295,7 +295,8 @@ Encaissements, factures et reversements.
 | P2 | 🛡️ | **Rapprocher une somme payée deux fois** : encaissée par l'agence, elle a son propre crédit au relevé, « payé en trop, à rembourser », distinct du loyer réglé autrement ; rendue, elle écrit un reversement constaté que le débit du relevé retrouve. Une échéance annulée ne se rapproche plus. Deux candidats à égalité ne proposent rien, la recherche les nomme (TCK-4050) |
 | P2 | 🛡️ | Rapprocher les débits d'un relevé avec les reversements (Payout) émis (TCK-593) ; le virement de clôture de la plateforme se rapproche d'un crédit du relevé (TCK-1421) |
 | P2 | 🛡️ | Relance automatique des factures en retard |
-| P2 | 🛡️ | Reversement plateforme → agence (commission plateforme retenue à la source, payout périodique agrégé) |
+| P2 | 🛡️ | Reversement plateforme → agence (commission plateforme retenue à la source, payout périodique agrégé) ; il prend les loyers, les réservations et les factures payés en ligne à la plateforme (TCK-4098) |
+| P2 | 🛡️ | Commission de la plateforme réglable par plan, et par agence en dérogation : un taux, 0 % compris, et un plafond en FCFA par paiement ; vide, sans plafond ; les deux se figent au paiement (TCK-4098) |
 | P2 | 🛡️ | Reversement plateforme refusé vers une agence non active ; une agence `standard` non vérifiée est bloquée à l'approbation (TCK-594) |
 | P2 | 🛡️ | Les reversements plateforme d'une agence non active sont gelés, y compris s'ils ont été clôturés avant la suspension ; la clôture globale traite toutes les agences et liste les exclues avec leur motif (TCK-594) |
 | P2 | 🏢 | Un reversement programmé échu est rappelé une fois à son émetteur (TCK-594) |

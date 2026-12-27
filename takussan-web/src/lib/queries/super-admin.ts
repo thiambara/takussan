@@ -250,7 +250,7 @@ export async function postKycReview(
 
 export async function fetchAdminPlans(): Promise<PlansResponse> {
   const qs = new URLSearchParams();
-  qs.set('fields[plans]', 'id,code,label,description,monthly_price_xof,platform_fee_pct,trial_days,limits,is_active,sort_order,created_at,updated_at');
+  qs.set('fields[plans]', 'id,code,label,description,monthly_price_xof,platform_fee_pct,platform_fee_cap_xof,trial_days,limits,is_active,sort_order,created_at,updated_at');
   qs.set('sort', 'sort_order');
   return appelBff<PlansResponse>(cheminApi`/api/super-admin/plans?${qs.toString()}`);
 }
@@ -284,7 +284,7 @@ export async function fetchAdminSubscriptions(filtres: {
 
 export async function fetchAdminAgencySubscription(agencyId: number): Promise<AgencySubscriptionResponse> {
   const qs = new URLSearchParams();
-  qs.set('fields[agency_subscriptions]', 'id,agency_id,plan_id,status,trial_ends_at,current_period_start,current_period_end,ended_at,platform_fee_pct_override,limits_override,created_at,updated_at');
+  qs.set('fields[agency_subscriptions]', 'id,agency_id,plan_id,status,trial_ends_at,current_period_start,current_period_end,ended_at,platform_fee_pct_override,platform_fee_cap_xof_override,limits_override,created_at,updated_at');
   qs.set('include', 'plan');
   return appelBff<AgencySubscriptionResponse>(cheminApi`/api/super-admin/agencies/${agencyId}/subscription?${qs.toString()}`);
 }
@@ -294,7 +294,7 @@ export async function assignAdminAgencySubscription(
   payload: {
     plan_id: number;
     trial_ends_at?: string | null;
-    overrides?: { platform_fee_pct?: number | null; limits?: Record<string, number> };
+    overrides?: { platform_fee_pct?: number | null; platform_fee_cap_xof?: number | null; limits?: Record<string, number> };
   },
 ): Promise<AgencySubscriptionResponse> {
   return appelBff<AgencySubscriptionResponse>(cheminApi`/api/super-admin/agencies/${agencyId}/subscription`, { method: 'POST', body: payload });
@@ -308,6 +308,7 @@ export async function updateAdminAgencySubscriptionOverrides(
   agencyId: number,
   payload: {
     platform_fee_pct: number | null;
+    platform_fee_cap_xof: number | null;
     limits: { max_active_listings: number | null; max_agents: number | null; max_branches: number | null };
   },
 ): Promise<AgencySubscriptionResponse> {

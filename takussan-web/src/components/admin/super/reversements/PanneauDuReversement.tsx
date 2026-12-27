@@ -349,6 +349,8 @@ function Corps({ payout }: { readonly payout: PlatformPayout }) {
   const lignes = payout.payments ?? [];
   const total = payout.payments_count ?? lignes.length;
   const ventilation = payout.breakdown ?? null;
+  // TCK-4098 — les factures payées en ligne à la plateforme : dites seulement quand il y en a.
+  const factures = ventilation?.invoice && ventilation.invoice.count > 0 ? ventilation.invoice : null;
   return (
     <>
       <Chaine payout={payout} />
@@ -383,6 +385,7 @@ function Corps({ payout }: { readonly payout: PlatformPayout }) {
               {[
                 ventilation.lease.count > 0 ? t('loyers', { count: ventilation.lease.count }) : null,
                 ventilation.booking.count > 0 ? t('sejours', { count: ventilation.booking.count }) : null,
+                factures ? t('nombreDeFactures', { count: factures.count }) : null,
               ]
                 .filter(Boolean)
                 .join(' · ')}
@@ -395,7 +398,8 @@ function Corps({ payout }: { readonly payout: PlatformPayout }) {
               <li key={`${l.type}-${l.id}-${l.late_fee_only ? 'p' : 'l'}`} className="flex min-h-[1.875rem] items-center gap-2 px-2.5 py-1 text-detail max-md:min-h-11 max-md:text-[0.8125rem]">
                 <span className="w-[4.875rem] flex-none truncate font-mono text-[0.6875rem] text-muted-foreground">{l.reference_number ?? VALEUR_ABSENTE}</span>
                 <span className="min-w-0 flex-1 truncate">
-                  {l.property?.title ?? t('bienSansNom')}
+                  {l.property?.title ?? t(l.type === 'invoice' ? 'factureSansBien' : 'bienSansNom')}
+                  {l.type === 'invoice' && l.property ? <span className="text-muted-foreground"> · {t('facture')}</span> : null}
                   {l.late_fee_only ? <span className="text-muted-foreground"> · {t('penaliteSeule')}</span> : null}
                 </span>
                 <span className="flex-none tabular-nums">{fmt.montantCourt(Number(l.gross), l.currency)}</span>
@@ -411,6 +415,7 @@ function Corps({ payout }: { readonly payout: PlatformPayout }) {
           <dl className="grid grid-cols-2 gap-2">
             <LigneDeVentilation libelle={t('reservations')} groupe={ventilation.booking} devise={payout.currency} />
             <LigneDeVentilation libelle={t('baux')} groupe={ventilation.lease} devise={payout.currency} />
+            {factures ? <LigneDeVentilation libelle={t('factures')} groupe={factures} devise={payout.currency} /> : null}
           </dl>
         </div>
       ) : null}

@@ -4,7 +4,9 @@ namespace App\Observers;
 
 use App\Models\Agency;
 use App\Models\BookingPayment;
+use App\Models\Enums\InvoiceStatus;
 use App\Models\Enums\PaymentStatus;
+use App\Models\Invoice;
 use App\Models\LeasePayment;
 use App\Services\Billing\QuotaResolver;
 
@@ -26,8 +28,14 @@ class PaymentPlatformFeeObserver
 {
     public function __construct(private readonly QuotaResolver $quota) {}
 
-    public function saving(BookingPayment|LeasePayment $payment): void
+    public function saving(BookingPayment|LeasePayment|Invoice $payment): void
     {
+        if ($payment instanceof Invoice) {
+            $this->freezeOnInvoice($payment);
+
+            return;
+        }
+
         $this->freezeAgencyCommissionRate($payment);
 
         // Idempotent: only stamp the fee once. After it's set, even a status
@@ -46,7 +54,34 @@ class PaymentPlatformFeeObserver
             return;
         }
 
-        $payment->platform_fee_pct_at_payment = $this->quota->effectivePlatformFeePctForAgency($agencyId);
+        // TCK-4098 — le plafond se fige avec le taux : un plafond changé ensuite ne retouche aucun paiement.
+        $terms = $this->quota->platformFeeTermsForAgency($agencyId, $payment->currency);
+        $payment->platform_fee_pct_at_payment = $terms['pct'];
+        $payment->platform_fee_cap_at_payment = $terms['cap'];
+    }
+
+    /**
+     * TCK-4098 — une facture prend au règlement le taux et le plafond de son agence, comme un loyer ; remise à payer
+     * (ADR-0158), elle les perd : ils se figeront au vrai règlement.
+     */
+    private function freezeOnInvoice(Invoice $invoice): void
+    {
+        if (! $invoice->isDirty('status')) {
+            return;
+        }
+        if (in_array($invoice->status, [InvoiceStatus::Draft, InvoiceStatus::Sent, InvoiceStatus::Overdue], true)) {
+            $invoice->platform_fee_pct_at_payment = null;
+            $invoice->platform_fee_cap_at_payment = null;
+
+            return;
+        }
+        if ($invoice->status !== InvoiceStatus::Paid || $invoice->agency_id === null || $invoice->platform_fee_pct_at_payment !== null) {
+            return;
+        }
+
+        $terms = $this->quota->platformFeeTermsForAgency((int) $invoice->agency_id, $invoice->currency);
+        $invoice->platform_fee_pct_at_payment = $terms['pct'];
+        $invoice->platform_fee_cap_at_payment = $terms['cap'];
     }
 
     private function freezeAgencyCommissionRate(BookingPayment|LeasePayment $payment): void

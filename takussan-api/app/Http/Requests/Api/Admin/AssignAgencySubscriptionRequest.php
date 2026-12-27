@@ -22,6 +22,7 @@ class AssignAgencySubscriptionRequest extends BaseFormRequest
             'trial_ends_at' => ['nullable', 'date', new InstantIso, 'after:now'],
             'overrides' => ['nullable', 'array'],
             'overrides.platform_fee_pct' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'overrides.platform_fee_cap_xof' => ['nullable', 'integer', 'min:1', 'max:999999999'],
             'overrides.limits' => ['nullable', 'array'],
             'overrides.limits.max_active_listings' => ['nullable', 'integer', 'min:0'],
             'overrides.limits.max_agents' => ['nullable', 'integer', 'min:0'],

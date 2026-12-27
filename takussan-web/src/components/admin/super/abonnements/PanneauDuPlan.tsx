@@ -49,6 +49,8 @@ interface Brouillon extends Quotas {
   readonly code: string;
   readonly prix: string;
   readonly commission: string;
+  /** TCK-4098 — le plafond de la commission par paiement, en FCFA ; vide : sans plafond. */
+  readonly plafond: string;
   /** Un seul champ pour les deux contrôles : c'est une seule valeur du plan (`trial_days`). */
   readonly essai: { readonly avec: boolean; readonly jours: string };
   readonly description: string;
@@ -60,7 +62,7 @@ const QUOTAS_VIDES: Quotas = { max_active_listings: '', max_agents: '', max_bran
 
 function brouillonDe(plan: Plan | null): Brouillon {
   if (!plan) {
-    return { label: '', code: '', prix: '', commission: '', essai: { avec: false, jours: '' }, ...QUOTAS_VIDES, description: '', actif: true, ordre: '' };
+    return { label: '', code: '', prix: '', commission: '', plafond: '', essai: { avec: false, jours: '' }, ...QUOTAS_VIDES, description: '', actif: true, ordre: '' };
   }
   const quotas = { ...QUOTAS_VIDES };
   for (const cle of QUOTAS) {
@@ -72,6 +74,7 @@ function brouillonDe(plan: Plan | null): Brouillon {
     code: plan.code,
     prix: String(Number(plan.monthly_price_xof)),
     commission: String(Number(plan.platform_fee_pct)),
+    plafond: typeof plan.platform_fee_cap_xof === 'number' ? String(plan.platform_fee_cap_xof) : '',
     essai: { avec: plan.trial_days > 0, jours: plan.trial_days > 0 ? String(plan.trial_days) : '' },
     ...quotas,
     description: plan.description ?? '',
@@ -97,15 +100,19 @@ function lire(saisie: string, { entier = false, milliers = true, max = Number.PO
 interface Lecture {
   readonly prix: Lu;
   readonly commission: Lu;
+  readonly plafond: Lu;
   readonly essai: Lu;
   readonly quotas: Record<(typeof QUOTAS)[number], Lu>;
   readonly ordre: Lu;
 }
 
 function lecture(b: Brouillon): Lecture {
+  const plafond = lire(b.plafond, { entier: true, max: 999_999_999 });
   return {
     prix: lire(b.prix, { entier: true }),
     commission: lire(b.commission, { milliers: false, max: 100 }),
+    // Un plafond de 0 ne se saisit pas : ne rien prélever, c'est un taux de 0 %.
+    plafond: plafond === 0 ? ILLISIBLE : plafond,
     essai: b.essai.avec ? lire(b.essai.jours, { entier: true, max: 365 }) : 0,
     quotas: {
       max_active_listings: lire(b.max_active_listings, { entier: true }),
@@ -136,7 +143,7 @@ function memeSaisie(cle: keyof Brouillon, a: Brouillon[keyof Brouillon], b: Brou
 /** Le brouillon est-il envoyable ? Nom, code, prix et commission présents ; rien d'illisible ; essai d'au moins 1 jour. */
 function envoyable(b: Brouillon, l: Lecture, nouveau: boolean): boolean {
   if (b.label.trim() === '' || (nouveau && b.code.trim() === '')) return false;
-  if (!nombre(l.prix) || !nombre(l.commission)) return false;
+  if (!nombre(l.prix) || !nombre(l.commission) || l.plafond === ILLISIBLE) return false;
   if (b.essai.avec && !(nombre(l.essai) && l.essai >= 1)) return false;
   if (Object.values(l.quotas).some((q) => q === ILLISIBLE)) return false;
   return l.ordre !== ILLISIBLE;
@@ -154,6 +161,7 @@ export function corpsDeCreation(b: Brouillon, l: Lecture): Required<Pick<PlanPay
     label: b.label.trim(),
     monthly_price_xof: nombre(l.prix) ? l.prix : 0,
     platform_fee_pct: nombre(l.commission) ? l.commission : 0,
+    ...(nombre(l.plafond) ? { platform_fee_cap_xof: l.plafond } : {}),
     ...(b.description.trim() ? { description: b.description.trim() } : {}),
     ...(nombre(l.essai) && l.essai > 0 ? { trial_days: l.essai } : {}),
     ...(Object.keys(limits).length > 0 ? { limits } : {}),
@@ -170,6 +178,8 @@ export function corpsDeModification(plan: Plan, b: Brouillon, l: Lecture): PlanP
   if (description !== (plan.description ?? null)) corps.description = description;
   if (nombre(l.prix) && l.prix !== Number(plan.monthly_price_xof)) corps.monthly_price_xof = l.prix;
   if (nombre(l.commission) && l.commission !== Number(plan.platform_fee_pct)) corps.platform_fee_pct = l.commission;
+  const plafond = nombre(l.plafond) ? l.plafond : null;
+  if (l.plafond !== ILLISIBLE && plafond !== (plan.platform_fee_cap_xof ?? null)) corps.platform_fee_cap_xof = plafond;
   const essai = nombre(l.essai) ? l.essai : plan.trial_days;
   if (essai !== plan.trial_days) corps.trial_days = essai;
   const limits: Record<string, number | null> = {};
@@ -355,6 +365,11 @@ export function PanneauDuPlan({ plan, surFermer, surQuitter = surFermer, onModif
             {conflit('commission', 'commission', commissionLue(plan?.platform_fee_pct, fmt))}
           </Champ>
         </div>
+        <Champ id={champ('plafond')} libelle={t('champs.plafond')} suffixe="F" aide={t('champs.plafondAide')}>
+          <Input id={champ('plafond')} profil="montant" placeholder={t('champs.plafondExemple')} value={b.plafond} onChange={(e) => changer('plafond', e.target.value)} />
+          {l.plafond === ILLISIBLE ? <p className="mt-1 text-detail text-destructive">{t('champs.plafondRefus')}</p> : null}
+          {conflit('plafond', 'plafond', typeof plan?.platform_fee_cap_xof === 'number' ? fmt.montantCourt(plan.platform_fee_cap_xof, 'XOF') : t('champs.sansPlafond'))}
+        </Champ>
 
         <div className="space-y-2">
           <span className="block text-[0.8125rem] font-medium" id={champ('essai-groupe')}>{t('champs.essai')}</span>
@@ -613,6 +628,8 @@ function changementsDe(plan: Plan, corps: PlanPayload, { fmt, tRecap, tPlans, es
   const ligne = (cle: string, avant: ReactNode, apres: ReactNode) => lignes.push({ cle, libelle: tRecap(`champs.${cle}`), avant, apres });
   const montant = (v: number) => (v === 0 ? tPlans('gratuit') : fmt.montant(v, 'XOF'));
   if (corps.platform_fee_pct !== undefined) ligne('commission', commissionLue(plan.platform_fee_pct, fmt), commissionLue(corps.platform_fee_pct, fmt));
+  const plafond = (v: number | null | undefined) => (typeof v === 'number' ? fmt.montant(v, 'XOF') : tRecap('sansPlafond'));
+  if (corps.platform_fee_cap_xof !== undefined) ligne('plafond', plafond(plan.platform_fee_cap_xof), plafond(corps.platform_fee_cap_xof));
   if (corps.monthly_price_xof !== undefined) ligne('prix', montant(Number(plan.monthly_price_xof)), montant(corps.monthly_price_xof));
   if (corps.trial_days !== undefined) ligne('essai', essaiLu(plan.trial_days), essaiLu(corps.trial_days));
   if (corps.limits !== undefined) ligne('quotas', quotasDe(plan.limits ?? {}), quotasDe({ ...plan.limits, ...corps.limits }));

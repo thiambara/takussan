@@ -1321,6 +1321,7 @@ dans les `$queryFields` (TCK-575) : `response_deadline` en dépend.
 | bank_reconciled_at | datetime | oui | null | Rapprochement bancaire (`2026_04_28_000003`) | ➕ |
 | bank_statement_line_id | FK bank_statement_lines | oui | null | Ligne de relevé rapprochée (`nullOnDelete`) — index unique partiel `booking_payments_bank_line_unique` (`WHERE bank_statement_line_id IS NOT NULL`) : une ligne ne rapproche qu'un paiement | ➕ |
 | platform_fee_pct_at_payment | decimal(5,2) | oui | null | Taux de commission plateforme figé au paiement (`2026_05_07_000224`) | ➕ |
+| platform_fee_cap_at_payment | decimal(15,2) | oui | null | Plafond de cette commission, en FCFA, figé avec le taux ; `null` : sans plafond (`2026_12_27_409810`, TCK-4098) | ➕ |
 | platform_payout_id | FK platform_payouts | oui | null | Reversement plateforme qui l'a soldé (`nullOnDelete`) — cf. [§45](#45-platformpayout-) | ➕ |
 | received_by_landlord | boolean | | false | L'acompte a été **reçu par le bailleur** : jamais reversé, hors de l'encaissé de l'agence (`2026_12_27_351010`, TCK-4051, [ADR-0159](adr/0159-l-argent-est-tenu-par-celui-qui-l-a-recu.md)) | ➕ |
 | transaction_id | string | oui | null | ID transaction externe (passerelle) | |
@@ -1974,6 +1975,7 @@ d'un renouvellement (`renewed_from_lease_id` posé) qui n'a aucun garant passe, 
 | bank_reconciled_at | timestamp | oui | null | Rapprochement bancaire (`2026_04_28_000004`) ; scope `whereNotReconciled()` |
 | bank_statement_line_id | FK bank_statement_lines | oui | null | Ligne de relevé rapprochée (`nullOnDelete`, voir [BankStatementLine](#41-bankstatementline-)) ; unique partiel `lease_payments_bank_line_unique` `WHERE bank_statement_line_id IS NOT NULL` |
 | platform_fee_pct_at_payment | decimal(5,2) | oui | null | Taux de commission plateforme **figé** au passage à `paid` par `PaymentPlatformFeeObserver` (TCK-223, `2026_05_07_000224`) ; jamais recalculé ensuite |
+| platform_fee_cap_at_payment | decimal(15,2) | oui | null | Plafond de cette commission, en FCFA, figé avec le taux ; `null` : sans plafond (`2026_12_27_409810`, TCK-4098) |
 | platform_payout_id | FK platform_payouts | oui | null | Reversement plateforme qui a retenu cette commission (`nullOnDelete`, voir [PlatformPayout](#45-platformpayout-)) |
 | status | PaymentStatus | | 'pending' | Statut du **loyer**. Depuis TCK-593, un échec de paiement en ligne n'écrit plus `failed` : les lignes `failed` existantes ont été rouvertes en `pending` et marquées `metadata.reopened_from_failed_at` (`2026_10_07_150100`) |
 | late_fee_amount | decimal(14,2) | oui | null | Pénalité de retard appliquée — **renommée** depuis `late_fee` (`2026_04_25_120001`) |
@@ -2518,6 +2520,9 @@ Le modèle ne déclare ni `documents()` ni de relation vers les deux signataires
 | payment_method | string | oui | null | Canal du règlement en ligne, écrit par `PaymentGatewayService::recordInitiation()` (TCK-285, `2026_08_16_090000`) |
 | notes | text | oui | null | Libellé ou notes complémentaires |
 | metadata | jsonb | oui | null | Données complémentaires |
+| platform_fee_pct_at_payment | decimal(5,2) | oui | null | Taux de commission plateforme figé au règlement ; perdu si la facture est remise à payer (`2026_12_27_409810`, TCK-4098) |
+| platform_fee_cap_at_payment | decimal(15,2) | oui | null | Plafond de cette commission, en FCFA, figé avec le taux ; `null` : sans plafond (`2026_12_27_409810`, TCK-4098) |
+| platform_payout_id | FK platform_payouts | oui | null | Reversement plateforme qui a versé cette facture, payée en ligne à la plateforme, à l'agence (`nullOnDelete`, indexé) (TCK-4098) |
 | landlord_share | string(20) | oui | null | Ce que le bailleur reçoit de la facture : `exit_penalty` (indemnité de départ anticipé, au taux de commission du bail) ou `deposit_retention` (part retenue sur la caution, sans commission). Écrit au passage à `paid` ; **nul sur toute facture réglée avant la mise en service**, que `payouts:list-landlord-invoices` énumère (TCK-4053, ADR-0039, `2026_12_27_355010`) |
 | agency_commission_rate_at_payment | decimal(5,2) | oui | null | Taux de commission figé au règlement, pour ces seules factures (TCK-4053) |
 | landlord_payout_id | FK payouts | oui | null | Le reversement au bailleur qui a pris la facture, une seule fois (`nullOnDelete`, index `invoices_landlord_payout_idx`) (TCK-4053) |
@@ -3324,6 +3329,7 @@ consignant le refus d'une pièce de profil ; pièces attendues = toutes celles q
 | description | text | oui | null | |
 | monthly_price_xof | decimal(12,2) | | 0 | Prix mensuel hors taxes en XOF |
 | platform_fee_pct | decimal(5,2) | | 0 | Commission plateforme par défaut sur transactions (%) |
+| platform_fee_cap_xof | decimal(15,2) | oui | null | Plafond de la commission par paiement, en FCFA ; `null` : sans plafond (TCK-4098) |
 | trial_days | unsignedSmallInteger | | 0 | Période d'essai gratuite |
 | limits | jsonb | oui | null | Quotas (`max_active_listings`, `max_agents`, `max_branches`…) |
 | is_active | boolean | | true | Affichable dans le catalogue |
@@ -3358,6 +3364,7 @@ consignant le refus d'une pièce de profil ; pièces attendues = toutes celles q
 | current_period_end | datetime | | | |
 | ended_at | datetime | oui | null | Si non null, souscription archivée — une nouvelle peut être active |
 | platform_fee_pct_override | decimal(5,2) | oui | null | Si non null, écrase `Plan.platform_fee_pct` |
+| platform_fee_cap_xof_override | decimal(15,2) | oui | null | Si non null, écrase `Plan.platform_fee_cap_xof` (TCK-4098) |
 | limits_override | jsonb | oui | null | Quotas négociés ; merge sur `Plan.limits` |
 | created_at / updated_at | datetime | | auto | |
 
@@ -3420,6 +3427,7 @@ consignant le refus d'une pièce de profil ; pièces attendues = toutes celles q
 - `approver()` → belongsTo User (via `approved_by`)
 - `closer()` → belongsTo User (via `closed_by_id`) (TCK-594)
 - `payer()` → belongsTo User (via `paid_by_id`) (TCK-594)
+- `invoices()` → hasMany — les factures payées en ligne à la plateforme que ce reversement verse (TCK-4098)
 - `bookingPayments()`, `leasePayments()` → hasMany — les paiements dont ce reversement a retenu la commission (`platform_payout_id`, `2026_05_07_000224`)
 
 **Scopes :**

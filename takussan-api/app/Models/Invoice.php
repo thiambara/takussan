@@ -44,6 +44,9 @@ class Invoice extends AbstractModel
         'bank_reconciled_at', 'bank_statement_line_id',
     ];
 
+    /** TCK-4098 — ce que la plateforme retient à l'agence ne sort jamais avec la pièce brute : le client ne le lit pas. */
+    protected $hidden = ['platform_fee_pct_at_payment', 'platform_fee_cap_at_payment', 'platform_payout_id'];
+
     /** TCK-594 — le défaut de la colonne, lisible avant le premier `refresh()`. */
     protected $attributes = [
         'kind' => 'invoice',
@@ -67,6 +70,8 @@ class Invoice extends AbstractModel
         'reminders_sent_count' => 'integer',
         'bank_reconciled_at' => 'datetime',
         'agency_commission_rate_at_payment' => 'decimal:2',
+        'platform_fee_pct_at_payment' => 'decimal:2',
+        'platform_fee_cap_at_payment' => 'decimal:2',
         'landlord_payout_amount' => 'decimal:2',
         'landlord_payout_commission_rate' => 'decimal:2',
         'landlord_payout_commission_amount' => 'decimal:2',
@@ -264,12 +269,13 @@ class Invoice extends AbstractModel
      * TCK-1417 (P141.04) — ce qui attend un crédit du relevé de l'agence : le scope que partagent
      * le matcher (`ReconciliationMatcher`) et la recherche manuelle (`PaymentSearchService`).
      *
-     * Les seules factures encaissables (TCK-724).
+     * Les seules factures encaissables (TCK-724), sans celles que la plateforme a encaissées (TCK-4098) : leur argent arrive
+     * fondu dans le net de son reversement, comme celui d'un loyer payé en ligne (TCK-1415).
      */
     public function scopeAwaitingBankCredit(Builder $query, int $agencyId): Builder
     {
-        return $query->whereNotReconciled()
+        return FacturesDuBailleur::horsPlateforme($query->whereNotReconciled()
             ->where($query->qualifyColumn('agency_id'), $agencyId)
-            ->reconcilable();
+            ->reconcilable());
     }
 }

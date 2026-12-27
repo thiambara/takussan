@@ -1884,6 +1884,8 @@ class PaymentGatewayService
             $meta['gateway'][InvoiceRefundNote::KEY] = ['transaction_id' => $transactionId, 'amount' => $amount, 'at' => $at];
             event(new InvoiceRefunded((int) $payment->getKey(), $newPart));
             app(PayoutClawbacks::class)->recordInvoiceRefund($payment, $newPart, Carbon::parse($at));
+            // TCK-4098 — déjà versée à l'agence par la plateforme : signalée, comme un loyer (TCK-2320).
+            app(PlatformPayoutRefundSignal::class)->record($payment, Carbon::parse($at));
         }
 
         return $meta;

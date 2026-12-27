@@ -32,6 +32,7 @@ export function BlocDeLOffre({ abonnement, quota, lienFactures = false }: BlocDe
   const t = useTranslations('billing.offre');
   const fmt = useFormatteurs();
   const plan = abonnement.plan;
+  const taux = fmt.nombre(abonnement.effective_platform_fee_pct, { maximumFractionDigits: 2 });
   const succursales = abonnement.effective_limits.max_branches;
 
   return (
@@ -59,7 +60,9 @@ export function BlocDeLOffre({ abonnement, quota, lienFactures = false }: BlocDe
               <span className="text-sm text-muted-foreground">{t('parMois')}</span>
             </p>
             <p className="mt-0.5 text-ui text-pretty text-muted-foreground">
-              {t('commission', { taux: fmt.nombre(abonnement.effective_platform_fee_pct, { maximumFractionDigits: 2 }) })}
+              {typeof abonnement.effective_platform_fee_cap_xof === 'number'
+                ? t('commissionPlafonnee', { taux, plafond: fmt.montant(abonnement.effective_platform_fee_cap_xof, 'XOF') })
+                : t('commission', { taux })}
             </p>
           </>
         ) : null}

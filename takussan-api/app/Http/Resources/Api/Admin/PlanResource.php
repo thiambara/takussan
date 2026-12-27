@@ -16,6 +16,7 @@ class PlanResource extends BaseResource
             'description' => $this->description,
             'monthly_price_xof' => (float) $this->monthly_price_xof,
             'platform_fee_pct' => (float) $this->platform_fee_pct,
+            'platform_fee_cap_xof' => $this->platform_fee_cap_xof !== null ? (float) $this->platform_fee_cap_xof : null,
             'trial_days' => (int) $this->trial_days,
             'limits' => $this->limits ?? [],
             'is_active' => (bool) $this->is_active,

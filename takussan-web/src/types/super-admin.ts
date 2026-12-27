@@ -139,6 +139,7 @@ export type AdminSubscriptionPreviewSide = {
   plan: { id: number; code: string; label: string } | null;
   monthly_amount: string | null;
   fee_pct: string;
+  fee_cap?: string | null;
   limits: Record<string, number | null>;
 };
 export type AdminSubscriptionPreview = {
@@ -253,6 +254,8 @@ export type Plan = {
   description: string | null;
   monthly_price_xof: number;
   platform_fee_pct: number;
+  /** TCK-4098 — le plafond de la commission par paiement, en FCFA ; `null` : sans plafond. */
+  platform_fee_cap_xof?: number | null;
   trial_days: number;
   limits: Record<string, number>;
   is_active: boolean;
@@ -277,6 +280,7 @@ export type PlanPayload = {
   description?: string | null;
   monthly_price_xof?: number;
   platform_fee_pct?: number;
+  platform_fee_cap_xof?: number | null;
   trial_days?: number;
   /** TCK-3046 — au `PATCH`, une clé à `null` retire la borne (l'API fusionne clé par clé). */
   limits?: Record<string, number | null>;
@@ -294,8 +298,10 @@ export type AgencySubscription = {
   current_period_end: string;
   ended_at: string | null;
   platform_fee_pct_override: number | null;
+  platform_fee_cap_xof_override?: number | null;
   limits_override: Record<string, number>;
   effective_platform_fee_pct: number;
+  effective_platform_fee_cap_xof?: number | null;
   effective_limits: Record<string, number>;
   plan?: Plan;
   created_at: string | null;
@@ -1296,7 +1302,7 @@ export type PlatformPayout = {
   processed_at: string | null;
   failure_reason: string | null;
   metadata: Record<string, unknown> | null;
-  breakdown?: { booking: PlatformPayoutBreakdownGroup; lease: PlatformPayoutBreakdownGroup } | null;
+  breakdown?: { booking: PlatformPayoutBreakdownGroup; lease: PlatformPayoutBreakdownGroup; invoice?: PlatformPayoutBreakdownGroup } | null;
   /** TCK-2320 (P39.07) — les lignes remboursées depuis le versement : un signal, sans montant. */
   refunded_since_paid?: PlatformPayoutRefundedLine[];
   // TCK-3044 — l'agence et les trois mains NOMMÉES, les lignes du reversement (contrat de TCK-3043, console seule).
@@ -1317,7 +1323,7 @@ export type PlatformPayout = {
 export type PlatformPayoutPerson = { id: number; name: string | null };
 
 export type PlatformPayoutPaymentLine = {
-  type: 'booking_payment' | 'lease_payment';
+  type: 'booking_payment' | 'lease_payment' | 'invoice';
   id: number;
   reference_number: string | null;
   property: { id: number; title: string | null } | null;
@@ -1362,7 +1368,7 @@ export type PlatformPayoutClosePreview = {
 // fin TCK-3044
 
 export type PlatformPayoutRefundedLine = {
-  payment_type: 'lease_payment' | 'booking_payment';
+  payment_type: 'lease_payment' | 'booking_payment' | 'invoice';
   payment_id: number;
   reference_number: string;
   refunded_at: string;

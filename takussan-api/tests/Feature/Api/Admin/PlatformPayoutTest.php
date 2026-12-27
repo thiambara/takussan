@@ -390,7 +390,11 @@ class PlatformPayoutTest extends TestCase
         }
         $nets = array_sum(array_map(fn (array $p) => (float) $p['net'], $data['payments']));
         $this->assertSame((float) $payout->net_amount, $nets);
-        $this->assertEquals(['booking' => ['count' => 2, 'gross' => 140000.0, 'fees' => 7000.0], 'lease' => ['count' => 2, 'gross' => 70000.0, 'fees' => 3500.0]], $data['breakdown']);
+        $this->assertEquals([
+            'booking' => ['count' => 2, 'gross' => 140000.0, 'fees' => 7000.0],
+            'lease' => ['count' => 2, 'gross' => 70000.0, 'fees' => 3500.0],
+            'invoice' => ['count' => 0, 'gross' => 0.0, 'fees' => 0.0],
+        ], $data['breakdown']);
     }
 
     /** TCK-3043 — la même ressource sert l'agence : ni le nom des opérateurs ni les lignes n'y sortent. */

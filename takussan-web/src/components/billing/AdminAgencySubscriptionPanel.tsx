@@ -160,8 +160,8 @@ export function AdminAgencySubscriptionPanel({ agencyId, agencyName }: { agencyI
  * `updated_at`. Un renouvellement ou une fin d'essai écrit l'abonnement sans y toucher : la saisie en cours reste. Des
  * dérogations changées par un autre remplacent le formulaire, qui renvoie toujours les quatre.
  */
-function cleDuFormulaire({ id, platform_fee_pct_override: commission, limits_override: limites }: AgencySubscription): string {
-  return JSON.stringify([id, commission ?? null, ...LIMITES.map((cle) => limites?.[cle] ?? null)]);
+function cleDuFormulaire({ id, platform_fee_pct_override: commission, platform_fee_cap_xof_override: plafond, limits_override: limites }: AgencySubscription): string {
+  return JSON.stringify([id, commission ?? null, plafond ?? null, ...LIMITES.map((cle) => limites?.[cle] ?? null)]);
 }
 
 /** Maquette (`BoutonConsole`) : 32 px, `px-3`, 13 px. */
@@ -179,12 +179,18 @@ function ResumeDeLAbonnement({ subscription, gestes }: { readonly subscription: 
   const fmt = useFormatteurs();
   const pourcent = usePourcent();
   const quota = subscription.effective_limits?.max_active_listings;
+  const plafond = subscription.effective_platform_fee_cap_xof;
   const statut = subscription.status !== 'active' && tSub.has(`status.${subscription.status}`) ? tSub(`status.${subscription.status}`) : null;
   const plan = subscription.plan?.label ?? `#${subscription.plan_id}`;
   const lignes: [string, string][] = [
     [t('plan'), statut ? `${plan} · ${statut}` : plan],
     [t('prix'), subscription.plan ? t('prixValeur', { prix: fmt.montant(subscription.plan.monthly_price_xof) }) : '—'],
-    [t('commission'), t('commissionValeur', { commission: pourcent(subscription.effective_platform_fee_pct) })],
+    [
+      t('commission'),
+      typeof plafond === 'number'
+        ? t('commissionPlafonnee', { commission: pourcent(subscription.effective_platform_fee_pct), plafond: fmt.montant(plafond) })
+        : t('commissionValeur', { commission: pourcent(subscription.effective_platform_fee_pct) }),
+    ],
     [t('quota'), quota === null || quota === undefined ? t('illimite') : t('quotaValeur', { count: quota })],
     // Un abonnement clos ne se renouvelle pas ; un essai se renouvelle à sa fin d'essai.
     [t('renouvellement'), subscription.status === 'ended' ? '—' : fmt.date(subscription.status === 'trialing' && subscription.trial_ends_at ? subscription.trial_ends_at : subscription.current_period_end)],
@@ -195,6 +201,7 @@ function ResumeDeLAbonnement({ subscription, gestes }: { readonly subscription: 
   const libelles = { max_active_listings: tSub('activeListings'), max_agents: tSub('agents'), max_branches: tSub('branches') };
   const derogations: { label: string; value: string }[] = [];
   if (subscription.platform_fee_pct_override !== null) derogations.push({ label: tSub('platformFee'), value: `${subscription.platform_fee_pct_override}%` });
+  if (typeof subscription.platform_fee_cap_xof_override === 'number') derogations.push({ label: tSub('platformFeeCap'), value: fmt.montant(subscription.platform_fee_cap_xof_override) });
   for (const [cle, label] of Object.entries(libelles)) {
     const valeur = limites[cle];
     if (valeur !== undefined && valeur !== null) derogations.push({ label, value: String(valeur) });
@@ -277,6 +284,8 @@ export function DialogueChangerDePlan({ agencyId, agencyName, ouvert, surChangem
   const lu = apercu.data?.data ?? null;
   const prix = (cote: AdminSubscriptionPreviewSide | null | undefined) =>
     cote?.monthly_amount === null || cote?.monthly_amount === undefined ? '—' : t('prixParMois', { prix: fmt.montant(Number(cote.monthly_amount)) });
+  const plafond = (cote: AdminSubscriptionPreviewSide | null | undefined) =>
+    cote?.fee_cap === null || cote?.fee_cap === undefined ? t('sansPlafond') : fmt.montant(Number(cote.fee_cap));
   const quota = (cote: AdminSubscriptionPreviewSide | null | undefined) => {
     const n = cote?.limits?.max_active_listings;
     return n === null || n === undefined ? t('illimite') : t('biens', { count: n });
@@ -285,6 +294,7 @@ export function DialogueChangerDePlan({ agencyId, agencyName, ouvert, surChangem
   const changements: ChangementDuGeste[] = lu
     ? [
         { cle: 'commission', libelle: t('commission'), avant: pourcent(lu.from?.fee_pct), apres: pourcent(lu.to.fee_pct) },
+        ...(plafond(lu.from) === plafond(lu.to) ? [] : [{ cle: 'plafond', libelle: t('plafond'), avant: plafond(lu.from), apres: plafond(lu.to) }]),
         { cle: 'quota', libelle: t('quota'), avant: quota(lu.from), apres: quota(lu.to) },
         { cle: 'prix', libelle: t('prix'), avant: prix(lu.from), apres: prix(lu.to) },
       ]
@@ -443,7 +453,7 @@ const LIBELLE_LIMITE: Record<Limite, 'listings' | 'agents' | 'branches'> = {
 };
 
 /** Les clés de l'API qui ont leur champ ici : leur erreur se dit dessous, celle de toute autre au-dessus du bouton. */
-const CHAMPS_DES_DEROGATIONS = ['platform_fee_pct', ...LIMITES.map((cle) => `limits.${cle}`)];
+const CHAMPS_DES_DEROGATIONS = ['platform_fee_pct', 'platform_fee_cap_xof', ...LIMITES.map((cle) => `limits.${cle}`)];
 
 function enChamp(value: number | null | undefined): string {
   return value === null || value === undefined ? '' : String(value);
@@ -462,8 +472,8 @@ function lisible(champ: string): boolean {
 
 /**
  * TCK-2222 (P214.01, décision du porteur du 2026-10-24) — « Modifier les dérogations », séparé de
- * « Changer de plan » : modifie sur place l'abonnement ouvert (commission, trois quotas), sans le
- * clore ; la période et l'essai restent. Les champs partent des dérogations en cours, et les quatre
+ * « Changer de plan » : modifie sur place l'abonnement ouvert (commission, son plafond, trois quotas), sans le
+ * clore ; la période et l'essai restent. Les champs partent des dérogations en cours, et tous
  * partent toujours : un champ vide retire la dérogation, la valeur du plan revient.
  */
 function OverridesCard({
@@ -484,6 +494,7 @@ function OverridesCard({
   const idTitre = useId();
   const idChamp = useId();
   const [fee, setFee] = useState(enChamp(subscription.platform_fee_pct_override));
+  const [plafond, setPlafond] = useState(enChamp(subscription.platform_fee_cap_xof_override));
   const [limits, setLimits] = useState<Record<Limite, string>>({
     max_active_listings: enChamp(subscription.limits_override?.max_active_listings),
     max_agents: enChamp(subscription.limits_override?.max_agents),
@@ -496,6 +507,7 @@ function OverridesCard({
     mutationKey: cleDesDerogations(agencyId),
     mutationFn: () => avecGardeDoubleFacteur(() => updateAdminAgencySubscriptionOverrides(agencyId, {
       platform_fee_pct: enValeur(fee, false),
+      platform_fee_cap_xof: enValeur(plafond),
       limits: {
         max_active_listings: enValeur(limits.max_active_listings),
         max_agents: enValeur(limits.max_agents),
@@ -551,6 +563,21 @@ function OverridesCard({
           />
           {erreurDe('platform_fee_pct', `${idChamp}-fee`)}
         </div>
+        <div className="space-y-1.5">
+          <Label htmlFor={`${idChamp}-plafond`}>{t('overrides.cap')}</Label>
+          <Input
+            id={`${idChamp}-plafond`}
+            profil="montant"
+            placeholder={t('overrides.planValue')}
+            value={plafond}
+            onChange={(event) => {
+              setPlafond(event.target.value);
+              corriger('platform_fee_cap_xof');
+            }}
+            {...reliure('platform_fee_cap_xof', `${idChamp}-plafond`)}
+          />
+          {erreurDe('platform_fee_cap_xof', `${idChamp}-plafond`)}
+        </div>
         {LIMITES.map((cle) => (
           <div key={cle} className="space-y-1.5">
             <Label htmlFor={`${idChamp}-${cle}`}>{t(`overrides.${LIBELLE_LIMITE[cle]}`)}</Label>
@@ -573,7 +600,7 @@ function OverridesCard({
           <Button
             type="button"
             variant="outline"
-            disabled={mutation.isPending || !lisible(fee) || LIMITES.some((cle) => !lisible(limits[cle]))}
+            disabled={mutation.isPending || !lisible(fee) || !lisible(plafond) || LIMITES.some((cle) => !lisible(limits[cle]))}
             focusableWhenDisabled={mutation.isPending}
             onClick={() => mutation.mutate()}
           >
