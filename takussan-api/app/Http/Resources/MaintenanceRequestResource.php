@@ -32,7 +32,7 @@ class MaintenanceRequestResource extends BaseResource
     private const QUOTE_FIELDS = [
         'quote_amount', 'quote_currency', 'quote_submitted_at', 'quote_decision_at',
         'quote_decision_by_id', 'quote_rejection_reason', 'quote_decision_by',
-        'quote_lines', 'quote_valid_until', 'quote_estimated_duration_days',
+        'quote_lines', 'quote_valid_until', 'quote_estimated_duration_days', 'quote_version',
     ];
 
     /**
@@ -95,6 +95,8 @@ class MaintenanceRequestResource extends BaseResource
             'quote_lines' => $this->quote_lines,
             'quote_valid_until' => $this->calendarDate($this->quote_valid_until),
             'quote_estimated_duration_days' => $this->quote_estimated_duration_days,
+            // P367.02 — ce que renvoie qui approuve ou refuse (`expected_version`).
+            'quote_version' => $this->resource->versionDuDevis(),
             'scheduled_at' => $this->iso($this->scheduled_at),
             'started_at' => $this->iso($this->started_at),
             'completed_at' => $this->iso($this->completed_at),

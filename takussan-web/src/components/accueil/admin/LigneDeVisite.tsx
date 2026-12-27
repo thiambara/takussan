@@ -82,7 +82,7 @@ export function LigneDeVisite({
   // les rappels d'un composant démonté ne jouent pas (même mécanisme que P243.01).
   const onConfirmer = async (_: PropertyVisit, heure: HeureProposee) => {
     try {
-      const r = await confirmer.mutateAsync({ id: v.id, ...(heure.start ? { scheduled_at: heure.start } : {}) });
+      const r = await confirmer.mutateAsync({ id: v.id, expected_scheduled_at: v.scheduled_at, ...(heure.start ? { scheduled_at: heure.start } : {}) });
       toast.add({ title: t('confirmee', { quand: `${jour ?? ''} ${heure.label}`.trim() }), type: 'success' });
       if (r.sms_sent === false) toast.add({ title: tPlanning('smsWithheld.title'), description: tPlanning('smsWithheld.description'), type: 'warning' });
     } catch (e) {

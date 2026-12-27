@@ -1128,4 +1128,24 @@ class LeaseSignatureTest extends TestCase
         $this->assertSame(LeaseStatus::Draft, $this->lease->fresh()->status);
         $this->assertNull($this->lease->fresh()->contract_sha256);
     }
+
+    /** P367.04 — ni code ni signature pour un contrat refait depuis que la page l'a lu. */
+    public function test_un_contrat_refait_depuis_la_lecture_ne_se_signe_pas(): void
+    {
+        $this->requestSignature()->assertOk();
+        $lue = $this->lease->fresh()->contract_sha256;
+        $this->lease->fresh()->update(['monthly_rent' => 999000]);
+        $this->requestSignature()->assertOk();
+        $this->assertNotSame($lue, $this->lease->fresh()->contract_sha256);
+
+        Sanctum::actingAs($this->tenantUser);
+        $this->postJson("/api/leases/{$this->lease->id}/signature/otp", ['role' => 'tenant', 'expected_version' => $lue])
+            ->assertStatus(409)->assertJsonPath('code', 'common.changed_since_read');
+        Notification::assertNotSentTo($this->tenantUser, LeaseSignatureCodeNotification::class);
+
+        $this->sendCode($this->tenantUser, 'tenant')->assertStatus(202);
+        $signer = ['role' => 'tenant', 'code' => $this->lastCode($this->tenantUser)];
+        $this->postJson("/api/leases/{$this->lease->id}/signature", $signer + ['expected_version' => $lue])->assertStatus(409);
+        $this->postJson("/api/leases/{$this->lease->id}/signature", $signer + ['expected_version' => $this->lease->fresh()->contract_sha256])->assertOk();
+    }
 }

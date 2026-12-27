@@ -252,6 +252,9 @@ return [
         'spotlight_key_reused' => 'Cette demande d’achat a déjà servi pour une autre ville : rouvrez le formulaire.',
     ],
     // TCK-3051 — une décision sur un fil signalé ne se prend qu'une fois.
+    'common' => [
+        'changed_since_read' => 'Le contenu a changé depuis que vous l\'avez lu. Relisez-le, puis recommencez.',
+    ],
     'conversation_report' => [
         'already_handled' => 'Les signalements de ce fil ont déjà été traités.',
     ],
@@ -1040,6 +1043,7 @@ return [
         'role_primary_admin' => 'Impossible de retirer son rôle à l\'administrateur principal de l\'agence.',
     ],
     'visit' => [
+        'schedule_changed_since_read' => 'L\'heure de la visite a changé. Relisez-la avant de confirmer.',
         'active_limit_reached' => 'Vous avez déjà :max visites en cours sur ce bien. Annulez-en une avant d\'en demander une autre.',
         'already_assigned' => 'Cette visite est déjà prise en charge par un autre membre de l\'agence.',
         // TCK-2585 — attribution en lot : l'agent désigné n'est pas du personnel de l'agence du bien.

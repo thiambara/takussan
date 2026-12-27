@@ -73,7 +73,7 @@ export function MaintenanceProviderResponse({ request }: { readonly request: Mai
       ) : (
         <div className="mt-4 flex flex-wrap gap-2">
           {canAccept ? (
-            <Button type="button" className="h-11 sm:h-9" disabled={pending} onClick={() => accept.mutate()}>
+            <Button type="button" className="h-11 sm:h-9" disabled={pending} onClick={() => accept.mutate({ expected_scheduled_at: request.scheduled_at ?? null })}>
               {t('accept')}
             </Button>
           ) : null}

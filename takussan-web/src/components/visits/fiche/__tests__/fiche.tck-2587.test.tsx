@@ -201,7 +201,7 @@ describe('TCK-2587 lot B — à confirmer (téléphone)', () => {
     monter();
     fireEvent.click(screen.getByRole('button', { name: '15:30' }));
     fireEvent.click(screen.getByRole('button', { name: 'Confirmer pour mer. 11 à 15:30' }));
-    await waitFor(() => expect(confirmer.mutateAsync).toHaveBeenCalledWith({ scheduled_at: '2026-11-11T15:30:00Z' }));
+    await waitFor(() => expect(confirmer.mutateAsync).toHaveBeenCalledWith({ scheduled_at: '2026-11-11T15:30:00Z', expected_scheduled_at: '2026-11-11T14:00:00Z' }));
   });
 
   it('« Autre… » ouvre le choix du jour et de l’heure ; « Confirmer à 16:00 » poste cet instant et referme', async () => {
@@ -211,7 +211,7 @@ describe('TCK-2587 lot B — à confirmer (téléphone)', () => {
     expect(within(dialogue).getByLabelText(f.autreHeure.jour)).toHaveValue('2026-11-11');
     fireEvent.click(within(dialogue).getByRole('button', { name: '16:00' }));
     fireEvent.click(within(dialogue).getByRole('button', { name: 'Confirmer à 16:00' }));
-    await waitFor(() => expect(confirmer.mutateAsync).toHaveBeenCalledWith({ scheduled_at: '2026-11-11T16:00:00Z' }));
+    await waitFor(() => expect(confirmer.mutateAsync).toHaveBeenCalledWith({ scheduled_at: '2026-11-11T16:00:00Z', expected_scheduled_at: '2026-11-11T14:00:00Z' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
@@ -396,7 +396,7 @@ describe('TCK-2587 lot B — bureau', () => {
     expect(screen.getByText('Demandée il y a 3 h par Abdoulaye Cissé pour mercredi 11 novembre, l’après-midi')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: f.bureau.proposerAutreHeure })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Confirmer à 15:00' }));
-    await waitFor(() => expect(confirmer.mutateAsync).toHaveBeenCalledWith({ scheduled_at: '2026-11-11T15:00:00Z' }));
+    await waitFor(() => expect(confirmer.mutateAsync).toHaveBeenCalledWith({ scheduled_at: '2026-11-11T15:00:00Z', expected_scheduled_at: '2026-11-11T14:00:00Z' }));
   });
 
   it('jour J : « Visite de 10:57 », la barre du jour avec le message et « Commencer » ; un seul h1', () => {
@@ -697,7 +697,7 @@ describe('TCK-2869 — le bailleur confirme à une autre heure (`abilities.confi
     expect(etat.creneaux.some(([bien, jour, agent]) => bien === 10 && jour === '2026-11-11' && agent === 7)).toBe(true);
     fireEvent.click(within(dialogue).getByRole('button', { name: '16:00' }));
     fireEvent.click(within(dialogue).getByRole('button', { name: 'Confirmer à 16:00' }));
-    await waitFor(() => expect(confirmer.mutateAsync).toHaveBeenCalledWith({ scheduled_at: '2026-11-11T16:00:00Z' }));
+    await waitFor(() => expect(confirmer.mutateAsync).toHaveBeenCalledWith({ scheduled_at: '2026-11-11T16:00:00Z', expected_scheduled_at: '2026-11-11T14:00:00Z' }));
     // Ce geste seul : ni « Terminer », ni « Absent », ni « Replanifier », ni « Annuler ».
     expect(screen.queryByRole('button', { name: f.barre.terminer })).toBeNull();
     expect(screen.queryByRole('button', { name: f.barre.absent })).toBeNull();
@@ -718,7 +718,7 @@ describe('TCK-2869 — le bailleur confirme à une autre heure (`abilities.confi
     const dialogue = await screen.findByRole('dialog');
     fireEvent.click(within(dialogue).getByRole('button', { name: '16:00' }));
     fireEvent.click(within(dialogue).getByRole('button', { name: 'Confirmer à 16:00' }));
-    await waitFor(() => expect(confirmer.mutateAsync).toHaveBeenCalledWith({ scheduled_at: '2026-11-11T16:00:00Z' }));
+    await waitFor(() => expect(confirmer.mutateAsync).toHaveBeenCalledWith({ scheduled_at: '2026-11-11T16:00:00Z', expected_scheduled_at: '2026-11-11T14:00:00Z' }));
   });
 
   it('au bureau, l’en-tête du bailleur porte « Proposer une autre heure » et « Confirmer », et aucun geste du personnel', async () => {
@@ -813,7 +813,7 @@ describe('TCK-2882 — la vignette de carte, « Absent » qui prévient, le chev
     const liste = menu.parentElement as HTMLElement;
     expect(within(liste).getAllByRole('button').map((b) => b.textContent)).toEqual(['Confirmer 10:00', 'Confirmer 15:30', 'Confirmer 16:00']);
     fireEvent.click(within(liste).getByRole('button', { name: 'Confirmer 15:30' }));
-    await waitFor(() => expect(confirmer.mutateAsync).toHaveBeenCalledWith({ scheduled_at: '2026-11-11T15:30:00Z' }));
+    await waitFor(() => expect(confirmer.mutateAsync).toHaveBeenCalledWith({ scheduled_at: '2026-11-11T15:30:00Z', expected_scheduled_at: '2026-11-11T14:00:00Z' }));
   });
 
   it('AC7 — une demande à heure fixée n’a qu’une heure : pas de chevron', () => {

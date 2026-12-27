@@ -109,7 +109,7 @@ export function ServiceProviderBillsTable({ mode, onPaid, titreMasque = false }:
                 variant="destructive"
                 disabled={reason.trim() === '' || reject.isPending}
                 onClick={async () => {
-                  if (await act(() => reject.mutateAsync({ id: bill.id, rejection_reason: reason.trim() }))) {
+                  if (await act(() => reject.mutateAsync({ id: bill.id, rejection_reason: reason.trim(), expected_version: bill.version ?? undefined }))) {
                     setRejecting(null);
                     setReasons((prev) => ({ ...prev, [bill.id]: '' }));
                   }
@@ -143,7 +143,7 @@ export function ServiceProviderBillsTable({ mode, onPaid, titreMasque = false }:
                 disabled={validate.isPending}
                 onClick={() =>
                   void act(() =>
-                    validate.mutateAsync({ id: bill.id, rechargeable_to_landlord: rechargeable[bill.id] ?? bill.rechargeable_to_landlord }),
+                    validate.mutateAsync({ id: bill.id, rechargeable_to_landlord: rechargeable[bill.id] ?? bill.rechargeable_to_landlord, expected_version: bill.version ?? undefined }),
                   )
                 }
               >

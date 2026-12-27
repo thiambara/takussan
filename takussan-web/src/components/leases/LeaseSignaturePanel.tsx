@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/toast';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { useVersionLue, versionChangee } from '@/hooks/useVersionLue';
 import { formatDate } from '@/lib/format';
 import {
   useActivateLease,
@@ -55,6 +56,9 @@ export function LeaseSignaturePanel({ lease, onActive }: LeaseSignaturePanelProp
   const question = lease.settlement_question ?? null;
   const reprise = useDeclarationDeReprise(question, saisieDuBail(lease));
 
+  // P367.04 — le contrat que la personne a pu ouvrir en arrivant ; refait par un autre depuis, il se relit avant de signer.
+  const lue = useVersionLue(lease.contract_sha256, true);
+
   if (lease.status !== 'draft' && lease.status !== 'pending_signature') return null;
 
   const frozen = lease.status === 'pending_signature' && Boolean(lease.contract_sha256);
@@ -72,6 +76,7 @@ export function LeaseSignaturePanel({ lease, onActive }: LeaseSignaturePanelProp
     if (!declaration) return;
     try {
       await requestSignature.mutateAsync(declaration.rent_settled_until !== undefined ? declaration : undefined);
+      lue.relire();
       toast.add({ title: t('requestedToast'), type: 'success' });
     } catch (e) {
       onError(e);
@@ -133,7 +138,15 @@ export function LeaseSignaturePanel({ lease, onActive }: LeaseSignaturePanelProp
                   </p>
                 )}
                 {!signature && canSignAs.includes(role) && (
-                  <SignWithCode leaseId={lease.id} role={role} onError={onError} clearError={() => setError(null)} onActive={onActive} />
+                  <SignWithCode
+                    leaseId={lease.id}
+                    role={role}
+                    version={lue.version}
+                    onError={(e) => {
+                      if (versionChangee(e)) lue.relire();
+                      onError(e);
+                    }}
+                    clearError={() => setError(null)} onActive={onActive} />
                 )}
               </li>
             );
@@ -187,13 +200,15 @@ export function LeaseSignaturePanel({ lease, onActive }: LeaseSignaturePanelProp
 interface SignWithCodeProps {
   readonly leaseId: number;
   readonly role: LeaseSignatureRole;
+  /** L'empreinte du contrat lu. */
+  readonly version: string | undefined;
   readonly onError: (e: unknown) => void;
   readonly clearError: () => void;
   readonly onActive?: () => void;
 }
 
 /** Recevoir son code, puis le saisir. Six chiffres, rien d'autre. */
-function SignWithCode({ leaseId, role, onError, clearError, onActive }: SignWithCodeProps) {
+function SignWithCode({ leaseId, role, version, onError, clearError, onActive }: SignWithCodeProps) {
   const t = useTranslations('lease.signature');
   const toast = useToast();
   const sendCode = useSendLeaseSignatureCode(leaseId);
@@ -207,7 +222,7 @@ function SignWithCode({ leaseId, role, onError, clearError, onActive }: SignWith
   async function handleSend() {
     clearError();
     try {
-      const res = await sendCode.mutateAsync({ role });
+      const res = await sendCode.mutateAsync({ role, expected_version: version });
       setSent(res.data);
       // TCK-620 (ADR-0060) — un code parti par SMS revient hors production ; celui d'un e-mail jamais.
       setApercu(codeApercu(res));
@@ -221,7 +236,7 @@ function SignWithCode({ leaseId, role, onError, clearError, onActive }: SignWith
     if (!valid) return;
     clearError();
     try {
-      const res = await sign.mutateAsync({ role, code });
+      const res = await sign.mutateAsync({ role, code, expected_version: version });
       setCode('');
       toast.add({
         title: res.data.status === 'active' ? t('activatedToast') : t('signedToast'),

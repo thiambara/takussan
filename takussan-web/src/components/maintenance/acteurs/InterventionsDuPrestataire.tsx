@@ -264,7 +264,7 @@ function CarteAAccepter({ ligne }: { readonly ligne: InterventionEnFile }) {
       ) : peutAccepter || peutRefuser ? (
         <div className="mt-3 flex gap-2">
           {peutAccepter ? (
-            <Button type="button" size="lg" className="min-w-0 flex-1" disabled={enCours} onClick={() => accepter.mutate()}>
+            <Button type="button" size="lg" className="min-w-0 flex-1" disabled={enCours} onClick={() => accepter.mutate({ expected_scheduled_at: ligne.scheduled_at ?? null })}>
               {tReponse('accept')}
             </Button>
           ) : null}

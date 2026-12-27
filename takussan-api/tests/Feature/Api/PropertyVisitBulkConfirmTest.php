@@ -260,4 +260,19 @@ class PropertyVisitBulkConfirmTest extends ApiTestCase
 
         $this->assertSame(VisitStatus::Scheduled, $visite->fresh()->status);
     }
+
+    /** P367.05 — en lot, la ligne dont l'heure a changé depuis la lecture est refusée, les autres passent. */
+    public function test_en_lot_une_heure_changee_depuis_la_lecture_est_refusee(): void
+    {
+        Sanctum::actingAs($this->agent);
+        $deplacee = $this->visite('+221771112233', ['scheduled_at' => $this->creneau(3, 10)]);
+        $intacte = $this->visite('+221771112244', ['scheduled_at' => $this->creneau(4, 11)]);
+
+        $this->postJson('/api/property-visits/bulk-confirm', ['visits' => [
+            ['id' => $deplacee->id, 'expected_scheduled_at' => $this->creneau(2, 10)],
+            ['id' => $intacte->id, 'expected_scheduled_at' => $this->creneau(4, 11)],
+        ]])->assertOk()
+            ->assertJsonPath('data.0.code', 'visit.schedule_changed_since_read')
+            ->assertJsonPath('data.1.ok', true);
+    }
 }

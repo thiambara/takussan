@@ -10,6 +10,7 @@ use App\Models\ActionLink;
 use App\Rules\DansLHorizonDuPassage;
 use App\Rules\InstantIso;
 use App\Services\Pont\LiensDAction;
+use App\Support\VersionLue;
 use LogicException;
 
 /**
@@ -60,7 +61,11 @@ class GesteParLienRequest extends BaseFormRequest
     {
         return match ($this->lien?->gesture) {
             // Celle de `ConfirmPropertyVisitRequest`.
-            'property_visit.confirm' => ['scheduled_at' => $this->regleDuCreneau()],
+            // P367.05 — et l'heure LUE sur la page, comparée, jamais écrite.
+            'property_visit.confirm' => [
+                'scheduled_at' => $this->regleDuCreneau(),
+                'expected_scheduled_at' => ['sometimes', 'nullable', 'date', new InstantIso],
+            ],
             // Celle d'`AcceptMaintenanceRequestRequest`, et la date LUE par le prestataire (TCK-4044) : une comparaison,
             // jamais une écriture, d'où ni `after:now` ni horizon. Nulle : aucun passage n'était fixé.
             'maintenance_request.accept' => [
@@ -72,6 +77,7 @@ class GesteParLienRequest extends BaseFormRequest
             'inventory.sign' => [
                 'signature' => ['required', 'string', 'max:'.InventorySignRequest::MAX_SIGNATURE_BYTES, new SignatureDataUrlRule],
                 'code' => ['sometimes', 'nullable', 'string', 'regex:/^\d{6}$/'],
+                'expected_version' => VersionLue::REGLES,
             ],
             default => [],
         };

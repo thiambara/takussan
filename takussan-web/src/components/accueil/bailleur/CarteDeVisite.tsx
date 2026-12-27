@@ -48,7 +48,7 @@ export function CarteDeVisite({ v, geste, onRefus }: { readonly v: PropertyVisit
   // les rappels d'un composant démonté ne jouent pas (même mécanisme que P243.01).
   const onConfirmer = async (_: PropertyVisit, h: HeureProposee) => {
     try {
-      const r = await confirmer.mutateAsync({ id: v.id, ...(h.start ? { scheduled_at: h.start } : {}) });
+      const r = await confirmer.mutateAsync({ id: v.id, expected_scheduled_at: v.scheduled_at, ...(h.start ? { scheduled_at: h.start } : {}) });
       toast.add({ title: tAdmin('confirmee', { quand: `${jour ?? ''} ${h.label}`.trim() }), type: 'success' });
       if (r.sms_sent === false) toast.add({ title: tPlanning('smsWithheld.title'), description: tPlanning('smsWithheld.description'), type: 'warning' });
     } catch (e) {

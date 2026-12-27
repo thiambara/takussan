@@ -278,7 +278,7 @@ class PropertyVisitController extends Controller
                 abort_code_if($visit === null, 404, 'http.not_found');
                 abort_code_unless($user->can('confirm', $visit), 403, PropertyVisitPolicy::codeDuRefus($user, $visit));
 
-                [, $sms] = $this->gestes->confirmer($user, $visit, $row['scheduled_at']);
+                [, $sms] = $this->gestes->confirmer($user, $visit, $row['scheduled_at'], $row['expected_scheduled_at']);
 
                 return $sms === null ? [] : ['sms_sent' => $sms];
             });
@@ -604,7 +604,7 @@ class PropertyVisitController extends Controller
         // TCK-075 AC2 — source, chevauchement et statut sous verrou de ligne (`GestesDeLaVisite::confirmer`).
         // TCK-2502 — l'heure fixée en confirmant ; exigée pour une visite demandée par tranche.
         // TCK-2982, TCK-3005 — le geste vit dans `GestesDeLaVisite`, que le lien d'action et le lot appellent aussi.
-        [$visit, $sms] = $this->gestes->confirmer($request->user(), $visit, $request->scheduledAt());
+        [$visit, $sms] = $this->gestes->confirmer($request->user(), $visit, $request->scheduledAt(), $request->heureLue());
 
         return $this->json($this->avecSortDuSms(['data' => PropertyVisitResource::make($visit)->resolve($request)], $sms));
     }

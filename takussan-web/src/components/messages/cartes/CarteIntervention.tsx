@@ -128,7 +128,7 @@ function DevisADecider({
   // TCK-3712 — « Approuver » ouvre la confirmation, qui redit le montant.
   const [accord, setAccord] = useState(false);
   const approuver = () =>
-    geste.mutate({ chemin: cheminApi`/api/maintenance-requests/${objet.id}/quote/approve` }, { onSettled: () => setAccord(false) });
+    geste.mutate({ chemin: cheminApi`/api/maintenance-requests/${objet.id}/quote/approve`, corps: { expected_version: objet.quote_version ?? undefined } }, { onSettled: () => setAccord(false) });
 
   return (
     <CadreDeCarte
@@ -159,7 +159,7 @@ function DevisADecider({
       <ConfirmerLeDevis open={accord} onOpenChange={setAccord} titre={t('confirmer.titre')} montant={montant} action={t('confirmer.action', { montant })} enCours={geste.isPending} onConfirmer={approuver}>
         {prestataire ? t('confirmer.texte', { nom: prestataire }) : t('confirmer.texteSansNom')}
       </ConfirmerLeDevis>
-      {refus ? <RefuserLeDevis montant={montant} conversationId={conversationId} interventionId={objet.id} open={refus} onOpenChange={setRefus} /> : null}
+      {refus ? <RefuserLeDevis montant={montant} version={objet.quote_version} conversationId={conversationId} interventionId={objet.id} open={refus} onOpenChange={setRefus} /> : null}
     </CadreDeCarte>
   );
 }

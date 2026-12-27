@@ -21,6 +21,7 @@ use App\Sorts\MaintenancePrioritySort;
 use App\Support\Http\ParametreUnique;
 use App\Support\InstantRecu;
 use App\Support\Query\DepartageQueryBuilder;
+use App\Support\VersionLue;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use DateTimeInterface;
@@ -454,6 +455,27 @@ class MaintenanceRequest extends AbstractModel implements HasAuditAgency, HasMed
     public function assignee(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assigned_to');
+    }
+
+    /**
+     * P367.02 — l'empreinte du devis tel que qui le tranche le lit, renvoyée avec sa décision (`expected_version`).
+     * Nulle sans devis, ou sur une ligne lue sans ses colonnes.
+     */
+    public function versionDuDevis(): ?string
+    {
+        $colonnes = ['quote_lines', 'quote_amount', 'quote_currency', 'quote_valid_until', 'quote_estimated_duration_days', 'quote_submitted_at'];
+        if (array_diff_key(array_flip($colonnes), $this->getAttributes()) !== [] || $this->quote_amount === null) {
+            return null;
+        }
+
+        return VersionLue::empreinte([
+            'lines' => $this->quote_lines,
+            'amount' => (string) $this->quote_amount,
+            'currency' => $this->quote_currency,
+            'valid_until' => $this->quote_valid_until?->toDateString(),
+            'duration' => $this->quote_estimated_duration_days,
+            'submitted_at' => $this->quote_submitted_at?->getTimestamp(),
+        ]);
     }
 
     public function quoteDecisionBy(): BelongsTo

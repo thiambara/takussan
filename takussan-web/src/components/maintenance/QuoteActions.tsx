@@ -121,11 +121,15 @@ export function QuoteActions({
         action={aConfirmer === 'reopen' ? t('reopen') : t('approve_confirm', { montant })}
         enCours={geste.isPending}
         erreur={geste.error ? messageErreur(geste.error, t('failed')) : null}
-        onConfirmer={() => geste.mutate(undefined, { onSuccess: () => setAConfirmer(null) })}
+        onConfirmer={() => {
+          const fermer = { onSuccess: () => setAConfirmer(null) };
+          if (aConfirmer === 'reopen') reopen.mutate(undefined, fermer);
+          else approve.mutate({ expected_version: request.quote_version ?? undefined }, fermer);
+        }}
       >
         {aConfirmer === 'reopen' ? t('reopen_text') : t('approve_text')}
       </ConfirmerLeDevis>
-      <QuoteRejectionModal montant={montant} id={request.id} open={rejectOpen} onClose={() => setRejectOpen(false)} />
+      <QuoteRejectionModal montant={montant} version={request.quote_version} id={request.id} open={rejectOpen} onClose={() => setRejectOpen(false)} />
     </section>
   );
 }

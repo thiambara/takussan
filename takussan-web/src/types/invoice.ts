@@ -486,6 +486,8 @@ export type ServiceProviderBill = {
   imputed_payout_id: number | null;
   created_at: string | null;
   /** TCK-2911 (ADR-0120 § 1) — l'instant de « Facturer » (nul pour un brouillon ou une facture antérieure). */
+  /** P367.03 — l'empreinte de la facture lue, renvoyée avec la décision (`expected_version`). */
+  version?: string | null;
   submitted_at?: string | null;
   /** TCK-2911 — la pièce du prestataire, au détail seulement (URL d'API signée). */
   invoice?: { id: number; name: string; mime_type: string | null; size: number; url: string } | null;

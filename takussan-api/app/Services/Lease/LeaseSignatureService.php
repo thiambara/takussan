@@ -16,6 +16,7 @@ use App\Services\Auth\OtpPreview;
 use App\Services\Model\LeaseService;
 use App\Services\Model\NotificationService;
 use App\Services\Pdf\DocumentPdfService;
+use App\Support\VersionLue;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -122,10 +123,12 @@ class LeaseSignatureService
     /**
      * @return array{channel: string, destination: string}
      */
-    public function sendCode(Lease $lease, User $user, string $role): array
+    public function sendCode(Lease $lease, User $user, string $role, ?string $versionLue = null): array
     {
         $this->assertSigner($lease, $user, $role);
         $this->assertAwaiting($lease, $role);
+        // P367.04 — le code atteste le contrat figé : il ne part pas pour un contrat refait depuis la lecture.
+        VersionLue::exiger($versionLue, $lease->contract_sha256);
 
         abort_code_if($this->otp->isLocked($lease, $user, $role), 423, 'lease_signature.code_locked');
 
@@ -177,14 +180,15 @@ class LeaseSignatureService
         return ['channel' => $channel, 'destination' => $destination];
     }
 
-    public function sign(Lease $lease, User $user, string $role, string $code, Request $request): Lease
+    public function sign(Lease $lease, User $user, string $role, string $code, Request $request, ?string $versionLue = null): Lease
     {
         $this->assertSigner($lease, $user, $role);
 
-        [$fresh, $activated] = DB::transaction(function () use ($lease, $user, $role, $code, $request): array {
+        [$fresh, $activated] = DB::transaction(function () use ($lease, $user, $role, $code, $request, $versionLue): array {
             // ADR-0148 (TCK-3479) — le bien avant le bail : la seconde signature active, et l'activation se juge sous son verrou.
             $locked = LeaseService::verrouillerLeBienPuisLeBail($lease);
             $this->assertAwaiting($locked, $role);
+            VersionLue::exiger($versionLue, $locked->contract_sha256);
             abort_code_if($this->otp->isLocked($locked, $user, $role), 423, 'lease_signature.code_locked');
 
             // TCK-3636 (P308.02, ADR-0042) — jugé avant d'essayer le code, que le ROLLBACK ne rendrait pas ; rejugé à l'activation.

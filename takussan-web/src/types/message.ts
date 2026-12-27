@@ -242,6 +242,8 @@ export type ProjectionIntervention = {
   readonly completed_at?: string | null;
   readonly requester_id?: number | null;
   readonly quote_amount?: number | null;
+  /** P367.02 — l'empreinte du devis lu (`expected_version`). */
+  readonly quote_version?: string | null;
   readonly quote_currency?: string | null;
   readonly property?: { readonly id: number; readonly title?: string | null } | null;
   readonly assignee?: Partie;

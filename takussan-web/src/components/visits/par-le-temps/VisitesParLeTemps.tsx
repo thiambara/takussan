@@ -307,7 +307,7 @@ function useGestesDeLaListe(): GestesDesCartes {
       setEnCours(v.id);
       const instant = heure.start ?? v.scheduled_at ?? null;
       confirmer.mutate(
-        { id: v.id, ...(heure.start ? { scheduled_at: heure.start } : {}) },
+        { id: v.id, expected_scheduled_at: v.scheduled_at, ...(heure.start ? { scheduled_at: heure.start } : {}) },
         {
           onSuccess: (r) => {
             const quand = instant ? `${jourEnClair(jourADakar(new Date(instant)), f.locale)} ${heure.label}` : heure.label;
@@ -773,7 +773,8 @@ function VueDuBureau({
       {
         visits: visibles.map((v) => {
           const h = v.preferred_window ? proposees.get(v.id) : null;
-          return h?.start ? { id: v.id, scheduled_at: h.start } : { id: v.id };
+          const lue = { id: v.id, expected_scheduled_at: v.scheduled_at ?? undefined };
+          return h?.start ? { ...lue, scheduled_at: h.start } : lue;
         }),
       },
       { onSuccess: (r) => lireLeLot(r.data, r.meta), onError: () => toast.add({ title: t('erreurGeste'), type: 'error' }) },

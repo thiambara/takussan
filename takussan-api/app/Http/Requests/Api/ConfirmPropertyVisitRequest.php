@@ -32,6 +32,8 @@ class ConfirmPropertyVisitRequest extends BaseFormRequest
     {
         return [
             'scheduled_at' => ['nullable', 'date', new InstantIso, 'after:now'],
+            // P367.05 — l'heure LUE, comparée et jamais écrite : ni `after:now` ni horizon.
+            'expected_scheduled_at' => ['sometimes', 'nullable', 'date', new InstantIso],
         ];
     }
 
@@ -42,5 +44,11 @@ class ConfirmPropertyVisitRequest extends BaseFormRequest
     public function scheduledAt(): ?CarbonImmutable
     {
         return InstantRecu::ouNul($this->validated('scheduled_at'));
+    }
+
+    /** P367.05 — l'heure que la personne a lue ; nulle si elle ne le dit pas. */
+    public function heureLue(): ?CarbonImmutable
+    {
+        return InstantRecu::ouNul($this->validated('expected_scheduled_at'));
     }
 }

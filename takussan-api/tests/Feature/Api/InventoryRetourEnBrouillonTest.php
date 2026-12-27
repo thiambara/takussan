@@ -198,4 +198,55 @@ class InventoryRetourEnBrouillonTest extends ApiTestCase
         }
         $this->assertSame(InventoryStatus::Signed, $this->etat->fresh()->status);
     }
+
+    /** P367.01 — signer dit quel texte a été lu : remis en brouillon, corrigé et renvoyé, il est refusé, puis signé une fois relu. */
+    public function test_signer_un_etat_des_lieux_corrige_depuis_la_lecture_est_refuse(): void
+    {
+        $lue = $this->lireLaVersion($this->scene['tenant']);
+
+        $this->remettre($this->scene['agent'])->assertOk();
+        $this->patchJson("/api/inventories/{$this->etat->id}", ['notes' => 'Porte d’entrée cassée, 150 000 F.'])->assertOk();
+        $this->postJson("/api/inventories/{$this->etat->id}/submit")->assertOk();
+
+        Sanctum::actingAs($this->scene['tenant']);
+        $signature = ['role' => 'tenant', 'signature' => self::SIGNATURE];
+        $this->postJson("/api/inventories/{$this->etat->id}/sign", $signature + ['expected_version' => $lue])
+            ->assertStatus(409)->assertJsonPath('code', 'common.changed_since_read');
+        $this->assertFalse($this->etat->fresh()->tenant_signed);
+
+        $relue = $this->lireLaVersion($this->scene['tenant']);
+        $this->assertNotSame($lue, $relue);
+        $this->postJson("/api/inventories/{$this->etat->id}/sign", $signature + ['expected_version' => $relue])->assertOk();
+    }
+
+    /** P367.01 — remis en brouillon et renvoyé SANS changement, ou signé par l'autre partie : c'est le même texte. */
+    public function test_la_version_tient_tant_que_le_contenu_ne_change_pas(): void
+    {
+        $lue = $this->lireLaVersion($this->scene['tenant']);
+        $this->remettre($this->scene['agent'])->assertOk();
+        $this->postJson("/api/inventories/{$this->etat->id}/submit")->assertOk();
+        $this->signer($this->scene['landlord'], 'landlord');
+
+        Sanctum::actingAs($this->scene['tenant']);
+        $this->postJson("/api/inventories/{$this->etat->id}/sign", ['role' => 'tenant', 'signature' => self::SIGNATURE, 'expected_version' => $lue])
+            ->assertOk()->assertJsonPath('data.status', 'signed');
+    }
+
+    /** P367.01 — sur place, le code ne part pas pour un contenu que l'écran ne montre plus. */
+    public function test_le_code_sur_place_ne_part_pas_pour_un_contenu_change(): void
+    {
+        $this->scene['tenant']->forceFill(['phone' => '+221770001234', 'phone_verified_at' => now()])->save();
+        $lue = $this->lireLaVersion($this->scene['agent']);
+        $this->etat->update(['notes' => 'Autre texte']);
+
+        $this->postJson("/api/inventories/{$this->etat->id}/sign/onsite-code", ['expected_version' => $lue])
+            ->assertStatus(409)->assertJsonPath('code', 'common.changed_since_read');
+    }
+
+    private function lireLaVersion(User $qui): string
+    {
+        Sanctum::actingAs($qui);
+
+        return (string) $this->getJson("/api/inventories/{$this->etat->id}")->assertOk()->json('data.content_version');
+    }
 }

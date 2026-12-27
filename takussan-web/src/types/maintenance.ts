@@ -227,6 +227,8 @@ export interface MaintenanceRequest {
   readonly quote_decision_by_id: number | null;
   readonly quote_rejection_reason: string | null;
   readonly quote_lines?: readonly MaintenanceQuoteLine[] | null;
+  /** P367.02 — l'empreinte du devis lu, renvoyée avec la décision (`expected_version`). */
+  readonly quote_version?: string | null;
   readonly quote_valid_until?: string | null;
   readonly quote_estimated_duration_days?: number | null;
   readonly accepted_at?: string | null;

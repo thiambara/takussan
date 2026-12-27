@@ -673,24 +673,25 @@ export function useServiceProviderBills(params: UseServiceProviderBillsParams, e
 }
 
 export function useValidateServiceProviderBill() {
-  return useApiMutation<ApiResponse<ServiceProviderBill>, { id: number; rechargeable_to_landlord: boolean }>(
+  return useApiMutation<ApiResponse<ServiceProviderBill>, { id: number; rechargeable_to_landlord: boolean; expected_version?: string }>(
     {
       path: ({ id }) => cheminApi`/api/service-provider-bills/${id}/validate`,
       method: 'POST',
-      body: ({ rechargeable_to_landlord }) => ({ rechargeable_to_landlord }),
+      // P367.03 — la facture lue ; 409 si elle a été renvoyée depuis.
+      body: ({ rechargeable_to_landlord, expected_version }) => ({ rechargeable_to_landlord, expected_version }),
     },
-    { invalidate: [['service-provider-bills'], ['payouts']] },
+    { relireSurErreur: true, invalidate: [['service-provider-bills'], ['payouts']] },
   );
 }
 
 export function useRejectServiceProviderBill() {
-  return useApiMutation<ApiResponse<ServiceProviderBill>, { id: number; rejection_reason: string }>(
+  return useApiMutation<ApiResponse<ServiceProviderBill>, { id: number; rejection_reason: string; expected_version?: string }>(
     {
       path: ({ id }) => cheminApi`/api/service-provider-bills/${id}/reject`,
       method: 'POST',
-      body: ({ rejection_reason }) => ({ rejection_reason }),
+      body: ({ rejection_reason, expected_version }) => ({ rejection_reason, expected_version }),
     },
-    { invalidate: [['service-provider-bills'], ['payouts']] },
+    { relireSurErreur: true, invalidate: [['service-provider-bills'], ['payouts']] },
   );
 }
 

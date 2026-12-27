@@ -489,7 +489,7 @@ export type LeaseSignatureCodeSent = { channel: 'sms' | 'mail'; destination: str
 
 /** TCK-596 §4B (ADR-0042 §2) — envoie au signataire le code qui vaut signature. */
 export function useSendLeaseSignatureCode(id: number) {
-  return useApiMutation<ApiResponse<LeaseSignatureCodeSent>, { role: LeaseSignatureRole }>({
+  return useApiMutation<ApiResponse<LeaseSignatureCodeSent>, { role: LeaseSignatureRole; expected_version?: string }>({
     path: cheminApi`/api/leases/${id}/signature/otp`,
     method: 'POST',
   });
@@ -497,9 +497,10 @@ export function useSendLeaseSignatureCode(id: number) {
 
 /** TCK-596 §4B — saisit le code ; la seconde signature active le bail (échéancier compris). */
 export function useSignLease(id: number) {
-  return useApiMutation<ApiResponse<Lease>, { role: LeaseSignatureRole; code: string }>(
+  return useApiMutation<ApiResponse<Lease>, { role: LeaseSignatureRole; code: string; expected_version?: string }>(
     { path: cheminApi`/api/leases/${id}/signature`, method: 'POST' },
     {
+      relireSurErreur: true,
       invalidate: [
         ['leases', 'list'],
         ['leases', 'detail', id],

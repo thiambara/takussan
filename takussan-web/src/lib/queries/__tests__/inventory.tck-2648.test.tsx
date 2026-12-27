@@ -37,16 +37,16 @@ beforeEach(() => {
 describe('TCK-2648 — les appels de la signature sur place', () => {
   it('le code part par `POST /api/inventories/{id}/sign/onsite-code`', async () => {
     const { result } = renderHook(() => useEnvoyerCodeSurPlace(19), { wrapper: enveloppe });
-    const reponse = await result.current.mutateAsync();
+    const reponse = await result.current.mutateAsync({});
     expect(mockApiRequest.mock.calls[0][0]).toBe('/api/inventories/19/sign/onsite-code');
     expect(mockApiRequest.mock.calls[0][1]).toMatchObject({ method: 'POST' });
     expect(reponse.data.destination).toBe('+221 77 ••• 18 90');
   });
 
-  it('TCK-2914 — `party=landlord` envoie le code au bailleur ; sans argument, le corps reste vide', async () => {
+  it('TCK-2914 — `party=landlord` envoie le code au bailleur ; sans partie, le corps reste vide', async () => {
     const { result } = renderHook(() => useEnvoyerCodeSurPlace(19), { wrapper: enveloppe });
     await result.current.mutateAsync({ party: 'landlord' });
-    await result.current.mutateAsync();
+    await result.current.mutateAsync({});
     expect(mockApiRequest.mock.calls[0][0]).toBe('/api/inventories/19/sign/onsite-code');
     expect(corps(mockApiRequest.mock.calls[0])).toEqual({ party: 'landlord' });
     expect(corps(mockApiRequest.mock.calls[1])).toEqual({});

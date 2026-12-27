@@ -32,7 +32,7 @@ interface FeuilleProps {
 }
 
 /** « Refuser » un devis : `POST /api/maintenance-requests/{id}/quote/reject` avec le motif. */
-export function RefuserLeDevis({ conversationId, interventionId, montant, open, onOpenChange }: FeuilleProps & { readonly interventionId: number; readonly montant: string }) {
+export function RefuserLeDevis({ conversationId, interventionId, montant, version, open, onOpenChange }: FeuilleProps & { readonly interventionId: number; readonly montant: string; readonly version?: string | null }) {
   const t = useTranslations('messaging.cartes.refusDuDevis');
   const erreurDuGeste = useErreurDuGeste();
   const envoi = useGesteDeLaCarte(conversationId, clesDeLObjet.intervention());
@@ -66,7 +66,7 @@ export function RefuserLeDevis({ conversationId, interventionId, montant, open, 
           e.preventDefault();
           if (!pret) return;
           envoi.mutate(
-            { chemin: cheminApi`/api/maintenance-requests/${interventionId}/quote/reject`, corps: { reason: motif.trim() } },
+            { chemin: cheminApi`/api/maintenance-requests/${interventionId}/quote/reject`, corps: { reason: motif.trim(), expected_version: version ?? undefined } },
             { onSuccess: () => fermer(false) },
           );
         }}

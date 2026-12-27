@@ -30,7 +30,7 @@ class LeaseSignatureController extends Controller
 
     public function sendCode(SignLeaseRequest $request, Lease $lease): JsonResponse
     {
-        $sent = $this->signatures->sendCode($lease, $request->user(), $request->validated('role'));
+        $sent = $this->signatures->sendCode($lease, $request->user(), $request->validated('role'), $request->validated('expected_version'));
 
         return $this->json(['data' => $sent], 202);
     }
@@ -38,7 +38,7 @@ class LeaseSignatureController extends Controller
     public function sign(SignLeaseRequest $request, Lease $lease): JsonResponse
     {
         $data = $request->validated();
-        $lease = $this->signatures->sign($lease, $request->user(), $data['role'], $data['code'], $request);
+        $lease = $this->signatures->sign($lease, $request->user(), $data['role'], $data['code'], $request, $data['expected_version'] ?? null);
 
         return $this->json(['data' => $this->detail($lease, $request)]);
     }
