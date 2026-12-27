@@ -237,6 +237,8 @@ class DateInventoryByValueTest extends TestCase
         'App\Http\Resources\InventoryResource::can_sign_as' => '`when()` sur un lecteur posé par `forViewer()`, '
             .'que seul `InventoryController::show` appelle (TCK-596) : une liste de rôles (`tenant`, `landlord`), '
             .'jamais une date.',
+        'App\Http\Resources\InventoryResource::content_version' => '`when()` sur un lecteur posé par `forViewer()` '
+            .'(P367.01) : une empreinte SHA-256, jamais une date.',
         // TCK-2648 — les parties et les signataires nommés de la fiche, sous `forViewer()` seulement (rangés
         // dans l'ordre alphabétique, autour de `sign_on_behalf_of`).
         'App\Http\Resources\InventoryResource::landlord' => '`when()` sur le lecteur de `forViewer()` (TCK-2648) : '

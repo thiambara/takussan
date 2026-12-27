@@ -131,7 +131,7 @@ describe('LeaseSignaturePanel (TCK-596 §4B)', () => {
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Recevoir mon code' }));
     });
-    expect(appels.sendCode).toHaveBeenCalledWith({ role: 'tenant' });
+    expect(appels.sendCode).toHaveBeenCalledWith({ role: 'tenant', expected_version: SHA });
     expect(screen.getByText(/Code envoyé par e-mail à a•••@exemple\.sn/)).toBeInTheDocument();
 
     const champ = screen.getByLabelText('Code à 6 chiffres');
@@ -145,7 +145,7 @@ describe('LeaseSignaturePanel (TCK-596 §4B)', () => {
     await act(async () => {
       fireEvent.click(signer);
     });
-    expect(appels.sign).toHaveBeenCalledWith({ role: 'tenant', code: '123456' });
+    expect(appels.sign).toHaveBeenCalledWith({ role: 'tenant', code: '123456', expected_version: SHA });
   });
 
   it("dit qui a signé pour le compte du bailleur", () => {

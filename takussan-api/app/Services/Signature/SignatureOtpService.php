@@ -6,6 +6,7 @@ use App\Models\Inventory;
 use App\Models\Lease;
 use App\Models\User;
 use App\Services\Account\DeletionStepUpService;
+use App\Services\Inventory\IdentiteDesPieces;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 
 /**
@@ -153,7 +154,8 @@ class SignatureOtpService
 
         return hash('sha256', (string) json_encode([
             'general_condition' => $subject->general_condition?->value,
-            'rooms' => $subject->rooms,
+            // P367.01 — avec leurs identifiants : la soumission les pose sur un état d'avant sans rien changer à lire.
+            'rooms' => IdentiteDesPieces::completer($subject->rooms),
             'notes' => $subject->notes,
             'room_photos' => $subject->media()->where('collection_name', 'room_photos')->orderBy('id')->pluck('id')->all(),
         ], JSON_UNESCAPED_UNICODE));

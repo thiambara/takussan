@@ -93,7 +93,7 @@ function VisiteAConfirmer({
             className={CLASSE_DU_GESTE}
             disabled={geste.isPending}
             aria-busy={geste.isPending || undefined}
-            onClick={() => geste.mutate({ chemin: cheminApi`/api/property-visits/${objet.id}/confirm` })}
+            onClick={() => geste.mutate({ chemin: cheminApi`/api/property-visits/${objet.id}/confirm`, corps: { expected_scheduled_at: objet.scheduled_at ?? undefined } })}
           >
             {t('confirmer')}
           </Button>

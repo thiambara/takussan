@@ -222,4 +222,37 @@ class MaintenanceStructuredQuoteTest extends TestCase
         $this->assertStringContainsString(__('maintenance.quote_pdf.kinds.supply', [], 'wo'), $html);
         $this->assertStringContainsString(__('maintenance.quote_pdf.total', [], 'wo'), $html);
     }
+
+    /** P367.02 — un devis refusé puis renvoyé plus cher ne s'approuve ni ne se refuse sur la lecture du premier. */
+    public function test_une_decision_sur_un_devis_remplace_depuis_la_lecture_est_refusee(): void
+    {
+        ['mr' => $mr, 'provider' => $provider, 'landlord' => $landlord] = $this->maintenanceScenario(MaintenanceStatus::QuoteRequested);
+        $envoyer = function (int $prix) use ($mr, $provider): void {
+            Sanctum::actingAs($provider);
+            $this->postJson("/api/maintenance-requests/{$mr->id}/quote/submit", [
+                'lines' => [['label' => 'Pose', 'kind' => 'labour', 'quantity' => 1, 'unit_price' => $prix]],
+                'valid_until' => now()->addWeek()->toDateString(),
+            ])->assertOk();
+        };
+        $lire = function () use ($mr, $landlord): string {
+            Sanctum::actingAs($landlord);
+
+            return (string) $this->getJson("/api/maintenance-requests/{$mr->id}")->assertOk()->json('data.quote_version');
+        };
+
+        $envoyer(50000);
+        $lue = $lire();
+        $this->postJson("/api/maintenance-requests/{$mr->id}/quote/reject", ['reason' => 'Trop cher pour ces travaux', 'expected_version' => $lue])->assertOk();
+        $envoyer(300000);
+
+        Sanctum::actingAs($landlord);
+        $this->postJson("/api/maintenance-requests/{$mr->id}/quote/approve", ['expected_version' => $lue])
+            ->assertStatus(409)->assertJsonPath('code', 'common.changed_since_read');
+        $this->postJson("/api/maintenance-requests/{$mr->id}/quote/reject", ['reason' => 'Trop cher pour ces travaux', 'expected_version' => $lue])
+            ->assertStatus(409);
+        $this->assertSame(MaintenanceStatus::QuoteSubmitted, $mr->fresh()->status);
+
+        $this->postJson("/api/maintenance-requests/{$mr->id}/quote/approve", ['expected_version' => $lire()])->assertOk();
+        $this->assertSame('300000.00', (string) $mr->fresh()->quote_amount);
+    }
 }

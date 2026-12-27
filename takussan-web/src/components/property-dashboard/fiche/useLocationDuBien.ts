@@ -1,5 +1,6 @@
 'use client';
 
+import { finDeLOccupation } from '@/lib/biens/etat-locatif';
 import { useInventories } from '@/lib/queries/inventory';
 import { useLease } from '@/lib/queries/leases';
 import { usePaymentsHistory } from '@/lib/queries/payments';
@@ -73,7 +74,7 @@ export function prochainLoyerDe(occupation: OccupationDuBien | null): string | n
   if (!echeance) return null;
   const pas = MOIS_PAR_PERIODE[occupation?.rent?.payment_frequency ?? 'monthly'] ?? 1;
   const suivant = decalerDeMois(echeance, pas);
-  const fin = occupation?.lease?.end_date ?? null;
+  const fin = finDeLOccupation(occupation);
   return fin !== null && suivant > fin ? null : suivant;
 }
 

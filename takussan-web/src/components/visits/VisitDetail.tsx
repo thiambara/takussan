@@ -165,7 +165,7 @@ export function VisitDetail({ id }: { id: number }) {
   }
 
   async function handleConfirm(scheduledAt: string | null) {
-    const reponse = await confirm.mutateAsync(scheduledAt ? { scheduled_at: scheduledAt } : undefined);
+    const reponse = await confirm.mutateAsync({ ...(scheduledAt ? { scheduled_at: scheduledAt } : {}), expected_scheduled_at: visit.scheduled_at });
     toast.add({
       title: t('toasts.confirmed.title'),
       description: t('toasts.confirmed.description'),

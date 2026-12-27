@@ -124,8 +124,9 @@ final class PropertyOccupancy
                 'type' => $lease->type?->value,
                 'status' => $lease->status?->value,
                 'start_date' => $lease->start_date,
-                // TCK-4060 — en préavis, la date de sortie, pas le terme du contrat.
+                // TCK-4060, TCK-4072 (P372.04) — le jour de la sortie : la date du congé d'un bail en préavis, sinon le terme.
                 'end_date' => BauxEnCours::finEffective($lease),
+                'effective_end_date' => BauxEnCours::finEffective($lease),
             ],
             'tenant' => $this->tenantBlock($lease),
             'rent' => [

@@ -456,7 +456,7 @@ describe('les gestes, sans quitter l’accueil', () => {
     fireEvent.click(bouton);
 
     await waitFor(() => expect(gestes().map((g) => `${g.methode} ${g.chemin}`)).toEqual(['POST /api/property-visits/501/confirm']));
-    expect(gestes()[0]!.corps).toEqual({ scheduled_at: '2026-11-11T10:30:00Z' });
+    expect(gestes()[0]!.corps).toEqual({ scheduled_at: '2026-11-11T10:30:00Z', expected_scheduled_at: '2026-11-11T09:30:00Z' });
   });
 
   it('un geste que l’API refuse (403) devient « Voir » : la ligne mène à la visite', async () => {

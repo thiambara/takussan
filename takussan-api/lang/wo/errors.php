@@ -253,6 +253,9 @@ return [
         'spotlight_key_reused' => 'Cette demande d’achat a déjà servi pour une autre ville : rouvrez le formulaire.',
     ],
     // TCK-3051 — une décision sur un fil signalé ne se prend qu'une fois.
+    'common' => [
+        'changed_since_read' => 'Le contenu a changé depuis que vous l\'avez lu. Relisez-le, puis recommencez.',
+    ],
     'conversation_report' => [
         'already_handled' => 'Les signalements de ce fil ont déjà été traités.',
     ],
@@ -559,6 +562,10 @@ return [
         'rent_required' => 'Indiquez un loyer mensuel supérieur à 0.',
         'sale_price_required' => 'Indiquez un prix de vente supérieur à 0.',
         // TCK-3772 (P326.02, ADR-0151 § 2)
+        // TCK-4092 (P392.01, P392.03)
+        'seasonal_end_required' => 'Indiquez la date de fin : une location saisonnière en a toujours une.',
+        'tenant_is_landlord' => 'Le locataire et le bailleur de ce bail sont la même personne.',
+        'guarantor_is_tenant' => 'Le locataire ne peut pas être son propre garant.',
         'sale_without_end_date' => 'Une vente n\'a pas de date de fin.',
         // P48.03 (TCK-2352) — le bail tiré d'une réservation.
         // TCK-3697 (P309.04)
@@ -580,6 +587,7 @@ return [
         // TCK-3255 (P267.05, décision du porteur)
         'property_deleted' => 'Le bien de ce bail a été supprimé : le bail ne peut plus être envoyé en signature. Créez un nouveau bail sur un bien de l\'agence.',
         'resend_too_soon' => 'Yónne nañu kood leegi : xaaral benn simili balaa ngay laaj beneen.',
+        'seasonal_without_end' => "Ce bail saisonnier n'a pas de date de fin : ajoutez-la avant de l'envoyer en signature.",
         'terms_changed' => 'Bayle bi soppiku na bi ñuy waajal kontra bi : dara fëjjul. Laajaatal xaatim bi.',
         'term_over' => 'La date de fin de ce bail est passée : il ne se signe plus ici. Corrigez ses dates, ou enregistrez le contrat déjà signé sur papier.', // P359.03
         'sms_not_sent' => 'Le code n\'a pas pu partir par SMS : réessayez dans une minute, ou contactez le support.',
@@ -1052,6 +1060,7 @@ return [
         'role_primary_admin' => 'Mënuñu jële rolu njiitu agence bi.',
     ],
     'visit' => [
+        'schedule_changed_since_read' => 'L\'heure de la visite a changé. Relisez-la avant de confirmer.',
         'active_limit_reached' => 'Am nga ba noppi :max seeti yuy dox ci kër gii. Neenalal benn balaa ngay laaj beneen.',
         'already_assigned' => 'Seetaan bii, keneen ci ajaans bi moo ko jël.',
         // TCK-2585 — attribution en lot : l'agent désigné n'est pas du personnel de l'agence du bien.

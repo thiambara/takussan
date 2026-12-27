@@ -20,6 +20,7 @@ use App\Services\Maintenance\JournalDesFacturesDIntervention;
 use App\Services\Model\PayoutService;
 use App\Support\Http\ParametreUnique;
 use App\Support\SegregationOfDuties;
+use App\Support\VersionLue;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -145,7 +146,7 @@ class ServiceProviderBillController extends Controller
             // TCK-2270 (P224.01) — le travail d'une intervention contestée ou annulée n'est pas rendu.
             abort_code_unless($locked->requestIsBillable(), 422, 'service_provider_bill.request_not_completed');
 
-            return array_merge($request->validated(), [
+            return array_merge($request->safe()->except('expected_version'), [
                 'status' => ServiceProviderBillStatus::Validated,
                 'validated_by_id' => $request->user()->id,
                 'validated_at' => now(),
@@ -213,6 +214,8 @@ class ServiceProviderBillController extends Controller
         return DB::transaction(function () use ($bill, $request, $changes): ServiceProviderBill {
             $locked = ServiceProviderBill::query()->whereKey($bill->id)->lockForUpdate()->firstOrFail();
             abort_code_unless($locked->status === ServiceProviderBillStatus::PendingValidation, 422, 'service_provider_bill.not_pending');
+            // P367.03 — rejetée, corrigée et renvoyée depuis la lecture : l'accord ne vaut pas pour l'autre montant.
+            VersionLue::exiger($request->input('expected_version'), $locked->versionLue());
             $locked->update($changes($locked));
             $this->journal->decidee($locked, $request->user());
 

@@ -30,6 +30,7 @@ import {
   type ParametresDuGeste,
   type VoieDeConnexion,
 } from '@/lib/queries/lien-d-action';
+import { VERSION_CHANGEE } from '@/hooks/useVersionLue';
 import { cn } from '@/lib/utils';
 
 /**
@@ -77,6 +78,8 @@ const ICONE_DU_LIEN_MORT: Readonly<Record<CauseDuLienMort, ReactNode>> = {
 
 /** TCK-4044 — l'agence a changé le passage depuis la lecture : l'accord porterait sur une autre date. */
 const PASSAGE_CHANGE = 'maintenance.schedule_changed_since_read';
+/** P367 — ce que la page montrait a changé : elle se relit, et le refus se dit. */
+const CHANGEMENTS_DEPUIS_LA_LECTURE: readonly string[] = [PASSAGE_CHANGE, 'visit.schedule_changed_since_read', VERSION_CHANGEE];
 
 /**
  * Les refus du lien que la page nomme elle-même (le front possède le texte affiché) : le code de
@@ -92,6 +95,8 @@ const CODES_NOMMES: Readonly<Record<string, string>> = {
   'action_link.no_phone': 'sansNumero',
   'action_link.sms_not_sent': 'smsNonParti',
   [PASSAGE_CHANGE]: 'passageChange',
+  'visit.schedule_changed_since_read': 'visiteChangee',
+  [VERSION_CHANGEE]: 'contenuChange',
 };
 
 function cleDuRefus(err: unknown): string | null {
@@ -369,7 +374,7 @@ function Geste({
       // La page restée ouverte pendant que l'heure passait.
       if (['visit.time_passed', 'maintenance.slot_passed'].includes(codeMetierDe(err) ?? '')) return onHeurePassee();
       if (surRefus?.(err)) return;
-      if (codeMetierDe(err) === PASSAGE_CHANGE) await onRelire();
+      if (CHANGEMENTS_DEPUIS_LA_LECTURE.includes(codeMetierDe(err) ?? '')) await onRelire();
       // Un refus (politique, machine d'état, validation) ne consomme pas le lien : le geste reste possible.
       const cle = cleDuRefus(err);
       setErreur(cle ? t(`codes.${cle}`) : messageErreur(err, t('refus')));
@@ -394,11 +399,18 @@ function Geste({
             {t('gestes.intervention.adresseApres')}
           </p>
         ) : null}
+        {lien.gesture === 'inventory.sign' && objet.id ? (
+          <NextLink href={`/app/inventories/${objet.id}`} target="_blank" className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'mt-4 w-full')}>
+            {t('gestes.etatDesLieux.relire')}
+          </NextLink>
+        ) : null}
         {lien.gesture === 'inventory.sign' ? (
           <Signature
             jeton={jeton}
             envoi={envoi}
-            onSigner={(signature, code, surRefus) => void agir({ signature, code }, surRefus)}
+            version={objet.content_version ?? undefined}
+            onRelire={onRelire}
+            onSigner={(signature, code, surRefus) => void agir({ signature, code, expected_version: objet.content_version ?? undefined }, surRefus)}
             onNouveauCode={() => setErreur(null)}
           />
         ) : null}
@@ -417,7 +429,7 @@ function Geste({
             disabled={envoi}
             aria-busy={envoi || undefined}
             // TCK-4044 — la date LUE part avec l'acceptation, nulle ou passée comprise : l'API refuse si elle a changé, et ne l'écrit jamais.
-            onClick={() => void agir(lien.gesture === 'maintenance_request.accept' ? { expected_scheduled_at: objet.scheduled_at ?? null } : {})}
+            onClick={() => void agir({ expected_scheduled_at: objet.scheduled_at ?? (lien.gesture === 'maintenance_request.accept' ? null : undefined) })}
           >
             {envoi ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
             {t(`gestes.${cle}.bouton`)}
@@ -461,11 +473,16 @@ function minutesEtSecondes(secondes: number): string {
  */
 function Signature({
   jeton,
+  version,
+  onRelire,
   envoi,
   onSigner,
   onNouveauCode,
 }: {
   readonly jeton: string;
+  /** P367.01 — l'empreinte de l'état des lieux que le code et la signature engagent. */
+  readonly version: string | undefined;
+  readonly onRelire: () => Promise<void>;
   readonly envoi: boolean;
   readonly onSigner: (signature: string, code: string, surRefus: (err: unknown) => boolean) => void;
   /** Un autre code est parti : le refus du précédent ne vaut plus. */
@@ -499,7 +516,7 @@ function Signature({
     setDemande(true);
     setErreur(null);
     try {
-      attendre(await demanderLeCode(jeton));
+      attendre(await demanderLeCode(jeton, version));
       setVerrouille(false);
       setCode('');
       setCodeEnvoye(true);
@@ -507,6 +524,7 @@ function Signature({
     } catch (err) {
       if (tenirLeVerrou(err)) return;
       if (err instanceof ApiError && err.retryAfter !== undefined) attendre(err.retryAfter);
+      if (codeMetierDe(err) === VERSION_CHANGEE) await onRelire();
       const cle = cleDuRefus(err);
       setErreur(cle ? tCodes(cle) : messageErreur(err, t('codeNonEnvoye')));
     } finally {

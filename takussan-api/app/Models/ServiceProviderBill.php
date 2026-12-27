@@ -10,6 +10,7 @@ use App\Models\Enums\ServiceProviderBillStatus;
 use App\Services\Maintenance\GestesDeLaFactureDIntervention;
 use App\Services\Payout\PayoutCalculator;
 use App\Support\Query\InclusionLueParLeControleur;
+use App\Support\VersionLue;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -180,5 +181,18 @@ class ServiceProviderBill extends AbstractModel implements HasMedia
     public function payouts(): HasMany
     {
         return $this->hasMany(Payout::class);
+    }
+
+    /** P367.03 — l'empreinte de la facture telle que l'agence la lit, renvoyée avec sa décision (`expected_version`). */
+    public function versionLue(): ?string
+    {
+        $colonnes = ['amount', 'currency', 'provider_reference', 'submitted_at'];
+
+        return array_diff_key(array_flip($colonnes), $this->getAttributes()) !== [] ? null : VersionLue::empreinte([
+            'amount' => (string) $this->amount,
+            'currency' => $this->currency?->value,
+            'provider_reference' => $this->provider_reference,
+            'submitted_at' => $this->submitted_at?->getTimestamp(),
+        ]);
     }
 }

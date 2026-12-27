@@ -357,13 +357,13 @@ class GestesDeLaVisite
      *
      * @return array{0: PropertyVisit, 1: bool|null} la visite, et le sort du SMS au visiteur (`null` : aucun en jeu)
      */
-    public function confirmer(User $acteur, PropertyVisit $visit, ?CarbonInterface $scheduledAt = null): array
+    public function confirmer(User $acteur, PropertyVisit $visit, ?CarbonInterface $scheduledAt = null, ?CarbonInterface $heureLue = null): array
     {
         abort_code_unless(self::aLeDroitDeConfirmer($acteur, $visit), 403, PropertyVisitPolicy::codeDuRefus($acteur, $visit));
         $parLeBailleur = ! PropertyVisitPolicy::agitPourLeBien($acteur, $visit);
         $avant = $visit->scheduled_at;
 
-        $visit = $this->ecrireLaConfirmation($visit, $scheduledAt);
+        $visit = $this->ecrireLaConfirmation($visit, $scheduledAt, $heureLue);
         $visit->load('property', 'visitor');
 
         try {
@@ -386,12 +386,18 @@ class GestesDeLaVisite
      * chevauchement du bien et l'agent libre, puis l'écriture. Deux confirmations simultanées ne
      * passent plus toutes deux (TCK-075 AC2).
      */
-    private function ecrireLaConfirmation(PropertyVisit $visit, ?CarbonInterface $scheduledAt = null): PropertyVisit
+    private function ecrireLaConfirmation(PropertyVisit $visit, ?CarbonInterface $scheduledAt = null, ?CarbonInterface $heureLue = null): PropertyVisit
     {
-        return DB::transaction(function () use ($visit, $scheduledAt) {
+        return DB::transaction(function () use ($visit, $scheduledAt, $heureLue) {
             $fresh = $this->scheduling->verrouillerBienPuisVisite($visit);
 
             abort_code_unless($fresh->status === VisitStatus::Scheduled, 422, 'visit.not_scheduled_confirm');
+            // P367.05 — déplacée depuis la lecture : l'accord ne porte pas sur l'heure qu'il engagerait.
+            abort_code_if(
+                $heureLue !== null && $heureLue->getTimestamp() !== $fresh->scheduled_at?->getTimestamp(),
+                409,
+                'visit.schedule_changed_since_read',
+            );
 
             // TCK-2502 — une visite demandée par tranche (« mardi après-midi ») n'a pas d'heure :
             // la confirmer, c'est la fixer. Sans heure, le début de tranche serait confirmé comme

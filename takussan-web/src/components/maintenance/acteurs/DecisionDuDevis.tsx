@@ -73,7 +73,7 @@ export function DecisionDuDevis({ ligne, avecPhotos = false, onApprouve, onRefus
   const montant = f.montant(demande.quote_amount, devise);
 
   const envoyer = () =>
-    approuver.mutate(undefined, {
+    approuver.mutate({ expected_version: demande.quote_version ?? undefined }, {
       onSuccess: () => {
         setAccord(false);
         onApprouve?.();
@@ -153,7 +153,7 @@ export function DecisionDuDevis({ ligne, avecPhotos = false, onApprouve, onRefus
           >
             {artisan ? t('confirmer.texte', { nom: artisan }) : t('confirmer.texteSansNom')}
           </ConfirmerLeDevis>
-          {refus ? <QuoteRejectionModal montant={montant} id={ligne.id} open onClose={() => setRefus(false)} onRejected={onRejete} /> : null}
+          {refus ? <QuoteRejectionModal montant={montant} version={demande.quote_version} id={ligne.id} open onClose={() => setRefus(false)} onRejected={onRejete} /> : null}
         </>
       ) : null}
     </div>

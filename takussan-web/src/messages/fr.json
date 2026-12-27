@@ -24216,7 +24216,8 @@
       "rentReviewCapInvalid": "Plafond de révision invalide (0 à 100 %).",
       "commissionRequired": "Saisissez la commission de l’agence, ou 0.",
       "commissionNonNegative": "La commission doit être ≥ 0.",
-      "exceedsSalePrice": "Le montant dépasse ce qui reste à encaisser."
+      "exceedsSalePrice": "Le montant dépasse ce qui reste à encaisser.",
+      "seasonalEndRequired": "Une location saisonnière a toujours une date de fin."
     },
     "maintenance": {
       "propertyRequired": "Sélectionnez un bien.",
@@ -27652,7 +27653,8 @@
           "titre": "Signez l’état des lieux",
           "bouton": "Signer l’état des lieux",
           "fait": "L’état des lieux est signé : l’agence est prévenue.",
-          "premiereSignature": "Votre signature est enregistrée."
+          "premiereSignature": "Votre signature est enregistrée.",
+          "relire": "Lire l’état des lieux avant de signer"
         }
       },
       "signature": {
@@ -27714,7 +27716,9 @@
         "rienASigner": "Il ne reste rien à signer de votre côté.",
         "sansNumero": "Aucun numéro ne peut recevoir le code. Répondez à l’agence sur WhatsApp.",
         "smsNonParti": "Le SMS n’a pas pu partir. Réessayez dans un instant.",
-        "passageChange": "La date du passage a changé. Relisez-la avant d’accepter."
+        "passageChange": "La date du passage a changé. Relisez-la avant d’accepter.",
+        "visiteChangee": "L’heure de la visite a changé. Relisez-la avant de confirmer.",
+        "contenuChange": "L’état des lieux a changé. Relisez-le avant de signer."
       },
       "passagePasse": {
         "titre": "Le jour du passage est passé",

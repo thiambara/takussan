@@ -174,7 +174,7 @@ elles étaient déjà **contredites par la documentation censée les décrire**.
 | [0150](0150-une-ecriture-perime-ses-lectures-par-une-table-des-cles.md) | Une écriture périme ses lectures par une seule table des clés, par famille d'objet, lue par un seul hook qui enveloppe l'action serveur | Accepté le 2026-12-25 par la session, sur délégation du porteur |
 | [0151](0151-une-vente-n-est-pas-une-location.md) | Une vente n'est pas une location : aucun loyer, aucune fin, aucun renouvellement, conclue quand le bien passe « Vendu », et l'acheteur n'est pas un locataire | Accepté le 2026-12-25 par le porteur |
 | [0152](0152-un-bail-deja-commence-declare-ce-qui-est-regle.md) | Un bail déjà commencé à son activation déclare ce qui était réglé avant Takussan : ces mois n'ont ni échéance, ni avis, ni reversement | Accepté le 2026-12-25 par le porteur |
-| [0153](0153-une-ecriture-sur-une-lecture-perimee.md) | Une écriture partie d'une lecture périmée : une liste s'écrit par différence, un texte long se refuse en 409, un champ simple avertit | Accepté le 2026-12-25 par la session, sur délégation |
+| [0153](0153-une-ecriture-sur-une-lecture-perimee.md) | Une écriture partie d'une lecture périmée : une liste s'écrit par différence, un texte long se refuse en 409, un champ simple avertit ; un accord dit la version lue (amendement du 2026-12-27) | Accepté le 2026-12-25 par la session, sur délégation |
 | [0154](0154-une-saisie-non-enregistree-ne-se-perd-pas-en-silence.md) | Une saisie non enregistrée ne se perd pas en silence : la garder d'abord, demander sinon, enregistrer avant de publier | Accepté le 2026-12-25 par la session, sur délégation |
 | [0155](0155-le-succes-se-dit-des-la-reponse-la-relecture-suit.md) | Le succès d'une écriture se dit dès la réponse de l'API ; la relecture suit sans être attendue | Accepté le 2026-12-26 par la session, sur délégation |
 | [0156](0156-au-changement-de-page-la-coque-annonce-place-le-focus-et-rend-la-position.md) | Au changement de page, la coque annonce la page, place le focus et rend la position au retour | Accepté le 2026-12-26 par la session, sur délégation |
@@ -183,6 +183,7 @@ elles étaient déjà **contredites par la documentation censée les décrire**.
 | [0159](0159-l-argent-est-tenu-par-celui-qui-l-a-recu.md) | L'argent est tenu par celui qui l'a reçu : le bailleur, l'agence ou la plateforme ; qui a encaissé un doublon le rembourse | Accepté le 2026-12-26 par le porteur |
 | [0160](0160-un-acompte-en-ligne-l-echec-tient-a-l-essai-le-du-a-la-reservation.md) | Un acompte payé en ligne : l'échec s'écrit sur l'essai, le reste dû se juge sur la réservation, tout trop-perçu est à rendre | Accepté le 2026-12-26 par le porteur |
 | [0174](0174-l-argent-d-une-vente-se-suit-par-parts-recues.md) | L'argent d'une vente : une part du prix se saisit reçue, sans échéancier ; il est détenu jusqu'à la conclusion et se rend en entier si la vente s'annule | Proposé le 2026-12-27 |
+| [0175](0175-un-calcul-ne-relit-pas-le-journal-d-activite.md) | Un calcul ne relit pas le journal d'activité, qui se purge : révisions de loyer, suspensions, mois sans loyer et départs ont leur propre place | Accepté le 2026-12-27 par la session, sur délégation |
 
 ## Décisions recensées, pas encore rédigées
 

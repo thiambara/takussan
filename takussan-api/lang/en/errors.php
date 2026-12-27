@@ -253,6 +253,9 @@ return [
         'spotlight_key_reused' => 'This purchase request was already used for another city: reopen the form.',
     ],
     // TCK-3051 — une décision sur un fil signalé ne se prend qu'une fois.
+    'common' => [
+        'changed_since_read' => 'This content has changed since you read it. Read it again, then try again.',
+    ],
     'conversation_report' => [
         'already_handled' => 'This conversation\'s reports have already been handled.',
     ],
@@ -559,6 +562,10 @@ return [
         'rent_required' => 'Enter a monthly rent above 0.',
         'sale_price_required' => 'Enter a sale price above 0.',
         // TCK-3772 (P326.02, ADR-0151 § 2)
+        // TCK-4092 (P392.01, P392.03)
+        'seasonal_end_required' => 'Enter the end date: a seasonal rental always has one.',
+        'tenant_is_landlord' => 'The tenant and the landlord of this lease are the same person.',
+        'guarantor_is_tenant' => 'The tenant cannot be their own guarantor.',
         'sale_without_end_date' => 'A sale has no end date.',
         // P48.03 (TCK-2352) — le bail tiré d'une réservation.
         // TCK-3697 (P309.04)
@@ -580,6 +587,7 @@ return [
         // TCK-3255 (P267.05, décision du porteur)
         'property_deleted' => 'This lease\'s property has been deleted: the lease can no longer be sent for signature. Create a new lease on one of the agency\'s properties.',
         'resend_too_soon' => 'A code was just sent: wait a minute before asking for another one.',
+        'seasonal_without_end' => 'This seasonal lease has no end date: add it before sending it for signature.',
         'terms_changed' => 'The lease changed while the contract was being prepared: nothing was frozen. Request the signature again.',
         'term_over' => 'The end date of this lease has passed: it can no longer be signed here. Correct its dates, or record the contract already signed on paper.', // P359.03
         'sms_not_sent' => 'The code could not be sent by SMS: try again in a minute, or contact support.',
@@ -1052,6 +1060,7 @@ return [
         'role_primary_admin' => 'The primary admin of the agency cannot lose their role.',
     ],
     'visit' => [
+        'schedule_changed_since_read' => 'The viewing time has changed. Read it again before confirming.',
         'active_limit_reached' => 'You already have :max active visits on this property. Cancel one before requesting another.',
         'already_assigned' => 'This visit is already handled by another member of the agency.',
         // TCK-2585 — attribution en lot : l'agent désigné n'est pas du personnel de l'agence du bien.

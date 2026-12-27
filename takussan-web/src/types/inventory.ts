@@ -148,6 +148,8 @@ export interface Inventory {
    * SMS. Ce n'est PAS un rôle de `POST …/sign` (c'est `tenant` + `code`) : {@link InventorySignatureRole}
    * ne le contient pas.
    */
+  /** P367.01 — l'empreinte de ce contenu, renvoyée avec la signature (`expected_version`). Au détail seulement. */
+  readonly content_version?: string | null;
   readonly can_sign_as?: readonly InventoryCanSignAs[];
   /**
    * TCK-1869 (P189.02) — le verdict d'`InventoryPolicy::update` pour l'utilisateur courant, qui garde

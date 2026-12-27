@@ -212,6 +212,7 @@ return [
         'greeting' => 'Bonjour,',
         'intro' => 'Un avenant a été créé pour votre bail (:reference). Les nouvelles conditions sont désormais applicables.',
         'period' => 'Période : du :start au :end.',
+        'period_open' => 'Période : à partir du :start, sans date de fin.',
     ],
 
     // TCK-265 — one-shot welcome notification fired on Lease.activated.

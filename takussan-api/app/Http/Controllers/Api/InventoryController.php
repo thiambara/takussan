@@ -168,6 +168,7 @@ class InventoryController extends Controller
             // TCK-2646 (ADR-0098) — le code du locataire, quand le personnel recueille sa signature.
             $data['code'] ?? null,
             $request,
+            versionLue: $data['expected_version'] ?? null,
         );
 
         return $this->json([
@@ -185,7 +186,7 @@ class InventoryController extends Controller
     {
         // TCK-2913 (ADR-0098, amendement A) — `party=landlord` : le code part au bailleur du bail ;
         // absent, au locataire (l'appel d'avant l'amendement).
-        $sent = $this->signatures->sendOnsiteCode($inventory, $request->user(), $request->party());
+        $sent = $this->signatures->sendOnsiteCode($inventory, $request->user(), $request->party(), $request->validated('expected_version'));
 
         return $this->json(['data' => $sent], 202);
     }

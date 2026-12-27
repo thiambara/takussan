@@ -70,6 +70,13 @@ describe('createLeaseSchema', () => {
     });
     expect(r.success).toBe(false);
   });
+
+  // P392.01 (TCK-4092) — « saisonnière » et « fin indéterminée » se contredisent sur la pièce signée.
+  it('refuse une location saisonnière sans date de fin, sur le champ de la fin', () => {
+    const saison = { ...rentBase, type: 'seasonal_rent' as const };
+    expect(createLeaseSchema.safeParse(saison).error?.issues.map((i) => i.path)).toEqual([['end_date']]);
+    expect(createLeaseSchema.safeParse({ ...saison, end_date: '2026-08-31' }).success).toBe(true);
+  });
 });
 
 describe('guarantorSchema', () => {

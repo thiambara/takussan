@@ -115,6 +115,10 @@ export const createLeaseSchema = z
         });
       }
     }
+    // TCK-4092 (P392.01) — « location saisonnière » et « fin indéterminée » ne se disent pas dans le même contrat.
+    if (data.type === 'seasonal_rent' && !data.end_date) {
+      ctx.addIssue({ code: 'custom', path: ['end_date'], message: msgValidation('lease.seasonalEndRequired') });
+    }
     // Une vente n'a pas de fin : une date gardée d'une saisie de location ne la bloque pas, et ne part pas (ADR-0151 § 2).
     if (data.type !== 'sale' && data.start_date && data.end_date) {
       const s = new Date(data.start_date);

@@ -569,4 +569,37 @@ class LienDActionTest extends ApiTestCase
         $mr->forceFill(['scheduled_at' => now()->addDays(2)])->save();
         $this->postJson("/api/a/{$jeton}")->assertOk();
     }
+
+    /** P367.05 — confirmer engage l'heure LUE : déplacée entre-temps, le lien et la fiche refusent, puis l'heure relue passe. */
+    public function test_une_visite_deplacee_depuis_la_lecture_ne_se_confirme_pas(): void
+    {
+        $visite = $this->visiteAConfirmer();
+        [$jeton, $lien] = $this->lien($this->bailleur, 'property_visit.confirm', $visite);
+        $lue = $this->getJson("/api/a/{$jeton}")->assertOk()->json('data.object.scheduled_at');
+        $visite->forceFill(['scheduled_at' => $this->creneau(5)])->save();
+
+        $this->postJson("/api/a/{$jeton}", ['expected_scheduled_at' => $lue])
+            ->assertStatus(409)->assertJsonPath('code', 'visit.schedule_changed_since_read');
+        $this->assertNull($lien->fresh()->used_at);
+
+        Sanctum::actingAs($this->bailleur);
+        $this->postJson("/api/property-visits/{$visite->id}/confirm", ['expected_scheduled_at' => $lue])->assertStatus(409);
+        $this->assertSame(VisitStatus::Scheduled, $visite->fresh()->status);
+
+        $this->postJson("/api/property-visits/{$visite->id}/confirm", ['expected_scheduled_at' => $visite->fresh()->scheduled_at->toIso8601String()])->assertOk();
+    }
+
+    /** P367.06 — « J'accepte » dans l'application refuse aussi une date changée, sans rien écrire. */
+    public function test_accepter_dans_l_application_une_date_changee_est_refuse(): void
+    {
+        ['mr' => $mr, 'provider' => $prestataire] = $this->maintenanceScenario(MaintenanceStatus::Assigned, ['scheduled_at' => self::dansJours(5)]);
+        Sanctum::actingAs($prestataire);
+
+        foreach ([null, self::dansJours(2)?->toIso8601String()] as $lue) {
+            $this->postJson("/api/maintenance-requests/{$mr->id}/accept", ['expected_scheduled_at' => $lue])
+                ->assertStatus(409)->assertJsonPath('code', 'maintenance.schedule_changed_since_read');
+        }
+        $this->assertNull($mr->fresh()->accepted_at);
+        $this->postJson("/api/maintenance-requests/{$mr->id}/accept", ['expected_scheduled_at' => self::dansJours(5)?->toIso8601String()])->assertOk();
+    }
 }

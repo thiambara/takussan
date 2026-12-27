@@ -211,6 +211,7 @@ return [
         'greeting' => 'Hello,',
         'intro' => 'An amendment has been created for your lease (:reference). The new terms now apply.',
         'period' => 'Period: from :start to :end.',
+        'period_open' => 'Period: from :start, with no end date.',
     ],
 
     // TCK-265 — one-shot welcome notification fired on Lease.activated.

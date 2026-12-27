@@ -21,6 +21,8 @@ use App\Services\Messaging\SujetsDuFil;
 use App\Services\Pont\GestesParLien;
 use App\Services\Pont\LiensDAction;
 use App\Services\Signature\SignatureOtpService;
+use App\Support\Http\ParametreUnique;
+use App\Support\VersionLue;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -149,6 +151,8 @@ class ActionLinkController extends Controller
 
         $role = GestesParLien::roleASigner($inventaire, $signataire);
         abort_code_if($role === null, 409, 'action_link.nothing_to_sign');
+        // P367.01 — le code atteste le contenu de l'instant : il ne part pas si l'état des lieux a changé depuis la page.
+        VersionLue::exiger(ParametreUnique::chaine($request, 'expected_version'), $this->otp->fingerprint($inventaire));
         $portee = GestesParLien::PORTEE_DU_CODE.$role;
         GestesParLien::refuserSousVerrou($this->otp, $inventaire, $signataire, $portee);
         $attente = $this->otp->resendableIn($inventaire, $signataire, $portee);

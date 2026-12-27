@@ -65,7 +65,7 @@ final class SujetsDuFil
             'projection' => [
                 'id', 'title', 'status', 'category', 'priority', 'scheduled_at', 'completed_at',
                 'property_id', 'lease_id', 'requester_id', 'assigned_to', 'file', 'waiting_on',
-                'quote_amount', 'quote_currency', 'estimated_cost', 'actual_cost',
+                'quote_amount', 'quote_currency', 'quote_version', 'estimated_cost', 'actual_cost',
                 'property.id', 'property.title', 'assignee.id', 'assignee.name', 'requester.id', 'requester.name',
                 'abilities',
             ],

@@ -169,12 +169,12 @@ export function useValiderLeBien() {
  * (`scheduled_at`). Relit les listes de visites ET la pastille « Visites à confirmer ».
  */
 export function useConfirmerDepuisLAccueil() {
-  return useApiMutation<VisitActionResponse, { readonly id: number; readonly scheduled_at?: string }>(
+  return useApiMutation<VisitActionResponse, { readonly id: number; readonly scheduled_at?: string; readonly expected_scheduled_at?: string | null }>(
     {
       path: ({ id }) => cheminApi`/api/property-visits/${id}/confirm`,
       method: 'POST',
-      body: ({ scheduled_at }) => (scheduled_at ? { scheduled_at } : {}),
+      body: ({ scheduled_at, expected_scheduled_at }) => ({ scheduled_at, expected_scheduled_at: expected_scheduled_at ?? undefined }),
     },
-    { invalidate: [['visits', 'list'], ['visits', 'detail'], visitsQueryKeys.pendingCount()] },
+    { relireSurErreur: true, invalidate: [['visits', 'list'], ['visits', 'detail'], visitsQueryKeys.pendingCount()] },
   );
 }

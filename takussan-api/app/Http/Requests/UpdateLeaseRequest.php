@@ -54,7 +54,9 @@ class UpdateLeaseRequest extends BaseFormRequest
             'payment_day' => ['sometimes', 'nullable', 'integer', 'between:1,28'],
             'deposit_amount' => ['sometimes', 'nullable', 'numeric', 'min:0'],
             // TCK-3772 (P326.02, ADR-0151 § 2) — une vente n'a pas de fin ; `null` en retire une ancienne.
-            'end_date' => ['bail', 'sometimes', Rule::prohibitedIf(fn (): bool => $this->route('lease')?->type === LeaseType::Sale), 'nullable', 'date', new JourIso, ...$this->apresLeDebut()],
+            'end_date' => ['bail', 'sometimes', Rule::prohibitedIf(fn (): bool => $this->route('lease')?->type === LeaseType::Sale),
+                // TCK-4092 (P392.01) — une location saisonnière a une fin.
+                Rule::requiredIf(fn (): bool => $this->route('lease')?->type === LeaseType::SeasonalRent), 'nullable', 'date', new JourIso, ...$this->apresLeDebut()],
             // TCK-595 (ADR-0049 §1, §2) — modifiables, mais le grand livre est figé à l'activation : une
             // correction après coup ne régénère aucune ligne, l'admin annule la ligne fausse.
             'commission_amount' => ['sometimes', 'nullable', 'numeric', 'min:0'],
@@ -89,7 +91,10 @@ class UpdateLeaseRequest extends BaseFormRequest
      */
     public function messages(): array
     {
-        return ['end_date.prohibited' => __('errors.lease.sale_without_end_date')];
+        return [
+            'end_date.prohibited' => __('errors.lease.sale_without_end_date'),
+            'end_date.required' => __('errors.lease.seasonal_end_required'),
+        ];
     }
 
     /** @return list<string> le début est celui du bail en base : le `PATCH` ne le change pas. */

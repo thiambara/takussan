@@ -64,6 +64,23 @@ class PenaliteSousSuspensionTest extends TestCase
         $this->assertFalse($this->penalise('2026-12-31 02:00:00'));
     }
 
+    // P393.03 — les bornes de la suspension, lues au journal, partaient à 12 mois : la pénalité tombait sur un loyer dispensé.
+    public function test_la_grace_rendue_survit_a_la_purge_du_journal(): void
+    {
+        $this->loyer->forceFill(['due_date' => '2026-12-05'])->save();
+        $this->loyer->lease->forceFill(['late_fee_grace_days' => 390])->save();
+        $this->fermerLeEnLigne();
+        $this->suspendreParLaConsole($this->agence);
+        $this->travelTo(Carbon::parse('2026-12-14 09:00:00'));
+        $this->leverParLaConsole($this->agence);
+
+        $this->travelTo(Carbon::parse('2028-01-01 04:00:00'));
+        $this->artisan('audit:prune-activity-log')->assertSuccessful();
+
+        $this->assertFalse($this->penalise('2028-01-05 02:00:00'), 'la grâce de 390 jours finit le 30 décembre, plus dix jours');
+        $this->assertTrue($this->penalise('2028-01-11 02:00:00'));
+    }
+
     public function test_la_grace_est_repoussee_de_la_duree_de_la_suspension_puis_la_penalite_tombe(): void
     {
         $this->fermerLeEnLigne();

@@ -8,6 +8,7 @@ use App\Models\Enums\MaintenanceStatus;
 use App\Models\MaintenanceRequest;
 use App\Models\User;
 use App\Services\Model\MaintenanceRequestService;
+use App\Support\VersionLue;
 use Closure;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -210,10 +211,12 @@ class MaintenanceQuoteWorkflow
      * Le bailleur qui approuve lui-même approuve directement. Un devis dont la validité est
      * passée ne s'approuve plus (422).
      */
-    public function approveQuote(MaintenanceRequest $mr, int $approvedById, ?User $actor = null): MaintenanceRequest
+    public function approveQuote(MaintenanceRequest $mr, int $approvedById, ?User $actor = null, ?string $versionLue = null): MaintenanceRequest
     {
         $seen = $mr;
-        $mr = $this->underLock($mr, $actor, function (MaintenanceRequest $fresh) use ($seen, $approvedById): array {
+        $mr = $this->underLock($mr, $actor, function (MaintenanceRequest $fresh) use ($seen, $approvedById, $versionLue): array {
+            // P367.02 — un devis refusé puis renvoyé à un autre montant n'est pas celui qui a été lu.
+            VersionLue::exiger($versionLue, $fresh->versionDuDevis());
             // P211.04 (TCK-2193) — validité, seuil du bailleur et table jugés sur la ligne fraîche.
             $this->assertNotExpired($fresh);
             $this->assertStillDecidable($seen, $fresh, MaintenanceStatus::Approved);
@@ -282,10 +285,11 @@ class MaintenanceQuoteWorkflow
         return $this->threshold->exceeds($mr, $mr->quote_amount);
     }
 
-    public function rejectQuote(MaintenanceRequest $mr, string $reason, int $rejectedById, ?User $actor = null): MaintenanceRequest
+    public function rejectQuote(MaintenanceRequest $mr, string $reason, int $rejectedById, ?User $actor = null, ?string $versionLue = null): MaintenanceRequest
     {
         $seen = $mr;
-        $mr = $this->underLock($mr, $actor, function (MaintenanceRequest $fresh) use ($seen, $reason, $rejectedById): array {
+        $mr = $this->underLock($mr, $actor, function (MaintenanceRequest $fresh) use ($seen, $reason, $rejectedById, $versionLue): array {
+            VersionLue::exiger($versionLue, $fresh->versionDuDevis());
             $this->assertStillDecidable($seen, $fresh, MaintenanceStatus::Rejected);
             $from = $this->assertTransition($fresh, MaintenanceStatus::Rejected);
 

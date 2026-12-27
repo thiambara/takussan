@@ -168,6 +168,17 @@ class CustomerSuggestedStageTest extends TestCase
         $this->assertSame('prospect', $this->proposee()['to']);
     }
 
+    // P393.04 — l'écart est gardé 12 mois au journal : la proposition écartée revenait à la purge.
+    public function test_un_fait_ecarte_ne_revient_pas_apres_la_purge_du_journal(): void
+    {
+        $this->visiteConfirmee();
+        $this->ecarter('visit_confirmed')->assertSuccessful();
+        $this->travel(13)->months();
+        $this->artisan('audit:prune-activity-log')->assertSuccessful();
+
+        $this->assertNull($this->proposee());
+    }
+
     public function test_ac5_an_application_on_a_qualified_fiche_proposes_negotiating_a_visit_on_a_negotiating_fiche_nothing(): void
     {
         $qualifiee = $this->fiche(CustomerPipelineStage::Qualified);

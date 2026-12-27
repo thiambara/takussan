@@ -11,6 +11,8 @@ import {
 } from '@/lib/queries/inventory';
 import type { Inventory, InventorySignatureRole } from '@/types/inventory';
 
+import { useVersionLue, versionChangee } from '@/hooks/useVersionLue';
+
 import { SignaturePad } from './SignaturePad';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 
@@ -170,6 +172,8 @@ function SignatureCard({
   const f = useFormatteurs();
   const sign = useSignInventory(inventory.id);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  // P367.01 — ce que la personne a lu en arrivant ; un brouillon se modifie encore, sa version suit.
+  const { version, relire } = useVersionLue(inventory.content_version, inventory.status !== 'draft');
 
   if (signed) {
     return (
@@ -253,9 +257,11 @@ function SignatureCard({
             const payload: InventorySignInput = {
               role,
               signature: dataUrl,
+              expected_version: version,
             };
             await sign.mutateAsync(payload);
           } catch (err) {
+            if (versionChangee(err)) relire();
             if (err instanceof ApiError) {
               setErrorMessage(messageErreur(err));
             } else {

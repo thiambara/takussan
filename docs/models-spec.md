@@ -889,7 +889,7 @@ d'écrire (piège PostgreSQL n°1 — une violation abandonne la transaction ent
 | highlights | jsonb | oui | null | « Pourquoi nous » : liste de trois chaînes de 80 caractères au plus (TCK-2518) ; émise `[]` quand elle est vide. `tagline` et `highlights` ne sortent que sur la fiche (`GET /api/public/agencies/{slug}`), jamais dans l'index de l'annuaire (texte libre, comme `description`) | ➕ |
 | showcase_property_ids | jsonb | oui | null | Sélection de la fiche publique : six identifiants de biens **de l'agence** au plus, dans l'ordre choisi (`PATCH /api/agencies/{agency}` : un bien d'une autre agence → 422, rien d'écrit) ; un bien devenu non public, ou qui n'est plus de l'agence, est sauté à la lecture, jamais émis (`AgencyShowcase`, `publicPortfolio()`). Elle sert `showcase` (fiche) et passe d'abord dans `cover` — trois `{property_id, slug, photo_url}` au plus, complétés par les biens publics les plus récents, un bien sans photo servable sauté (index et fiche) (TCK-2518) | ➕ |
 | median_response_minutes | integer | oui | null | Délai de réponse habituel : médiane (`percentile_cont(0.5)`, arrondie à la minute) sur 90 jours du délai entre le premier message du visiteur d'un **fil de prospect** (conversation `direct` rattachée à un bien de l'agence, [ADR-0068](adr/0068-le-fil-d-un-prospect-suit-le-contact-principal-du-bien.md) §1) et la première réponse d'un membre de l'agence (agent ou admin, même sorti depuis) ; un message de l'agence antérieur au visiteur n'est pas une réponse. **Un fil sans réponse depuis plus de 24 h compte comme un délai infini** dans le seuil et dans la médiane ; plus jeune, il ne compte dans aucun des deux. `null` sous cinq fils, ou quand la médiane tombe sur l'infini (décision de la session du 2026-11-09). Écrit par le seul job `RefreshDirectoryResponseTimes` (04:20, Dakar ; recalcul complet, idempotent, sans journal ni `updated_at`) ; réglages `config/directory.php` (`response_time.window_days`, `unanswered_after_hours`, `min_conversations`) (TCK-2518) | ➕ |
-| status | AgencyStatus | | 'active' | Statut (active, inactive, suspended). La suspension et sa levée (`AgencyModerationController`, super-admin, TCK-600, ADR-0048) exigent un **motif, qui n'a pas de colonne** : il vit dans le journal (`super_admin_agency_suspended` / `super_admin_agency_reinstated`, propriétés `old_status`, `new_status`, `reason`) et dans la notification aux administrateurs de l'agence. Ni la date ni l'auteur de la suspension ne sont sur la ligne | |
+| status | AgencyStatus | | 'active' | Statut (active, inactive, suspended). La suspension et sa levée (`AgencyModerationController`, super-admin, TCK-600, ADR-0048) exigent un **motif, qui n'a pas de colonne ici** : il vit dans `agency_suspensions` (§143, avec les dates), dans le journal (`super_admin_agency_suspended` / `super_admin_agency_reinstated`, propriétés `old_status`, `new_status`, `reason`) et dans la notification aux administrateurs de l'agence. L'auteur ne se lit qu'au journal | |
 | commission_rate | decimal(5,2) | oui | null | Taux de commission par défaut (%) | ➕ |
 | currency | Currency (char(3)) | | 'XOF' | Devise par défaut de l'agence (`2026_04_24_000001`, TCK-084) ; l'espace auto-créé la pose en XOF | ➕ |
 | founded_at | date | oui | null | Date de création de l'agence | ➕ |
@@ -1908,11 +1908,35 @@ contrainte en base.
 
 Aucune relation `conversations()` : `Conversation.lease_id` existe, mais le modèle ne la déclare pas.
 
+**Mois sans loyer (TCK-4093).** `leases.unbilled_months` (jsonb, nul) : les mois `AAAA-MM` que la prolongation d'un bail sans fin a
+signalés sans loyer. `LoyersManquants::mois()` en retire ceux qu'un loyer couvre depuis.
+
 **Garants figés (TCK-607, ADR-0042 amendé le 2026-11-16).** `Lease::acceptsGuarantorChange()` : un garant se
 rattache ou se retire en `draft` ou `pending_signature` ; sur un bail `active`, seul un **rattachement** à l'enfant
 d'un renouvellement (`renewed_from_lease_id` posé) qui n'a aucun garant passe, une fois ; tout le reste rend 409
 `lease.guarantors_frozen`, jugé sous verrou. `LeaseResource.abilities.attach_guarantor` (TCK-607b) le rend au front :
 `update` permis **et** ce rattachement accepté.
+
+---
+
+### 142. LeaseRentReview 🆕
+
+**Table :** `lease_rent_reviews` (migration `2026_12_27_393010`, TCK-4093, [ADR-0175](adr/0175-un-calcul-ne-relit-pas-le-journal-d-activite.md))
+**Description :** Une révision du loyer d'un bail, écrite par `RentReviewService` et jamais corrigée. L'échéancier
+(`ProlongationDeLEcheancier::loyerEnVigueurLe`), la date de la prochaine révision (`RentReviewSchedule`) et
+`GET /api/leases/{lease}/rent-history` la lisent ; le journal garde sa ligne `lease_rent_reviewed`, purgée à 12 mois.
+
+| Colonne | Type | Nullable | Défaut | Description |
+|---------|------|----------|--------|-------------|
+| id | bigint PK | | auto | |
+| lease_id | FK leases | | | `cascadeOnDelete`, index `(lease_id, id)` |
+| reviewed_by_id | FK users | oui | null | Qui a révisé, `nullOnDelete` |
+| old_rent / new_rent | decimal(15,2) | | | Loyer mensuel avant et après |
+| effective_date | date | | | Première période au nouveau loyer |
+| reason | text | oui | null | Motif saisi |
+| variation_pct | decimal(10,2) | oui | null | Variation, en valeur absolue |
+| forced | boolean | | false | Plafond dépassé par la capacité `leases.rent_review_force` |
+| created_at / updated_at | timestamp | | auto | |
 
 ---
 
@@ -2958,6 +2982,9 @@ JSON libre (`{"value": …}`), sans journal, `updated_by_id` pour seule trace. U
 
 **Inverse :**
 - `User.ownerProfiles()` → hasMany OwnerProfile (`HasProfiles`)
+
+**Départ (TCK-4093).** `departed_at` (timestamp, nul) : la date du dernier départ, écrite par `OwnerDepartureService::depart`, lue
+seulement tant que le profil est `inactive`.
 
 **Effacement du compte (TCK-537, ADR-0044 amendé le 2026-11-16).** À l'exécution d'une suppression de compte, `AccountDeletionService::endProfiles()` met à nul `rib`, `tax_id`, `id_document_type`, `id_document_number`, `monthly_income`, `employer` et `metadata` de chaque profil du compte, profils déjà terminés compris.
 
@@ -5549,6 +5576,23 @@ position)`, qui sert aussi d'index à la clé étrangère ; CHECK `property_boos
 (position >= 1 AND price_credits >= 0 AND duration_days > 0)`.
 
 **Relations :** `boost()` → belongsTo PropertyBoost. Inverse : `PropertyBoost::tranches()`.
+
+---
+
+### 143. AgencySuspension 🆕
+
+**Table :** `agency_suspensions` (migration `2026_12_27_393010`, TCK-4093, [ADR-0175](adr/0175-un-calcul-ne-relit-pas-le-journal-d-activite.md))
+**Description :** Une suspension d'une agence. `AgencyObserver` l'ouvre quand le statut devient `suspended` et la ferme quand il en
+sort ; `TempsDeSuspension` en tire le temps rendu aux locataires et aux demandeurs, et la console le motif et la date.
+
+| Colonne | Type | Nullable | Défaut | Description |
+|---------|------|----------|--------|-------------|
+| id | bigint PK | | auto | |
+| agency_id | FK agencies | | | `cascadeOnDelete`, index `(agency_id, started_at)` |
+| started_at | timestamp | | | Début |
+| ended_at | timestamp | oui | null | Fin ; `null` tant qu'elle dure (une seule en cours par agence, index unique partiel) |
+| reason | text | oui | null | Motif de la suspension, lu en console |
+| created_at / updated_at | timestamp | | auto | |
 
 ---
 

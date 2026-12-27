@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Support\VersionLue;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Rule;
 
@@ -82,6 +83,8 @@ class InventorySignRequest extends BaseFormRequest
             ],
             // TCK-2646 — six chiffres, comme le code du bail (`SignLeaseRequest`).
             'code' => ['nullable', 'string', 'regex:/^\d{6}$/'],
+            // P367.01 — l'empreinte de l'état des lieux lu (`content_version` de la fiche).
+            'expected_version' => VersionLue::REGLES,
         ];
     }
 }

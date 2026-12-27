@@ -28,6 +28,9 @@ export type GesteDuLien = (typeof GESTES_DU_LIEN)[number];
  * Chaque clé est facultative : l'écran n'affiche QUE ce que la réponse porte.
  */
 export interface ObjetDuLien {
+  /** P367.01 — l'état des lieux à signer : sa fiche, où il se relit, et l'empreinte de son contenu. */
+  readonly id?: number | null;
+  readonly content_version?: string | null;
   /** Après une signature : `signed` quand toutes les parties ont signé l'état des lieux (TCK-3533). */
   readonly status?: string | null;
   readonly scheduled_at?: string | null;
@@ -89,8 +92,8 @@ export async function lireLienDAction(jeton: string): Promise<LienDAction> {
   return deballer(await apiFetch<LienDAction | { data: LienDAction }>(cheminApi`/a/${jeton}`));
 }
 
-/** Les paramètres du geste : `expected_scheduled_at`, la date lue, pour accepter (TCK-4044) ; `signature` et `code` pour signer. */
-export type ParametresDuGeste = { readonly expected_scheduled_at: string | null } | { readonly signature: string; readonly code: string } | Record<string, never>;
+/** Les paramètres du geste : `expected_scheduled_at`, la date lue, pour accepter (TCK-4044) ou confirmer une visite (P367.05) ; `signature` et `code` pour signer. */
+export type ParametresDuGeste = { readonly expected_scheduled_at: string | null | undefined } | { readonly signature: string; readonly code: string; readonly expected_version?: string } | Record<string, never>;
 
 /** TCK-3177 — la voie de connexion que ce compte peut prendre : par mot de passe (il a une adresse), par numéro, ou aucune. */
 export type VoieDeConnexion = 'password' | 'phone';
@@ -120,8 +123,11 @@ export async function faireLeGeste(jeton: string, parametres: ParametresDuGeste)
  *
  * @returns les secondes avant de pouvoir en redemander un (TCK-3785).
  */
-export async function demanderLeCode(jeton: string): Promise<number> {
-  const rendu = await apiFetch<{ readonly data?: { readonly retry_after?: unknown } }>(cheminApi`/a/${jeton}/code`, { method: 'POST' });
+export async function demanderLeCode(jeton: string, version?: string | null): Promise<number> {
+  const rendu = await apiFetch<{ readonly data?: { readonly retry_after?: unknown } }>(cheminApi`/a/${jeton}/code`, {
+    method: 'POST',
+    ...(version ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ expected_version: version }) } : {}),
+  });
   const attente = rendu?.data?.retry_after;
   return typeof attente === 'number' && Number.isFinite(attente) && attente > 0 ? Math.ceil(attente) : 60;
 }

@@ -42,6 +42,8 @@ export interface OccupationDuBien {
     status: string | null;
     start_date: string | null;
     end_date: string | null;
+    /** TCK-4072 — le jour de la sortie : la date du congé d'un bail en préavis, sinon `end_date`. */
+    effective_end_date?: string | null;
   } | null;
   tenant: {
     id: number;

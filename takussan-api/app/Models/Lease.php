@@ -101,6 +101,7 @@ class Lease extends AbstractModel implements HasMedia
 
     protected $casts = [
         'held_by_agency' => 'boolean',
+        'unbilled_months' => 'array',
         'type' => LeaseType::class,
         'status' => LeaseStatus::class,
         'currency' => Currency::class,

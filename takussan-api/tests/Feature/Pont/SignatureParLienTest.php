@@ -327,4 +327,22 @@ class SignatureParLienTest extends ApiTestCase
 
         return (string) $code;
     }
+
+    /** P367.01 — la page donne la version et la fiche où relire ; un contenu changé refuse le code, puis la signature. */
+    public function test_un_etat_des_lieux_change_depuis_la_page_ne_se_signe_pas_par_lien(): void
+    {
+        [$jeton, $lien] = $this->lien($this->locataire, 'inventory.sign', $this->inventaire, self::NUMERO_DU_LIEN);
+        $page = $this->getJson("/api/a/{$jeton}")->assertOk()->assertJsonPath('data.object.id', $this->inventaire->id);
+        $lue = $page->json('data.object.content_version');
+        $this->inventaire->update(['notes' => 'Retenue de 150 000 F pour la porte']);
+
+        $this->postJson("/api/a/{$jeton}/code", ['expected_version' => $lue])
+            ->assertStatus(409)->assertJsonPath('code', 'common.changed_since_read');
+        $code = $this->demanderLeCode($jeton);
+        $this->postJson("/api/a/{$jeton}", ['signature' => self::SIGNATURE, 'code' => $code, 'expected_version' => $lue])->assertStatus(409);
+        $this->assertNull($lien->fresh()->used_at);
+
+        $relue = $this->getJson("/api/a/{$jeton}")->json('data.object.content_version');
+        $this->postJson("/api/a/{$jeton}", ['signature' => self::SIGNATURE, 'code' => $code, 'expected_version' => $relue])->assertOk();
+    }
 }
