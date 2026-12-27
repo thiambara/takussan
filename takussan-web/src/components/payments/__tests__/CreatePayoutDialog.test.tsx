@@ -104,6 +104,15 @@ describe('CreatePayoutDialog — le calcul se lit, il ne se saisit pas (TCK-594)
     expect(screen.queryByText(/Ce bailleur doit encore/)).not.toBeInTheDocument();
   });
 
+  // P362.02 (TCK-4090) — le prix d'une vente se disait « Loyer — bail », au taux « 4,44444444 % du bail ».
+  it('dit la vente et le taux de son contrat', async () => {
+    const vente = { reference_number: 'LP-9', lease_id: 9, lease_reference: 'VT-9', property_id: 1, paid_at: '2026-09-05T10:00:00Z', amount: 45000000, commission_rate: 4.44444444, commission_rate_source: 'lease', commission: 2000000, ...HORS_PLATEFORME };
+    await monterLeCalcul({ ...CALCUL, lines: { ...CALCUL.lines, lease_payments: [{ ...vente, id: 9, payment_type: 'sale_price' }, { ...vente, id: 10, payment_type: 'deposit' }] } });
+    expect(screen.getAllByText('Vente — contrat VT-9')).toHaveLength(2);
+    expect(screen.getAllByText('(4.44 % du contrat)')).toHaveLength(2);
+    expect(screen.queryByText(/Loyer — bail/)).not.toBeInTheDocument();
+  });
+
   // TCK-2641 — ouvert depuis la fiche d'un bailleur : ce bailleur et ce mois, déjà choisis.
   it('ouvert depuis la fiche, prépare le calcul du bailleur et du mois donnés', async () => {
     await monterLeCalcul();

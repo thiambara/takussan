@@ -470,7 +470,7 @@ export type OwnerStatement = {
   properties?: OwnerStatementProperty[];
   /** Les pièces de la période ; seul le taux de commission de chacune est lu à l'écran (TCK-2651). */
   /** P351.01 — `received_by_landlord` manque aux relevés envoyés avant. */
-  lines?: Partial<Record<'lease_payments' | 'booking_payments' | 'late_fees', Array<{ commission_rate?: number | null }>>> & {
+  lines?: Partial<Record<'lease_payments' | 'booking_payments' | 'late_fees', Array<{ commission_rate?: number | null; payment_type?: string | null }>>> & {
     received_by_landlord?: RecuParLeBailleur[];
     /** P355.01, P355.04 — dites chacune sur sa ligne ; absentes d'un relevé envoyé avant elles. */
     lease_invoices?: Array<FactureDuBailleur & { id: number; amount: number; currency?: string | null }>;

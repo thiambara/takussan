@@ -5402,7 +5402,9 @@
       "receivedByLandlordCommission": "Commission due à l'agence : {amount}",
       "exitPenaltyLine": "Indemnité de départ — bail {reference}",
       "depositRetentionLine": "Part retenue sur la caution — bail {reference}",
-      "leaseInvoiceLine": "Facture du bail — {reference}"
+      "leaseInvoiceLine": "Facture du bail — {reference}",
+      "saleLine": "Vente — contrat {reference}",
+      "rateFromContract": "({rate} % du contrat)"
     },
     "payoutDetail": {
       "title": "Reversement {reference}",

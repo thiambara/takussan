@@ -5445,7 +5445,9 @@
       "receivedByLandlordCommission": "Commission due to the agency: {amount}",
       "exitPenaltyLine": "Early-exit penalty — lease {reference}",
       "depositRetentionLine": "Withheld part of the deposit — lease {reference}",
-      "leaseInvoiceLine": "Lease invoice — {reference}"
+      "leaseInvoiceLine": "Lease invoice — {reference}",
+      "saleLine": "Sale — contract {reference}",
+      "rateFromContract": "({rate}% from the contract)"
     },
     "payoutDetail": {
       "title": "Payout {reference}",

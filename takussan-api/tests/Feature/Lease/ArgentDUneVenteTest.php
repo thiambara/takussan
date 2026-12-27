@@ -139,6 +139,8 @@ class ArgentDUneVenteTest extends TestCase
     /** Détenu pour l'acheteur tant que la vente n'est pas conclue ; conclue, l'argent n'est plus une caution. */
     public function test_les_cautions_detenues_quittent_une_vente_conclue(): void
     {
+        // Saisi par l'agence, qui le détient ; par le vendeur, il serait chez lui (ADR-0159).
+        Sanctum::actingAs($this->admin);
         $vente = $this->vente(['deposit_amount' => 5_000_000]);
         $this->acompte($vente, PaymentStatus::Paid);
         $this->recevoir($vente, 10_000_000)->assertCreated();
@@ -165,6 +167,7 @@ class ArgentDUneVenteTest extends TestCase
 
     public function test_une_vente_annulee_rend_tout_ce_que_l_acheteur_a_verse(): void
     {
+        Sanctum::actingAs($this->admin);
         $vente = $this->vente();
         $this->recevoir($vente, 12_000_000)->assertCreated();
         $vente->forceFill(['status' => LeaseStatus::Terminated])->save();
@@ -176,6 +179,18 @@ class ArgentDUneVenteTest extends TestCase
         app(DepositRefundService::class)->refund($vente, $this->admin, ['amount' => 12_000_000]);
         $this->assertSame(0.0, $vente->refresh()->deposit_remaining);
         $this->assertSame('full', app(DepositRefundService::class)->state($vente)['state']);
+    }
+
+    /** TCK-4090 — reçu par le vendeur, le prix est chez lui : c'est lui qui le rend, pas l'agence. */
+    public function test_le_prix_que_le_vendeur_a_recu_n_est_pas_a_rendre_par_l_agence(): void
+    {
+        $vente = $this->vente();
+        $this->recevoir($vente, 12_000_000)->assertCreated();
+        $vente->forceFill(['status' => LeaseStatus::Terminated])->save();
+
+        Sanctum::actingAs($this->admin);
+        $this->postJson("/api/leases/{$vente->id}/deposit-refund", ['amount' => 12_000_000])->assertStatus(422)->assertJsonPath('code', 'deposit_refund.held_by_landlord');
+        $this->assertTrue(app(DepositRefundService::class)->state($vente->refresh())['held_by_landlord']);
     }
 
     public function test_une_part_saisie_par_erreur_s_annule_sans_rester_due(): void
@@ -192,6 +207,8 @@ class ArgentDUneVenteTest extends TestCase
     /** L'avis du vendeur disait « caution détenue jusqu'à la fin du bail » ; le reçu, « dépôt de garantie » et « locataire ». */
     public function test_ni_l_avis_ni_le_recu_d_une_vente_ne_parlent_de_caution(): void
     {
+        // L'agence encaisse : le vendeur ne s'avise pas de son propre geste.
+        Sanctum::actingAs($this->admin);
         $vente = $this->vente(['deposit_amount' => 5_000_000]);
         $acompte = $this->acompte($vente, PaymentStatus::Pending);
         $this->postJson("/api/lease-payments/{$acompte->id}/mark-paid")->assertOk();

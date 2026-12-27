@@ -9,6 +9,7 @@ use App\Models\Enums\BookingPaymentType;
 use App\Models\Enums\BookingStatus;
 use App\Models\Enums\Currency;
 use App\Models\Enums\LeasePaymentType;
+use App\Models\Enums\LeaseType;
 use App\Models\Enums\PayeeRole;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Enums\PayoutStatus;
@@ -34,6 +35,8 @@ use Illuminate\Support\Collection;
  *  - **Loyers** : `LeasePayment` `paid`, de type `rent`, `charges`, `penalty` ou `regularization`.
  *    Une pièce remboursée en partie reste `paid` et compte pour `montant − refund_amount` (TCK-1214).
  *    `deposit` et `deposit_refund` sont exclus — la caution n'appartient pas au bailleur.
+ *  - **Prix d'une vente** (P362.02, ADR-0174, point 6) : l'acompte et les parts du prix, une fois la vente conclue, au taux de
+ *    SA commission ({@see self::whereReversable()}, {@see self::tauxDuBail()}).
  *  - **Séjours** : `BookingPayment` `paid`, de type `deposit` (l'acompte du séjour) ou `advance`.
  *    `fee` est exclu — ce sont les frais de l'agence.
  *  - **Commission** : taux du bail, à défaut celui de l'agence, appliqué LIGNE PAR LIGNE et arrondi à
@@ -63,6 +66,15 @@ final class PayoutCalculator
         LeasePaymentType::Regularization,
     ];
 
+    /** @var list<LeasePaymentType> l'argent d'une vente, au vendeur une fois la vente conclue (ADR-0174, point 6) */
+    public const SALE_TYPES = [
+        LeasePaymentType::Deposit,
+        LeasePaymentType::SalePrice,
+    ];
+
+    /** Ce que {@see self::tauxDuBail()} lit du bail, avec ce que les lignes en disent. */
+    public const BAIL = 'lease:id,reference_number,property_id,commission_rate,agency_id,landlord_id,held_by_agency,type,sale_price,commission_amount';
+
     /** @var list<BookingPaymentType> */
     public const BOOKING_TYPES = [
         BookingPaymentType::Deposit,
@@ -82,10 +94,10 @@ final class PayoutCalculator
             ->where('leases.agency_id', $agencyId)
             ->where(fn (Builder $q) => $this->whereLandlord($q, 'leases.landlord_id', $landlordId))
             ->where(fn (Builder $q) => $this->paidOrPaidOut($q, 'lease_payments', 'payout_lease_payment', 'lease_payment_id', $orPaidOut))
-            ->whereIn('lease_payments.payment_type', array_map(fn ($t) => $t->value, self::LEASE_TYPES))
+            ->where(fn (Builder $q) => $this->whereReversable($q))
             ->whereNotNull('lease_payments.paid_at')
             ->where('lease_payments.received_by_landlord', $recuesParLeBailleur)
-            ->with('lease:id,reference_number,property_id,commission_rate,agency_id,landlord_id,held_by_agency');
+            ->with(self::BAIL);
         $this->horsPiecesGardees($query, 'leases', 'landlord_id', $agencyId, $landlordId, $onlyUnpaidOut);
 
         $this->period($query, 'lease_payments.paid_at', $from, $to);
@@ -96,6 +108,41 @@ final class PayoutCalculator
         }
 
         return $query->orderBy('lease_payments.paid_at')->orderBy('lease_payments.id');
+    }
+
+    /**
+     * Les types de ligne de bail qui reviennent au bailleur : ceux d'une location, et l'argent d'une vente CONCLUE (P362.02,
+     * ADR-0174, point 6). Tant qu'elle ne l'est pas, il est détenu pour l'acheteur. Déjà versé, il reste au relevé de son mois,
+     * même si la vente s'annule ensuite : la reprise est une autre ligne.
+     *
+     * @param  Builder<LeasePayment>  $query
+     */
+    public function whereReversable(Builder $query): void
+    {
+        $valeurs = fn (array $types): array => array_map(fn (LeasePaymentType $t): string => $t->value, $types);
+        $query->whereIn('lease_payments.payment_type', $valeurs(self::LEASE_TYPES))
+            ->orWhere(fn (Builder $vente) => $vente->whereIn('lease_payments.payment_type', $valeurs(self::SALE_TYPES))
+                ->where(fn (Builder $q) => $q->whereIn('lease_payments.lease_id', Lease::withTrashed()->ventesConclues()->select('id'))
+                    ->orWhereExists(fn ($verse) => $verse->selectRaw('1')->from('payout_lease_payment')
+                        ->join('payouts', 'payouts.id', '=', 'payout_lease_payment.payout_id')
+                        ->whereColumn('payout_lease_payment.lease_payment_id', 'lease_payments.id')
+                        ->where('payouts.status', PayoutStatus::Completed->value)
+                        ->where('payouts.payee_role', PayeeRole::Landlord->value))));
+    }
+
+    /**
+     * Le taux de commission du contrat ; `null` : celui de l'agence. Une vente porte la sienne, en montant : le taux s'en déduit,
+     * et le taux de gestion de l'agence ne s'y applique jamais.
+     */
+    public static function tauxDuBail(?Lease $bail): ?float
+    {
+        if ($bail?->type !== LeaseType::Sale) {
+            return $bail?->commission_rate !== null ? (float) $bail->commission_rate : null;
+        }
+
+        return $bail->commission_amount !== null && (float) $bail->sale_price > 0
+            ? round((float) $bail->commission_amount * 100 / (float) $bail->sale_price, 8)
+            : (float) ($bail->commission_rate ?? 0);
     }
 
     /**
@@ -124,7 +171,7 @@ final class PayoutCalculator
             $query->whereNull('lease_payments.late_fee_payout_id');
         }
 
-        return $query->with('lease:id,reference_number,property_id,commission_rate,agency_id,landlord_id,held_by_agency')
+        return $query->with(self::BAIL)
             ->orderBy('lease_payments.late_fee_paid_at')
             ->orderBy('lease_payments.id');
     }
@@ -520,7 +567,7 @@ final class PayoutCalculator
         $leaseLines = [];
         foreach ($leasePayments as $payment) {
             $rate = $retainedRates['lease_payments'][$payment->id]
-                ?? (float) ($payment->lease?->commission_rate ?? $payment->agency_commission_rate_at_payment ?? $agencyRate);
+                ?? (self::tauxDuBail($payment->lease) ?? (float) ($payment->agency_commission_rate_at_payment ?? $agencyRate));
             $amount = $retainedAmounts['lease_payments'][$payment->id] ?? $this->kept($payment);
             $leaseLines[] = [
                 'id' => $payment->id,
@@ -532,7 +579,7 @@ final class PayoutCalculator
                 'paid_at' => $payment->paid_at?->toIso8601String(),
                 'amount' => $amount,
                 'commission_rate' => $rate,
-                'commission_rate_source' => $payment->lease?->commission_rate !== null ? 'lease' : 'agency',
+                'commission_rate_source' => self::tauxDuBail($payment->lease) !== null ? 'lease' : 'agency',
                 'commission' => $this->round($amount * $rate / 100, $places),
             ];
         }
@@ -560,7 +607,7 @@ final class PayoutCalculator
         $lateFeeLines = [];
         foreach ($lateFees as $payment) {
             $rate = $retainedRates['late_fees'][$payment->id]
-                ?? (float) ($payment->lease?->commission_rate ?? $payment->late_fee_commission_rate_at_payment ?? $agencyRate);
+                ?? (self::tauxDuBail($payment->lease) ?? (float) ($payment->late_fee_commission_rate_at_payment ?? $agencyRate));
             // P206.04 — net de la part rendue par un remboursement (ADR-0039, amendement du 2026-10-24, point 7).
             $amount = max(0.0, (float) $payment->late_fee_amount - (float) ($payment->late_fee_refund_amount ?? 0));
             $lateFeeLines[] = [
@@ -573,7 +620,7 @@ final class PayoutCalculator
                 'paid_at' => $payment->late_fee_paid_at?->toIso8601String(),
                 'amount' => $amount,
                 'commission_rate' => $rate,
-                'commission_rate_source' => $payment->lease?->commission_rate !== null ? 'lease' : 'agency',
+                'commission_rate_source' => self::tauxDuBail($payment->lease) !== null ? 'lease' : 'agency',
                 'commission' => $this->round($amount * $rate / 100, $places),
             ];
         }
@@ -585,7 +632,7 @@ final class PayoutCalculator
             $lease = $invoice->invoiceable;
             $rate = $invoice->landlord_share === FacturesDuBailleur::RETENUE ? 0.0
                 : $retainedRates['lease_invoices'][$invoice->id]
-                    ?? (float) ($lease?->commission_rate ?? $invoice->agency_commission_rate_at_payment ?? $agencyRate);
+                    ?? (self::tauxDuBail($lease) ?? (float) ($invoice->agency_commission_rate_at_payment ?? $agencyRate));
             $amount = $retainedAmounts['lease_invoices'][$invoice->id] ?? FacturesDuBailleur::gardee($invoice);
             $invoiceLines[] = [
                 'id' => $invoice->id,
@@ -597,7 +644,7 @@ final class PayoutCalculator
                 'paid_at' => $invoice->paid_at?->toIso8601String(),
                 'amount' => $amount,
                 'commission_rate' => $rate,
-                'commission_rate_source' => $lease?->commission_rate !== null || $invoice->landlord_share === FacturesDuBailleur::RETENUE ? 'lease' : 'agency',
+                'commission_rate_source' => self::tauxDuBail($lease) !== null || $invoice->landlord_share === FacturesDuBailleur::RETENUE ? 'lease' : 'agency',
                 'commission' => $this->round($amount * $rate / 100, $places),
             ];
         }

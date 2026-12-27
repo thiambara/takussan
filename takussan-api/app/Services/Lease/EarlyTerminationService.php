@@ -10,8 +10,10 @@ use App\Events\Lease\LeaseEarlyTerminationRequested;
 use App\Models\Enums\InvoiceStatus;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\LeaseType;
+use App\Models\Enums\PaymentStatus;
 use App\Models\Invoice;
 use App\Models\Lease;
+use App\Models\LeasePayment;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\Admin\PlatformSettingService;
@@ -22,6 +24,9 @@ use App\Services\Model\InvoiceService;
 use App\Services\Model\LeaseService;
 use App\Services\Model\ReferenceNumberGenerator;
 use App\Services\Notifications\NotificationRenderer;
+use App\Services\Payout\EncaissementDuBailleur;
+use App\Services\Payout\PayoutCalculator;
+use App\Services\Payout\PayoutClawbacks;
 use App\Support\ScopedSetting;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
@@ -252,6 +257,7 @@ class EarlyTerminationService
 
             if ($lease->type === LeaseType::Sale) {
                 app(CommissionLedgerService::class)->cancelForCancelledSale($lease, $actor);
+                $this->reprendreAuVendeur($lease);
             }
 
             activity('Lease')
@@ -270,6 +276,20 @@ class EarlyTerminationService
 
             return $lease;
         });
+    }
+
+    /**
+     * P362.02 (ADR-0174, point 6) — la vente annulée rend tout à l'acheteur : ce que l'agence avait déjà versé au vendeur se
+     * reprend sur ses versements suivants, et la commission de ce qu'il a reçu lui-même tombe.
+     */
+    private function reprendreAuVendeur(Lease $vente): void
+    {
+        LeasePayment::query()->where('lease_id', $vente->id)
+            ->whereIn('payment_type', array_column(PayoutCalculator::SALE_TYPES, 'value'))
+            ->where('status', PaymentStatus::Paid->value)
+            ->orderBy('id')->lockForUpdate()->get()
+            ->each(fn (LeasePayment $piece) => app(PayoutClawbacks::class)->recordRefund($piece, (float) $piece->amount, now(), rembourse: false));
+        app(EncaissementDuBailleur::class)->suivreLaVente($vente);
     }
 
     /**

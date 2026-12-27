@@ -2685,7 +2685,7 @@ Le modèle ne déclare **pas** `addresses()`.
 
 **Pivots `payout_lease_payment` et `payout_booking_payment`** (`2026_04_17_160025`) : `payout_id` FK `cascadeOnDelete`, `lease_payment_id` / `booking_payment_id` FK `cascadeOnDelete`, clé primaire composée. **Un paiement n'est reversé qu'une fois** : unicités `payout_lp_lease_payment_unique (lease_payment_id)` et `payout_bp_booking_payment_unique (booking_payment_id)` (TCK-594, ADR-0039 §3, `2026_10_07_200400`). Avant de les poser, la migration a détaché les pièces des reversements `cancelled` ou `failed` et gardé, pour chaque paiement, le plus ancien reversement — comme le fait désormais le service.
 
-Chaque pivot porte aussi la **copie figée de la ligne** : `amount` decimal(14,2), `commission_rate` decimal(5,2) et `commission_amount` decimal(14,2), nullables (TCK-2017, `2026_10_24_010000`) — ce que le reversement a pris de la pièce, posé à sa création par `PayoutService::createLocked`. Le relevé ne suit donc plus le taux d'agence du jour. Une ligne antérieure n'a pas de copie : le relevé la lit alors au taux du jour, et elle ne donne jamais de reprise ([§107](#107-payoutclawback-)). La pénalité de retard reversée n'a pas de pivot : sa copie est sur la ligne du loyer (`lease_payments.late_fee_payout_*`, [§15](#15-leasepayment-)).
+Chaque pivot porte aussi la **copie figée de la ligne** : `amount` decimal(14,2), `commission_rate` decimal(5,2) et `commission_amount` decimal(14,2), nullables (`commission_rate` est decimal(11,8) sur `payout_lease_payment` depuis `2026_12_27_390010`, ADR-0174, point 6 ; TCK-2017, `2026_10_24_010000`) — ce que le reversement a pris de la pièce, posé à sa création par `PayoutService::createLocked`. Le relevé ne suit donc plus le taux d'agence du jour. Une ligne antérieure n'a pas de copie : le relevé la lit alors au taux du jour, et elle ne donne jamais de reprise ([§107](#107-payoutclawback-)). La pénalité de retard reversée n'a pas de pivot : sa copie est sur la ligne du loyer (`lease_payments.late_fee_payout_*`, [§15](#15-leasepayment-)).
 
 **Relations** (mesurées sur `App\Models\Payout`) :
 - `lease()` → belongsTo Lease
@@ -5806,7 +5806,7 @@ TCK-2017). **Reprise de données** : aucune.
 | part | string(20) | | 'payment' | Part reprise : `payment`, `late_fee`, et depuis TCK-4051 `commission` et `late_fee_commission`, la commission d'une somme que le bailleur a **reçue lui-même** ([ADR-0159](adr/0159-l-argent-est-tenu-par-celui-qui-l-a-recu.md), point 3) |
 | source_payout_id | FK payouts | oui | | Le reversement `completed` qui avait porté la pièce, nul pour une commission (TCK-4051), `cascadeOnDelete` ; index `payout_clawbacks_source_payout_idx` |
 | refund_amount | decimal(14,2) | | | Base : la part neuve du remboursement, plafonnée à ce que le reversement a pris de la pièce moins les reprises précédentes |
-| commission_rate | decimal(5,2) | | | Taux de la copie du pivot |
+| commission_rate | decimal(11,8) | | | Taux de la copie du pivot |
 | commission_amount | decimal(14,2) | | | Commission rendue par l'agence |
 | amount | decimal(14,2) | | | La reprise, nette de commission |
 | currency | string(3) | | | |

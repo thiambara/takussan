@@ -124,7 +124,7 @@ class FacturesDuBailleurTest extends ApiTestCase
         // Reversée, elle ne se remet pas à payer.
         $this->postJson("/api/invoices/{$facture->id}/reopen", ['reason' => 'Erreur'])->assertStatus(422)->assertJsonPath('code', 'invoice.reopen_paid_out');
 
-        $this->postJson("/api/payouts/{$id}/cancel")->assertOk();
+        $this->postJson("/api/payouts/{$id}/cancel", ['reason' => 'Erreur'])->assertOk();
         $this->assertSame([$facture->id], array_column($this->preparation()['lines']['lease_invoices'], 'id'));
     }
 
