@@ -80,6 +80,24 @@ const page: PaginatedResponse<PropertyListItem> = {
 } as PaginatedResponse<PropertyListItem>;
 
 describe('PropertyList — actions en masse (AC28)', () => {
+  it('P368.04 — un bien coché puis sorti de la liste (filtre, page) ne part pas avec le lot', async () => {
+    bulkUnpublish.mockResolvedValueOnce({ ok: true, data: { updated: 1, updated_ids: [2], failed: [] } });
+    const user = userEvent.setup();
+    const { rerender } = render(avecRequetes(withIntl(<PropertyList page={page} />)));
+    await user.click(screen.getAllByRole('checkbox', { name: 'Sélectionner Bien 1' })[0]!);
+    await user.click(screen.getAllByRole('checkbox', { name: 'Sélectionner Bien 2' })[0]!);
+
+    rerender(avecRequetes(withIntl(<PropertyList page={{ ...page, data: [2, 3].map(bien) }} />)));
+
+    const barre = screen.getByRole('region', { name: 'Actions groupées' });
+    expect(barre).toHaveTextContent(/1 bien/);
+    await user.click(within(barre).getByRole('button', { name: /Dépublier/ }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Dépublier' }));
+    await waitFor(() => expect(bulkUnpublish).toHaveBeenCalledWith([2], null));
+    bulkUnpublish.mockClear();
+    refresh.mockClear();
+  });
+
   it('chiffre le bilan, motive les refus, ne garde qu’eux sélectionnés et rafraîchit', async () => {
     bulkUnpublish.mockResolvedValueOnce({
       ok: true,

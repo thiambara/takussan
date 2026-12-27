@@ -115,6 +115,24 @@ describe('MesDemandesDuLocataire — TCK-2654', () => {
     await vi.waitFor(() => expect(gestes.contester).toHaveBeenCalledWith({ comment: 'ça fuit encore', photos: undefined }));
   });
 
+  it('P368.05 — le mot tapé pour une demande ne passe pas à la suivante', () => {
+    lecture.liste = [TERMINEE];
+    lecture.fiche = fiche({ can_confirm_resolution: true, can_contest_resolution: true });
+    const { rerender } = monter();
+    fireEvent.click(screen.getByRole('button', { name: 'Le problème persiste' }));
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'la chasse fuit encore' } });
+
+    // La première est confirmée ailleurs : la seconde, déjà lue, prend sa place en tête.
+    const seconde = { ...TERMINEE, id: 8, title: 'Porte qui grince' };
+    lecture.liste = [seconde];
+    lecture.fiche = { ...fiche({ can_confirm_resolution: true, can_contest_resolution: true }), id: 8, title: 'Porte qui grince' };
+    rerender(withIntl(<MesDemandesDuLocataire />));
+
+    expect(screen.getByRole('heading', { name: 'Porte qui grince : le problème est-il réglé ?' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Le problème persiste' }));
+    expect((screen.getByRole('textbox') as HTMLTextAreaElement).value).toBe('');
+  });
+
   it('sans geste servi par la fiche, la terminée n’a pas de carte et se lit « En cours »', () => {
     lecture.liste = [TERMINEE];
     lecture.fiche = fiche({ can_confirm_resolution: false, can_contest_resolution: false });

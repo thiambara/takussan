@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -288,6 +288,20 @@ describe('TCK-3450 — un fournisseur retiré du registre', () => {
 });
 
 describe('AC5 — « Tester la connexion »', () => {
+  it('P368.02 — le résultat du test d’une intégration ne reste pas sous la suivante', async () => {
+    api.sur('POST', /^\/api\/admin\/integrations\/2\/test$/, { data: { success: true, latency_ms: 120, error: null } });
+    const { u } = await ouvrir('Ouvrir Orange Money · Dakar Immo');
+    await u.click(screen.getByRole('button', { name: 'Tester la connexion' }));
+    expect(await screen.findByTestId('resultat-du-test')).toBeInTheDocument();
+
+    // Dès `xl`, le panneau n'est pas modal : une autre ligne se touche sans le fermer.
+    fireEvent.click(screen.getByRole('button', { name: 'Ouvrir Wave · Dakar Immo', hidden: true }));
+
+    expect(await screen.findByRole('link', { name: /Voir l’agence Dakar Immo/ })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('Merchant key')).toBeNull());
+    expect(screen.queryByTestId('resultat-du-test')).toBeNull();
+  });
+
   async function tester(reponse: { success: boolean; latency_ms: number; error: string | null }) {
     api.sur('POST', /^\/api\/admin\/integrations\/2\/test$/, { data: reponse });
     const { u } = await ouvrir('Ouvrir Orange Money · Dakar Immo');

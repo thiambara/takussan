@@ -425,7 +425,7 @@ export function PageDesTaches({ etatInitial, ouvrirNouvelle = false, equipeVisib
         }}
         titre={t('fiche.titreFeuille')}
         finalFocus={focusDeLaFiche.finalFocus}
-        pied={ouverte ? <PiedDeFicheDeTache tache={ouverte} onModifiee={setOuverte} /> : null}
+        pied={ouverte ? <PiedDeFicheDeTache key={ouverte.id} tache={ouverte} onModifiee={setOuverte} /> : null}
       >
         {ouverte ? (
           <FicheDeTache

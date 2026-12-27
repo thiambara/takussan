@@ -19,6 +19,7 @@ const etat = vi.hoisted(() => ({
   taches: [] as unknown[],
   dernierePage: 1,
   panne: false,
+  gestePanne: false,
   membresRefuses: false,
   serigneLitLaFiche: true,
 }));
@@ -54,6 +55,7 @@ vi.mock('@/lib/api', async (original) => {
     apiRequest: vi.fn(async (chemin: string, options: { method?: string; body?: unknown } = {}) => {
       const methode = options.method ?? 'GET';
       etat.appels.push({ chemin, methode, corps: options.body });
+      if (methode === 'PATCH' && etat.gestePanne) throw new vrai.ApiError(500, { message: 'x' });
       if (methode === 'PATCH') return { data: { ...(etat.taches.find((t) => chemin.endsWith(`/${(t as { id: number }).id}`)) as object), ...(options.body as object) } };
       if (methode === 'POST') return { data: tache({ id: 99, title: (options.body as { title: string }).title }) };
       if (methode !== 'GET') return null;
@@ -95,7 +97,7 @@ const ecritures = (methode: string) => etat.appels.filter((a) => a.methode === m
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(MAINTENANT);
-  Object.assign(etat, { appels: [], taches: [EN_RETARD, DU_JOUR], dernierePage: 1, panne: false, membresRefuses: false, serigneLitLaFiche: true });
+  Object.assign(etat, { appels: [], taches: [EN_RETARD, DU_JOUR], dernierePage: 1, panne: false, gestePanne: false, membresRefuses: false, serigneLitLaFiche: true });
   replace.mockReset();
 });
 afterEach(() => vi.useRealTimers());
@@ -171,6 +173,20 @@ describe('Tâches — sources et pastilles', () => {
 });
 
 describe('Tâches — gestes', () => {
+  it('P368.03 — l’échec de « Marquer faite » ne reste pas sous la tâche ouverte ensuite', async () => {
+    monter();
+    fireEvent.click(await screen.findByRole('button', { name: /^Relancer Yacine/ }));
+    etat.gestePanne = true;
+    fireEvent.click(await screen.findByRole('button', { name: 'Marquer faite' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+
+    // Dès `xl`, la fiche est un panneau : une autre tâche se touche sans le fermer.
+    fireEvent.click(screen.getByRole('button', { name: /^Faire signer/, hidden: true }));
+
+    expect(await within(screen.getByRole('dialog')).findByText(/Faire signer/)).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('cocher marque la tâche faite', async () => {
     monter();
     fireEvent.click(await screen.findByRole('checkbox', { name: 'Marquer « Relancer Yacine (offre villa) » comme faite' }));
