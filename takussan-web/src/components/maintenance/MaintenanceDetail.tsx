@@ -20,6 +20,7 @@ import {
   MaintenancePriorityBadge,
   MaintenanceStatusBadge,
 } from './MaintenanceStatusBadge';
+import { ConsignesDAcces } from '@/components/maintenance/ConsignesDAcces';
 import { MaintenanceAccessKit } from './MaintenanceAccessKit';
 import { MaintenanceAssignmentBlock } from './MaintenanceAssignmentBlock';
 import { MaintenanceCompleteForm } from './MaintenanceCompleteForm';
@@ -127,6 +128,7 @@ function MaintenanceDetailBody({ request }: { readonly request: MaintenanceReque
       <MaintenanceAccessKit request={request} />
 
       {abilities?.can_assign ? <MaintenanceAssignmentBlock request={request} /> : null}
+      <ConsignesDAcces request={request} />
 
       <MaintenanceStepper request={request} />
       <QuoteCard request={request} />

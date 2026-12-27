@@ -7793,6 +7793,16 @@
       "garder": "Keep the request",
       "confirmer": "Cancel the request",
       "motifLu": "Reason: {motif}"
+    },
+    "consignes": {
+      "titre": "Access instructions",
+      "vide": "No instructions: the provider will only see the address.",
+      "aide": "Code, keys, caretaker… The provider reads them once the job is accepted.",
+      "ajouter": "Add",
+      "modifier": "Edit",
+      "enregistrer": "Save",
+      "annuler": "Cancel",
+      "exemple": "E.g. keys with the caretaker, door B, 2nd floor"
     }
   },
   "recentlyViewed": {
@@ -29294,7 +29304,15 @@
       "designateFor": "Make {name} the primary agent",
       "empty": "No collaborator is associated with this property.",
       "error": "The designation did not go through. Please try again.",
-      "lectureEnEchec": "The people working on this property could not be loaded."
+      "lectureEnEchec": "The people working on this property could not be loaded.",
+      "part": {
+        "libelle": "Commission share (%)",
+        "libellePour": "Commission share of {name} (%)",
+        "enregistrer": "Save share",
+        "invalide": "Enter a number between 0 and 100, with at most two decimals.",
+        "erreur": "The share was not saved. Please try again.",
+        "exemple": "E.g. 10"
+      }
     },
     "ownerTransfer": {
       "trigger": "Change holder",

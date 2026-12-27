@@ -21,6 +21,8 @@ import {
   type PropertyCollaboratorsPayload,
 } from '@/lib/queries/property-collaborators';
 
+import { PartDeCommission } from './PartDeCommission';
+
 interface PropertyCollaboratorsPanelProps {
   readonly propertyId: number;
 }
@@ -175,6 +177,7 @@ export function PropertyCollaboratorsPanel({ propertyId }: PropertyCollaborators
                         {t('designate')}
                       </Button>
                     ) : null}
+                    {row.role === 'agent' && row.commission_share !== undefined ? <PartDeCommission propertyId={propertyId} row={row} /> : null}
                   </li>
                 );
               })}

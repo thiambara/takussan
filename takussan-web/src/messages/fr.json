@@ -7750,6 +7750,16 @@
       "garder": "Garder la demande",
       "confirmer": "Annuler la demande",
       "motifLu": "Motif : {motif}"
+    },
+    "consignes": {
+      "titre": "Consignes d’accès",
+      "vide": "Aucune consigne : le prestataire ne verra que l’adresse.",
+      "aide": "Code, clés, gardien… Le prestataire les lit une fois l’intervention acceptée.",
+      "ajouter": "Ajouter",
+      "modifier": "Modifier",
+      "enregistrer": "Enregistrer",
+      "annuler": "Annuler",
+      "exemple": "Ex. : clés chez le gardien, porte B, 2e étage"
     }
   },
   "homepage": {
@@ -29294,7 +29304,15 @@
       "designateFor": "Désigner {name} comme agent principal",
       "empty": "Aucun collaborateur n'est associé à ce bien.",
       "error": "La désignation n'a pas abouti. Réessayez.",
-      "lectureEnEchec": "Les intervenants du bien n’ont pas pu être lus."
+      "lectureEnEchec": "Les intervenants du bien n’ont pas pu être lus.",
+      "part": {
+        "libelle": "Part de commission (%)",
+        "libellePour": "Part de commission de {name} (%)",
+        "enregistrer": "Enregistrer la part",
+        "invalide": "Entrez un nombre entre 0 et 100, avec deux décimales au plus.",
+        "erreur": "La part n’a pas été enregistrée. Réessayez.",
+        "exemple": "Ex. : 10"
+      }
     },
     "ownerTransfer": {
       "trigger": "Changer le titulaire",
