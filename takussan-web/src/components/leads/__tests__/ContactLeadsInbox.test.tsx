@@ -20,6 +20,7 @@ import fr from '@/messages/fr.json';
 
 const etat = vi.hoisted(() => ({
   leads: [] as ContactLead[],
+  pagePublique: true,
   filtres: [] as string[],
   affinages: [] as unknown[],
   roles: ['agent'] as string[],
@@ -86,7 +87,7 @@ vi.mock('@/lib/queries/contact-leads', () => ({
     return { data: enabled && etat.delais ? { data: etat.delais } : undefined };
   },
   useBienDeLaDemande: (id: number | null) => ({
-    data: id === null ? undefined : { data: { id, title: 'Villa à Almadies', price: 85000, currency: 'XOF', contract_type: 'rent', main_photo_url: null } },
+    data: id === null ? undefined : { data: { id, title: 'Villa à Almadies', price: 85000, currency: 'XOF', contract_type: 'rent', main_photo_url: null, has_public_page: etat.pagePublique } },
     isPending: false,
   }),
 }));
@@ -194,6 +195,7 @@ describe('<ContactLeadsInbox> — TCK-590, TCK-2584', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(MAINTENANT);
     etat.leads = [lead()];
+    etat.pagePublique = true;
     etat.filtres = [];
     etat.affinages = [];
     etat.roles = ['agent'];
@@ -255,6 +257,12 @@ describe('<ContactLeadsInbox> — TCK-590, TCK-2584', () => {
       etat.leads = [lead({ property_id: null, property: null })];
       rendre();
       expect(within(panneau()).getByText('Aucune annonce citée : la visite demandera de choisir un bien.')).toBeInTheDocument();
+    });
+
+    it('TCK-4064 — sans page publique (bien privé ou archivé), le bien mène à sa fiche de gestion', () => {
+      etat.pagePublique = false;
+      rendre();
+      expect(within(panneau()).getByRole('link', { name: /^Villa à Almadies/ }).getAttribute('href')).toMatch(/^\/app\/properties\/\d+$/);
     });
 
     it('répondre : WhatsApp pré-rempli (aide commune `whatsappHref`), appel, e-mail', () => {

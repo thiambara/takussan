@@ -1,17 +1,13 @@
 'use client';
 
-import { LienLocalise } from '@/components/shared/LienLocalise';
+import Link from 'next/link';
+
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Star } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 interface LeaveReviewCtaProps {
-  /**
-   * Slug of the reviewable property — used to deep-link to the public detail
-   * page where the review form lives.
-   */
-  slug: string;
   /**
    * Short context shown above the CTA (e.g. "Votre séjour est terminé").
    * Optional — falls back to a generic prompt.
@@ -25,16 +21,10 @@ interface LeaveReviewCtaProps {
 }
 
 /**
- * Post-stay / post-lease call-to-action that invites the customer to leave a
- * public review. Links to the property detail page — the actual form lives
- * there inside <PropertyReviews>.
- *
- * Why deep-link instead of opening a modal? The review form needs the public
- * property data (owner, agency, existing reviews) which we already fetch on
- * that page; duplicating that in a dialog would require a second fetch and
- * drift over time. Linking keeps a single source of truth.
+ * L'invitation à noter, après un séjour ou un bail. TCK-4064 (P364.01) — elle ouvre « Mes avis », onglet « à laisser » :
+ * la page publique d'un bien loué n'a pas de formulaire, et celle d'un bien privé ou archivé est introuvable.
  */
-export function LeaveReviewCta({ slug, context, propertyTitle }: LeaveReviewCtaProps) {
+export function LeaveReviewCta({ context, propertyTitle }: LeaveReviewCtaProps) {
   const t = useTranslations('reviews.cta');
 
   return (
@@ -60,13 +50,13 @@ export function LeaveReviewCta({ slug, context, propertyTitle }: LeaveReviewCtaP
             )}
           </p>
         </div>
-        <LienLocalise
-          href={`/properties/${slug}#avis`}
+        <Link
+          href="/app/profile/reviews?onglet=a-laisser"
           className={cn(buttonVariants({ size: 'lg' }), 'h-11 shrink-0 px-4')}
           data-testid="leave-review-cta"
         >
           {t('action')}
-        </LienLocalise>
+        </Link>
       </div>
     </section>
   );

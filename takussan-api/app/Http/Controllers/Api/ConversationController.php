@@ -32,6 +32,7 @@ use App\Services\Messaging\GroupConversationService;
 use App\Services\Messaging\LectureDuFil;
 use App\Services\Messaging\NonLus;
 use App\Services\Messaging\ObjetsDesMessages;
+use App\Services\Property\EtatPublicDuBien;
 use App\Support\CaseInsensitive;
 use App\Support\Security\DroitsSousSuspension;
 use App\Support\TempsReel\CodeDeSignal;
@@ -168,6 +169,8 @@ class ConversationController extends Controller
 
         // TCK-2974 (ADR-0131 § 3) — `copilote`, en lot pour la page : une capacité jugée une fois, une requête.
         $this->poserLeCopilote($user, $paginator->getCollection());
+        // TCK-4064 (P364.02) — « Voir le bien » ne s'offre que si la page publique s'ouvre : une requête pour la page.
+        app(EtatPublicDuBien::class)->marquer($paginator->getCollection()->pluck('property'));
 
         return $this->paginated(
             $paginator,

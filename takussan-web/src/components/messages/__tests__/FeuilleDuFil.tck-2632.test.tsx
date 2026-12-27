@@ -113,6 +113,14 @@ describe('<FeuilleDuFil> (TCK-2632, téléphone)', () => {
     expect(sourdine).toHaveBeenCalledWith({ is_muted: true }, expect.anything());
   });
 
+  it('TCK-4064 — sans page publique, la carte du bien n’est plus un lien', () => {
+    contexte = { data: { property: { ...BIEN, has_public_page: false }, lease: null, maintenance: null, customer: CLIENT } };
+    render(withIntl(<FeuilleDuFil conversationId={21} open onOpenChange={() => {}} />));
+    const bien = screen.getByTestId('feuille-du-fil-bien');
+    expect(bien).toHaveTextContent('Maison de 4 chambres avec jardin');
+    expect(bien).not.toHaveAttribute('href');
+  });
+
   it('TCK-3385 (P285.05) — conversation non lue : son état est inconnu, la feuille n’offre aucune bascule', () => {
     conversationLue = false;
     render(withIntl(<FeuilleDuFil conversationId={21} open onOpenChange={() => {}} />));

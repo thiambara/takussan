@@ -606,8 +606,8 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
       {contreOffreDuClient ? (
         <ReponseALaContreOffre bookingId={booking.id} co={contreOffreDuClient} devise={devise} bienSupprime={contreOffreSansBien(booking)} className="rounded-xl border border-border bg-card p-4 max-md:mx-4 max-md:my-4" />
       ) : null}
-      {g.laisserUnAvis && booking.property?.slug && (
-        <LeaveReviewCta slug={booking.property.slug} context={t('reviewContext')} propertyTitle={booking.property.title} />
+      {g.laisserUnAvis && booking.property && (
+        <LeaveReviewCta context={t('reviewContext')} propertyTitle={booking.property.title} />
       )}
       {g.payer && (
         <CustomerPayCta

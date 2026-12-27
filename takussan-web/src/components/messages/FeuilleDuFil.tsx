@@ -21,6 +21,7 @@ import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { formaterTelephone } from '@/lib/phone';
 import { useConversation, useConversationContext, useToggleMute } from '@/lib/queries/conversations';
 import { cn } from '@/lib/utils';
+import { LienVersLeBien } from './LienVersLeBien';
 import { titreDeConversation } from './ConversationList';
 import { useGesteDuClient } from './useGesteDuClient';
 import type { GestesDuFil } from './GestesDuFil';
@@ -128,8 +129,8 @@ export function FeuilleDuFil({ conversationId, open, onOpenChange, gestes }: Feu
           </p>
         ) : null}
         {bien ? (
-          <Link
-            href={`/properties/${bien.slug}`}
+          <LienVersLeBien
+            bien={bien}
             data-testid="feuille-du-fil-bien"
             className="mt-2 flex items-center gap-3 rounded-xl border border-border bg-background p-2.5 outline-none focus-visible:ring-3 focus-visible:ring-ring"
           >
@@ -156,7 +157,7 @@ export function FeuilleDuFil({ conversationId, open, onOpenChange, gestes }: Feu
                 ) : null}
               </span>
             </span>
-          </Link>
+          </LienVersLeBien>
         ) : null}
 
         {/* TCK-2973 — la fiabilité des participants, pour le seul personnel (`commitments_records`). */}

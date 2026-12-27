@@ -519,7 +519,7 @@ Notation et commentaires publics.
 
 | Prio | Acteurs | Fonctionnalité |
 |------|---------|----------------|
-| P2 | 🏠 | Laisser un avis sur un bien, un agent ou une agence |
+| P2 | 🏠 | Laisser un avis sur un bien, un agent ou une agence — après un séjour ou un bail, « Laisser un avis » ouvre « Mes avis », onglet « À laisser », même quand le bien n'a plus de page publique ; **fil de messages, avis publié, état des lieux et boîte des demandes ne mènent à la page publique d'un bien que si elle s'ouvre (`has_public_page`)** (TCK-4064) |
 | P2 | 👤 | Consulter les avis publics — **sur les routes publiques, l'auteur d'un avis est nommé « Prénom N. »** (`NomPublic`) ; le nom entier n'est rendu, hors surface publique, qu'à l'auteur et à qui peut répondre, modérer ou lire les signalements (TCK-537) |
 | P2 | 🛡️ | Modération (masquer, supprimer) |
 | P2 | 🏢🧑‍💼 | Répondre publiquement à un avis |

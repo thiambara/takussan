@@ -20,6 +20,7 @@ use App\Models\Profiles\ServiceProviderProfile;
 use App\Models\Property;
 use App\Models\Review;
 use App\Models\User;
+use App\Services\Property\EtatPublicDuBien;
 use App\Services\Property\PrimaryPropertyContact;
 use App\Services\Review\ReceivedReviews;
 use App\Services\Review\ReviewEligibility;
@@ -193,6 +194,11 @@ class ReviewController extends Controller
         $perPage = max(1, min((int) $request->input('per_page', 20), self::MAX_PER_PAGE));
         $paginator = $query->paginate($perPage);
         Review::chargerLesDecideurs($paginator->getCollection());
+        if ($isSelfFilter) {
+            // TCK-4064 (P364.03) — « Voir la page » ne s'offre à l'auteur que si la page publique du bien s'ouvre.
+            app(EtatPublicDuBien::class)->marquer($paginator->getCollection()->pluck('reviewable')
+                ->filter(static fn (mixed $cible): bool => $cible instanceof Property));
+        }
 
         // Meta — le compteur de la file, dans le MÊME périmètre que la liste.
         $pendingCount = $isSelfFilter

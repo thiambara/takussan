@@ -553,12 +553,11 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
             <div className="order-6">{echeancier}</div>
             <div className="max-xl:hidden">{dossier}</div>
             {/* P201.02 (TCK-2035) — l'avis n'est offert qu'au locataire du bail (`abilities.leave_review`). */}
-            {a?.leave_review === true && canLeaseLeaveReview(lease) && lease.property?.slug ? (
+            {a?.leave_review === true && canLeaseLeaveReview(lease) ? (
               <div className="order-8">
                 <LeaveReviewCta
-                  slug={lease.property.slug}
                   context={lease.status === 'active' ? tLease('detail.reviewContextActive') : tLease('detail.reviewContextEnded')}
-                  propertyTitle={lease.property.title}
+                  propertyTitle={lease.property?.title}
                 />
               </div>
             ) : null}

@@ -287,6 +287,8 @@ export interface BienDeLaDemande {
   readonly type?: string | null;
   readonly rent_period?: string | null;
   readonly location?: { readonly quarter?: string | null } | null;
+  /** TCK-4064 — faux : la page publique ne s'ouvre pas, la carte mène à la fiche de gestion. */
+  readonly has_public_page?: boolean;
 }
 
 export function useBienDeLaDemande(id: number | null) {

@@ -24,6 +24,7 @@ use App\Services\Maintenance\MaintenanceSummary;
 use App\Services\Membership\AdminsDeLAgence;
 use App\Services\Membership\MembershipCapabilityResolver;
 use App\Services\Property\BailleurDuBien;
+use App\Services\Property\EtatPublicDuBien;
 use App\Services\Property\GestesDuBien;
 use App\Services\Property\MotifsHorsLigne;
 use App\Services\Property\PrimaryPropertyContact;
@@ -229,6 +230,9 @@ class PropertyController extends Controller
 
         // P257.03 (ADR-0139) — la fiche porte toujours les gestes de son lecteur, policy et état compris.
         $property->setGestes(app(GestesDuBien::class)->pour($request->user(), $property));
+
+        // TCK-4064 (P364.05) — la page publique s'ouvre-t-elle ? La boîte des demandes n'y mène pas sinon.
+        app(EtatPublicDuBien::class)->marquer([$property]);
 
         // TCK-2637 — `include=online` et `include=occupancy` se lisent à la main : la fiche ne passe
         // pas par `buildQuery()`. Ni l'un ni l'autre n'est servi sans être demandé.

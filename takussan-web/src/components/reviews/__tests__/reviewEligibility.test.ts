@@ -25,10 +25,10 @@ describe('canLeaseLeaveReview', () => {
     },
   );
 
-  it('returns false when the property slug is missing', () => {
+  it('returns false when the property is missing', () => {
     expect(canLeaseLeaveReview({ status: 'active' })).toBe(false);
     expect(
-      canLeaseLeaveReview({ status: 'active', property: { slug: null } }),
+      canLeaseLeaveReview({ status: 'active', property: null }),
     ).toBe(false);
   });
 });

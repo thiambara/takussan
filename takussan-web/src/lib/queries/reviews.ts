@@ -22,6 +22,8 @@ export type Review = {
     title: string;
     slug: string | null;
     subtitle: string | null;
+    /** TCK-4064 — sur « mes avis publiés » ; faux : la page publique du bien ne s'ouvre pas. */
+    has_public_page?: boolean;
   } | null;
   author_id: number;
   author: {

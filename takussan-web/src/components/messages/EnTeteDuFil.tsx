@@ -247,6 +247,9 @@ export function EnTeteDuFil({
               <ChevronRight className="size-3.5 flex-none" aria-hidden="true" />
               {sourdine ? <BellOff className="ml-1 size-3.5 flex-none" role="img" aria-label={t('list.muted')} /> : null}
             </button>
+          ) : conversation?.property?.has_public_page === false ? (
+            // TCK-4064 — le bien n'a plus de page publique : son titre reste, sans lien vers une page introuvable.
+            <span className={cn('block truncate text-muted-foreground', compact ? 'text-xs' : 'text-ui')}>{conversation.property.title}</span>
           ) : conversation?.property ? (
             <Link
               href={`/properties/${conversation.property.slug}`}

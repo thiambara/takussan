@@ -663,7 +663,7 @@ function FilOuvert({ conversationId, variant = 'page', onBack, contexte, onPlusD
                 )}
               </p>
             )}
-            {!isGroup && conversation?.property && (
+            {!isGroup && conversation?.property && conversation.property.has_public_page !== false && (
               <Link
                 href={`/properties/${conversation.property.slug}`}
                 className="text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
