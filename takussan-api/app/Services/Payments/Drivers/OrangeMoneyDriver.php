@@ -130,6 +130,12 @@ class OrangeMoneyDriver implements PaymentDriverContract
         return new PaymentStatus($status, $externalId, is_array($data) ? $data : []);
     }
 
+    /** Ce fournisseur n'offre pas de fermer une session ouverte (ADR-0160, point 7). */
+    public function expire(string $externalId): bool
+    {
+        return false;
+    }
+
     public function handleWebhook(Request $request): PaymentEvent
     {
         $secret = $this->credential('webhook_secret');

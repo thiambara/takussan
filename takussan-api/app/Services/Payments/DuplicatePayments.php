@@ -24,11 +24,17 @@ final class DuplicatePayments
 {
     public const KIND_LATE_FEE = 'late_fee';
 
-    /** Un doublon du règlement lui-même (hors part pénalité) attend son remboursement. */
+    /** ADR-0160, point 5 — la seule part en trop d'un règlement qui a soldé la ligne. */
+    public const KIND_EXCESS = 'excess';
+
+    /** Les parts : le règlement a soldé son payable, une partie seulement est à rendre. */
+    private const PARTS = [self::KIND_LATE_FEE, self::KIND_EXCESS];
+
+    /** Un doublon du règlement lui-même (hors parts) attend son remboursement. */
     public static function refundPending(mixed $metadata): bool
     {
         foreach (self::entries($metadata) as $entry) {
-            if (($entry['kind'] ?? null) !== self::KIND_LATE_FEE && ! isset($entry['refunded_at'])) {
+            if (! self::estUnePart($entry) && ! isset($entry['refunded_at'])) {
                 return true;
             }
         }
@@ -48,10 +54,91 @@ final class DuplicatePayments
         return false;
     }
 
+    /** ADR-0160, point 5 — la part en trop d'un règlement attend son remboursement. */
+    public static function excessRefundPending(mixed $metadata): bool
+    {
+        foreach (self::entries($metadata) as $entry) {
+            if (($entry['kind'] ?? null) === self::KIND_EXCESS && ! isset($entry['refunded_at'])) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** @param  array<string,mixed>  $entry */
+    public static function estUnePart(array $entry): bool
+    {
+        return in_array($entry['kind'] ?? null, self::PARTS, true);
+    }
+
+    /**
+     * ADR-0159, point 9 — ce qui reste à rendre d'une entrée : son montant moins la somme déjà rendue ; `null` si le montant
+     * n'est pas connu.
+     *
+     * @param  array<string,mixed>  $entry
+     */
+    public static function resteARendre(array $entry): ?float
+    {
+        if (isset($entry['refunded_at'])) {
+            return 0.0;
+        }
+
+        return is_numeric($entry['amount'] ?? null)
+            ? max((float) $entry['amount'] - (float) ($entry['refunded_amount'] ?? 0), 0.0)
+            : null;
+    }
+
+    /** ADR-0159, point 9 — le total qui reste à rendre sur ce payable ; `null` si rien n'attend ou si aucun montant n'est connu. */
+    public static function totalARendre(mixed $metadata): ?float
+    {
+        $restes = array_filter(array_map(self::resteARendre(...), self::entries($metadata)), fn (?float $reste): bool => $reste !== null && $reste > 0);
+
+        return $restes === [] ? null : array_sum($restes);
+    }
+
+    /**
+     * ADR-0159, points 8 et 9 — impute une somme rendue aux doublons de CETTE transaction, dans la limite de ce qui leur reste à
+     * rendre. Une entrée garde la somme rendue, et ne s'éteint qu'entière. `$rendu` à `null` (somme inconnue ou d'une autre
+     * devise) : tout est rendu.
+     *
+     * @param  array<string,mixed>  $metadata
+     * @return array{0: array<string,mixed>, 1: ?float, 2: float} la metadata, ce qui n'a pas été imputé, ce qui l'a été
+     */
+    public static function imputer(array $metadata, ?string $transactionId, ?float $rendu, \DateTimeInterface $at): array
+    {
+        $impute = 0.0;
+        if ($transactionId === null || ! is_array($metadata['gateway_duplicate_payment'] ?? null)) {
+            return [$metadata, $rendu, $impute];
+        }
+
+        foreach ($metadata['gateway_duplicate_payment'] as $i => $entry) {
+            if (! is_array($entry) || ($entry['transaction_id'] ?? null) !== $transactionId || isset($entry['refunded_at'])) {
+                continue;
+            }
+            $reste = self::resteARendre($entry);
+            $part = $reste === null ? (float) $rendu : ($rendu === null ? $reste : min($rendu, $reste));
+            if ($rendu !== null && $part <= 0) {
+                continue;
+            }
+            if ($reste !== null || $rendu !== null) {
+                $entry['refunded_amount'] = (float) ($entry['refunded_amount'] ?? 0) + $part;
+            }
+            if ($reste === null || $part >= $reste) {
+                $entry['refunded_at'] = Carbon::instance($at)->toIso8601String();
+            }
+            $metadata['gateway_duplicate_payment'][$i] = $entry;
+            $impute += $part;
+            $rendu = $rendu === null ? null : $rendu - $part;
+        }
+
+        return [$metadata, $rendu, $impute];
+    }
+
     /** Un doublon, de quelque nature, reste à rembourser : ce que le geste « Doublon remboursé » éteint. */
     public static function anyRefundPending(mixed $metadata): bool
     {
-        return self::refundPending($metadata) || self::lateFeeRefundPending($metadata);
+        return self::refundPending($metadata) || self::lateFeeRefundPending($metadata) || self::excessRefundPending($metadata);
     }
 
     /** TCK-3742 — un doublon a existé, et tous sont rendus. */
@@ -80,6 +167,9 @@ final class DuplicatePayments
         foreach ($metadata['gateway_duplicate_payment'] as $i => $entry) {
             if (is_array($entry) && ! isset($entry['refunded_at'])) {
                 $metadata['gateway_duplicate_payment'][$i]['refunded_at'] = $at;
+                if (is_numeric($entry['amount'] ?? null)) {
+                    $metadata['gateway_duplicate_payment'][$i]['refunded_amount'] = (float) $entry['amount'];
+                }
                 $marked++;
             }
         }

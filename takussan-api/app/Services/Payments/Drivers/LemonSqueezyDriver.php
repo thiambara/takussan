@@ -116,6 +116,12 @@ class LemonSqueezyDriver implements PaymentDriverContract
         return new PaymentStatus(PaymentStatus::PENDING, $externalId);
     }
 
+    /** Ce fournisseur n'offre pas de fermer une session ouverte (ADR-0160, point 7). */
+    public function expire(string $externalId): bool
+    {
+        return false;
+    }
+
     public function handleWebhook(Request $request): PaymentEvent
     {
         // SECURITY: the lemonsqueezy/laravel package only verifies signatures

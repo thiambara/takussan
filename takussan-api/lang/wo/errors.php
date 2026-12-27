@@ -699,6 +699,7 @@ return [
         'checkout_in_progress' => 'Fey ci internet mungi dox ci bii échéance : jéemaatal ci ay simili.',
         'currency_mismatch' => 'La devise du paiement reçu ne correspond pas à celle du paiement demandé.',
         'currency_unsupported' => 'Prestataire :provider nanguwul xaalisu :currency.',
+        'failed_checkout_still_open' => 'Votre premier paiement n\'a pas abouti, mais il est peut-être encore en cours. Reprenez-le avec le même moyen de paiement, ou réessayez dans quelques minutes.',
         'xof_requires_local_provider' => 'Lemon Squeezy nanguwul XOF : jëfandikoo Wave walla Orange Money ngir fey ci XOF.',
         'filter_days_late_invalid' => 'Filtre de jours de retard invalide : un entier positif ou nul est attendu.',
         'filter_entity_invalid' => 'Filtre xeetu mbir bi baaxul.',

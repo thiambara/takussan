@@ -365,7 +365,7 @@ trait LateFeeAloneCheckout
                 if ($settledByIt) {
                     $this->refundLateFeeAlone($payment, $metadata, $amount);
                 } elseif ($duplicate !== null) {
-                    $meta['gateway_duplicate_payment'][$duplicate]['refunded_at'] ??= now()->toIso8601String();
+                    $meta = $this->markDuplicateRefunded($payment, $meta, $transactionId, $metadata, $at);
                 } else {
                     // Reçu avant son `paid` (Wave : « Events may arrive out of order ») : il attend
                     // ce `paid`, qui l'applique (le motif de TCK-889).

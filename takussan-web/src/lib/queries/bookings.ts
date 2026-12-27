@@ -183,6 +183,9 @@ export type CreateBookingPaymentPayload = {
   payment_type?: 'deposit' | 'advance' | 'fee' | 'security_deposit' | 'other';
   /** P349.08 — le jour reçu ; absent, l'API horodate à l'instant. */
   paid_at?: string;
+  /** ADR-0160, point 4 — passer outre un paiement en ligne ouvert sur la réservation, motif à l'appui. */
+  override_open_checkout?: true;
+  override_reason?: string;
   /**
    * TCK-172 — set to `pending` for the customer self-service gateway flow. TCK-1266 — sans
    * `cancelled`, que `StoreBookingPaymentRequest` refuse. TCK-1311 — ni `refunded` : une ligne

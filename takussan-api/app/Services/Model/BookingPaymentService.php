@@ -12,6 +12,7 @@ use App\Models\Enums\PaymentStatus;
 use App\Models\User;
 use App\Services\Billing\PlatformPayoutService;
 use App\Services\Booking\BookingRefundTaskService;
+use App\Services\Payments\PaymentGatewayService;
 use App\Services\Payout\ObservedRefundPayout;
 use App\Services\Payout\PayoutClawbacks;
 use Illuminate\Support\Facades\DB;
@@ -41,6 +42,8 @@ class BookingPaymentService
 
         return DB::transaction(function () use ($booking, $user, $data): BookingPayment {
             Booking::query()->whereKey($booking->getKey())->lockForUpdate()->firstOrFail();
+            // Des paiements lus avant le verrou ne disent plus le reste dû.
+            $booking->unsetRelation('payments');
 
             $type = $data['payment_type'] instanceof BookingPaymentType
                 ? $data['payment_type']
@@ -58,8 +61,65 @@ class BookingPaymentService
                 );
             }
 
+            $this->ecarterLesPaiementsEnLigne($booking, $user, $data);
+
             return $this->write($booking, $user, $data);
         });
+    }
+
+    /**
+     * ADR-0160, point 2 — la demande de paiement du client : le montant et la nature sont dérivés ({@see dueFromCustomer()}), et
+     * la ligne encore ouverte de même nature est reprise au lieu d'en créer une seconde, sous le verrou de la réservation.
+     *
+     * @param  array<string,mixed>  $data
+     */
+    public function demanderParLeClient(Booking $booking, User $user, array $data): BookingPayment
+    {
+        return DB::transaction(function () use ($booking, $user, $data): BookingPayment {
+            $booking = Booking::query()->whereKey($booking->getKey())->lockForUpdate()->firstOrFail();
+            [$amount, $type] = $this->dueFromCustomer($booking);
+
+            $ouverte = $booking->payments()
+                ->whereIn('status', [PaymentStatus::Pending->value, PaymentStatus::Failed->value])
+                ->where('payment_type', $type)
+                ->lockForUpdate()->latest('id')->first();
+            if ($ouverte === null) {
+                return $this->write($booking, $user, [...$data, 'amount' => $amount, 'payment_type' => $type]);
+            }
+
+            // Le dû a pu baisser depuis (un encaissement à la main) : la ligne ne demande jamais plus.
+            if ((float) $ouverte->amount > $amount) {
+                $ouverte->update(['amount' => $amount]);
+            }
+
+            return $ouverte;
+        });
+    }
+
+    /**
+     * ADR-0160, point 4 — un paiement à la main est refusé tant qu'un paiement en ligne est ouvert sur la réservation, sauf
+     * passage outre motivé : la même règle qu'un loyer (`LeasePaymentService::markPaid`).
+     *
+     * @param  array<string,mixed>  $data
+     */
+    private function ecarterLesPaiementsEnLigne(Booking $booking, User $user, array $data): void
+    {
+        $gateway = app(PaymentGatewayService::class);
+        $lignes = $booking->payments()->whereIn('status', [PaymentStatus::Pending->value, PaymentStatus::Failed->value])
+            ->orderBy('id')->lockForUpdate()->get();
+
+        foreach ($lignes as $ligne) {
+            if (empty($data['override_open_checkout'])) {
+                $gateway->assertNoOpenCheckout($ligne);
+
+                continue;
+            }
+            $ecarte = $gateway->supersedeOpenCheckout($ligne, (string) ($data['override_reason'] ?? ''));
+            if ($ecarte !== null) {
+                $ligne->save();
+                $gateway->logCheckoutOverride($ligne, $user, $ecarte, 'booking_payment_recorded');
+            }
+        }
     }
 
     /**
@@ -69,10 +129,13 @@ class BookingPaymentService
      */
     public function remainingReversable(Booking $booking): float
     {
-        $paid = (float) $booking->payments()
-            ->where('status', PaymentStatus::Paid->value)
-            ->whereIn('payment_type', array_map(fn (BookingPaymentType $t): string => $t->value, BookingPaymentType::reglantLeTotal()))
-            ->sum('amount');
+        // La fiche lit déjà ses paiements : une aptitude par ligne ne refait pas la somme.
+        $paid = $booking->relationLoaded('payments')
+            ? (float) $booking->payments->filter(fn (BookingPayment $p): bool => $p->status === PaymentStatus::Paid && in_array($p->payment_type, BookingPaymentType::reglantLeTotal(), true))->sum('amount')
+            : (float) $booking->payments()
+                ->where('status', PaymentStatus::Paid->value)
+                ->whereIn('payment_type', array_map(fn (BookingPaymentType $t): string => $t->value, BookingPaymentType::reglantLeTotal()))
+                ->sum('amount');
 
         return max((float) $booking->total_amount - $paid, 0.0);
     }

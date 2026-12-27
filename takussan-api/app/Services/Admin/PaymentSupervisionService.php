@@ -18,11 +18,12 @@ use Illuminate\Support\Facades\DB;
  * les webhooks qui n'ont rien apparié. **Une seule définition de « en échec »**, lue par la liste
  * ET par les compteurs :
  *
- * - `lease_payments` : `metadata.gateway.last_failed_at` posé DANS la période, quel que soit le
- *   statut courant — et JAMAIS `status = failed`, qu'une échéance n'écrit plus depuis TCK-593. Une
+ * - `lease_payments` : `metadata.gateway.last_failed_at` posé DANS la période, sur une ligne que rien
+ *   n'a réglée depuis (ADR-0160, point 8) — et JAMAIS `status = failed`, qu'une échéance n'écrit plus depuis TCK-593. Une
  *   ligne rouverte par la migration de 593 (`reopened_from_failed_at`, sans `last_failed_at`) ne
  *   compte pas. Le fournisseur est `metadata.gateway.provider`.
- * - `booking_payments` : `status = failed`, mis à jour dans la période.
+ * - `booking_payments` : la même date, sur l'acompte (ADR-0160, point 8). Un acompte payé depuis, sur la même ligne ou sur
+ *   une autre de même nature, n'est plus à suivre.
  *
  * « En retard » (TCK-1432) : une échéance de loyer que `LeasePayment::overdue()` dit en retard —
  * `late`, ou `pending`/`partially_paid` échue —, dont l'échéance tombe dans la période. Le seul
@@ -286,6 +287,7 @@ class PaymentSupervisionService
         $failedAt = "NULLIF(lp.metadata->'gateway'->>'last_failed_at', '')::timestamptz";
 
         return $this->leaseBase(self::STATUS_FAILED, $failedAt)
+            ->whereNotIn('lp.status', ['paid', 'refunded'])
             ->whereRaw("{$failedAt} BETWEEN ? AND ?", [$from, $to]);
     }
 
@@ -307,9 +309,17 @@ class PaymentSupervisionService
 
     private function failedBookingPayments(CarbonInterface $from, CarbonInterface $to): Builder
     {
-        return $this->bookingBase(self::STATUS_FAILED)
-            ->where('bp.status', 'failed')
-            ->whereBetween('bp.updated_at', [$from, $to]);
+        $failedAt = "NULLIF(bp.metadata->'gateway'->>'last_failed_at', '')::timestamptz";
+
+        return $this->bookingBase(self::STATUS_FAILED, $failedAt)
+            ->whereRaw("{$failedAt} BETWEEN ? AND ?", [$from, $to])
+            ->whereNotExists(fn (Builder $q) => $q->from('booking_payments as regle')
+                ->whereColumn('regle.booking_id', 'bp.booking_id')
+                ->whereColumn('regle.payment_type', 'bp.payment_type')
+                ->whereNull('regle.deleted_at')
+                ->whereIn('regle.status', ['paid', 'refunded'])
+                // Une encaisse à la main garde sa date effective, parfois antérieure : la création de la ligne compte aussi.
+                ->whereRaw("(regle.id = bp.id OR regle.paid_at >= {$failedAt} OR regle.created_at >= {$failedAt})"));
     }
 
     private function leaseBase(string $kind, string $eventAt): Builder
@@ -326,7 +336,7 @@ class PaymentSupervisionService
             ->selectRaw("'lease_payment' AS type, ? AS reason, lp.id, lp.reference_number, lp.status, {$this->provider('lp')} AS provider, lp.amount, lp.currency, l.agency_id, {$eventAt} AS event_at, lp.due_date, {$this->named()}", [$kind]);
     }
 
-    private function bookingBase(string $kind): Builder
+    private function bookingBase(string $kind, string $eventAt): Builder
     {
         return DB::table('booking_payments as bp')
             ->join('bookings as b', 'b.id', '=', 'bp.booking_id')
@@ -337,7 +347,7 @@ class PaymentSupervisionService
             ->leftJoin('agencies as ag', 'ag.id', '=', 'b.agency_id')
             ->leftJoin('properties as pr', 'pr.id', '=', 'b.property_id')
             ->leftJoin('customers as cu', 'cu.id', '=', 'b.customer_id')
-            ->selectRaw("'booking_payment' AS type, ? AS reason, bp.id, bp.reference_number, bp.status, {$this->provider('bp')} AS provider, bp.amount, bp.currency, b.agency_id, bp.updated_at::timestamptz AS event_at, NULL::date AS due_date, {$this->named()}", [$kind]);
+            ->selectRaw("'booking_payment' AS type, ? AS reason, bp.id, bp.reference_number, bp.status, {$this->provider('bp')} AS provider, bp.amount, bp.currency, b.agency_id, {$eventAt} AS event_at, NULL::date AS due_date, {$this->named()}", [$kind]);
     }
 
     /** TCK-3042 — les colonnes nommées : agence, bien, et le NOM seul de la contrepartie (ni téléphone ni e-mail). */

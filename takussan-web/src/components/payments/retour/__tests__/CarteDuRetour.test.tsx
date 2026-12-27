@@ -114,3 +114,17 @@ describe('CarteDuRetour — annulé ou remboursé (TCK-3691)', () => {
     expect(screen.getByRole('link', { name: 'Contacter l’agence' })).toBeInTheDocument();
   });
 });
+
+describe('CarteDuRetour — un trop-perçu sur un séjour (TCK-4049, ADR-0160)', () => {
+  it('séjour déjà réglé : la somme est à rendre, sans dire la réservation annulée', () => {
+    carte('booking-payments', { issue: 'rembourse', statutServeur: 'cancelled', dejaRegle: true });
+    expect(screen.getByText('Votre séjour était déjà réglé. L’agence vous rendra cette somme.')).toBeInTheDocument();
+    expect(screen.queryByText(/annulée/)).toBeNull();
+  });
+
+  it('part en trop : le paiement est confirmé, et la part à rendre est dite', () => {
+    carte('booking-payments', { partEnTropARembourser: true });
+    expect(screen.getByText('Paiement confirmé')).toBeInTheDocument();
+    expect(screen.getByText(/Une partie de ce paiement dépasse/)).toBeInTheDocument();
+  });
+});

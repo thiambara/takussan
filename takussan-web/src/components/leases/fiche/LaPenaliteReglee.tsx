@@ -80,6 +80,15 @@ export function MarquerLaPenaliteReglee({ leaseId, echeance, periode, peutPasser
   if (bloquee !== null) {
     return (
       <PasserOutreDialog
+        textes={{
+          titre: t('override.title'),
+          description: (amount) => t('override.description', { amount }),
+          confirmer: t('override.confirm'),
+          motif: t('override.reason'),
+          motifExemple: t('override.reasonPlaceholder'),
+          enregistrer: t('override.submit'),
+          annuler: t('override.cancel'),
+        }}
         checkout={bloquee.checkout}
         occupe={marquer.isPending}
         refus={refus}

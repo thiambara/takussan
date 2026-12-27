@@ -68,6 +68,10 @@ export interface CarteDuRetourProps {
   readonly telephoneDeLAgence: string | null;
   /** TCK-608 — la part « pénalité » de ce règlement a été encaissée deux fois : l'agence la rendra. */
   readonly partPenaliteARembourser?: boolean;
+  /** ADR-0160 — une part de ce paiement dépasse ce que devait la réservation : l'agence la rendra. */
+  readonly partEnTropARembourser?: boolean;
+  /** ADR-0160 — le paiement est arrivé sur un séjour déjà réglé, pas sur une réservation annulée. */
+  readonly dejaRegle?: boolean;
 }
 
 export function CarteDuRetour({
@@ -81,6 +85,8 @@ export function CarteDuRetour({
   onReessayer,
   telephoneDeLAgence,
   partPenaliteARembourser = false,
+  partEnTropARembourser = false,
+  dejaRegle = false,
 }: CarteDuRetourProps) {
   const t = useTranslations('payments.retour');
   const tPasserelle = useTranslations('payments.gateway');
@@ -98,7 +104,7 @@ export function CarteDuRetour({
     typeof paiement?.checkout_amount === 'number' && typeof partDePenalite === 'number' && partDePenalite > 0
       ? f.montantCourt(partDePenalite, paiement.currency)
       : null;
-  const annulee = (statutServeur ?? '').toLowerCase() === 'cancelled';
+  const annulee = (statutServeur ?? '').toLowerCase() === 'cancelled' && !dejaRegle;
 
   const titre =
     issue === 'rembourse'
@@ -127,7 +133,7 @@ export function CarteDuRetour({
       texte = fournisseur ? t('echec.texteNomme', { fournisseur }) : t('echec.texte');
       break;
     case 'rembourse':
-      texte = t(annulee ? (reservation ? 'rembourse.texteReservation' : 'rembourse.texteAnnulee') : 'rembourse.texte');
+      texte = t(annulee ? (reservation ? 'rembourse.texteReservation' : 'rembourse.texteAnnulee') : reservation ? 'rembourse.texteSejourRegle' : 'rembourse.texte');
       break;
     case 'dejaRembourse':
       // Le titre dit tout : l'argent est rendu, il ne reste rien à promettre.
@@ -191,6 +197,12 @@ export function CarteDuRetour({
       {issue === 'confirme' && partPenaliteARembourser ? (
         <p className="mt-2 text-corps leading-snug text-foreground" data-slot="part-penalite-a-rembourser">
           {t('confirme.partPenalite')}
+        </p>
+      ) : null}
+
+      {issue === 'confirme' && partEnTropARembourser ? (
+        <p className="mt-2 text-corps leading-snug text-foreground" data-slot="part-en-trop-a-rembourser">
+          {t('confirme.partEnTrop')}
         </p>
       ) : null}
 

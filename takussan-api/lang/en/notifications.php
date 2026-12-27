@@ -549,6 +549,11 @@ return [
                 'body' => 'The late fee of :amount for :reference, already settled at the agency, was also collected online. Refund the payer or allocate the amount.',
                 'sms' => 'Takussan: late fee of :amount collected twice for :reference. Refund or allocate it.',
             ],
+            'duplicate_booking_overpaid' => [
+                'title' => 'To refund: booking :reference',
+                'body' => 'An online payment of :amount arrived in excess for booking :reference (:property), which was already paid. Refund this amount to the customer, then mark “Duplicate refunded” on the booking.',
+                'sms' => 'Takussan: :amount received in excess for booking :reference. To refund.',
+            ],
             'duplicate_booking_closed' => [
                 'title' => 'To refund: booking :reference',
                 'body' => 'An online payment of :amount arrived for booking :reference (:property), which was already closed. Refund the customer, then mark “Duplicate refunded” on the booking.',

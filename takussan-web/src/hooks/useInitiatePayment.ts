@@ -39,6 +39,8 @@ export interface InitiatePaymentResult {
 export interface VerifyPaymentResult {
   readonly status: string | null;
   readonly provider_status?: string;
+  /** ADR-0160, point 1 — l'essai COURANT a échoué ; la ligne, elle, reste à payer. */
+  readonly attempt_failed?: boolean;
   readonly transaction_id?: string;
   /**
    * TCK-596 (VERIF-596 passe 8, m-o) — le règlement vérifié a débité le payeur sans rien solder
@@ -50,6 +52,10 @@ export interface VerifyPaymentResult {
    * réglée à l'agence) : le paiement est confirmé, et l'agence rendra cette part.
    */
   readonly late_fee_refund_pending?: boolean;
+  /** ADR-0160, point 5 — la part en trop d'un paiement de réservation : le paiement est confirmé, l'agence rend cette part. */
+  readonly excess_refund_pending?: boolean;
+  /** ADR-0160, point 5 — le doublon tient à un séjour déjà réglé, pas à une réservation annulée. */
+  readonly already_settled?: boolean;
   /**
    * TCK-2650 — ce que la page de retour nomme (montant, période, fournisseur, référence), lu sur le
    * serveur, jamais dans l'adresse. Optionnel : absent, la page ne dit que l'issue.

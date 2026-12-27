@@ -5139,7 +5139,8 @@
       },
       "error": {
         "generic": "Something went wrong, please try again.",
-        "checkoutInProgress": "An online payment of {amount} is already in progress for this instalment. Complete it, or try again after {time}."
+        "checkoutInProgress": "An online payment of {amount} is already in progress for this instalment. Complete it, or try again after {time}.",
+        "essaiEncoreOuvert": "Your first payment did not go through, but it may still be in progress. Resume it with the same payment method, or try again after {time}."
       },
       "breakdown": {
         "rent": "Rent",
@@ -5561,7 +5562,8 @@
         "titre": "Payment confirmed",
         "texte": "Your payment has been received.",
         "texteQuittance": "Your payment has been received. Your rent receipt is available.",
-        "partPenalite": "Your late fee had already been paid at the agency: that part will be refunded to you."
+        "partPenalite": "Your late fee had already been paid at the agency: that part will be refunded to you.",
+        "partEnTrop": "Part of this payment exceeds what you still owed: the agency will refund it."
       },
       "echec": {
         "titre": "Payment not completed",
@@ -5575,7 +5577,8 @@
         "texte": "Your payment arrived on an instalment that was already paid. The agency will give it back to you.",
         "texteAnnulee": "Your payment arrived on a cancelled instalment. The agency will give it back to you.",
         "titreReservation": "This booking was cancelled: we are refunding you",
-        "texteReservation": "Your payment arrived on a cancelled booking. The agency will give it back to you."
+        "texteReservation": "Your payment arrived on a cancelled booking. The agency will give it back to you.",
+        "texteSejourRegle": "Your stay was already paid. The agency will refund this amount."
       },
       "dejaRembourse": {
         "titre": "This payment has been refunded to you"
@@ -14173,7 +14176,16 @@
         "notesPlaceholder": "Optional.",
         "recu": "The PDF receipt can then be downloaded from the booking’s payments.",
         "notesAutre": "Required: what this payment is for.",
-        "date": "Effective date"
+        "date": "Effective date",
+        "passerOutre": {
+          "titre": "An online payment is in progress",
+          "description": "The customer is paying {montant} online for this booking. Record this payment only if you have received the money.",
+          "confirmer": "I confirm I received this payment. If the online payment also goes through, the excess will have to be refunded.",
+          "motif": "Reason",
+          "motifExemple": "E.g. cash received at the desk",
+          "enregistrer": "Record anyway",
+          "annuler": "Cancel"
+        }
       },
       "rembourser": {
         "titre": "Refund {nom}",
@@ -25333,6 +25345,10 @@
         "duplicate_invoice_cancelled": {
           "title": "To refund: invoice {reference}",
           "body": "An online payment of {amount} arrived for invoice {reference}, which was already cancelled. Refund the customer, then mark “Duplicate refunded” on the invoice."
+        },
+        "duplicate_booking_overpaid": {
+          "title": "To refund: booking {reference}",
+          "body": "An online payment of {amount} arrived in excess for booking {reference} ({property}), which was already paid. Refund this amount to the customer, then mark “Duplicate refunded” on the booking."
         }
       },
       "platform_payout": {
@@ -26152,7 +26168,8 @@
         "duplicate": "Resolve",
         "duplicate_late_fee": "Resolve",
         "duplicate_booking_closed": "Resolve",
-        "duplicate_invoice_cancelled": "Resolve"
+        "duplicate_invoice_cancelled": "Resolve",
+        "duplicate_booking_overpaid": "Resolve"
       },
       "booking": {
         "created": "Respond",

@@ -3838,7 +3838,8 @@
       },
       "error": {
         "generic": "Lu ñu xamul am na, jeemal ndax.",
-        "checkoutInProgress": "Fey bu {amount} ci internet mu ngi dox ba tey ci bii fey. Mottaliléen ko, walla jéemaatal ginnaaw {time}."
+        "checkoutInProgress": "Fey bu {amount} ci internet mu ngi dox ba tey ci bii fey. Mottaliléen ko, walla jéemaatal ginnaaw {time}.",
+        "essaiEncoreOuvert": "Votre premier paiement n’a pas abouti, mais il est peut-être encore en cours. Reprenez-le avec le même moyen de paiement, ou réessayez après {time}."
       },
       "breakdown": {
         "rent": "Luwaasu kër",
@@ -4260,7 +4261,8 @@
         "titre": "Paiement confirmé",
         "texte": "Votre paiement est bien reçu.",
         "texteQuittance": "Votre paiement est bien reçu. Votre quittance est disponible.",
-        "partPenalite": "Votre pénalité de retard avait déjà été réglée à l’agence : cette part vous sera remboursée."
+        "partPenalite": "Votre pénalité de retard avait déjà été réglée à l’agence : cette part vous sera remboursée.",
+        "partEnTrop": "Une partie de ce paiement dépasse ce que vous deviez encore : l’agence vous la remboursera."
       },
       "echec": {
         "titre": "Paiement non abouti",
@@ -4274,7 +4276,8 @@
         "texte": "Votre paiement est arrivé sur une échéance déjà payée. L’agence vous le rendra.",
         "texteAnnulee": "Votre paiement est arrivé sur une échéance annulée. L’agence vous le rendra.",
         "titreReservation": "Cette réservation a été annulée : nous vous remboursons",
-        "texteReservation": "Votre paiement est arrivé sur une réservation annulée. L’agence vous le rendra."
+        "texteReservation": "Votre paiement est arrivé sur une réservation annulée. L’agence vous le rendra.",
+        "texteSejourRegle": "Votre séjour était déjà réglé. L’agence vous rendra cette somme."
       },
       "dejaRembourse": {
         "titre": "Ce paiement vous a été remboursé"
@@ -13574,7 +13577,16 @@
         "notesPlaceholder": "Facultatif.",
         "recu": "Le reçu PDF se télécharge ensuite depuis les paiements de la fiche.",
         "notesAutre": "Obligatoire : ce que règle ce paiement.",
-        "date": "Date effective"
+        "date": "Date effective",
+        "passerOutre": {
+          "titre": "Un paiement en ligne est en cours",
+          "description": "Le client règle {montant} en ligne sur cette réservation. Enregistrez ce paiement seulement si vous avez bien reçu l’argent.",
+          "confirmer": "Je confirme avoir reçu ce paiement. Si le paiement en ligne aboutit aussi, la somme en trop sera à rembourser.",
+          "motif": "Motif",
+          "motifExemple": "Ex. : espèces reçues au guichet",
+          "enregistrer": "Enregistrer quand même",
+          "annuler": "Annuler"
+        }
       },
       "rembourser": {
         "titre": "Rembourser {nom}",
@@ -25333,6 +25345,10 @@
         "duplicate_invoice_cancelled": {
           "title": "À rembourser : facture {reference}",
           "body": "Un paiement en ligne de {amount} est arrivé pour la facture {reference}, déjà annulée. Remboursez le client, puis marquez « Doublon remboursé » sur la facture."
+        },
+        "duplicate_booking_overpaid": {
+          "title": "À rembourser : réservation {reference}",
+          "body": "Un paiement en ligne de {amount} est arrivé en trop pour la réservation {reference} ({property}), déjà réglée. Remboursez cette somme au client, puis marquez « Doublon remboursé » sur la réservation."
         }
       },
       "platform_payout": {
@@ -26152,7 +26168,8 @@
         "duplicate": "Régler",
         "duplicate_late_fee": "Régler",
         "duplicate_booking_closed": "Régler",
-        "duplicate_invoice_cancelled": "Régler"
+        "duplicate_invoice_cancelled": "Régler",
+        "duplicate_booking_overpaid": "Régler"
       },
       "booking": {
         "created": "Répondre",

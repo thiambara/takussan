@@ -85,6 +85,7 @@ enum NotificationCode: string
     case InvoicePaidOnlineStaff = 'invoice.paid_online_staff';
 
     /** TCK-3742 (P320.02) — aux admins de l'agence : encaissement en ligne sur une réservation close, à rembourser. */
+    case PaymentDuplicateBookingOverpaid = 'payment.duplicate_booking_overpaid';
     case PaymentDuplicateBookingClosed = 'payment.duplicate_booking_closed';
 
     /** TCK-3742 — aux admins de l'agence : encaissement en ligne sur une facture annulée, à rembourser. */
@@ -519,6 +520,7 @@ enum NotificationCode: string
             self::InvoicePaidOnline,
             self::InvoicePaidOnlineStaff,
             self::PaymentDuplicateBookingClosed,
+            self::PaymentDuplicateBookingOverpaid,
             self::PaymentDuplicateInvoiceCancelled,
             self::BookingPaymentRefunded,
             self::BookingPaymentRefundedLandlord,
@@ -667,6 +669,7 @@ enum NotificationCode: string
             self::BookingPaymentRefunded => null,
             self::PaymentDuplicateInvoiceCancelled => null,
             self::PaymentDuplicateBookingClosed => null,
+            self::PaymentDuplicateBookingOverpaid => null,
             self::InvoicePaidOnlineStaff => null,
             self::InvoicePaidOnline => null,
             self::BookingPaymentReceivedStaff => null,
@@ -759,6 +762,7 @@ enum NotificationCode: string
             self::BookingPaymentRefundedLandlord => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'customer' => self::PARAM_PERSON],
             self::BookingPaymentRefunded => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT],
             self::PaymentDuplicateInvoiceCancelled => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT],
+            self::PaymentDuplicateBookingOverpaid => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT],
             self::PaymentDuplicateBookingClosed => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT],
             self::InvoicePaidOnlineStaff => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT, 'customer' => self::PARAM_PERSON],
             self::InvoicePaidOnline => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT],

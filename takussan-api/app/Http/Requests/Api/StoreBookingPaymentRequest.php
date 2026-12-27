@@ -86,6 +86,9 @@ class StoreBookingPaymentRequest extends BaseFormRequest
             'paid_at' => ['nullable', 'date', new InstantIso, 'before_or_equal:now', 'prohibited_if:status,'.PaymentStatus::Pending->value],
             'transaction_id' => ['nullable', 'string', 'max:255'],
             // TCK-2892 — un paiement « autre » dit ce qu'il est : sa note est exigée.
+            // ADR-0160, point 4 — passer outre un paiement en ligne ouvert, motif à l'appui, comme pour un loyer.
+            'override_open_checkout' => ['nullable', 'boolean'],
+            'override_reason' => ['nullable', 'required_if_accepted:override_open_checkout', 'string', 'max:500'],
             'notes' => ['nullable', 'string', 'required_if:payment_type,'.BookingPaymentType::Other->value],
         ];
     }

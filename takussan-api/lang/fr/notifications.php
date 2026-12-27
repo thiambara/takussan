@@ -554,6 +554,11 @@ return [
                 'body' => 'La pénalité de retard de :amount pour :reference, déjà réglée à l\'agence, a aussi été encaissée en ligne. Remboursez le payeur ou affectez la somme.',
                 'sms' => 'Takussan : pénalité de :amount encaissée en double pour :reference. À rembourser ou affecter.',
             ],
+            'duplicate_booking_overpaid' => [
+                'title' => 'À rembourser : réservation :reference',
+                'body' => 'Un paiement en ligne de :amount est arrivé en trop pour la réservation :reference (:property), déjà réglée. Remboursez cette somme au client, puis marquez « Doublon remboursé » sur la réservation.',
+                'sms' => 'Takussan : :amount reçus en trop pour la réservation :reference. À rembourser.',
+            ],
             'duplicate_booking_closed' => [
                 'title' => 'À rembourser : réservation :reference',
                 'body' => 'Un paiement en ligne de :amount est arrivé pour la réservation :reference (:property), déjà close. Remboursez le client, puis marquez « Doublon remboursé » sur la réservation.',

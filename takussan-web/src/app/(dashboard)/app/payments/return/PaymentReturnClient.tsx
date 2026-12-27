@@ -109,6 +109,8 @@ function PaymentReturnInner() {
               }}
               onReessayer={() => setReessai(true)}
               telephoneDeLAgence={resume.data?.data?.lease?.agency?.phone ?? resume.data?.data?.offline_payment?.agency_phone ?? null}
+              partEnTropARembourser={serveur?.excess_refund_pending === true}
+              dejaRegle={serveur?.already_settled === true}
               partPenaliteARembourser={serveur?.late_fee_refund_pending === true}
             />
           )}

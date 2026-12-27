@@ -24,7 +24,7 @@ class OpenDuplicateRefundTask
         }
 
         $booking = $event->payable->booking()->first();
-        if ($booking !== null && $booking->closeSansAvoirEuLieu()) {
+        if ($booking !== null) {
             $this->bookings->openForDuplicate($booking);
         }
     }
