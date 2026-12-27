@@ -644,6 +644,27 @@ par serveur ; **fait sur le serveur le 2026-10-30**, relevé dans « Copie du se
 7. Porter la date et les comptes relevés dans la ligne « Copie du seau privé des médias » du
    relevé, et retirer son avertissement.
 
+**Copier le seau privé de production** (TCK-2458, plan F1, étape 6 ; une fois le seau créé, pas avant).
+Le même script, une seconde unité : `sauvegarde-seau-prive-prod`, à 01:30. Sans son fichier de
+configuration, l'unité est sautée, sans échec ni alerte.
+
+1. Donner au jeton `takussan-preview-backup` la lecture de `takussan-prod-private`, ou créer un jeton
+   propre (lecture de ce seau, écriture dans `vps-sauvegardes`).
+2. Recopier le script (l'ancien laisserait `/etc/default/sauvegarde-seau-prive` décider du seau), puis
+   rejouer le § 8 de `bootstrap.sh` : les deux commandes de l'étape 1 ci-dessus. Preuve :
+   `systemctl start sauvegarde-seau-prive-prod` rend la main, et `systemctl status` dit
+   `ConditionPathExists=/etc/default/sauvegarde-seau-prive-prod was not met` ; aucune alerte.
+3. Poser `/etc/default/sauvegarde-seau-prive-prod` (mode 600). Il porte `SOURCE=takussan-prod-private`
+   et `CIBLE=vps-sauvegardes/takussan-prod-private` — les deux, sinon le script refuse et alerte — et
+   les trois `R2_*` si le jeton est propre ; sinon ils sont lus dans `/etc/default/sauvegarde-seau-prive`.
+4. `systemctl start sauvegarde-seau-prive-prod`, puis `journalctl -u sauvegarde-seau-prive-prod -o cat | tail` :
+   `vps-sauvegardes/takussan-prod-private/jours/<aujourd'hui>/.complet` existe, et un objet relu dans
+   l'instantané a le même md5 que dans le seau.
+5. Alerte forcée : `UNITE=sauvegarde-seau-prive-prod SOURCE=takussan-seau-inexistant
+   CIBLE=vps-sauvegardes/takussan-prod-private sauvegarde-seau-prive` envoie sur Telegram une alerte qui
+   nomme `sauvegarde-seau-prive-prod`.
+6. Porter la date et les comptes dans une ligne du relevé, à côté de « Copie du seau privé des médias ».
+
 **Basculer les photos en WebP** (TCK-585, une fois par environnement, après le déploiement qui
 l'apporte) : les photos téléversées depuis ce déploiement le sont déjà ; les plus anciennes gardent
 leurs `.jpg`, servis par Transformations, jusqu'à leur bascule. Dans le répertoire de la pile, comme
