@@ -24,6 +24,7 @@ use App\Models\LeasePayment;
 use App\Models\Payout;
 use App\Models\PlatformPayout;
 use App\Models\Property;
+use App\Services\Accounting\DoublonsARapprocher;
 use App\Services\Credits\CreditLedger;
 use App\Services\Reporting\PlatformMetricsSnapshotter;
 use App\Support\Search\PropertyLabels;
@@ -314,7 +315,9 @@ class ReferentialIntegrityChecker
                 foreach ($lignes as $ligne) {
                     $paiement = $ligne->matchedPayment;
                     $tardive = $ligne->matched_part === LeasePayment::PART_LATE_FEE;
+                    $doublon = DoublonsARapprocher::entree($paiement, $ligne->matched_part);
                     [$attendu, $date, $retour] = match (true) {
+                        $doublon !== null => [(float) $doublon['amount'], $doublon['at'], $doublon['bank_statement_line_id'] ?? null],
                         $paiement instanceof LeasePayment && $tardive => [$paiement->expectedLateFeeBankAmount(), $paiement->late_fee_paid_at, $paiement->late_fee_bank_statement_line_id],
                         $paiement instanceof LeasePayment => [$paiement->expectedBankAmount(), $paiement->paid_at, $paiement->bank_statement_line_id],
                         $paiement instanceof Payout, $paiement instanceof PlatformPayout => [(float) $paiement->net_amount, $paiement->processed_at, $paiement->bank_statement_line_id],

@@ -89,10 +89,53 @@ final class DuplicatePayments
             : null;
     }
 
-    /** ADR-0159, point 9 — le total qui reste à rendre sur ce payable ; `null` si rien n'attend ou si aucun montant n'est connu. */
-    public static function totalARendre(mixed $metadata): ?float
+    /**
+     * ADR-0159, point 7 — la plateforme a-t-elle encaissé ce doublon ? Lu sur l'entrée, écrit à l'inscription d'après l'intégration
+     * de sa transaction. Une entrée sans la clé vaut encaissée par l'agence.
+     *
+     * @param  array<string,mixed>  $entry
+     */
+    public static function encaisseParLaPlateforme(array $entry): bool
     {
-        $restes = array_filter(array_map(self::resteARendre(...), self::entries($metadata)), fn (?float $reste): bool => $reste !== null && $reste > 0);
+        return ($entry['by_platform'] ?? false) === true;
+    }
+
+    /**
+     * ADR-0159, point 10 — la transaction ENTIÈRE est en double : elle a son propre crédit. Une part est arrivée dans le crédit du
+     * règlement qui a soldé la ligne ; la pénalité payée seule, marquée `whole`, est une transaction entière.
+     *
+     * @param  array<string,mixed>  $entry
+     */
+    public static function estEntier(array $entry): bool
+    {
+        return ! self::estUnePart($entry) || ($entry['whole'] ?? false) === true;
+    }
+
+    /**
+     * L'entrée à cet indice. Les entrées ne se retirent ni ne se déplacent : l'indice la désigne pour toujours.
+     *
+     * @return array<string,mixed>|null
+     */
+    public static function entree(mixed $metadata, int $indice): ?array
+    {
+        $entry = is_array($metadata) && is_array($metadata['gateway_duplicate_payment'] ?? null) ? ($metadata['gateway_duplicate_payment'][$indice] ?? null) : null;
+
+        return is_array($entry) ? $entry : null;
+    }
+
+    /** La somme déjà rendue sur les doublons que cet encaisseur a reçus. */
+    public static function totalRendu(mixed $metadata, bool $parLaPlateforme): float
+    {
+        return (float) array_sum(array_map(static fn (array $e): float => (float) ($e['refunded_amount'] ?? 0), self::entries($metadata, $parLaPlateforme)));
+    }
+
+    /**
+     * ADR-0159, point 9 — le total qui reste à rendre sur ce payable, chez cet encaisseur ou chez les deux ; `null` si rien n'attend
+     * ou si aucun montant n'est connu.
+     */
+    public static function totalARendre(mixed $metadata, ?bool $parLaPlateforme = null): ?float
+    {
+        $restes = array_filter(array_map(self::resteARendre(...), self::entries($metadata, $parLaPlateforme)), fn (?float $reste): bool => $reste !== null && $reste > 0);
 
         return $restes === [] ? null : array_sum($restes);
     }
@@ -135,10 +178,42 @@ final class DuplicatePayments
         return [$metadata, $rendu, $impute];
     }
 
-    /** Un doublon, de quelque nature, reste à rembourser : ce que le geste « Doublon remboursé » éteint. */
-    public static function anyRefundPending(mixed $metadata): bool
+    /** Un doublon, de quelque nature, reste à rembourser : par cet encaisseur, ou par l'un des deux. */
+    public static function anyRefundPending(mixed $metadata, ?bool $parLaPlateforme = null): bool
     {
-        return self::refundPending($metadata) || self::lateFeeRefundPending($metadata) || self::excessRefundPending($metadata);
+        foreach (self::entries($metadata, $parLaPlateforme) as $entry) {
+            if (! isset($entry['refunded_at'])) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** ADR-0159, point 7 — il ne reste que des doublons encaissés par la plateforme : l'agence n'a rien à rendre. */
+    public static function resteALaPlateformeSeule(mixed $metadata): bool
+    {
+        return self::anyRefundPending($metadata, true) && ! self::anyRefundPending($metadata, false);
+    }
+
+    /** ADR-0159, point 12 — la part de pénalité que ce règlement a encaissée une seconde fois, rendue ou non. */
+    public static function penaliteEnDouble(mixed $metadata, mixed $transactionId): float
+    {
+        $parts = array_filter(self::entries($metadata), static fn (array $e): bool => ($e['kind'] ?? null) === self::KIND_LATE_FEE && ($e['transaction_id'] ?? null) === $transactionId);
+
+        return (float) array_sum(array_map(static fn (array $e): float => (float) ($e['amount'] ?? 0), $parts));
+    }
+
+    /** Un doublon de CETTE transaction est rendu en partie, et attend le reste. */
+    public static function renduEnPartie(mixed $metadata, string $transactionId): bool
+    {
+        foreach (self::entries($metadata) as $entry) {
+            if (($entry['transaction_id'] ?? null) === $transactionId && ! isset($entry['refunded_at']) && (float) ($entry['refunded_amount'] ?? 0) > 0) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** TCK-3742 — un doublon a existé, et tous sont rendus. */
@@ -148,14 +223,14 @@ final class DuplicatePayments
     }
 
     /**
-     * Pose `refunded_at` sur chaque doublon qui ne le porte pas, part pénalité comprise (le webhook du
-     * fournisseur ne note que la transaction remboursée ; le geste manuel constate tout ce que l'agence a
+     * Pose `refunded_at` sur chaque doublon de CET encaisseur qui ne le porte pas, part pénalité comprise (le webhook du
+     * fournisseur ne note que la transaction remboursée ; le geste manuel constate tout ce que l'encaisseur a
      * rendu). Rend la metadata réécrite et le nombre d'entrées marquées.
      *
      * @param  array<string,mixed>  $metadata
      * @return array{0: array<string,mixed>, 1: int}
      */
-    public static function markAllRefunded(array $metadata, \DateTimeInterface $at): array
+    public static function markAllRefunded(array $metadata, \DateTimeInterface $at, bool $parLaPlateforme = false): array
     {
         // Même forme que le webhook du fournisseur pose dans la metadata (ISO 8601, `+00:00`).
         $at = Carbon::instance($at)->toIso8601String();
@@ -165,7 +240,7 @@ final class DuplicatePayments
         }
 
         foreach ($metadata['gateway_duplicate_payment'] as $i => $entry) {
-            if (is_array($entry) && ! isset($entry['refunded_at'])) {
+            if (is_array($entry) && ! isset($entry['refunded_at']) && self::encaisseParLaPlateforme($entry) === $parLaPlateforme) {
                 $metadata['gateway_duplicate_payment'][$i]['refunded_at'] = $at;
                 if (is_numeric($entry['amount'] ?? null)) {
                     $metadata['gateway_duplicate_payment'][$i]['refunded_amount'] = (float) $entry['amount'];
@@ -178,10 +253,11 @@ final class DuplicatePayments
     }
 
     /** @return list<array<string,mixed>> */
-    private static function entries(mixed $metadata): array
+    private static function entries(mixed $metadata, ?bool $parLaPlateforme = null): array
     {
         $duplicates = is_array($metadata) ? ($metadata['gateway_duplicate_payment'] ?? []) : [];
 
-        return array_values(array_filter(is_array($duplicates) ? $duplicates : [], 'is_array'));
+        return array_values(array_filter(is_array($duplicates) ? $duplicates : [], static fn (mixed $e): bool => is_array($e)
+            && ($parLaPlateforme === null || self::encaisseParLaPlateforme($e) === $parLaPlateforme)));
     }
 }

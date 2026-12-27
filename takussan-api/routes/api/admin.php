@@ -28,6 +28,7 @@ use App\Http\Controllers\Api\Admin\NotificationTemplateController;
 use App\Http\Controllers\Api\Admin\PaymentSupervisionController;
 use App\Http\Controllers\Api\Admin\PlanController;
 use App\Http\Controllers\Api\Admin\PlatformAbilityController;
+use App\Http\Controllers\Api\Admin\PlatformDuplicateRefundController;
 use App\Http\Controllers\Api\Admin\PlatformPayoutController;
 use App\Http\Controllers\Api\Admin\PlatformSettingController;
 use App\Http\Controllers\Api\Admin\PrivacyRequestController;
@@ -334,6 +335,8 @@ Route::middleware(['auth:sanctum', 'super-admin'])->prefix('admin')->group(funct
 
     // TCK-602 — la console « Paiements » : le littéral avant toute route paramétrée.
     Route::get('payments/summary', [PaymentSupervisionController::class, 'summary'])->name('admin.payments.summary');
+    // ADR-0159, point 7 — « Doublon remboursé », pour ce que la plateforme a encaissé (geste sensible : step-up).
+    Route::post('payments/duplicate-refunded', [PlatformDuplicateRefundController::class, 'store'])->name('admin.payments.duplicate-refunded');
     Route::get('payments', [PaymentSupervisionController::class, 'index'])->name('admin.payments.index');
 
     Route::get('maintenance', [MaintenanceController::class, 'show'])->name('admin.maintenance.show');

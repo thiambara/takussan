@@ -544,6 +544,26 @@ return [
                 'body' => 'Fey ci internet bu :amount agsi na ngir :reference, te fey nañu ko ba noppi. Delloo ko ki fey walla jox ko beneen.',
                 'sms' => 'Takussan : fey bu :amount agsi na ñaari yoon ngir :reference. Delloo ko walla jox ko beneen.',
             ],
+            'duplicate_platform' => [
+                'title' => 'À rembourser : :reference',
+                'body' => 'Un paiement en ligne de :amount est arrivé en trop pour :reference. Takussan a encaissé cette somme : remboursez le payeur, puis marquez « Doublon remboursé » dans Paiements.',
+                'sms' => 'Takussan : :amount reçus en trop pour :reference. À rembourser par la plateforme.',
+            ],
+            'duplicate_via_platform' => [
+                'title' => 'Paiement reçu en trop : :reference',
+                'body' => 'Un paiement en ligne de :amount est arrivé en trop pour :reference. Takussan a encaissé cette somme : le remboursement passe par Takussan, vous n\'avez rien à faire.',
+                'sms' => 'Takussan : :amount reçus en trop pour :reference. Le remboursement passe par Takussan.',
+            ],
+            'duplicate_agency_unstaffed' => [
+                'title' => 'Trop-payé sans personne pour le rendre : :agency',
+                'body' => 'Un paiement en ligne de :amount est arrivé en trop pour :reference. L\'agence :agency l\'a encaissé, mais elle n\'a plus d\'administrateur joignable pour rembourser le payeur.',
+                'sms' => 'Takussan : :amount à rendre par :agency (:reference), sans administrateur joignable.',
+            ],
+            'duplicate_refunded' => [
+                'title' => 'Trop-payé remboursé',
+                'body' => 'La somme de :amount que vous aviez payée en trop pour :reference vous a été rendue. Vos autres paiements ne changent pas.',
+                'sms' => 'Takussan : :amount payés en trop pour :reference vous ont été rendus.',
+            ],
             'duplicate_late_fee' => [
                 'title' => 'Pénalité bi ñu ko jot ñaari yoon',
                 'body' => 'Pénalité bu :amount ngir :reference, bu ñu fey ba noppi ci agence bi, ñu jot na ko itam ci internet. Delloo ko ki fey walla jox ko beneen.',

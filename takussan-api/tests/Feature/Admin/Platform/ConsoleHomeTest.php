@@ -83,7 +83,7 @@ class ConsoleHomeTest extends TestCase
         $data = $this->getJson('/api/admin/console/home')->assertOk()->json('data');
 
         $this->assertEqualsCanonicalizing(
-            ['privacy_requests', 'kyc', 'payments_failed', 'webhooks_unmatched', 'payouts_to_approve', 'upgrade_requests',
+            ['privacy_requests', 'kyc', 'payments_failed', 'duplicate_refunds', 'webhooks_unmatched', 'payouts_to_approve', 'upgrade_requests',
                 'moderation', 'conversation_reports', 'proposals', 'failed_jobs', 'radar_follow_ups',
                 // TCK-3060
                 'radar_replies', 'radar_to_review', 'radar_claims_expiring'],

@@ -5,6 +5,7 @@ namespace Tests\Feature\Api;
 use App\Models\AppNotification;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Integration;
+use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -32,7 +33,7 @@ class PaymentCheckoutOverrideTest extends TestCase
     {
         $ctx = $this->leaseDue();
         $admin = User::factory()->create(['agency_id' => $ctx['agency']->id]);
-        $ctx['agency']->update(['primary_admin_id' => $admin->id]);
+        AgencyAdminProfile::factory()->create(['user_id' => $admin->id, 'agency_id' => $ctx['agency']->id]);
         $this->ouvrirUnCheckout($ctx);
         $url = "/api/lease-payments/{$ctx['payment']->id}/mark-paid";
         Sanctum::actingAs($ctx['agent']);

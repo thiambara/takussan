@@ -11,6 +11,7 @@ use App\Models\Invoice;
 use App\Models\LeasePayment;
 use App\Models\Payout;
 use App\Models\PlatformPayout;
+use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
 class PaymentSearchService
@@ -44,6 +45,8 @@ class PaymentSearchService
             $candidates = $candidates->merge($this->searchLeasePayments($agency, $query, $amountHint, $currency));
             // TCK-2793 — la pénalité payée seule, encaissée par l'agence : un crédit à part.
             $candidates = $candidates->merge($this->searchLateFees($agency, $query, $amountHint, $currency));
+            // ADR-0159, point 10 — les doublons encaissés par l'agence : un crédit à part.
+            $candidates = $candidates->merge($this->searchDuplicates($agency, $query, $amountHint, $currency));
             $candidates = $candidates->merge($this->searchInvoices($agency, $query, $amountHint, $currency));
             // TCK-1421 (P141.02) — le virement de clôture de la plateforme est un crédit.
             $candidates = $candidates->merge($this->searchPlatformPayouts($agency, $query, $amountHint, $currency));
@@ -142,6 +145,32 @@ class PaymentSearchService
             payerName: $p->payer?->full_name,
             status: $p->status?->value,
         ));
+    }
+
+    /** @return Collection<int, MatchCandidate> */
+    private function searchDuplicates(Agency $agency, string $query, ?float $amountHint, ?string $currency): Collection
+    {
+        $candidates = collect();
+        foreach (DoublonsARapprocher::TYPES as $type => $class) {
+            foreach (DoublonsARapprocher::chercher($class, $agency->id, $currency, $amountHint, 1, texte: $query, limit: 10) as $p) {
+                $part = DoublonsARapprocher::part((int) $p->doublon_indice);
+                $entree = DoublonsARapprocher::entree($p, $part);
+                $candidates->push(new MatchCandidate(
+                    id: $p->id,
+                    type: $type,
+                    label: "Duplicate — {$p->reference_number}",
+                    amount: (string) $entree['amount'],
+                    currency: $p->currency instanceof \BackedEnum ? $p->currency->value : (string) $p->currency,
+                    reference: $p->reference_number ?? $entree['transaction_id'] ?? null,
+                    paidAt: Carbon::parse($entree['at'])->toDateString(),
+                    payerName: ($p instanceof Invoice ? $p->customer : $p->payer)?->full_name,
+                    status: DoublonsARapprocher::statut($entree),
+                    part: $part,
+                ));
+            }
+        }
+
+        return $candidates;
     }
 
     /** @return Collection<int, MatchCandidate> */

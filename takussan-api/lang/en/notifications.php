@@ -544,6 +544,26 @@ return [
                 'body' => 'An online payment of :amount was received for :reference, which was already settled. Refund the payer or allocate the amount.',
                 'sms' => 'Takussan: payment of :amount received twice for :reference. Refund or allocate it.',
             ],
+            'duplicate_platform' => [
+                'title' => 'To refund: :reference',
+                'body' => 'An online payment of :amount arrived in excess for :reference. Takussan collected this amount: refund the payer, then mark “Duplicate refunded” in Payments.',
+                'sms' => 'Takussan: :amount received in excess for :reference. To be refunded by the platform.',
+            ],
+            'duplicate_via_platform' => [
+                'title' => 'Excess payment received: :reference',
+                'body' => 'An online payment of :amount arrived in excess for :reference. Takussan collected this amount: the refund goes through Takussan, you have nothing to do.',
+                'sms' => 'Takussan: :amount received in excess for :reference. The refund goes through Takussan.',
+            ],
+            'duplicate_agency_unstaffed' => [
+                'title' => 'Overpayment with no one to refund it: :agency',
+                'body' => 'An online payment of :amount arrived in excess for :reference. The agency :agency collected it, but it no longer has a reachable administrator to refund the payer.',
+                'sms' => 'Takussan: :amount to be refunded by :agency (:reference), no reachable administrator.',
+            ],
+            'duplicate_refunded' => [
+                'title' => 'Overpayment refunded',
+                'body' => 'The :amount you paid in excess for :reference has been returned to you. Your other payments do not change.',
+                'sms' => 'Takussan: the :amount you overpaid for :reference has been returned to you.',
+            ],
             'duplicate_late_fee' => [
                 'title' => 'Late fee collected twice',
                 'body' => 'The late fee of :amount for :reference, already settled at the agency, was also collected online. Refund the payer or allocate the amount.',

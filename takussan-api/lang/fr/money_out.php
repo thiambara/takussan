@@ -5,6 +5,8 @@
  * Bloc propre, en ajout seulement : aucune autre branche n'écrit ce fichier.
  */
 return [
+    // P352.07 — titre de la tâche ouverte par LeaseDuplicateRefundTaskService.
+    'duplicate_refund_task' => ['title' => 'Remboursement à traiter — échéance :reference'],
     // Les messages de validation (422 `errors`) : les refus passent par `abort_code` (errors.php).
     'payout' => [
         'no_items' => 'Citez au moins un encaissement ou une facture d\'intervention.',

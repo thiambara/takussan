@@ -27,6 +27,9 @@ class BookingPaymentResource extends BaseResource
             'refund_reason' => $this->refund_reason,
             // TCK-3742 (P320.02) — un encaissement de cette ligne n'a rien soldé et attend d'être rendu.
             'duplicate_refund_pending' => DuplicatePayments::anyRefundPending($this->metadata),
+            // ADR-0159, points 7 et 9 — la plateforme a encaissé : l'agence n'a pas de geste ; et ce qui reste à rendre.
+            'duplicate_refund_by_platform' => DuplicatePayments::resteALaPlateformeSeule($this->metadata),
+            'duplicate_refund_amount' => DuplicatePayments::totalARendre($this->metadata),
             'paid_amount' => (float) $this->paid_amount,
             'remaining_amount' => (float) $this->remaining_amount,
             'paid_at' => $this->iso($this->paid_at),

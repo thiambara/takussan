@@ -16,5 +16,7 @@ readonly class MatchCandidate
         // TCK-1526 (P110.04) — le statut du payable (valeur de l'enum de son type) : un acompte
         // remboursé reste candidat, et le dit.
         public ?string $status = null,
+        // ADR-0159, point 10 — le doublon désigné (`duplicate:<indice>`), à renvoyer tel quel à la confirmation.
+        public ?string $part = null,
     ) {}
 }

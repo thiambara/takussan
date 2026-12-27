@@ -1990,6 +1990,16 @@ reçus en double ; `refunded_at` y est posé par la passerelle **ou** par le ges
 `duplicate_refunded`). La ressource rend `duplicate_refund_pending` ; la passerelle, `refund_pending` (doublons hors
 pénalité) et `late_fee_refund_pending`. `mark-paid` solde une `partially_paid` héritée : aucune voie n'en crée plus.
 
+➕ Une entrée ([ADR-0159](adr/0159-l-argent-est-tenu-par-celui-qui-l-a-recu.md), points 7 à 12 ; TCK-4050), la même sur
+`lease_payments`, `booking_payments` et `invoices` : `transaction_id`, `amount`, `currency`, `at` ; `integration_id` et
+`by_platform` (l'intégration qui a encaissé, et si elle est celle de la plateforme ; sans la clé, l'agence) ; `kind` (`late_fee`,
+`excess` : une part d'un règlement qui a soldé la ligne) et `whole` (la pénalité payée seule, une transaction entière) ;
+`refunded_amount` (déjà rendu) et `refunded_at` (rendu en entier) ; `bank_reconciled_at` et `bank_statement_line_id` (son crédit
+rapproché). Les entrées ne se retirent jamais : leur rang les désigne. `2026_12_27_352010` complète les anciennes (`repris` nomme les
+clés ajoutées). Les ressources rendent `duplicate_refund_by_platform` et `duplicate_refund_amount` (le reste à rendre). L'agence
+constate les siens ; `POST /api/admin/payments/duplicate-refunded` ceux de la plateforme. Un doublon d'échéance ouvre une tâche
+`metadata.kind = lease_duplicate_refund`, une seule par échéance, close au remboursement.
+
 **Historique des checkouts (`metadata.gateway.transactions[]`).** Une entrée par checkout ouvert, sur tout payable
 en ligne : `transaction_id`, `provider`, `integration_id`, `amount` figé, et depuis TCK-606 sa **devise**
 (`currency`) — une commande Lemon Squeezy soldée par `custom_data` est jugée contre ce montant et cette devise
@@ -2624,7 +2634,7 @@ Le modèle ne déclare **pas** `addresses()`.
 | processed_at | timestamp | oui | null | Date effective du reversement |
 | bank_reconciled_at | datetime | oui | null | Date du rapprochement bancaire (TCK-593, `2026_10_07_150200`) |
 | bank_statement_line_id | FK bank_statement_lines | oui | null | Ligne de relevé rapprochée (`nullOnDelete`, FK `payouts_bank_line_fk`) ; un reversement n'est rapproché qu'à une seule ligne (TCK-593) |
-| refunded_payment_type / refunded_payment_id | nullableMorphs | oui | null | Le `LeasePayment` ou le `BookingPayment` dont ce `Payout` **constate** le remboursement déjà sorti (TCK-2052, `2026_10_24_030000`, [ADR-0039, amendement du 2026-10-23](adr/0039-les-sorties-d-argent.md)). Ces colonnes sont à la fois la marque et le lien : un constaté est **exactement** un `Payout` où elles sont non nulles (`isObservedRefund()`). Il naît `completed`, `payee_role = tenant`, brut = net sans commission, sans pivot (`ObservedRefundPayout`). Nulles pour tout autre `Payout`, caution rendue comprise |
+| refunded_payment_type / refunded_payment_id | nullableMorphs | oui | null | Le `LeasePayment`, le `BookingPayment` ou l'`Invoice` (facture de bail payée en double, TCK-4050) dont ce `Payout` **constate** le remboursement déjà sorti (TCK-2052, `2026_10_24_030000`, [ADR-0039, amendement du 2026-10-23](adr/0039-les-sorties-d-argent.md)). Ces colonnes sont à la fois la marque et le lien : un constaté est **exactement** un `Payout` où elles sont non nulles (`isObservedRefund()`). Il naît `completed`, `payee_role = tenant`, brut = net sans commission, sans pivot (`ObservedRefundPayout`). Nulles pour tout autre `Payout`, caution rendue comprise |
 | failed_reason | text | oui | null | Motif d'échec (si `status = failed`) |
 | notes | text | oui | null | Notes internes |
 | metadata | jsonb | oui | null | Données passerelle / complémentaires |
@@ -3149,7 +3159,7 @@ JSON libre (`{"value": …}`), sans journal, `updated_by_id` pour seule trace. U
 | match_status | BankStatementLineMatchStatus enum | | 'unmatched' | État d'appariement (unmatched, suggested, confirmed, ignored) |
 | matched_payment_type | string | oui | null | Type morph du paiement apparié (`BookingPayment` ou `LeasePayment`) |
 | matched_payment_id | bigint | oui | null | ID du paiement apparié |
-| matched_part | string(16) | oui | null | ➕ La part de l'échéance que désigne la ligne : `late_fee` quand elle rapproche une pénalité payée seule (`LeasePayment::PART_LATE_FEE`), nulle pour tout le reste ; chaîne sans `enum()` SQL ([ADR-0007](adr/0007-pas-d-enum-sql.md)) (TCK-2793, `2026_11_14_100000`) |
+| matched_part | string(16) | oui | null | ➕ La part de l'échéance que désigne la ligne : `late_fee` quand elle rapproche une pénalité payée seule (`LeasePayment::PART_LATE_FEE`), `duplicate:<rang>` quand elle rapproche un doublon encaissé par l'agence (TCK-4050) ; nulle pour tout le reste ; chaîne sans `enum()` SQL ([ADR-0007](adr/0007-pas-d-enum-sql.md)) (TCK-2793, `2026_11_14_100000`) |
 | match_confidence | unsignedTinyInteger | oui | null | Score de confiance 0–100 produit par l'algorithme de suggestion |
 | confirmed_at | datetime | oui | null | Date de confirmation manuelle de l'appariement |
 | confirmed_by | FK users | oui | null | Utilisateur ayant confirmé (`nullOnDelete`) |

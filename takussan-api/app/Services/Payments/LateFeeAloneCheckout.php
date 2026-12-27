@@ -10,6 +10,7 @@ use App\Models\Enums\PaymentProvider;
 use App\Models\Integration;
 use App\Models\LeasePayment;
 use App\Services\Billing\PlatformPayoutRefundSignal;
+use App\Services\Lease\LeaseDuplicateRefundTaskService;
 use App\Services\Payments\Dto\CheckoutSession;
 use App\Services\Payments\Dto\PaymentStatus as PaymentDriverStatus;
 use App\Services\Payout\ObservedRefundPayout;
@@ -312,6 +313,8 @@ trait LateFeeAloneCheckout
         $gateway = is_array($meta['gateway'] ?? null) ? $meta['gateway'] : [];
         $settledByIt = ($gateway['late_fee_settled_by'] ?? null) === $transactionId;
         $refundedAt = $at;
+        $doublon = false;
+        $doublonRenduAvant = [DuplicatePayments::totalRendu($meta, false), DuplicatePayments::totalRendu($meta, true)];
 
         switch ($providerStatus) {
             case PaymentDriverStatus::SUCCESS:
@@ -322,11 +325,9 @@ trait LateFeeAloneCheckout
                 if ($payment->lateFeeOutstanding() <= 0) {
                     // Réglée entre-temps à l'agence (ou par un autre checkout), ou plus due
                     // (échéance annulée, remboursée) : encaissée deux fois, à rembourser.
-                    $meta['gateway_duplicate_payment'] = [
-                        ...(is_array($meta['gateway_duplicate_payment'] ?? null) ? $meta['gateway_duplicate_payment'] : []),
-                        ['transaction_id' => $transactionId, 'amount' => $amount, 'at' => now()->toIso8601String(), 'kind' => 'late_fee'],
-                    ];
-                    $this->notifyDuplicatePayment($payment, ['amount' => $amount], 'late_fee');
+                    $meta = $this->inscrireLeDoublon($payment, $meta, $transactionId, null, $at, $amount ?? (float) $payment->late_fee_amount, DuplicatePayments::KIND_LATE_FEE, entier: true);
+                    $this->notifyDuplicatePayment($payment, $meta, 'late_fee');
+                    $doublon = true;
                     break;
                 }
 
@@ -384,6 +385,14 @@ trait LateFeeAloneCheckout
 
         $payment->metadata = $meta;
         $payment->save();
+
+        if ($doublon) {
+            $this->suivreLeDoublon($payment);
+        }
+        if ($providerStatus === PaymentDriverStatus::REFUNDED) {
+            app(ObservedRefundPayout::class)->recordDuplicate($payment, $this->constaterLeDoublonRendu($payment, $doublonRenduAvant), $at);
+            app(LeaseDuplicateRefundTaskService::class)->closeIfSettled($payment);
+        }
 
         // TCK-3739 (P315.04) — un relevé déjà importé porte peut-être son crédit.
         if (! $settledByIt && ($meta['gateway']['late_fee_settled_by'] ?? null) === $transactionId) {

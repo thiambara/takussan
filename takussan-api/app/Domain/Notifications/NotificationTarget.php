@@ -68,6 +68,9 @@ final class NotificationTarget
         'platform_user' => '/super-admin/users/{id}',
         // TCK-3455 — les reversements de la plateforme aux agences, côté console (étape « À approuver »).
         'platform_payouts' => '/super-admin/payouts',
+        // P352.01 — un trop-payé encaissé par la plateforme, à rendre ; et l'agence sans personnel qui en doit un.
+        'platform_payments' => '/super-admin/payments?motif=duplicate_refund',
+        'platform_agency' => '/super-admin/agencies/{id}',
         'team' => '/app/agency/team',
         // TCK-2609 — le carnet des bailleurs et celui des prestataires, où l'invitant renvoie une
         // invitation de leur rôle (`OwnersList`, `ServiceProvidersList`).
