@@ -16,7 +16,7 @@ import { ListeDesDemandes, useDemandesOuvertes } from './DemandesOuvertes';
 export function VisitesAvantSignature({ visites }: { readonly visites: readonly VisiteAVenir[] }) {
   const t = useTranslations('demandesOuvertes');
   const toast = useToast();
-  const etat = useDemandesOuvertes(visites.map((v) => ({ ...v, type: 'visite' as const })));
+  const etat = useDemandesOuvertes(visites.map((v) => ({ ...v, type: 'visite' as const })), 'property_allocated');
   if (etat.visibles.length === 0) return null;
   const nombre = etat.choisies.length;
   const annuler = async () => {

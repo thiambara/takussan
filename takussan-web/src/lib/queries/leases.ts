@@ -961,7 +961,7 @@ export function useAbandonLeaseDraft(leaseId: number) {
 }
 
 /** TCK-2764 — le geste qui ferme la candidature d'origine : `reject` si `pending`, `cancel` si `confirmed`. */
-export type FermetureDeCandidature = { readonly id: number; readonly geste: 'reject' | 'cancel' };
+export type FermetureDeCandidature = { readonly id: number; readonly geste: 'reject' | 'cancel'; readonly motif: string };
 
 /**
  * TCK-2764 — fermer la candidature d'origine APRÈS l'abandon, par son geste existant (et ses avis) :
@@ -972,7 +972,8 @@ export function useFermerLaCandidatureDOrigine() {
     {
       path: ({ id, geste }) => (geste === 'reject' ? cheminApi`/api/bookings/${id}/reject` : cheminApi`/api/bookings/${id}/cancel`),
       method: 'POST',
-      body: () => ({}),
+      // TCK-4091 (P391.04) — le motif part au candidat, comme depuis la feuille de décision.
+      body: ({ geste, motif }) => (geste === 'reject' ? { reason_code: 'other', message: motif } : { reason: motif }),
     },
     { invalidate: [['bookings', 'list']] },
   );

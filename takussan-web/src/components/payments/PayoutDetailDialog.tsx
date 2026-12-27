@@ -33,6 +33,7 @@ import {
 import type { Locale } from '@/i18n/config';
 import type { Payout, PayoutStatus } from '@/types/invoice';
 
+import { GesteMotive } from './GesteMotive';
 import { aUnAvis, DESTINATION_KINDS_BY_METHOD, PAYMENT_METHOD_VALUES, PAYOUT_STATUS_TONE } from './constants';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 
@@ -68,6 +69,7 @@ export function PayoutDetailDialog({ payoutId, onClose, sansIdentifiants = false
   const [destinationId, setDestinationId] = useState('');
   const [approveDestinationId, setApproveDestinationId] = useState<string | null>(null);
   const [failedReason, setFailedReason] = useState('');
+  const [annulation, setAnnulation] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const handleAction = async (fn: () => Promise<unknown>) => {
@@ -508,15 +510,31 @@ export function PayoutDetailDialog({ payoutId, onClose, sansIdentifiants = false
                       <Button
                         type="button"
                         variant="outline"
-                        disabled={cancel.isPending}
-                        onClick={() => void handleAction(() => cancel.mutateAsync())}
+                        onClick={() => setAnnulation(true)}
                       >
-                        {cancel.isPending ? t('working') : t('cancel')}
+                        {t('cancel')}
                       </Button>
                     ) : null}
                   </div>
                 ) : null}
               </div>
+            ) : null}
+
+            {/* TCK-4091 (P391.03) — le motif d'abord, comme « Refuser » de la file : l'API n'annule pas sans lui. */}
+            {annulation && gestes?.cancel ? (
+              <GesteMotive
+                titre={t('annulation.titre')}
+                effet={t('annulation.effet')}
+                confirmer={t('annulation.confirmer')}
+                fait={t('annulation.fait')}
+                echec={t('actionFailed')}
+                enCours={cancel.isPending}
+                valider={async (reason) => {
+                  await cancel.mutateAsync({ reason });
+                  router.refresh();
+                }}
+                onFermer={() => setAnnulation(false)}
+              />
             ) : null}
 
             {actionError ? (

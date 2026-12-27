@@ -132,7 +132,13 @@ describe('PayoutDetailDialog — les gestes que l’API rend (TCK-587, TCK-3209)
     expect(screen.queryByRole('button', { name: ECHOUER })).not.toBeInTheDocument();
     expect(screen.queryByLabelText(fr.payments.payoutDetail.transactionId)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: ANNULER }));
-    await waitFor(() => expect(mutation.mutateAsync).toHaveBeenCalledTimes(1));
+    // TCK-4091 (P391.03) — comme « Refuser » de la file : un motif d'abord, l'API n'annule pas sans lui.
+    const confirmer = await screen.findByRole('button', { name: 'Annuler le reversement' });
+    expect(confirmer).toBeDisabled();
+    expect(mutation.mutateAsync).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText(fr.payments.saisie.motif), { target: { value: ' Montant à revoir ' } });
+    fireEvent.click(confirmer);
+    await waitFor(() => expect(mutation.mutateAsync).toHaveBeenCalledWith({ reason: 'Montant à revoir' }));
   });
 });
 

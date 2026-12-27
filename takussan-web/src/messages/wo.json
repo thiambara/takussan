@@ -2457,13 +2457,14 @@
       "emptyHint": "Bindal li kiliyaan bi di seet ci tënk bi : xaalis, xeetu kër, dëkk.",
       "count": "{count, plural, one {# kër moo méngoo} other {# kër ñoo méngoo}} ak li mu soxla.",
       "select": "Tànn « {title} » ngir yónne ko",
-      "notShareable": "« {title} » du ci kaw : mënuñu ko yónne",
+      "notShareable": "« {title} » n'est pas en ligne : il ne peut pas être envoyé",
       "private": "du ci kaw",
       "shareIntro": "Asalaa maalekum {firstName}, men naa la won kër yii méngoo ak li ngay seet :",
       "share": "{count, plural, =0 {Tànnal kër yi ngay yónne} one {Yónne # kër ci WhatsApp} other {Yónne # kër ci WhatsApp}}",
       "noWhatsapp": "Bu amul nimero bu ñu mën a jot, mënuñu yónne tànn bi ci WhatsApp.",
       "occupiedUntil": "Occupé jusqu’au {jour}",
-      "occupied": "Occupé"
+      "occupied": "Occupé",
+      "horsLigne": "hors ligne"
     },
     "referent": {
       "title": "Ki ko yor",
@@ -4158,7 +4159,13 @@
       "nomDeLAvis": "avis-de-versement-{reference}.pdf",
       "cashNoteExemple": "Ex. : Reçu n° 0142 remis en main propre",
       "offsetByClawback": "Compensé par une reprise de {amount} : aucun argent n'est à verser.",
-      "nothingToPay": "Net à zéro : aucun argent n'est à verser."
+      "nothingToPay": "Net à zéro : aucun argent n'est à verser.",
+      "annulation": {
+        "titre": "Annuler le reversement",
+        "effet": "Rien ne sera versé. Les montants qu'il regroupe pourront entrer dans un autre reversement.",
+        "confirmer": "Annuler le reversement",
+        "fait": "Reversement annulé."
+      }
     },
     "customer": {
       "nextTitle": "Fey bi ci topp",
@@ -5500,7 +5507,11 @@
       "abandonne": "Brouillon abandonné.",
       "abandonneEtFerme": "Brouillon abandonné, et candidature fermée.",
       "fermetureEchouee": "Brouillon abandonné, mais la candidature n'a pas pu être fermée. Fermez-la depuis sa fiche.",
-      "motifExemple": "Ex. : Le locataire s’est désisté avant la signature"
+      "motifExemple": "Ex. : Le locataire s’est désisté avant la signature",
+      "motifDeFermeture": "Motif de la fermeture",
+      "motifDeFermetureAide": "Le candidat lira ce motif.",
+      "motifDeFermetureAideSansCompte": "Ce client n'a pas de compte : ce motif reste sur la candidature.",
+      "motifDeFermetureExemple": "Ex. : Le logement n’est plus proposé à la location"
     },
     "liste": {
       "titre": "Baux",
@@ -30579,6 +30590,12 @@
       "afternoon": "l’après-midi",
       "evening": "en fin de journée"
     },
-    "echec": "Cette demande n’a pas pu être close."
+    "echec": "Cette demande n’a pas pu être close.",
+    "motifTransmis": "Motif transmis : {motif}.",
+    "motifs": {
+      "attribue": "Bien déjà attribué",
+      "vendu": "Bien déjà vendu",
+      "indisponible": "Bien indisponible"
+    }
   }
 }

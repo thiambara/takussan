@@ -39,7 +39,8 @@ class RejectBookingRequest extends BaseFormRequest
             'reason' => ['nullable', 'string'],
             // TCK-2874 (ADR-0110 § 7) — le motif CODÉ (une pastille de la feuille de décision) et la
             // précision du personnel, transmis tels quels au client dans `booking.rejected`.
-            'reason_code' => ['sometimes', 'nullable', Rule::enum(BookingRejectionReason::class)],
+            // TCK-4091 (P391.04) — un refus porte un motif : le code, ou à défaut des mots.
+            'reason_code' => ['required_without_all:reason,message', 'nullable', Rule::enum(BookingRejectionReason::class)],
             'message' => ['sometimes', 'nullable', 'string', 'max:500'],
         ];
     }

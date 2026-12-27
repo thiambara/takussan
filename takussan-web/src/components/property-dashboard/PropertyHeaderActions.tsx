@@ -37,7 +37,6 @@ interface Props {
   readonly ajouterUnDocument?: boolean;
 }
 
-const PUBLIC_VIEWABLE_STATUSES = new Set(['available', 'published']);
 
 export function PropertyHeaderActions({ property, ouvrirBoost = false, ajouterUnDocument = false }: Props) {
   const t = useTranslations('propertyDashboard.actions');
@@ -57,11 +56,9 @@ export function PropertyHeaderActions({ property, ouvrirBoost = false, ajouterUn
   // L'état en vol de TOUS les gestes, statuts compris : un seul geste part à la fois.
   const pending = gestes.enVol;
 
-  const canViewPublic =
-    property.visibility === 'public' &&
-    property.slug &&
-    property.status &&
-    PUBLIC_VIEWABLE_STATUSES.has(property.status);
+  // TCK-4091 (P391.01) — « en ligne » est ce que l'API dit (`is_online`, ADR-0097) : un bien public et disponible
+  // peut n'avoir aucune page (jamais publié, agence inactive, essai), un bien « réservé » garde la sienne.
+  const canViewPublic = property.is_online === true && property.slug;
   // Une section sans entrée n'a ni titre ni séparateur ; un menu sans entrée n'a pas de bouton.
   const aDesActions = offerts.publier || offerts.depublier || offerts.dupliquer;
   const aDesStatuts = offerts.statuts.length > 0;

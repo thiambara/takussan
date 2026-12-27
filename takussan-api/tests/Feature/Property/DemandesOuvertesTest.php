@@ -79,7 +79,7 @@ class DemandesOuvertesTest extends ApiTestCase
         // Qui ne peut ni refuser ni annuler ne reçoit pas la ligne.
         $this->assertSame([], app(DemandesOuvertes::class)->reservations($this->bien, User::factory()->create()));
 
-        $this->postJson("/api/bookings/{$attente->id}/reject")->assertOk();
+        $this->postJson("/api/bookings/{$attente->id}/reject", ['reason_code' => 'property_unavailable'])->assertOk();
         $this->postJson("/api/bookings/{$acceptee->id}/cancel")->assertOk();
         $this->assertSame([$offre->id], array_column($lire()['bookings'], 'id'));
         $this->assertSame(BookingStatus::Pending, $offre->refresh()->status);

@@ -12,6 +12,8 @@ export interface MatchingProperty {
   price: string | number;
   bedrooms: number | null;
   visibility: 'public' | 'private';
+  /** TCK-4091 (P391.02) — il a une page publique (ADR-0097) : lui seul s'envoie. */
+  is_online: boolean;
   status: string;
   city: string | null;
   neighborhood: string | null;

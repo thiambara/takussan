@@ -89,7 +89,7 @@ class BookingGestesTest extends TestCase
 
         // … et l'API accepte chacun des trois.
         foreach (['confirm', 'reject', 'cancel'] as $geste) {
-            $this->postJson("/api/bookings/{$this->bookingOfClient()->id}/{$geste}")->assertOk();
+            $this->postJson("/api/bookings/{$this->bookingOfClient()->id}/{$geste}", $geste === 'reject' ? ['reason_code' => 'property_unavailable'] : [])->assertOk();
         }
     }
 
@@ -123,7 +123,7 @@ class BookingGestesTest extends TestCase
         $this->postJson("/api/bookings/{$fini->id}/confirm")->assertStatus(422)->assertJsonPath('code', 'booking.stay_ended');
         $this->assertSame(BookingStatus::Pending, $fini->fresh()->status);
         $this->assertSame(0, AppNotification::query()->where('user_id', $this->client->id)->count());
-        $this->postJson("/api/bookings/{$fini->id}/reject")->assertOk();
+        $this->postJson("/api/bookings/{$fini->id}/reject", ['reason_code' => 'property_unavailable'])->assertOk();
 
         // La veille du départ, il s'accepte ; une candidature n'a pas de départ.
         $enCours = $this->bookingOfClient(['end_date' => '2026-11-19'] + $sejour);

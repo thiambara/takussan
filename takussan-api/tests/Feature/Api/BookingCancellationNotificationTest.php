@@ -85,7 +85,7 @@ class BookingCancellationNotificationTest extends TestCase
         $booking = $this->bookingOfClient();
         Sanctum::actingAs($this->landlord);
 
-        $this->postJson("/api/bookings/{$booking->id}/reject")->assertOk();
+        $this->postJson("/api/bookings/{$booking->id}/reject", ['reason_code' => 'property_unavailable'])->assertOk();
 
         $this->assertSame([], $this->cancelledRecipients());
         $this->assertSame([$this->client->id], AppNotification::query()->where('code', 'booking.rejected')->pluck('user_id')->map(fn ($id) => (int) $id)->all());
