@@ -24,6 +24,7 @@ use App\Services\Maintenance\MaintenanceSummary;
 use App\Services\Membership\AdminsDeLAgence;
 use App\Services\Membership\MembershipCapabilityResolver;
 use App\Services\Property\BailleurDuBien;
+use App\Services\Property\EtatPublicDuBien;
 use App\Services\Property\GestesDuBien;
 use App\Services\Property\MotifsHorsLigne;
 use App\Services\Property\PrimaryPropertyContact;
@@ -229,6 +230,9 @@ class PropertyController extends Controller
 
         // P257.03 (ADR-0139) — la fiche porte toujours les gestes de son lecteur, policy et état compris.
         $property->setGestes(app(GestesDuBien::class)->pour($request->user(), $property));
+
+        // TCK-4064 (P364.05) — la page publique s'ouvre-t-elle ? La boîte des demandes n'y mène pas sinon.
+        app(EtatPublicDuBien::class)->marquer([$property]);
 
         // TCK-2637 — `include=online` et `include=occupancy` se lisent à la main : la fiche ne passe
         // pas par `buildQuery()`. Ni l'un ni l'autre n'est servi sans être demandé.
@@ -455,7 +459,8 @@ class PropertyController extends Controller
             $readiness->ensureForProperty($property, $request->user(), $accepte);
         }
         $property->update([
-            'status' => PropertyStatus::Available,
+            // TCK-4063 (P363.01) — publier un bien archivé l'en sort : `archived_at` s'efface comme par `PUT …/status`.
+            ...app(PropertyPublication::class)->statusAttributes($property, PropertyStatus::Available),
             'visibility' => PropertyVisibility::Public,
             'published_at' => now(),
         ]);
@@ -510,9 +515,10 @@ class PropertyController extends Controller
             $readiness->recordTerms($request->user(), $accepte);
         }
 
-        return $this->json([
-            'data' => PropertyResource::make($property->refresh()->load('address'))->resolve($request),
-        ]);
+        // TCK-4063 (P363.02) — un bien sorti d'archive est « Disponible » mais privé : la réponse dit s'il est en ligne.
+        $property->refresh()->load('address')->markOnline($property->isOnline());
+
+        return $this->json(['data' => PropertyResource::make($property)->resolve($request)]);
     }
 
     /** TCK-3771 (P327.02) — le verrou du bien, que l'activation d'un bail prend aussi, puis le refus. */

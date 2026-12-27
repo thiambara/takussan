@@ -14,6 +14,7 @@ import { RetenirLaFiche } from '@/components/layout/RetenirLaFiche';
 import { IconeWhatsApp } from '@/components/crm/IconeWhatsApp';
 import { isReachable, telHref, whatsappHref } from '@/components/crm/contact';
 import { LeLocatairePropose } from '@/components/maintenance/LeLocatairePropose';
+import { ConsignesDAcces } from '@/components/maintenance/ConsignesDAcces';
 import { MaintenanceCompleteForm } from '@/components/maintenance/MaintenanceCompleteForm';
 import { MaintenanceGallery } from '@/components/maintenance/MaintenanceGallery';
 import { MaintenanceResolutionResponse } from '@/components/maintenance/MaintenanceResolutionResponse';
@@ -170,6 +171,7 @@ function Corps({ request }: { readonly request: InterventionEnFile }) {
             <NoteVocaleDeLaDemande request={request} className="mt-3" />
           </section>
           <BienEtDemandeur request={request} />
+          <ConsignesDAcces request={request} />
         </div>
 
         <aside id="geste-principal" data-slot="geste-principal" className="min-w-0 scroll-mt-20 xl:sticky xl:top-6 xl:col-start-2 xl:row-span-2 xl:row-start-1">

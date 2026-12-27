@@ -24,6 +24,7 @@ use App\Services\Media\PrivateMediaAccess;
 use App\Services\Model\InventoryService;
 use App\Services\Pdf\DocumentPdfService;
 use App\Services\Pdf\PrintedIdentity;
+use App\Services\Property\EtatPublicDuBien;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -96,6 +97,7 @@ class InventoryController extends Controller
         // TCK-2648 — les noms que la fiche sert sous `forViewer` (le locataire, le bailleur, qui a signé
         // et pour qui) : chargés ici, une requête par relation.
         $inventory->load(['lease.tenant', 'lease.landlord', 'tenant', 'property', 'media', 'tenantSignedVia', 'ownerSignedBy', 'ownerSignedOnBehalfOf', 'ownerSignedVia']);
+        app(EtatPublicDuBien::class)->marquer([$inventory->property]);
 
         return $this->json([
             'data' => InventoryResource::make($inventory)

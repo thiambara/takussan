@@ -115,6 +115,17 @@ const avisPoste = {
 };
 
 describe('<ProfileReviewsList>', () => {
+  it('TCK-4064 — un avis publié mène à la page du bien, et à aucune quand elle ne s’ouvre plus', async () => {
+    const ferme = { ...avisPoste, id: 43, target: { ...avisPoste.target, title: 'Studio archivé', slug: 'studio-archive', has_public_page: false } };
+    mockFetch({ authored: [avisPoste, ferme] });
+    renderList();
+    await userEvent.setup().click(await screen.findByRole('tab', { name: /Publiés/ }));
+
+    expect(await screen.findByText('Studio archivé')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Studio archivé' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Appartement F2 à Ouakam' }).getAttribute('href')).toContain('/properties/appartement-f2-ouakam#avis');
+  });
+
   it('lists reviews posted by the current user', async () => {
     const appels = mockFetch({ authored: [avisPoste] });
 

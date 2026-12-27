@@ -135,6 +135,16 @@ describe.each(Object.entries(MENUS))('remettre en ligne par le statut depuis « 
     expect(m.statutBrut).not.toHaveBeenCalled();
   });
 
+  it('TCK-4063 — sorti d’archive, le bien « Disponible » mais hors ligne se dit', async () => {
+    m.changerStatut.mockResolvedValueOnce({ ok: true, data: { id: 47, status: 'available', is_online: false } });
+    const user = userEvent.setup();
+    render(avecRequetes(withIntl(menu.rendre())));
+
+    await choisirStatut(user, 'Disponible');
+
+    await menu.dit('success', 'Statut mis à jour. Le bien reste hors ligne : publiez-le pour le montrer.');
+  });
+
   it('TCK-3357 (P279.01) — un statut qui part en validation ne promet aucune mise en ligne', async () => {
     m.changerStatut.mockResolvedValueOnce({ ok: true, data: { id: 47, status: 'pending_review' } });
     const user = userEvent.setup();

@@ -120,6 +120,8 @@ class InventoryResource extends BaseResource
                 'id' => $this->property->id,
                 'title' => $this->property->title,
                 'slug' => $this->property->slug,
+                // TCK-4064 (P364.04) — au détail seul : faux, le lien mènerait à une page introuvable.
+                ...($this->property->publicPageFlag() !== null ? ['has_public_page' => $this->property->publicPageFlag()] : []),
             ] : null),
             'lease' => $this->whenLoaded('lease', fn () => $this->lease ? [
                 'id' => $this->lease->id,

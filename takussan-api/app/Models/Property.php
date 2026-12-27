@@ -90,6 +90,9 @@ class Property extends AbstractModel implements HasMedia
      */
     private ?array $offlineReasons = null;
 
+    /** TCK-4064 (P364.02) — `has_public_page`, posé par `EtatPublicDuBien::marquer()` ; `null` : non jugé, rien n'est émis. */
+    private ?bool $publicPageFlag = null;
+
     /** TCK-2637 — le bloc `occupancy` posé par `PropertyOccupancy`, ou `null` s'il n'a pas été demandé. */
     private ?array $occupancyBlock = null;
 
@@ -1075,6 +1078,16 @@ class Property extends AbstractModel implements HasMedia
     public function onlineFlag(): ?bool
     {
         return $this->onlineFlag;
+    }
+
+    public function markPublicPage(bool $open): void
+    {
+        $this->publicPageFlag = $open;
+    }
+
+    public function publicPageFlag(): ?bool
+    {
+        return $this->publicPageFlag;
     }
 
     /** @param  array<string, mixed>  $block */

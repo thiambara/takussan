@@ -7851,6 +7851,16 @@
       "garder": "Garder la demande",
       "confirmer": "Annuler la demande",
       "motifLu": "Motif : {motif}"
+    },
+    "consignes": {
+      "titre": "Consignes d’accès",
+      "vide": "Aucune consigne : le prestataire ne verra que l’adresse.",
+      "aide": "Code, clés, gardien… Le prestataire les lit une fois l’intervention acceptée.",
+      "ajouter": "Ajouter",
+      "modifier": "Modifier",
+      "enregistrer": "Enregistrer",
+      "annuler": "Annuler",
+      "exemple": "Ex. : clés chez le gardien, porte B, 2e étage"
     }
   },
   "homepage": {
@@ -29549,7 +29559,8 @@
       "sentForReview": "Envoyé pour validation à l'administrateur de l'agence : le bien sera en ligne une fois approuvé.",
       "sentForReviewStatus": "Envoyé pour validation à l'administrateur de l'agence.",
       "deletePending": "{count, plural, one {# demande en attente porte sur ce bien. Elle ne pourra plus être acceptée : refusez-la pour prévenir le client.} other {# demandes en attente portent sur ce bien. Elles ne pourront plus être acceptées : refusez-les pour prévenir les clients.}}",
-      "deletePendingUnread": "Le nombre de demandes en attente sur ce bien n’a pas pu être lu."
+      "deletePendingUnread": "Le nombre de demandes en attente sur ce bien n’a pas pu être lu.",
+      "statusUpdatedOffline": "Statut mis à jour. Le bien reste hors ligne : publiez-le pour le montrer."
     },
     "calendar": {
       "title": "Calendrier du bien",
@@ -29620,7 +29631,15 @@
       "designateFor": "Désigner {name} comme agent principal",
       "empty": "Aucun collaborateur n'est associé à ce bien.",
       "error": "La désignation n'a pas abouti. Réessayez.",
-      "lectureEnEchec": "Les intervenants du bien n’ont pas pu être lus."
+      "lectureEnEchec": "Les intervenants du bien n’ont pas pu être lus.",
+      "part": {
+        "libelle": "Part de commission (%)",
+        "libellePour": "Part de commission de {name} (%)",
+        "enregistrer": "Enregistrer la part",
+        "invalide": "Entrez un nombre entre 0 et 100, avec deux décimales au plus.",
+        "erreur": "La part n’a pas été enregistrée. Réessayez.",
+        "exemple": "Ex. : 10"
+      }
     },
     "ownerTransfer": {
       "trigger": "Changer le titulaire",
@@ -29910,12 +29929,12 @@
         "status_draft": "Brouillon — publiez l’annonce quand elle est prête.",
         "status_sold": "Vendu — l’annonce n’est plus proposée.",
         "status_rented": "Loué — à repasser « Disponible » quand il se libère.",
-        "status_archived": "Archivé — désarchivez-le pour le remettre en ligne.",
+        "status_archived": "Archivé — publiez-le pour le remettre en ligne.",
         "status_under_maintenance": "En maintenance — remis en ligne une fois disponible.",
         "status_unavailable": "Indisponible — remis en ligne une fois disponible.",
         "status_pending_review": "En attente de validation par l’agence.",
         "status_rejected": "Refusé à la validation — corrigez l’annonce puis soumettez-la de nouveau.",
-        "not_published": "Jamais publié — publiez l’annonce pour la mettre en ligne.",
+        "not_published": "Pas publié — publiez l’annonce pour la mettre en ligne.",
         "private": "Privé — rendez-le public pour le mettre en ligne.",
         "test": "Bien de test — jamais visible du public.",
         "inconnu": "Hors ligne."

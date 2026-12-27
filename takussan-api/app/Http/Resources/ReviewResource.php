@@ -117,6 +117,8 @@ class ReviewResource extends BaseResource
                 'id' => $target->id,
                 'title' => $target->title,
                 'slug' => $target->slug,
+                // TCK-4064 (P364.03) — posé sur « mes avis publiés » : faux, le lien mènerait à une page introuvable.
+                ...($target->publicPageFlag() !== null ? ['has_public_page' => $target->publicPageFlag()] : []),
                 'subtitle' => $target->reference_number,
                 'photo_url' => $photo === null ? null : PublicPhotoUrl::upTo($photo, 'preview', fn () => $target->requiresWatermark()),
                 'agent' => $agent === null ? null : [

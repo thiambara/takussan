@@ -132,13 +132,14 @@ export function useGestesRapides(
   // statut affichable REMET EN LIGNE un bien public retiré par son statut (correction du lot C,
   // tour 2) : son refus ouvre la même boîte, qui rejoue ce statut avec `accept_terms`.
   const publication = usePublicationAvecCoordonnees(property.id, {
-    onPublie: (statut, geste) => {
+    onPublie: (statut, geste, enLigne) => {
       signalerSucces(
         statut === 'pending_review'
           ? // TCK-3357 (P279.01) — un statut ne rend ni public ni publié : seul « Publier » promet la mise en ligne.
             t(geste.type === 'publier' ? 'sentForReview' : 'sentForReviewStatus')
           : geste.type === 'statut'
-            ? t('statusUpdated')
+            ? // TCK-4063 (P363.02) — sorti d'archive, le bien est « Disponible » mais privé : l'écran le dit.
+              t(statut === 'available' && enLigne === false ? 'statusUpdatedOffline' : 'statusUpdated')
             : t('published'),
       );
     },

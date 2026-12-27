@@ -372,6 +372,8 @@ export type Conversation = {
     title: string;
     slug: string;
     main_photo_url: string | null;
+    /** TCK-4064 — faux : la page publique ne s'ouvre pas (bien privé ou archivé), aucun lien n'y mène. */
+    has_public_page?: boolean;
   };
   /**
    * TCK-671 — rendu par la liste (`ConversationController::index`) : le type du dernier message, et la
@@ -448,6 +450,8 @@ export type ConversationContext = {
     price: number | null;
     status: string | null;
     cover_url: string | null;
+    /** TCK-4064 — faux : la page publique ne s'ouvre pas, aucun lien n'y mène. */
+    has_public_page?: boolean;
   } | null;
   lease: {
     id: number;

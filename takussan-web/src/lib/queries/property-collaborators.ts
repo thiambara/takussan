@@ -75,6 +75,15 @@ export function designatePrimaryCollaborator(
   );
 }
 
+/** TCK-4071 — fixe la part de commission d'un agent (en %), ou la retire (`null`). L'API tient le plafond de 100 %. */
+export function updateCollaboratorShare(token: string, propertyId: number, collaboratorId: number, part: number | null): Promise<unknown> {
+  return apiRequest(cheminApi`/api/properties/${propertyId}/collaborators/${collaboratorId}`, {
+    method: 'PUT',
+    token,
+    body: { commission_share: part },
+  });
+}
+
 export function collaboratorName(row: PropertyCollaboratorRow): string {
   const user = row.user;
   if (!user) return `#${row.user_id}`;

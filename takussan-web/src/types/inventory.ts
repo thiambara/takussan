@@ -79,6 +79,8 @@ export interface InventoryPropertyLite {
   readonly id: number;
   readonly title: string | null;
   readonly slug: string | null;
+  /** TCK-4064 — au détail seul ; faux : la page publique ne s'ouvre pas. */
+  readonly has_public_page?: boolean;
 }
 
 export interface InventoryLeaseLite {
