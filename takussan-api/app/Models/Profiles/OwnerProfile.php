@@ -70,6 +70,7 @@ class OwnerProfile extends AbstractModel
         'monthly_income' => 'encrypted',
         'works_approval_threshold' => 'decimal:2',
         'metadata' => 'array',
+        'departed_at' => 'datetime',
         // TCK-2909
         'mandate_starts_on' => 'date',
         'mandate_ends_on' => 'date',

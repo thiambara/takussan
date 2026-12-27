@@ -300,4 +300,38 @@ class ExtendOpenEndedSchedulesJobTest extends TestCase
 
         $this->postJson("/api/leases/{$bail->id}/missing-rents", ['months' => ['2026-07']])->assertForbidden();
     }
+
+    // P393.01 — la révision ne se lisait qu'au journal : purgé à 12 mois, un mois d'avant la révision partait au nouveau loyer.
+    public function test_apres_la_purge_du_journal_un_mois_ancien_garde_son_loyer_d_alors(): void
+    {
+        $bail = $this->bail();
+        LeasePayment::query()->where('lease_id', $bail->id)->whereDate('period_start', '2025-09-01')->forceDelete();
+        $this->travelTo('2025-11-10 10:00:00');
+        app(RentReviewService::class)->review($bail, $this->admin, ['new_rent' => 110_000, 'reason' => 'révision annuelle', 'effective_date' => '2025-12-01']);
+        $this->passer('2026-12-10 03:20:00');
+        $this->artisan('audit:prune-activity-log')->assertSuccessful();
+
+        $this->actingAs($this->admin, 'sanctum')
+            ->postJson("/api/leases/{$bail->id}/missing-rents", ['months' => ['2025-09']])->assertSuccessful();
+
+        $this->assertSame(100_000, (int) LeasePayment::query()->where('lease_id', $bail->id)->whereDate('period_start', '2025-09-01')->sole()->amount);
+    }
+
+    // P393.02 — les mois signalés sans loyer disparaissaient avec la ligne du journal, et l'avis repartait au passage suivant.
+    public function test_apres_la_purge_du_journal_les_mois_sans_loyer_restent_a_emettre_sans_second_avis(): void
+    {
+        $bail = $this->bail();
+        $this->passer('2026-10-10 03:20:00');
+        $mois = LoyersManquants::mois($bail->fresh());
+        $this->assertNotSame([], $mois);
+
+        $this->travelTo('2027-11-01 04:00:00');
+        $this->artisan('audit:prune-activity-log')->assertSuccessful();
+
+        $this->assertSame($mois, LoyersManquants::mois($bail->fresh()));
+        $this->assertSame($mois, LoyersManquants::mois(Lease::query()->whereKey($bail->id)->first(['id'])), 'une lecture partielle les rend aussi');
+        $avant = $this->avis($this->admin)->count();
+        $this->passer('2026-10-11 03:20:00');
+        $this->assertCount($avant, $this->avis($this->admin));
+    }
 }

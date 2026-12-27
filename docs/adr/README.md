@@ -182,6 +182,7 @@ elles étaient déjà **contredites par la documentation censée les décrire**.
 | [0158](0158-un-encaissement-saisi-par-erreur-s-annule-il-ne-se-rembourse-pas.md) | Un encaissement saisi à la main par erreur s'annule, motivé et journalisé, sans passer pour un remboursement ; une facture se remet à payer ; aucune date à venir | Accepté le 2026-12-26 par le porteur ; amendé le 2026-12-26 : l'avis rectificatif va aussi à l'auteur de la saisie |
 | [0159](0159-l-argent-est-tenu-par-celui-qui-l-a-recu.md) | L'argent est tenu par celui qui l'a reçu : le bailleur, l'agence ou la plateforme ; qui a encaissé un doublon le rembourse | Accepté le 2026-12-26 par le porteur |
 | [0160](0160-un-acompte-en-ligne-l-echec-tient-a-l-essai-le-du-a-la-reservation.md) | Un acompte payé en ligne : l'échec s'écrit sur l'essai, le reste dû se juge sur la réservation, tout trop-perçu est à rendre | Accepté le 2026-12-26 par le porteur |
+| [0175](0175-un-calcul-ne-relit-pas-le-journal-d-activite.md) | Un calcul ne relit pas le journal d'activité, qui se purge : révisions de loyer, suspensions, mois sans loyer et départs ont leur propre place | Accepté le 2026-12-27 par la session, sur délégation |
 
 ## Décisions recensées, pas encore rédigées
 

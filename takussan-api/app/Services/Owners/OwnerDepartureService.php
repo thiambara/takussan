@@ -13,7 +13,6 @@ use App\Services\Auth\AccountTokenRevoker;
 use App\Services\Payout\PayoutClawbacks;
 use App\Services\Profiles\ActiveProfileResolver;
 use Illuminate\Support\Facades\DB;
-use Spatie\Activitylog\Models\Activity;
 
 /**
  * TCK-2753 (ADR-0108) — le départ d'un bailleur : `DELETE /api/owners/{ownerProfile}`.
@@ -74,7 +73,7 @@ final class OwnerDepartureService
             ));
 
             // L'audit du modèle (`OwnerProfile::AUDIT_ONLY`) écrit le changement de statut.
-            $locked->forceFill(['status' => OwnerProfileStatus::Inactive])->save();
+            $locked->forceFill(['status' => OwnerProfileStatus::Inactive, 'departed_at' => now()])->save();
 
             $revoked = 0;
             if (! $this->gardeUnProfilActif($landlord)) {
@@ -105,19 +104,14 @@ final class OwnerDepartureService
         });
     }
 
-    /** La date du départ : celle de l'entrée `owner_departed` du profil, `null` s'il n'est pas parti. */
+    /** La date du départ, `null` s'il n'est pas parti (ou parti avant que la colonne n'existe, journal purgé). */
     public static function departedAt(OwnerProfile $profile): ?\DateTimeInterface
     {
         if ($profile->status !== OwnerProfileStatus::Inactive) {
             return null;
         }
 
-        return Activity::query()
-            ->where('event', self::EVENEMENT)
-            ->where('subject_type', $profile->getMorphClass())
-            ->where('subject_id', $profile->getKey())
-            ->latest('id')
-            ->value('created_at');
+        return $profile->departed_at;
     }
 
     /** Les refus de forme seuls ({@see self::assertForme()}), pour la lecture avant le geste. */

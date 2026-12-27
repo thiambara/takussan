@@ -21,6 +21,7 @@ use App\Models\Enums\PlatformAbility;
 use App\Models\User;
 use App\Services\Admin\NominationDAdministrateur;
 use App\Services\Agency\AgencyAttention;
+use App\Services\Agency\TempsDeSuspension;
 use App\Services\Dashboard\AgencyRevenue;
 use App\Services\Kyc\AgencyKycState;
 use App\Services\Lead\ContactLeadService;
@@ -438,6 +439,7 @@ class AgencyModerationController extends Controller
     {
         $reason = (string) $request->validated('reason');
         $response = $this->transition($request, $agency, AgencyStatus::Suspended, 'super_admin_agency_suspended', [], $reason);
+        app(TempsDeSuspension::class)->enCours($agency)?->update(['reason' => $reason]);
         $this->notifyAdmins($agency, NotificationCode::AgencySuspended, $reason);
         // TCK-3617 (P295.05) — et ses locataires et clients, en file, sans le motif.
         PrevenirLesTiersDeLaSuspension::dispatch((int) $agency->id);

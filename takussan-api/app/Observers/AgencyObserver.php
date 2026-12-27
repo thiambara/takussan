@@ -6,6 +6,7 @@ use App\Jobs\Media\RegenerateAgencyWatermarksJob;
 use App\Jobs\Search\SyncAgencyPropertiesSearchIndex;
 use App\Models\Agency;
 use App\Models\Enums\AgencyStatus;
+use App\Services\Agency\TempsDeSuspension;
 use App\Services\Media\AgencyWatermarkContext;
 use App\Services\Membership\AgencySystemRoleSeeder;
 
@@ -22,11 +23,15 @@ class AgencyObserver
 {
     public function __construct(
         private readonly AgencySystemRoleSeeder $seeder,
+        private readonly TempsDeSuspension $suspensions,
     ) {}
 
     public function created(Agency $agency): void
     {
         $this->seeder->seed($agency);
+        if ($agency->status === AgencyStatus::Suspended) {
+            $this->suspensions->ouvrir($agency);
+        }
     }
 
     /**
@@ -53,6 +58,7 @@ class AgencyObserver
     public function updated(Agency $agency): void
     {
         $this->syncSearchIndexOnStatusChange($agency);
+        $this->daterLaSuspension($agency);
 
         if (! $agency->wasChanged('settings')) {
             return;
@@ -64,6 +70,16 @@ class AgencyObserver
         if (! $before && $after) {
             RegenerateAgencyWatermarksJob::dispatch($agency->id)->afterCommit();
         }
+    }
+
+    /** TCK-4093 (P393.03, ADR-0175) — ici plutôt que dans la console : tout écrivain du statut passe par là. */
+    private function daterLaSuspension(Agency $agency): void
+    {
+        if (! $agency->wasChanged('status')) {
+            return;
+        }
+
+        $agency->status === AgencyStatus::Suspended ? $this->suspensions->ouvrir($agency) : $this->suspensions->fermer($agency);
     }
 
     /**

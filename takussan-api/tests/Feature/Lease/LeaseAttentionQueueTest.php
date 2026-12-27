@@ -8,6 +8,7 @@ use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Lease;
 use App\Models\LeasePayment;
+use App\Models\LeaseRentReview;
 use App\Models\TenantOnboardingChecklist;
 use App\Models\User;
 use App\Services\Lease\LeaseAttention;
@@ -108,7 +109,7 @@ class LeaseAttentionQueueTest extends ApiTestCase
         // rent_review_open
         $this->lease('REV', ['start_date' => '2025-06-01', 'end_date' => '2027-05-31']);
         $faite = $this->lease('REV-FAITE', ['start_date' => '2025-06-01', 'end_date' => '2027-05-31']);
-        activity('Lease')->performedOn($faite)->event('lease_rent_reviewed')->log('lease_rent_reviewed');
+        LeaseRentReview::query()->create(['lease_id' => $faite->id, 'old_rent' => 100_000, 'new_rent' => 105_000, 'effective_date' => now()]);
         // deposit_to_refund
         $ended = ['status' => LeaseStatus::Expired, 'start_date' => '2024-11-01', 'end_date' => '2026-10-31'];
         $this->deposit($this->lease('CAU', $ended), 600_000);
