@@ -479,7 +479,8 @@ class PublicAgencyController extends Controller
                 // TCK-2576 — le numéro WhatsApp DÉCLARÉ par l'agence, absent sinon : jamais `phone`
                 // ni le numéro de son administrateur ({@see Agency::numeroWhatsAppPublic()}).
                 ...(($whatsApp = $agency->numeroWhatsAppPublic()) !== null ? ['phone_whatsapp' => $whatsApp] : []),
-                'city' => $agency->addresses->first()?->city,
+                // P384.03 (TCK-4084) — un siège sans ville, ou une agence sans adresse : la ville où elle publie le plus.
+                'city' => $agency->addresses->first()?->city ?? PublicProfileFacts::villePrincipale('agency_id', (int) $agency->id),
                 // TCK-3033 (ADR-0141 § 7) — le profil Google Business, émis en `sameAs` par la fiche ; absent
                 // sinon. Rejugé à la lecture : une valeur écrite hors de `AgencyUpdateRequest` ne sort pas.
                 ...(ProfilGoogleBusiness::estAdmise($agency->google_business_url) ? ['google_business_url' => $agency->google_business_url] : []),

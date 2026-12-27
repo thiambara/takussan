@@ -110,6 +110,12 @@ describe('<DocumentDetailClient> — les gestes au verdict de l’API', () => {
     expect(screen.getByText('ajout fermé · restauration fermée')).toBeInTheDocument();
   });
 
+  it('P384.01 (TCK-4084) — un document que personne ne vérifie ne se dit ni « Non vérifié » ni en cours', () => {
+    etat.document = piece({ update: false, share: false, delete: false });
+    render(withIntl(<DocumentDetailClient documentId={7} />));
+    expect(screen.queryByText(/Non vérifié|Vérification en cours/)).not.toBeInTheDocument();
+  });
+
   it('le lecteur sans droit de gestion télécharge le fichier, et rien d’autre', () => {
     etat.document = piece({ update: false, share: false, delete: false });
     render(withIntl(<DocumentDetailClient documentId={7} />));

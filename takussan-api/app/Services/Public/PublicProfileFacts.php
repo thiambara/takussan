@@ -64,8 +64,8 @@ final class PublicProfileFacts
      * Volume, répartition location/vente et villes du portefeuille public, par profil.
      *
      * ⚠ **Les villes viennent du PORTEFEUILLE, jamais de l'adresse personnelle du profil.** Les
-     * fiches `/agents/{slug}` et `/agencies/{slug}` dérivent leur `city` de `$profil->addresses`,
-     * c'est-à-dire de l'adresse postale de la personne ou de l'établissement. Sur un index —
+     * fiches `/agents/{slug}` et `/agencies/{slug}` lisent d'abord `$profil->addresses`, puis cette ville-ci (TCK-4084),
+     * c'est-à-dire d'abord l'adresse postale de la personne ou de l'établissement. Sur un index —
      * paginé, anonyme, énumérable — ce serait publier en vrac la commune de résidence de chaque
      * publieur, alors que la question posée par le visiteur porte sur les BIENS. Les villes
      * ci-dessous sont celles des annonces publiées : aucune donnée personnelle neuve n'entre dans
@@ -152,6 +152,16 @@ final class PublicProfileFacts
         }
 
         return $faits;
+    }
+
+    /**
+     * P384.03 (TCK-4084) — la ville où un profil publie le plus : le `city` de l'annuaire, pour sa fiche.
+     *
+     * @param  'agency_id'|'user_id'  $rattachement
+     */
+    public static function villePrincipale(string $rattachement, int $id): ?string
+    {
+        return self::portefeuilles($rattachement, [$id])[$id]['cities'][0] ?? null;
     }
 
     /**

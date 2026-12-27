@@ -9,7 +9,6 @@ export interface AgentStats {
   rent_count: number;
   sale_count: number;
   cities: number;
-  years: number | null;
 }
 
 export interface AgentDto {
@@ -52,7 +51,6 @@ export interface AgentDto {
   specialty?: string | null;
   /** TCK-1321 (P117.03) — zones saisies à l'assistant de l'agent, affichées à côté de `specialty`. */
   intervention_zones?: string[];
-  years_of_experience?: number | null;
   avatar_url: string | null;
   /** TCK-2518 — prénom et nom séparés : la fiche d'un propriétaire n'en montre que l'initiale (TCK-2523). */
   first_name?: string | null;

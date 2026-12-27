@@ -6,6 +6,7 @@ use App\Models\Enums\AgentProfileStatus;
 use App\Models\Profiles\AgentProfile;
 use App\Models\User;
 use App\Services\Auth\PhoneVerificationService;
+use App\Services\Billing\QuotaResolver;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -58,6 +59,9 @@ class AgentOnboardingService
             }
 
             if ($agent->status !== AgentProfileStatus::Active) {
+                if ($agent->agency_id !== null) {
+                    app(QuotaResolver::class)->assertCanAddAgent((int) $agent->agency_id, parLInvite: true);
+                }
                 $agent->forceFill(['status' => AgentProfileStatus::Active->value])->save();
             }
 

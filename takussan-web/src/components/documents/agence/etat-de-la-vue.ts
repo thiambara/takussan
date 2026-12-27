@@ -15,7 +15,7 @@ export function useEtatDeLaVue() {
   const chemin = usePathname();
   const params = useSearchParams();
   const brut = params.get('filtre');
-  const filtre: FiltreDeLAgence = brut === 'expire' || brut === 'nonVerifies' || brut === 'generes' ? brut : 'tous';
+  const filtre: FiltreDeLAgence = brut === 'expire' || brut === 'generes' ? brut : 'tous';
   const page = Number.parseInt(params.get('page') ?? '', 10);
 
   const ecrire = (changements: Readonly<Record<string, string | null>>, empiler: boolean) => {

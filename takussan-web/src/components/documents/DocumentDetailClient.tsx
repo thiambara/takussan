@@ -148,9 +148,7 @@ function FicheDuDocument({ document }: { readonly document: DocumentWithVersions
     <span className="flex flex-wrap items-center gap-1.5">
       {document.is_verified ? (
         <StatusBadge tone="success" icon={<BadgeCheck aria-hidden="true" />} label={tDetail('verified')} className="text-legende" />
-      ) : (
-        <StatusBadge tone="neutral" label={tDetail('not_verified')} className="text-legende" />
-      )}
+      ) : null}
       {echeance?.etat === 'bientot' || echeance?.etat === 'aujourdhui' ? (
         <StatusBadge
           tone="attention"

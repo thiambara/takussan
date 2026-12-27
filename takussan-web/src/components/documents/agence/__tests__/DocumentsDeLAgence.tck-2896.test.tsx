@@ -220,24 +220,25 @@ describe('TCK-2896 — l’arbre de l’agence au téléphone (AC1, AC4)', () =>
     rendre();
     await screen.findByTestId('bien-deplie');
     expect(screen.getByText('Bail Mamadou Seck · 12 documents')).toBeInTheDocument();
-    expect(screen.getByText('2 à vérifier')).toBeInTheDocument();
+    // P384.01 (TCK-4084) — personne ne vérifie un document : l'arbre n'en réclame aucune vérification.
+    expect(screen.queryByText(/à vérifier|Non vérifié/)).not.toBeInTheDocument();
     expect(screen.getByText('Dakar Immo')).toBeInTheDocument();
     expect(screen.getByText('NINEA, registre de commerce, modèles · 9 documents')).toBeInTheDocument();
     expect(screen.getByTestId('biens-sans-document')).toHaveTextContent('1 bien sans document');
     expect(screen.queryByText('Terrain nu')).not.toBeInTheDocument();
   });
 
-  it('AC4 — une expiration et une pièce à vérifier : « 1 expire dans 42 jours · 1 à vérifier »', async () => {
+  it('AC4 — une expiration : « 1 expire dans 42 jours »', async () => {
     rendre();
     await screen.findByTestId('bien-deplie');
-    expect(screen.getByTestId('alerte-du-dossier')).toHaveTextContent(/^1 expire dans 42 jours · 1 à vérifier$/);
+    expect(screen.getByTestId('alerte-du-dossier')).toHaveTextContent(/^1 expire dans 42 jours$/);
   });
 
-  it('AC4 — deux expirations et deux pièces : « 2 expirent bientôt · 2 à vérifier »', async () => {
+  it('AC4 — deux expirations : « 2 expirent bientôt »', async () => {
     RESEAU.arbre = arbre({ expiring_soon: 2, unverified: 2 });
     rendre();
     await screen.findByTestId('bien-deplie');
-    expect(screen.getByTestId('alerte-du-dossier')).toHaveTextContent(/^2 expirent bientôt · 2 à vérifier$/);
+    expect(screen.getByTestId('alerte-du-dossier')).toHaveTextContent(/^2 expirent bientôt$/);
   });
 
   it('à 390, aucune ligne ne déborde : chaque libellé se tronque dans une colonne qui peut rétrécir', async () => {
@@ -268,19 +269,6 @@ describe('TCK-2896 — l’arbre de l’agence au téléphone (AC1, AC4)', () =>
 });
 
 describe('TCK-2896 — puces et recherche jugées par le serveur (AC2, AC3)', () => {
-  it('AC2 — « Non vérifiés » envoie `filter[is_verified]=false` sur la cible agence et rend ce que le serveur sert', async () => {
-    RESEAU.liste = [piece(4, { name: 'Attestation à vérifier', is_verified: false })];
-    rendre();
-    await screen.findByTestId('bien-deplie');
-    fireEvent.click(screen.getByRole('button', { name: /^Non vérifiés/ }));
-    await screen.findByTestId('liste-de-l-agence');
-    const q = derniereListe()!.searchParams;
-    expect(q.get('filter[agency]')).toBe('current');
-    expect(q.get('filter[is_verified]')).toBe('false');
-    expect(within(screen.getByTestId('liste-de-l-agence')).getAllByTestId('ligne-de-l-agence')).toHaveLength(1);
-    expect(screen.getByText('Attestation à vérifier')).toBeInTheDocument();
-  });
-
   it('AC2 — « Expire bientôt » envoie `filter[expiring_within_days]=60`', async () => {
     rendre();
     await screen.findByTestId('bien-deplie');
@@ -325,7 +313,7 @@ describe('TCK-2896 — partager ouvre le partage de la fiche (AC7)', () => {
     const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
     rendre();
     await screen.findByTestId('bien-deplie');
-    fireEvent.click(screen.getByRole('button', { name: /^Non vérifiés/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Expire bientôt/ }));
     await screen.findByTestId('liste-de-l-agence');
     await user.click(screen.getByRole('button', { name: 'Partager « Pièce 1 »' }));
     expect(await screen.findByRole('dialog', { name: 'Partager par lien' })).toBeInTheDocument();
@@ -368,7 +356,7 @@ describe('TCK-2896 — trois colonnes au bureau (AC5)', () => {
     expect(within(memeBail).getAllByText('1 · généré')).toHaveLength(2);
     expect(within(memeBail).getByText('6 · générés')).toBeInTheDocument();
     // En-tête : sous-titre compté et recherche dans la tête de page.
-    expect(screen.getByText('100 documents · 4 expirent bientôt · 7 à vérifier')).toBeInTheDocument();
+    expect(screen.getByText('100 documents · 4 expirent bientôt')).toBeInTheDocument();
   });
 
   it('un dossier généré se liste depuis sa source, borné à ses catégories', async () => {
@@ -407,7 +395,7 @@ describe('TCK-2896 — « Ajouter un document » et la page au-delà de la derni
         return fetchDOrigine(entree);
       }),
     );
-    navigationDeTest.reinitialiser('filtre=nonVerifies&page=9');
+    navigationDeTest.reinitialiser('filtre=expire&page=9');
     rendre();
     expect(await screen.findByText("Cette page n'existe pas")).toBeInTheDocument();
     expect(screen.queryByTestId('liste-de-l-agence-vide')).not.toBeInTheDocument();

@@ -248,7 +248,7 @@ class PublicProfileTest extends TestCase
         $this->assertSame(1, $agentsPayload['a2']['portfolio_count']);
     }
 
-    public function test_public_agent_profile_exposes_bio_city_specialty_years_and_reviews(): void
+    public function test_public_agent_profile_exposes_bio_city_specialty_and_reviews(): void
     {
         $agency = Agency::factory()->create(['slug' => 'thiossane-immo']);
         $agent = User::factory()->create([
@@ -303,11 +303,12 @@ class PublicProfileTest extends TestCase
             ->assertJsonPath('data.city', 'Mbour')
             ->assertJsonPath('data.preferred_language', 'fr')
             ->assertJsonPath('data.specialty', 'Côtier')
-            ->assertJsonPath('data.years_of_experience', 7)
+            // P384.02 (TCK-4084) — rien n'écrit `hire_date` : la fiche n'annonce plus d'ancienneté.
+            ->assertJsonMissingPath('data.years_of_experience')
+            ->assertJsonMissingPath('data.stats.years')
             ->assertJsonPath('data.stats.rent_count', 1)
             ->assertJsonPath('data.stats.sale_count', 0)
             ->assertJsonPath('data.stats.cities', 1)
-            ->assertJsonPath('data.stats.years', 7)
             ->assertJsonPath('data.reviews.count', 1)
             ->assertJsonPath('data.reviews.average', 5)
             ->assertJsonCount(1, 'data.reviews.recent');
@@ -334,6 +335,19 @@ class PublicProfileTest extends TestCase
             ->assertJsonPath('data.intervention_zones', ['Plateau', 'Almadies']);
     }
 
+    /** P384.03 (TCK-4084) — sans adresse à elles, la personne et l'agence portent la ville de leurs annonces, comme à l'annuaire. */
+    public function test_la_ville_d_une_fiche_vient_de_ses_annonces_quand_elle_n_a_pas_d_adresse(): void
+    {
+        $agency = Agency::factory()->create(['slug' => 'sans-adresse', 'is_verified' => true]);
+        $agent = User::factory()->create(['username' => 'sans-adresse-agent', 'status' => UserStatus::Active]);
+        AgentProfile::factory()->create(['user_id' => $agent->id, 'agency_id' => $agency->id]);
+        $bien = Property::factory()->published()->create(['user_id' => $agent->id, 'agency_id' => $agency->id]);
+        Address::factory()->create(['addressable_type' => Property::class, 'addressable_id' => $bien->id, 'city' => 'Saly']);
+
+        $this->getJson('/api/public/agents/sans-adresse-agent')->assertOk()->assertJsonPath('data.city', 'Saly');
+        $this->getJson('/api/public/agencies/sans-adresse')->assertOk()->assertJsonPath('data.city', 'Saly');
+    }
+
     public function test_public_agent_profile_handles_missing_profile_and_addresses(): void
     {
         // TCK-2506 — sans annonce publique ni profil d'agent, seule l'inscription à l'annuaire
@@ -352,7 +366,6 @@ class PublicProfileTest extends TestCase
             ->assertJsonPath('data.city', null)
             ->assertJsonPath('data.specialty', null)
             ->assertJsonPath('data.intervention_zones', [])
-            ->assertJsonPath('data.years_of_experience', null)
             ->assertJsonPath('data.stats.rent_count', 0)
             ->assertJsonPath('data.stats.sale_count', 0)
             ->assertJsonPath('data.reviews.count', 0)
