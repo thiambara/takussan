@@ -278,4 +278,26 @@ class CommissionPlafonneeEtFacturesDeLaPlateformeTest extends ApiTestCase
         $this->assertEquals([$facture->id, true, 1_000, 399_000], [$ligne['id'], $ligne['settled_by_platform'], $ligne['platform_fee'], $ligne['agency_received']]);
         $this->assertEquals(1_000, $lu['totals']['platform_fee']);
     }
+
+    /** TCK-4099 — le rapport de la plateforme compte ces factures comme la clôture : même jeu, mêmes montants. */
+    public function test_le_rapport_de_la_plateforme_compte_les_factures_payees_en_ligne(): void
+    {
+        $this->plafonner(3_000);
+        $this->loyer(20_000);
+        $this->soldeParLaPlateforme($this->facture(100_000));
+        $this->rembourser($this->soldeParLaPlateforme($this->facture(50_000)), 10_000);
+        $this->soldeParLAgence($this->facture(30_000), $this->agence);
+        $this->facture(40_000);
+        $this->soldeParLaPlateforme($this->facture(50_000, ['kind' => InvoiceKind::CreditNote]));
+        $this->soldeParLaPlateforme($this->facture(70_000, ['paid_at' => '2026-08-15 10:00:00']));
+
+        $septembre = app(PlatformMetricsSnapshotter::class)->flowsBetween(now()->parse('2026-09-01'), now()->parse('2026-09-30 23:59:59'));
+        // Loyer 20 000 (1 000) ; factures 100 000 (5 000, plafonnée à 3 000) et 40 000 gardés sur 50 000 (2 000).
+        $this->assertSame([160_000.0, 6_000.0], [$septembre['gmv'], $septembre['fees']]);
+
+        $this->soldeParLaPlateforme($this->facture(200, ['currency' => Currency::EUR]));
+        $tout = app(PlatformMetricsSnapshotter::class)->flowsBetween(null, now());
+        $this->assertSame([230_000.0, 9_000.0], [$tout['gmv'], $tout['fees']]);
+        $this->assertEquals([['currency' => 'EUR', 'gmv' => 200, 'fees' => 10]], $tout['other_currencies']);
+    }
 }

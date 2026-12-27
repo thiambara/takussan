@@ -1421,5 +1421,4 @@ mettre à 0 %, et aussi on la plafonne ». TCK-4098.*
    taux : le changer ne retouche aucun paiement passé. Il ne s'applique qu'aux paiements en XOF, aucune conversion n'existant.
 6. **Pas de commission rétroactive.** Une facture payée avant la mise en service n'a pas de taux figé : elle est versée en entier, la règle de TCK-223.
 
-**Reste.** L'« Encaissé » et les frais du rapport de la plateforme comptent toujours les loyers et les réservations seuls (ADR-0057) : les factures n'y
-entrent pas encore.
+L'« Encaissé » et les frais du rapport de la plateforme comptent ces factures depuis TCK-4099 (ADR-0057, amendement du 2026-12-27).
