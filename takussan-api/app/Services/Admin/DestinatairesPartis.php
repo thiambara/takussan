@@ -2,6 +2,7 @@
 
 namespace App\Services\Admin;
 
+use App\Models\AlertDelivery;
 use App\Models\AlertRule;
 use App\Models\Enums\UserStatus;
 use App\Models\User;
@@ -43,7 +44,7 @@ final class DestinatairesPartis
         return $partis->flatMap(fn (string $email) => $parCle[CaseInsensitive::fold($email)] ?? [])->values()->all();
     }
 
-    /** L'effacement d'un compte : son adresse quitte les règles, qui la gardaient en clair. */
+    /** L'effacement d'un compte : son adresse quitte les règles et le journal des envois, qui la gardaient en clair. */
     public static function retirer(string $email): void
     {
         $cle = CaseInsensitive::fold(trim($email));
@@ -55,5 +56,9 @@ final class DestinatairesPartis
                 $rule->forceFill(['recipients_json' => ['emails' => $restants] + $recipients])->save();
             }
         });
+        AlertDelivery::query()
+            ->where('channel', 'email')
+            ->whereRaw(CaseInsensitive::sql('recipient_label').' = ?', [$cle])
+            ->update(['recipient_label' => 'deleted@takussan.local']);
     }
 }

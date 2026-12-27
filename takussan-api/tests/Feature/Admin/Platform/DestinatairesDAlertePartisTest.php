@@ -4,6 +4,7 @@ namespace Tests\Feature\Admin\Platform;
 
 use App\Jobs\SendAdminAlert;
 use App\Models\Agency;
+use App\Models\AlertDelivery;
 use App\Models\AlertRule;
 use App\Models\Announcement;
 use App\Models\Enums\UserStatus;
@@ -59,7 +60,11 @@ class DestinatairesDAlertePartisTest extends ApiTestCase
         $parti = User::factory()->create(['email' => 'parti@example.test']);
         $rule = $this->regle(['Parti@example.test', 'equipe@example.test']);
 
+        $envoi = AlertDelivery::factory()->create(['channel' => 'email', 'recipient_label' => 'Parti@example.test']);
+
         app(AccountDeletionService::class)->anonymize($parti, false);
+
+        $this->assertStringNotContainsString('arti@', $envoi->refresh()->recipient_label);
 
         $this->assertSame(['emails' => ['equipe@example.test']], $rule->refresh()->recipients_json);
     }
