@@ -44,6 +44,15 @@ describe('DepositRefundBanner', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
+  it('enregistrée mais pas encore versée, elle ne se dit pas remboursée (P355.03)', () => {
+    state = { ...partial(0), payout_pending: true };
+    render(withIntl(<DepositRefundBanner lease={lease} canRefund />));
+
+    expect(screen.getByText('Restitution de la caution enregistrée')).toBeInTheDocument();
+    expect(screen.getByText(/versement en attente/)).toBeInTheDocument();
+    expect(screen.queryByText(/remboursé/)).not.toBeInTheDocument();
+  });
+
   it('le bouton revient quand il reste à rendre', () => {
     state = partial(300_000);
     render(withIntl(<DepositRefundBanner lease={lease} canRefund />));

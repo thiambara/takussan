@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Base\Controller;
+use App\Http\Requests\Api\WaiveExitPenaltyRequest;
 use App\Http\Requests\RequestEarlyTerminationRequest;
 use App\Http\Resources\LeaseResource;
 use App\Models\Lease;
@@ -16,6 +17,8 @@ use Illuminate\Support\Facades\Gate;
  *   - `store`   POST   /api/leases/{lease}/early-termination
  *   - `destroy` DELETE /api/leases/{lease}/early-termination
  *   - `confirm` POST   /api/leases/{lease}/early-termination/confirm
+ *
+ * P355.02 — et `waivePenalty`, POST `/api/leases/{lease}/early-termination/waive-penalty`.
  *
  * Authorization gates live on `LeasePolicy` so the same rules apply when an
  * agent is acting on behalf of a tenant (delegation flag) and so the
@@ -46,6 +49,16 @@ class LeaseEarlyTerminationController extends Controller
 
         return $this->json([
             'data' => LeaseResource::make($lease->load(['property']))->forViewer($request->user())->resolve($request),
+        ]);
+    }
+
+    /** P355.02 (ADR-0039) — « Renoncer à l'indemnité ». */
+    public function waivePenalty(WaiveExitPenaltyRequest $request, Lease $lease): JsonResponse
+    {
+        $lease = $this->service->waivePenalty($lease, $request->user(), $request->validated('reason'));
+
+        return $this->json([
+            'data' => LeaseResource::make($lease->load(['property', 'earlyTerminationInvoice']))->forViewer($request->user())->resolve($request),
         ]);
     }
 

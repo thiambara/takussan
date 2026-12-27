@@ -201,9 +201,9 @@ return [
     ],
 
     'lease_deposit_refunded' => [
-        'subject' => 'Remboursement de la caution — bail :reference',
+        'subject' => 'Restitution de la caution enregistrée — bail :reference',
         'greeting' => 'Bonjour,',
-        'intro' => 'Votre caution pour le bail :reference a été remboursée pour un montant de :amount.',
+        'intro' => 'La restitution de votre caution pour le bail :reference est enregistrée : :amount à vous rendre.',
         'retention' => 'Une retenue de :amount a été appliquée. Motif : :reason.',
     ],
 
@@ -530,11 +530,17 @@ return [
                 'title' => 'Échéance abandonnée : :property',
                 'body' => 'L\'agence renonce à l\'échéance du :due_date (:amount) pour :property. Vous n\'avez plus à la payer.',
                 'sms' => 'Takussan : l\'échéance du :due_date (:amount) pour :property n\'est plus à payer.',
+                // P355.08 — avec la pénalité de retard abandonnée.
+                'body_late_fee' => 'L\'agence renonce à l\'échéance du :due_date (:amount) pour :property, et à sa pénalité de retard de :late_fee. Vous n\'avez plus à les payer.',
+                'sms_late_fee' => 'Takussan : l\'échéance du :due_date (:amount) et sa pénalité de :late_fee ne sont plus à payer.',
             ],
             'written_off_landlord' => [
                 'title' => 'Échéance abandonnée : :property',
                 'body' => 'L\'agence renonce à l\'échéance du :due_date (:amount) que devait :tenant pour :property. Rien n\'a été encaissé : elle n\'entrera dans aucun reversement.',
                 'sms' => 'Takussan : échéance du :due_date (:amount) de :tenant abandonnée (:property).',
+                // P355.08 — avec la pénalité de retard abandonnée.
+                'body_late_fee' => 'L\'agence renonce à l\'échéance du :due_date (:amount) que devait :tenant pour :property, et à sa pénalité de retard de :late_fee. Rien n\'a été encaissé : elles n\'entreront dans aucun reversement.',
+                'sms_late_fee' => 'Takussan : échéance du :due_date (:amount) et pénalité de :late_fee de :tenant abandonnées (:property).',
             ],
             // P349.01 — l'avis rectificatif d'un encaissement saisi par erreur.
             'annulled' => [
@@ -546,6 +552,35 @@ return [
                 'title' => 'Paiement annulé : :property',
                 'body' => 'Le paiement de :amount de :tenant enregistré au :paid_at pour :property était une erreur de saisie : il est annulé et ne compte plus dans vos encaissements.',
                 'sms' => 'Takussan : paiement de :amount (:tenant) annulé, saisi par erreur (:property).',
+            ],
+            // P355.07, P355.08 (TCK-4053) — la ligne ajoutée à la main, et la pénalité de retard réglée seule.
+            'charges_added' => [
+                'title' => 'Charges à payer : :property',
+                'body' => 'Des charges de :amount sont ajoutées à l\'échéancier de votre bail pour :property : elles sont dues le :due_date.',
+                'body_unnamed' => 'Des charges de :amount sont ajoutées à l\'échéancier de votre bail pour :property.',
+                'sms' => 'Takussan : charges de :amount ajoutées à payer (:property).',
+            ],
+            'regularization_added' => [
+                'title' => 'Régularisation à payer : :property',
+                'body' => 'Une régularisation de :amount est ajoutée à l\'échéancier de votre bail pour :property : elle est due le :due_date.',
+                'body_unnamed' => 'Une régularisation de :amount est ajoutée à l\'échéancier de votre bail pour :property.',
+                'sms' => 'Takussan : régularisation de :amount ajoutée à payer (:property).',
+            ],
+            'penalty_added' => [
+                'title' => 'Pénalité à payer : :property',
+                'body' => 'Une pénalité de :amount est ajoutée à l\'échéancier de votre bail pour :property : elle est due le :due_date.',
+                'body_unnamed' => 'Une pénalité de :amount est ajoutée à l\'échéancier de votre bail pour :property.',
+                'sms' => 'Takussan : pénalité de :amount ajoutée à payer (:property).',
+            ],
+            'late_fee_recorded' => [
+                'title' => 'Pénalité de retard réglée : :property',
+                'body' => 'Votre règlement de :amount pour la pénalité de retard de :property a été enregistré.',
+                'sms' => 'Takussan : pénalité de retard de :amount réglée (:property).',
+            ],
+            'late_fee_received_landlord' => [
+                'title' => 'Pénalité de retard reçue : :property',
+                'body' => ':tenant a réglé la pénalité de retard de :amount pour :property.',
+                'sms' => 'Takussan : :tenant a réglé la pénalité de retard de :amount (:property).',
             ],
         ],
         // TCK-593 — un double encaissement à rembourser, signalé aux admins de l'agence.
@@ -1302,6 +1337,46 @@ return [
                 'title' => 'Bail à signer : :reference',
                 'body' => 'Le bail :reference pour :property est prêt. Lisez le contrat, puis signez-le avec le code que vous recevrez.',
                 'sms' => 'Takussan : le bail :reference est prêt à signer.',
+            ],
+            // P355.01 à P355.03, P355.05, P355.06, P355.08 (TCK-4053).
+            'signature_requested_again' => [
+                'title' => 'Bail à signer de nouveau : :reference',
+                'body' => 'Un nouveau contrat remplace celui que vous aviez signé pour le bail :reference, :property. Votre signature ne compte plus : relisez le contrat, puis signez-le de nouveau.',
+                'sms' => 'Takussan : le contrat du bail :reference a été remplacé, il est à signer de nouveau.',
+            ],
+            'activated_landlord' => [
+                'title' => 'Bail actif : :reference',
+                'body' => 'Le bail :reference pour :property, signé sur papier, est enregistré et actif du :start_date au :end_date, pour un loyer de :rent.',
+                'body_unnamed' => 'Le bail :reference pour :property, signé sur papier, est enregistré et actif à partir du :start_date, sans date de fin, pour un loyer de :rent.',
+                'title_sale' => 'Contrat de vente actif : :reference',
+                'body_sale' => 'Le contrat de vente :reference pour :property, signé sur papier, est enregistré et actif à partir du :start_date.',
+                'sms' => 'Takussan : le bail :reference, signé sur papier, est actif.',
+            ],
+            'draft_abandoned' => [
+                'title' => 'Brouillon de bail abandonné : :reference',
+                'body' => 'Le brouillon du bail :reference que vous aviez ouvert pour :property a été abandonné. Il n\'engage personne.',
+                'sms' => 'Takussan : le brouillon du bail :reference a été abandonné.',
+            ],
+            'exit_penalty_received_landlord' => [
+                'title' => 'Indemnité de départ reçue : :property',
+                'body' => 'L\'indemnité de départ anticipé de :amount du bail :reference (:property) est réglée. Elle vous revient : elle figure sur sa propre ligne dans votre relevé.',
+                'sms' => 'Takussan : indemnité de départ de :amount réglée (bail :reference).',
+            ],
+            'exit_penalty_waived' => [
+                'title' => 'Indemnité de départ abandonnée : :reference',
+                'body' => 'L\'agence renonce à l\'indemnité de départ anticipé de :amount du bail :reference (:property). Elle n\'est plus à payer.',
+                'sms' => 'Takussan : l\'indemnité de départ de :amount du bail :reference n\'est plus à payer.',
+            ],
+            'deposit_refunded_landlord' => [
+                'title' => 'Restitution de caution enregistrée : :reference',
+                'body' => 'La restitution de la caution du bail :reference (:property) est enregistrée : :amount à rendre au locataire, :retained retenus. Motif : :reason',
+                'body_unnamed' => 'La restitution de la caution du bail :reference (:property) est enregistrée : :amount à rendre au locataire, sans retenue.',
+                'sms' => 'Takussan : restitution de caution de :amount enregistrée (bail :reference).',
+            ],
+            'deposit_refund_reversed' => [
+                'title' => 'Restitution de caution annulée : :reference',
+                'body' => 'La restitution de :amount enregistrée sur la caution du bail :reference (:property) n\'a pas abouti : elle est annulée. Cette somme n\'a pas été versée et reste détenue.',
+                'sms' => 'Takussan : restitution de caution de :amount annulée (bail :reference).',
             ],
             'signed_by_party' => [
                 'title' => 'Bail :reference signé par :signer',

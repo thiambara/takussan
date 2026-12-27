@@ -485,6 +485,8 @@ return [
         'duplicate_refund_by_platform' => 'Takussan a encaissé cette somme : son remboursement passe par Takussan.',
         'not_draft_send' => 'Seule une facture en brouillon peut être envoyée.',
         'recipient_mismatch' => 'Le destinataire de la facture doit être le client de la réservation ou le locataire du bail.',
+        'reopen_paid_out' => 'Cette somme est déjà dans un reversement au bailleur : annulez d\'abord ce reversement.',
+        'exit_penalty_in_notice' => 'L\'indemnité de ce départ est encore attendue : renoncez-y depuis la fiche du bail, « Renoncer à l\'indemnité ».',
         'reopen_reconciled' => 'Ce règlement est rapproché de la banque : annulez d\'abord le rapprochement.',
         'reopen_settled_online' => 'Cette facture a été réglée en ligne : son paiement passe par le fournisseur, elle ne se remet pas à payer ici.',
         'status_transition_invalid' => 'Ce changement de statut de la facture n\'est pas autorisé.',
@@ -512,6 +514,8 @@ return [
         'without_agency' => 'Cette demande n\'est rattachée à aucune agence : elle ne peut pas devenir une fiche client.',
     ],
     'lease' => [
+        'exit_penalty_not_due' => 'Aucune indemnité de départ n\'est à payer sur ce bail.',
+        'exit_penalty_paid' => 'L\'indemnité de départ est déjà réglée : on ne peut plus y renoncer.',
         'commission_forbidden' => 'Seul le personnel de l\'agence autorisé à ouvrir des baux fixe la commission et le négociateur.',
         'commission_locked' => 'La commission et le négociateur se fixent sur un bail en brouillon : une fois activé, sa commission est déjà répartie.',
         'console_end_not_open' => 'La console ne met fin qu\'au bail en cours d\'un hôte particulier bloqué, quand personne d\'autre ne peut agir du côté du bailleur.', // P345.02

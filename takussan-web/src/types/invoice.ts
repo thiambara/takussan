@@ -270,6 +270,15 @@ export type PayoutMethod = {
   bank_statement_media_id?: number | null;
 };
 
+/** P355.01, P355.04 — une facture réglée du bail dont la somme revient au bailleur. */
+export type FactureDuBailleur = {
+  payment_type: 'exit_penalty' | 'deposit_retention';
+  lease_id: number;
+  lease_reference: string | null;
+  paid_at: string | null;
+  commission_rate: number;
+};
+
 type PreparationLine = {
   id: number;
   reference_number: string | null;
@@ -351,6 +360,8 @@ export type PayoutPreparation = {
       commission_rate_source: 'lease' | 'agency';
       commission: number;
     }>;
+    /** P355.01, P355.04 (ADR-0039) — l'indemnité de départ et la part retenue sur la caution, par leur facture réglée. */
+    lease_invoices?: Array<PreparationLine & FactureDuBailleur & { commission_rate_source: 'lease' | 'agency'; commission: number }>;
   };
   /**
    * `platform_fee` (TCK-2074) : la commission de la plateforme sur les pièces qu'elle a encaissées.
@@ -374,7 +385,7 @@ export type PayoutPreparation = {
    * pas encore versées à l'agence (`awaiting_platform`), ou acomptes à rembourser (`held_for_refund`, TCK-2154).
    */
   awaiting_platform: Array<{
-    kind: 'lease_payment' | 'booking_payment' | 'late_fee';
+    kind: 'lease_payment' | 'booking_payment' | 'late_fee' | 'lease_invoice';
     id: number;
     reference: string | null;
     amount: number;
@@ -459,7 +470,11 @@ export type OwnerStatement = {
   properties?: OwnerStatementProperty[];
   /** Les pièces de la période ; seul le taux de commission de chacune est lu à l'écran (TCK-2651). */
   /** P351.01 — `received_by_landlord` manque aux relevés envoyés avant. */
-  lines?: Partial<Record<'lease_payments' | 'booking_payments' | 'late_fees', Array<{ commission_rate?: number | null }>>> & { received_by_landlord?: RecuParLeBailleur[] };
+  lines?: Partial<Record<'lease_payments' | 'booking_payments' | 'late_fees', Array<{ commission_rate?: number | null }>>> & {
+    received_by_landlord?: RecuParLeBailleur[];
+    /** P355.01, P355.04 — dites chacune sur sa ligne ; absentes d'un relevé envoyé avant elles. */
+    lease_invoices?: Array<FactureDuBailleur & { id: number; amount: number; currency?: string | null }>;
+  };
 };
 
 /** TCK-2649 — `properties[]` du relevé : le bien, son locataire et l'état du loyer sur la période. */

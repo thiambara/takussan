@@ -485,6 +485,8 @@ return [
         'duplicate_refund_by_platform' => 'Takussan collected this amount: its refund goes through Takussan.',
         'not_draft_send' => 'Only a draft invoice can be sent.',
         'recipient_mismatch' => 'The invoice recipient must be the booking\'s customer or the lease\'s tenant.',
+        'reopen_paid_out' => 'This amount is already in a payout to the landlord: cancel that payout first.',
+        'exit_penalty_in_notice' => 'The penalty for this early exit is still due: waive it from the lease page with "Waive the penalty".',
         'reopen_reconciled' => 'This payment is matched to the bank: undo the match first.',
         'reopen_settled_online' => 'This invoice was paid online: its payment goes through the provider, so it cannot be set back to unpaid here.',
         'status_transition_invalid' => 'This invoice status change is not allowed.',
@@ -512,6 +514,8 @@ return [
         'without_agency' => 'This request is not linked to any agency: it cannot become a customer record.',
     ],
     'lease' => [
+        'exit_penalty_not_due' => 'No early-exit penalty is due on this lease.',
+        'exit_penalty_paid' => 'The early-exit penalty has already been paid: it can no longer be waived.',
         'commission_forbidden' => 'Only agency staff allowed to open leases can set the commission and the negotiator.',
         'commission_locked' => 'The commission and the negotiator are set on a draft lease: once activated, its commission is already split.',
         'console_end_not_open' => 'The console can only end a running lease of a blocked individual host, when no one else can act on the landlord\'s side.', // P345.02

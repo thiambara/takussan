@@ -52,5 +52,9 @@ export function tauxUnique(lignes: OwnerStatement['lines']): number | null {
       if (typeof ligne.commission_rate === 'number') taux.add(ligne.commission_rate);
     }
   }
+  // P355.04 — la part retenue sur la caution n'en porte jamais : son 0 ne dit rien du taux.
+  for (const ligne of lignes?.lease_invoices ?? []) {
+    if (ligne.payment_type === 'exit_penalty') taux.add(ligne.commission_rate);
+  }
   return taux.size === 1 ? ([...taux][0] as number) : null;
 }

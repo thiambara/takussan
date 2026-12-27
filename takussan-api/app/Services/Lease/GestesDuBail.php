@@ -55,7 +55,7 @@ final class GestesDuBail
         'request_early_termination', 'cancel_early_termination', 'update', 'attach_guarantor', 'abandon',
         'request_signature', 'sign', 'add_document', 'download_contract', 'leave_review', 'give_notice',
         'rent_review_force', 'mark_property_rented', 'mark_property_sold', 'edit_terms',
-        'issue_missing_rents', 'complete_commission',
+        'issue_missing_rents', 'complete_commission', 'waive_exit_penalty',
     ];
 
     public const BIEN_FERME = 'lease.property_closed';
@@ -94,6 +94,7 @@ final class GestesDuBail
             'issue_missing_rents' => $lecteur->can('recordPayment', $bail) && LoyersManquants::mois($bail) !== [],
             // P351.07 (ADR-0049, amendement du 2026-12-26)
             'complete_commission' => LeaseService::peutCompleterLaCommission($lecteur, $bail),
+            'waive_exit_penalty' => $this->peutRenoncerALIndemnite($lecteur, $bail),
         ];
     }
 
@@ -166,6 +167,20 @@ final class GestesDuBail
         // jamais l'annulation (vérification adverse de TCK-3011, D3).
         return $bail->early_termination_invoice_id === null
             || Invoice::query()->whereKey($bail->early_termination_invoice_id)->first(['id', 'status'])?->status !== InvoiceStatus::Paid;
+    }
+
+    /** P355.02 — « Renoncer à l'indemnité » : en préavis, tant qu'elle n'est ni réglée ni déjà abandonnée. */
+    public function peutRenoncerALIndemnite(User $lecteur, Lease $bail): bool
+    {
+        return self::indemniteEnCours($bail) && $lecteur->can('waiveExitPenalty', $bail)
+            && Invoice::query()->whereKey($bail->early_termination_invoice_id)->first(['id', 'status'])?->status !== InvoiceStatus::Paid;
+    }
+
+    /** `EarlyTerminationService::waivePenalty` — `lease.exit_penalty_not_due`. */
+    public static function indemniteEnCours(Lease $bail): bool
+    {
+        return self::preavisEnCours($bail) && (float) $bail->early_termination_penalty_amount > 0
+            && $bail->early_termination_penalty_waived_at === null;
     }
 
     /**

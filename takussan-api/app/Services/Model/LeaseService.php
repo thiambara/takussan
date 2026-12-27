@@ -7,6 +7,7 @@ use App\Domain\Notifications\NotificationTarget;
 use App\Events\Booking\BookingClosed;
 use App\Events\Lease\LeaseActivated;
 use App\Jobs\GenerateLeasePaymentSchedule;
+use App\Models\Activity;
 use App\Models\Agency;
 use App\Models\Booking;
 use App\Models\Customer;
@@ -27,6 +28,7 @@ use App\Models\Property;
 use App\Models\User;
 use App\Rules\PersonnelDeLAgence;
 use App\Services\Booking\BookingNotificationParams;
+use App\Services\Lease\AvisAuxPartiesDuBail;
 use App\Services\Lease\AvisDEcheancierTardif;
 use App\Services\Lease\BauxEnCours;
 use App\Services\Lease\DeviseDuBail;
@@ -822,7 +824,7 @@ class LeaseService
      */
     public function abandonDraft(Lease $lease, User $by, ?string $reason = null): Lease
     {
-        return DB::transaction(function () use ($lease, $by, $reason): Lease {
+        $abandonne = DB::transaction(function () use ($lease, $by, $reason): Lease {
             $locked = self::verrouillerLeBienPuisLeBail($lease);
 
             // TCK-3011 (D4) — les règles d'`abilities.abandon` (`GestesDuBail`), relues sur la ligne verrouillée.
@@ -861,5 +863,13 @@ class LeaseService
 
             return $locked;
         });
+
+        // P355.08 — le bailleur qui avait ouvert ce brouillon (le journal le dit) apprend qu'un autre l'a abandonné.
+        $ouvreur = Activity::query()->forSubject($abandonne)->where('event', 'created')->orderBy('id')->value('causer_id');
+        if ($ouvreur !== null && (int) $ouvreur === (int) $abandonne->landlord_id) {
+            rescue(fn () => app(AvisAuxPartiesDuBail::class)->auBailleur($abandonne, NotificationCode::LeaseDraftAbandoned, [], $by));
+        }
+
+        return $abandonne;
     }
 }

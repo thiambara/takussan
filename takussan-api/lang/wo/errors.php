@@ -485,6 +485,8 @@ return [
         'duplicate_refund_by_platform' => 'Takussan a encaissé cette somme : son remboursement passe par Takussan.',
         'not_draft_send' => 'Facture bu nekk brouillon rekk lañu mën a yónni.',
         'recipient_mismatch' => 'Le destinataire de la facture doit être le client de la réservation ou le locataire du bail.',
+        'reopen_paid_out' => 'Cette somme est déjà dans un reversement au bailleur : annulez d\'abord ce reversement.',
+        'exit_penalty_in_notice' => 'L\'indemnité de ce départ est encore attendue : renoncez-y depuis la fiche du bail, « Renoncer à l\'indemnité ».',
         'reopen_reconciled' => 'Ce règlement est rapproché de la banque : annulez d\'abord le rapprochement.',
         'reopen_settled_online' => 'Cette facture a été réglée en ligne : son paiement passe par le fournisseur, elle ne se remet pas à payer ici.',
         'status_transition_invalid' => 'Soppi statut facture bii nangouñu ko.',
@@ -512,6 +514,8 @@ return [
         'without_agency' => 'Laaj bii amul benn ajaans : du mën a nekk fiche kiliyaan.',
     ],
     'lease' => [
+        'exit_penalty_not_due' => 'Aucune indemnité de départ n\'est à payer sur ce bail.',
+        'exit_penalty_paid' => 'L\'indemnité de départ est déjà réglée : on ne peut plus y renoncer.',
         'commission_forbidden' => 'Personelu ajaans bi rekk ñoo mën a tëral komisioŋ bi ak ki ko jëflante, su ñu leen may ubbi ay kontaraa.',
         'commission_locked' => 'Komisioŋ bi ak ki ko jëflante dañuy tëru ci kontaraa bu nekkagul ci jëfandikoo : bu ñu ko taalee, komisioŋ bi séddalees na ko ba noppi.',
         'console_end_not_open' => 'La console ne met fin qu\'au bail en cours d\'un hôte particulier bloqué, quand personne d\'autre ne peut agir du côté du bailleur.', // P345.02

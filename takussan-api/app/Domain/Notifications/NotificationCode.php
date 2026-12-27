@@ -60,6 +60,13 @@ enum NotificationCode: string
     // P349.01 (TCK-4021) — un encaissement saisi par erreur, annulé : l'avis rectificatif au locataire et au bailleur.
     case LeasePaymentAnnulled = 'lease_payment.annulled';
     case LeasePaymentAnnulledLandlord = 'lease_payment.annulled_landlord';
+    // P355.07 (TCK-4053) — une ligne ajoutée à la main à l'échéancier : au locataire qui a un compte.
+    case LeasePaymentChargesAdded = 'lease_payment.charges_added';
+    case LeasePaymentRegularizationAdded = 'lease_payment.regularization_added';
+    case LeasePaymentPenaltyAdded = 'lease_payment.penalty_added';
+    // P355.08 — la pénalité de retard réglée seule : le locataire, même sans compte, et le bailleur.
+    case LeasePaymentLateFeeRecorded = 'lease_payment.late_fee_recorded';
+    case LeasePaymentLateFeeReceivedLandlord = 'lease_payment.late_fee_received_landlord';
 
     // ─── Encaissements en ligne (TCK-593) ───────────────────────────────────────────────
     case PaymentDuplicate = 'payment.duplicate';
@@ -314,6 +321,9 @@ enum NotificationCode: string
     /** TCK-596 (ADR-0042 §9) — le contrat est figé : chaque partie a son bail à signer. */
     case LeaseSignatureRequested = 'lease.signature_requested';
 
+    /** P355.06 (TCK-4053) — de même, à qui avait signé de sa main une version précédente du contrat. */
+    case LeaseSignatureRequestedAgain = 'lease.signature_requested_again';
+
     /** TCK-596 (ADR-0042 §9) — une partie a signé ; l'autre en est prévenue. */
     case LeaseSignedByParty = 'lease.signed_by_party';
 
@@ -335,6 +345,24 @@ enum NotificationCode: string
 
     /** P351.07 (ADR-0049) — aux administrateurs : le bailleur a créé un bail, sans agent ni commission. */
     case LeaseCreatedByLandlord = 'lease.created_by_landlord';
+
+    /** P355.05 (TCK-4053) — le bail activé par le contrat papier : le bailleur en est prévenu. */
+    case LeaseActivatedLandlord = 'lease.activated_landlord';
+
+    /** P355.08 — un autre a abandonné le brouillon de bail que le bailleur avait ouvert. */
+    case LeaseDraftAbandoned = 'lease.draft_abandoned';
+
+    /** P355.01 (ADR-0039) — l'indemnité de départ anticipé est réglée : au bailleur, à qui elle revient. */
+    case LeaseExitPenaltyReceivedLandlord = 'lease.exit_penalty_received_landlord';
+
+    /** P355.02 (ADR-0039) — l'agence renonce à l'indemnité de départ : au locataire, même sans compte, et au bailleur. */
+    case LeaseExitPenaltyWaived = 'lease.exit_penalty_waived';
+
+    /** P355.03 — la restitution de la caution est enregistrée : au bailleur. */
+    case LeaseDepositRefundedLandlord = 'lease.deposit_refunded_landlord';
+
+    /** P355.03 — l'avis rectificatif : le versement de cette restitution est annulé ou a échoué. Aux deux parties. */
+    case LeaseDepositRefundReversed = 'lease.deposit_refund_reversed';
 
     /** TCK-3627 (P299.03) — des mois passés d'un bail sans fin n'ont aucun loyer : à l'agence, une fois. */
     case LeaseScheduleGap = 'lease.schedule_gap';
@@ -551,6 +579,10 @@ enum NotificationCode: string
             self::LeasePaymentLateFeeRefunded, self::LeasePaymentLateFeeRefundedLandlord, self::LeasePaymentScheduleIssued,
             self::LeasePaymentWrittenOff, self::LeasePaymentWrittenOffLandlord,
             self::LeasePaymentAnnulled, self::LeasePaymentAnnulledLandlord,
+            self::LeasePaymentChargesAdded, self::LeasePaymentRegularizationAdded, self::LeasePaymentPenaltyAdded,
+            self::LeasePaymentLateFeeRecorded, self::LeasePaymentLateFeeReceivedLandlord,
+            self::LeaseExitPenaltyReceivedLandlord, self::LeaseExitPenaltyWaived,
+            self::LeaseDepositRefundedLandlord, self::LeaseDepositRefundReversed,
             self::BookingPaymentReceived,
             self::BookingPaymentReceivedStaff,
             self::InvoicePaidOnline,
@@ -611,7 +643,8 @@ enum NotificationCode: string
             self::PlatformOperatorRevoked, self::PlatformOperatorLevelChanged, self::AgencyMemberDeletionRequested => NotificationType::System,
             self::ProspectMatchDigest => NotificationType::System,
             self::PropertyCalendarConflict, self::PropertyCalendarFeedFailing => NotificationType::System,
-            self::LeaseSignatureRequested, self::LeaseSignedByParty,
+            self::LeaseSignatureRequested, self::LeaseSignatureRequestedAgain, self::LeaseSignedByParty,
+            self::LeaseActivatedLandlord, self::LeaseDraftAbandoned,
             self::LeaseSignatureCompleted, self::LeaseOverlapsConfirmedStays => NotificationType::Lease,
             self::LeaseRenewedAgency, self::LeaseRentReviewedAgency, self::LeaseCreatedByLandlord,
             self::LeaseRenewedLandlord /* TCK-3753 */, self::LeaseRentReviewedLandlord /* TCK-2642 */, self::LeaseScheduleGap /* TCK-3627 */,
@@ -644,7 +677,8 @@ enum NotificationCode: string
             self::LeasePaymentOverdue, self::LeasePaymentOverdueLandlord,
             self::LeasePaymentOverdueDigest => 'lease_payment_overdue',
             self::LeasePaymentRecorded, self::LeasePaymentReceivedLandlord, self::LeaseDepositReceivedLandlord,
-            self::LeasePaymentSettledOnline => 'lease_payment_received',
+            self::LeasePaymentSettledOnline,
+            self::LeasePaymentLateFeeRecorded, self::LeasePaymentLateFeeReceivedLandlord => 'lease_payment_received',
             // TCK-2642 — l'interrupteur de l'avis du locataire (`LeaseRentReviewedNotification`).
             self::LeaseRentReviewedLandlord, self::LeaseRentReviewedAgency => 'lease_rent_reviewed',
             // TCK-3753 — de même : l'interrupteur de `LeaseRenewedNotification`.
@@ -695,7 +729,9 @@ enum NotificationCode: string
             // TCK-782 — comme l'approbation et le refus : non désactivable.
             self::PropertySubmittedForReview,
             self::PropertyCalendarConflict, self::PropertyCalendarFeedFailing,
-            self::LeaseSignatureRequested, self::LeaseSignedByParty, self::LeaseSignatureCompleted,
+            self::LeaseSignatureRequested, self::LeaseSignatureRequestedAgain, self::LeaseSignedByParty, self::LeaseSignatureCompleted,
+            // P355.05 — comme la fin de la signature en ligne, dont il tient lieu ; et la fin d'un brouillon.
+            self::LeaseActivatedLandlord, self::LeaseDraftAbandoned,
             // TCK-3606 — comme le conflit d'un calendrier importé : un geste attendu, sans interrupteur.
             self::LeaseOverlapsConfirmedStays,
             // TCK-2913 — comme la signature du bail : un acte contractuel, sans interrupteur.
@@ -730,6 +766,10 @@ enum NotificationCode: string
             // P345.04 — ce qui est dû a changé : on ne s'en désabonne pas.
             self::LeasePaymentAnnulled, self::LeasePaymentAnnulledLandlord,
             self::LeasePaymentWrittenOff, self::LeasePaymentWrittenOffLandlord => null,
+            // P355.07 — une somme de plus à payer ; P355.01 à P355.03 — l'indemnité et la caution : sans interrupteur.
+            self::LeasePaymentChargesAdded, self::LeasePaymentRegularizationAdded, self::LeasePaymentPenaltyAdded,
+            self::LeaseExitPenaltyReceivedLandlord, self::LeaseExitPenaltyWaived,
+            self::LeaseDepositRefundedLandlord, self::LeaseDepositRefundReversed => null,
             // TCK-3627 — dit une seule fois : un interrupteur coupé perdrait les loyers manquants.
             self::LeaseScheduleGap => null,
             // P345.02 — la fin d'un logement : aucun interrupteur ne la tait.
@@ -791,6 +831,9 @@ enum NotificationCode: string
             self::LeasePaymentScheduleIssued => ['amount' => self::PARAM_MONEY, 'due_date' => self::PARAM_DATE, 'property' => self::PARAM_TEXT],
             self::LeasePaymentWrittenOff => ['amount' => self::PARAM_MONEY, 'due_date' => self::PARAM_DATE, 'property' => self::PARAM_TEXT],
             self::LeasePaymentWrittenOffLandlord => ['amount' => self::PARAM_MONEY, 'due_date' => self::PARAM_DATE, 'property' => self::PARAM_TEXT, 'tenant' => self::PARAM_PERSON],
+            self::LeasePaymentChargesAdded, self::LeasePaymentRegularizationAdded, self::LeasePaymentPenaltyAdded => ['amount' => self::PARAM_MONEY, 'property' => self::PARAM_TEXT, 'due_date' => self::PARAM_DATE],
+            self::LeasePaymentLateFeeRecorded => ['amount' => self::PARAM_MONEY, 'property' => self::PARAM_TEXT],
+            self::LeasePaymentLateFeeReceivedLandlord => ['amount' => self::PARAM_MONEY, 'property' => self::PARAM_TEXT, 'tenant' => self::PARAM_PERSON],
             self::LeasePaymentAnnulled => ['amount' => self::PARAM_MONEY, 'paid_at' => self::PARAM_DATE, 'due_date' => self::PARAM_DATE, 'property' => self::PARAM_TEXT],
             self::LeasePaymentAnnulledLandlord => ['amount' => self::PARAM_MONEY, 'paid_at' => self::PARAM_DATE, 'due_date' => self::PARAM_DATE, 'property' => self::PARAM_TEXT, 'tenant' => self::PARAM_PERSON],
             self::LeasePaymentOverdue => ['amount' => self::PARAM_MONEY, 'days' => self::PARAM_COUNT, 'due_date' => self::PARAM_DATE, 'property' => self::PARAM_TEXT],
@@ -913,6 +956,12 @@ enum NotificationCode: string
             self::PropertyRejected => ['property' => self::PARAM_TEXT, 'reason' => self::PARAM_TEXT],
             self::PropertyCalendarConflict => ['property' => self::PARAM_TEXT, 'feed' => self::PARAM_TEXT, 'start_date' => self::PARAM_DATE, 'end_date' => self::PARAM_DATE],
             self::PropertyCalendarFeedFailing => ['property' => self::PARAM_TEXT, 'feed' => self::PARAM_TEXT],
+            self::LeaseExitPenaltyReceivedLandlord, self::LeaseExitPenaltyWaived,
+            self::LeaseDepositRefundReversed => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT],
+            self::LeaseDepositRefundedLandlord => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'retained' => self::PARAM_MONEY, 'reason' => self::PARAM_TEXT],
+            // P355.05 — `end_date` nul : un bail sans fin ; `rent` nul : une vente ({@see self::variant()}).
+            self::LeaseActivatedLandlord => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'start_date' => self::PARAM_DATE, 'end_date' => self::PARAM_DATE, 'rent' => self::PARAM_MONEY],
+            self::LeaseSignatureRequestedAgain, self::LeaseDraftAbandoned,
             self::LeaseSignatureRequested, self::LeaseSignatureCompleted => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT],
             self::LeaseOverlapsConfirmedStays => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'count' => self::PARAM_COUNT, 'start_date' => self::PARAM_DATE, 'end_date' => self::PARAM_DATE],
             self::LeaseSignedByParty => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'signer' => self::PARAM_TEXT],
@@ -1011,6 +1060,8 @@ enum NotificationCode: string
                 'charges_url' => self::PARAM_URL,
             ],
             self::LeasePaymentOverdueLandlord => ['rent' => self::PARAM_MONEY, 'charges' => self::PARAM_MONEY],
+            // P355.08 — la pénalité de retard abandonnée avec l'échéance ({@see variant()}).
+            self::LeasePaymentWrittenOff, self::LeasePaymentWrittenOffLandlord => ['late_fee' => self::PARAM_MONEY],
             // Le lien `/pay/{jeton}` sert la quittance : jamais tronqué.
             self::LeasePaymentSettledOnline => ['receipt_url' => self::PARAM_URL],
             // TCK-1002 — la quittance d'un paiement enregistré par l'agence, même lien.
@@ -1044,9 +1095,13 @@ enum NotificationCode: string
             // visite est née avec une fiche (`VisitNotifier::params`) : la phrase sans lui, pas « — ».
             self::VisitRequested, self::VisitRequestedWindow => ['contact'],
             // TCK-3753 — un bail renouvelé sans date de fin.
-            self::LeaseRenewedLandlord, self::LeaseRenewedAgency => ['end_date'],
+            self::LeaseRenewedLandlord, self::LeaseRenewedAgency, self::LeaseActivatedLandlord => ['end_date'],
             // P351.05 — un refus sans motif codé.
             self::BookingRejectedStakeholder => ['reason_code'],
+            // P355.07 — une ligne sans date d'échéance.
+            self::LeasePaymentChargesAdded, self::LeasePaymentRegularizationAdded, self::LeasePaymentPenaltyAdded => ['due_date'],
+            // P355.03 — une caution rendue sans retenue.
+            self::LeaseDepositRefundedLandlord => ['reason'],
             // TCK-3853 — une demande que rien ne fait expirer.
             self::BookingDossierPieceRequested => ['deadline'],
             // TCK-4020 — un retrait sans motif de la liste.
@@ -1092,6 +1147,13 @@ enum NotificationCode: string
         if ($this === self::BookingRejected) {
             return is_string($params['contact_reason'] ?? null) ? 'contact' : null;
         }
+        // P355.08 — la pénalité abandonnée avec l'échéance ; P355.05 — une vente, sans fin ni loyer.
+        if (in_array($this, [self::LeasePaymentWrittenOff, self::LeasePaymentWrittenOffLandlord], true)) {
+            return is_array($params['late_fee'] ?? null) ? 'late_fee' : null;
+        }
+        if ($this === self::LeaseActivatedLandlord) {
+            return is_array($params['rent'] ?? null) ? null : 'sale';
+        }
         if (! in_array($this, [self::LeasePaymentDueSoon, self::LeasePaymentOverdue, self::LeasePaymentOverdueLandlord], true)
             || ! is_array($params['charges'] ?? null)) {
             return null;
@@ -1112,6 +1174,7 @@ enum NotificationCode: string
             self::LeasePaymentDueSoon, self::LeasePaymentOverdue => ['rent', 'charges', 'charges_url'],
             self::LeasePaymentOverdueLandlord => ['rent', 'charges'],
             self::BookingRejected => ['contact_reason'],
+            self::LeasePaymentWrittenOff, self::LeasePaymentWrittenOffLandlord => ['late_fee'],
             default => [],
         };
     }
@@ -1147,7 +1210,10 @@ enum NotificationCode: string
             self::LeaseEndedByPlatform,
             // P345.04 — un geste humain de l'agence, joint comme le remboursement.
             self::LeasePaymentWrittenOff,
+            self::LeaseExitPenaltyWaived, // P355.02
             self::LeasePaymentAnnulled,
+            // P355.08 — vers un contact sans compte seulement, comme le loyer enregistré.
+            self::LeasePaymentLateFeeRecorded,
             // TCK-2793 — de même pour la pénalité payée seule.
             self::LeasePaymentLateFeeRefunded,
             self::VisitReminder,
@@ -1208,6 +1274,8 @@ enum NotificationCode: string
             self::LeaseEndedByPlatform,
             // P345.04 — et l'abandon de cette échéance.
             self::LeasePaymentWrittenOff,
+            self::LeaseExitPenaltyWaived, // P355.02 — et de l'indemnité de départ.
+            self::LeasePaymentLateFeeRecorded, // P355.08
             self::LeasePaymentAnnulled,
             // TCK-2793 — et celui de sa pénalité payée seule.
             self::LeasePaymentLateFeeRefunded,

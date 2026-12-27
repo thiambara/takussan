@@ -134,7 +134,7 @@ const baux: DescriptionDeRessource = {
     'deposit_refund_reason', 'deposit_retained_amount', 'commission_rate', 'commission_amount', 'payment_frequency', 'payment_day',
     'late_fee_percent', 'late_fee_grace_days', 'signed_at', 'terminated_at', 'early_termination_requested_at',
     'early_termination_requested_by', 'early_termination_effective_date', 'early_termination_penalty_amount',
-    'early_termination_reason', 'early_termination_invoice_id', 'notice_period_days', 'contract_sha256',
+    'early_termination_penalty_waived_at', 'early_termination_reason', 'early_termination_invoice_id', 'notice_period_days', 'contract_sha256',
     'signature_requested_at', 'created_at',
   ],
   inclusions: {

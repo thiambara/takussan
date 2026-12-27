@@ -242,6 +242,26 @@ describe('CreatePayoutDialog — le calcul se lit, il ne se saisit pas (TCK-594)
     expect(await creer(user)).toMatchObject({ lease_payment_ids: [101, 102], late_fee_lease_payment_ids: [101] });
   });
 
+  // P355.01, P355.04 (ADR-0039) — l'indemnité de départ et la part retenue sur la caution, chacune sur sa ligne.
+  it('montre l’indemnité de départ et la part retenue sur la caution, et cite leurs factures', async () => {
+    const user = userEvent.setup();
+    const facture = { reference_number: 'FA', lease_id: 7, lease_reference: 'BAIL-7', property_id: 1, paid_at: '2026-09-12T10:00:00Z', commission_rate_source: 'lease' as const };
+    await monterLeCalcul({
+      ...CALCUL,
+      lines: {
+        ...CALCUL.lines,
+        lease_invoices: [
+          { ...facture, id: 31, payment_type: 'exit_penalty', amount: 400000, commission_rate: 10, commission: 40000 },
+          { ...facture, id: 32, payment_type: 'deposit_retention', amount: 300000, commission_rate: 0, commission: 0 },
+        ],
+      },
+    });
+
+    expect(sansEspaces(screen.getByText('Indemnité de départ — bail BAIL-7').closest('tr')?.textContent ?? '')).toContain('400000FCFA');
+    expect(sansEspaces(screen.getByText('Part retenue sur la caution — bail BAIL-7').closest('tr')?.textContent ?? '')).toContain('300000FCFA');
+    expect(await creer(user)).toMatchObject({ invoice_ids: [31, 32] });
+  });
+
   // P281.01 (TCK-3473) — la reprise due explique un net plus bas que brut − commission − frais.
   it('montre la reprise imputée au net, et rien sans reprise', async () => {
     await monterLeCalcul({ ...CALCUL, totals: { ...CALCUL.totals, clawback: 108000, net: 75000 } });

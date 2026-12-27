@@ -6,6 +6,7 @@ use App\Domain\Notifications\NotificationCode;
 use App\Domain\Notifications\NotificationTarget;
 use App\Events\Payments\InvoiceSettledOnline;
 use App\Models\Invoice;
+use App\Services\Invoice\AvisDeLIndemniteReglee;
 use App\Services\Model\NotificationService;
 use App\Services\Notifications\NotificationRenderer;
 use App\Services\Payments\SuiveursDuPaiement;
@@ -16,6 +17,7 @@ class NotifyPartiesOfInvoicePayment
     public function __construct(
         private readonly NotificationService $notifications,
         private readonly SuiveursDuPaiement $suiveurs,
+        private readonly AvisDeLIndemniteReglee $indemnite,
     ) {}
 
     public function handle(InvoiceSettledOnline $event): void
@@ -40,5 +42,6 @@ class NotifyPartiesOfInvoicePayment
         foreach ($this->suiveurs->deLaFacture($invoice) as $user) {
             $this->notifications->send($user, NotificationCode::InvoicePaidOnlineStaff, $params, $target);
         }
+        $this->indemnite->envoyer($invoice); // P355.01
     }
 }

@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * P349.04 (TCK-4025 ; ADR-0158, points 3 à 5) — le règlement d'une pénalité saisi à la main par erreur s'annule seul :
- * elle redevient due, le loyer ne bouge pas. Aucun avis : la constater n'en avait envoyé aucun ({@see LateFeeSettlement}).
+ * elle redevient due, le loyer ne bouge pas. Aucun avis rectificatif.
  */
 class AnnulationDeLaPenalite
 {
@@ -87,7 +87,7 @@ class AnnulationDeLaPenalite
         // P351.09 (ADR-0158, amendement du 2026-12-26) — au bailleur auteur de la saisie, quand un autre l'annule.
         $bailleurId = (int) $annulee->loadMissing('lease')->lease?->landlord_id;
         if ($perdu['recorded_by_id'] === $bailleurId && $bailleurId !== $par->id) {
-            rescue(fn () => $this->avis->auBailleur($annulee, NotificationCode::LeasePaymentAnnulledLandlord, [
+            rescue(fn () => $this->avis->auBailleur($annulee->lease, NotificationCode::LeasePaymentAnnulledLandlord, [
                 'amount' => NotificationRenderer::money($perdu['late_fee_amount'], $annulee->currency),
                 'paid_at' => substr($perdu['paid_at'], 0, 10),
                 'due_date' => $annulee->due_date?->toDateString(),

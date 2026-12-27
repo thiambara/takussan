@@ -63,8 +63,9 @@ class OwnerStatementController extends Controller
         return response()->streamDownload(function () use ($statement): void {
             $out = fopen('php://output', 'w');
             fputcsv($out, ['type', 'reference', 'property_id', 'paid_at', 'amount', 'commission'], ';');
-            foreach (['lease_payments', 'booking_payments', 'late_fees'] as $set) {
-                foreach ($statement['lines'][$set] as $line) {
+            foreach (['lease_payments', 'booking_payments', 'late_fees', 'lease_invoices'] as $set) {
+                // Un relevé envoyé avant P355.01 n'a pas cet ensemble de lignes.
+                foreach ($statement['lines'][$set] ?? [] as $line) {
                     fputcsv($out, [self::typeCsv($set, $line, $statement), $line['reference_number'], $line['property_id'], $line['paid_at'], $line['amount'], $line['commission']], ';');
                 }
             }

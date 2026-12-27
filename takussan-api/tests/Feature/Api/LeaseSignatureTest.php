@@ -597,6 +597,36 @@ class LeaseSignatureTest extends TestCase
     }
 
     /** Second chemin : le garant n'est pas une colonne du bail, mais il est dans le contrat. */
+    /** P355.06 — au renvoi, qui avait signé de sa main une version précédente apprend qu'il doit signer de nouveau. */
+    public function test_au_renvoi_le_signataire_d_une_version_precedente_recoit_la_variante(): void
+    {
+        $avis = fn (string $code): array => AppNotification::query()->where('code', $code)->pluck('user_id')->sort()->values()->all();
+        $garant = function (string $prenom): void {
+            Sanctum::actingAs($this->owner);
+            $this->postJson("/api/leases/{$this->lease->id}/guarantors", ['first_name' => $prenom, 'last_name' => 'Diop'])->assertSuccessful();
+        };
+        $deux = collect([$this->tenantUser->id, $this->owner->id])->sort()->values()->all();
+
+        $this->requestSignature()->assertOk();
+        $this->assertSame($deux, $avis('lease.signature_requested'));
+
+        // Personne n'avait signé : l'avis d'aujourd'hui, aux deux ; rien au changement de garant.
+        $garant('Awa');
+        $this->assertCount(2, $avis('lease.signature_requested'));
+        $this->requestSignature()->assertOk();
+        $this->assertCount(4, $avis('lease.signature_requested'));
+        $this->assertSame([], $avis('lease.signature_requested_again'));
+
+        $this->signWithCode($this->tenantUser, 'tenant')->assertOk();
+        $garant('Moussa');
+        $this->assertSame([], $avis('lease.signature_requested_again'));
+        $this->requestSignature()->assertOk();
+
+        $this->assertSame([$this->tenantUser->id], $avis('lease.signature_requested_again'));
+        $this->assertCount(5, $avis('lease.signature_requested'));
+        $this->assertSame(3, AppNotification::query()->where('code', 'lease.signature_requested')->where('user_id', $this->owner->id)->count());
+    }
+
     public function test_attaching_a_guarantor_while_pending_unfreezes_the_contract(): void
     {
         $this->requestSignature()->assertOk();

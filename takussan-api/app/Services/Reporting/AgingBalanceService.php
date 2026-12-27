@@ -11,6 +11,7 @@ use App\Models\LeasePayment;
 use App\Models\User;
 use App\Services\Dashboard\CollectedPayments;
 use App\Services\Payments\AmountsByCurrency;
+use App\Services\Payout\FacturesDuBailleur;
 use Illuminate\Support\Collection;
 
 /**
@@ -171,6 +172,16 @@ class AgingBalanceService
                 ->toBase()
                 ->selectRaw('landlord_id, currency, SUM(deposit_amount) AS held')
                 ->groupBy('landlord_id', 'currency')
+                ->get())
+            // P355.04 — la part retenue, sa facture réglée, revient au bailleur : elle n'est plus détenue.
+            ->concat(FacturesDuBailleur::reglees(FacturesDuBailleur::RETENUE)
+                ->whereNull('leases.deleted_at')
+                ->where('leases.agency_id', $agency->id)
+                ->when($landlordId !== null, fn ($q) => $q->where('leases.landlord_id', $landlordId))
+                ->toBase()
+                ->select('leases.landlord_id', 'invoices.currency')
+                ->selectRaw('-SUM(invoices.total_amount) AS held')
+                ->groupBy('leases.landlord_id', 'invoices.currency')
                 ->get());
 
         $names = $this->names(self::GROUP_LANDLORD, $held->pluck('landlord_id')->filter()->unique()->values()->all());

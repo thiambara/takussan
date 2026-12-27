@@ -52,7 +52,9 @@ export function DepositRefundBanner({ lease, canRefund, ouvert, onOuvertChange }
         ? 'border-warning/30 bg-warning/10 text-warning'
         : 'border-warning/30 bg-warning/10 text-warning';
 
-  const label = t(`banner.${status}_title`);
+  // P355.03 — enregistrée n'est pas versée : « remboursée » attend le versement.
+  const enregistree = state?.payout_pending === true && status !== 'none';
+  const label = enregistree ? t('banner.recorded_title') : t(`banner.${status}_title`);
 
   return (
     <>
@@ -64,7 +66,7 @@ export function DepositRefundBanner({ lease, canRefund, ouvert, onOuvertChange }
           <p className="font-semibold">{label}</p>
           {state && status !== 'none' && (
             <p className="text-xs">
-              {t('banner.refunded_summary', {
+              {t(enregistree ? 'banner.recorded_summary' : 'banner.refunded_summary', {
                 refunded: formatCurrency(state.deposit_refunded_amount, locale),
                 total: formatCurrency(state.deposit_amount, locale),
                 date: state.deposit_refunded_at

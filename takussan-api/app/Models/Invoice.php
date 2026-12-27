@@ -9,6 +9,7 @@ use App\Models\Enums\InvoiceKind;
 use App\Models\Enums\InvoiceStatus;
 use App\Models\Enums\PaymentMethod;
 use App\Models\Enums\PaymentProvider;
+use App\Services\Payout\FacturesDuBailleur;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -63,6 +64,10 @@ class Invoice extends AbstractModel
         'last_reminder_sent_at' => 'datetime',
         'reminders_sent_count' => 'integer',
         'bank_reconciled_at' => 'datetime',
+        'agency_commission_rate_at_payment' => 'decimal:2',
+        'landlord_payout_amount' => 'decimal:2',
+        'landlord_payout_commission_rate' => 'decimal:2',
+        'landlord_payout_commission_amount' => 'decimal:2',
     ];
 
     protected static array $requestFilterable = ['customer_id', 'issued_by_id', 'agency_id', 'status', 'kind', 'credited_invoice_id', 'currency', 'invoiceable_type'];
@@ -83,6 +88,9 @@ class Invoice extends AbstractModel
 
     protected static function booted(): void
     {
+        // P355.01, P355.04 — ce que le bailleur en reçoit se marque au règlement, quelle qu'en soit la voie.
+        static::saving(fn (self $invoice) => FacturesDuBailleur::marquer($invoice));
+
         static::updating(function (self $invoice): void {
             if (! $invoice->isDirty('status')) {
                 return;

@@ -395,6 +395,8 @@ export type CreatePayoutPayload = {
   service_provider_bill_ids?: number[];
   /** P206.01 — les lignes de loyer dont la pénalité de retard réglée est reversée. */
   late_fee_lease_payment_ids?: number[];
+  /** P355.01, P355.04 — les factures réglées qui reviennent au bailleur. */
+  invoice_ids?: number[];
   /** P283.03 (TCK-3481) — le net lu à la préparation : s'il a changé, 409 `payout.net_changed`, rien n'est créé. */
   expected_net?: number;
   period_start?: string;

@@ -63,17 +63,21 @@ use App\Services\Lease\AbandonDEcheance;
 use App\Services\Lease\AnnulationDEncaissement;
 use App\Services\Lease\FinDeBailParLaConsole;
 use App\Services\Lease\LeaseRenewalService;
+use App\Services\Lease\LeaseSignatureService;
 use App\Services\Lease\RentReviewService;
 use App\Services\Messaging\AvisDEngagement;
 use App\Services\Model\BookingService;
+use App\Services\Model\LeasePaymentService;
 use App\Services\Model\LeaseService;
 use App\Services\Model\MaintenanceRequestService;
 use App\Services\Visit\VisitNotifier;
 use App\Support\Http\DnsResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\BuildsBookingStakeholders;
 use Tests\Support\OperateursPlateforme;
 use Tests\Support\SessionsDImpersonation;
@@ -155,6 +159,11 @@ class FormeDesDatesDeNotificationTest extends TestCase
         // P345.04 — l'échéance abandonnée, au locataire et au bailleur.
         NotificationCode::LeasePaymentWrittenOff,
         NotificationCode::LeasePaymentWrittenOffLandlord,
+        // P355.05, P355.07 — le bail activé sur papier, au bailleur ; la ligne ajoutée à la main, au locataire.
+        NotificationCode::LeaseActivatedLandlord,
+        NotificationCode::LeasePaymentChargesAdded,
+        NotificationCode::LeasePaymentRegularizationAdded,
+        NotificationCode::LeasePaymentPenaltyAdded,
         // P349.01 — l'encaissement annulé, au locataire et au bailleur.
         NotificationCode::LeasePaymentAnnulled,
         NotificationCode::LeasePaymentAnnulledLandlord,
@@ -574,6 +583,26 @@ class FormeDesDatesDeNotificationTest extends TestCase
 
         $this->assertFormes(NotificationCode::LeasePaymentAnnulled);
         $this->assertFormes(NotificationCode::LeasePaymentAnnulledLandlord);
+    }
+
+    /** P355.05, P355.07 — les dates du bail activé sur papier, et l'échéance d'une ligne ajoutée à la main, sont des jours. */
+    public function test_le_bail_active_sur_papier_et_la_ligne_ajoutee(): void
+    {
+        Storage::fake(config('media-library.disk_name'));
+        $bail = Lease::factory()->create([
+            'landlord_id' => User::factory()->create()->id,
+            'agency_id' => $this->agent->agency_id,
+            'tenant_id' => Customer::factory()->create(['user_id' => User::factory()->create()->id])->id,
+        ]);
+        $actif = app(LeaseSignatureService::class)->signOnPaper($bail, UploadedFile::fake()->create('bail.pdf', 20, 'application/pdf'), $this->agent);
+        $this->assertFormes(NotificationCode::LeaseActivatedLandlord);
+
+        foreach (['charges' => NotificationCode::LeasePaymentChargesAdded, 'regularization' => NotificationCode::LeasePaymentRegularizationAdded, 'penalty' => NotificationCode::LeasePaymentPenaltyAdded] as $type => $code) {
+            app(LeasePaymentService::class)->create($actif, $this->agent, [
+                'amount' => 10_000, 'payment_type' => $type, 'period_start' => '2026-10-01', 'period_end' => '2026-10-31', 'due_date' => '2026-10-31',
+            ]);
+            $this->assertFormes($code);
+        }
     }
 
     /** TCK-3755 — l'engagement reporté : `due_at` est un instant. */

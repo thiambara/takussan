@@ -63,7 +63,7 @@ class InvoiceController extends Controller
 
     public function markPaid(MarkInvoicePaidRequest $request, Invoice $invoice): JsonResponse
     {
-        $invoice = $this->invoices->markPaid($invoice, $request->validatedAvecInstants());
+        $invoice = $this->invoices->markPaid($invoice, $request->validatedAvecInstants(), $request->user());
 
         return $this->json(['data' => $this->presenter($request, $invoice)]);
     }

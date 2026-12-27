@@ -99,7 +99,7 @@ class AnnulationDEncaissement
             $auBailleur = $bailleurId === $par->id && $avant['recorded_by_id'] === $bailleurId ? null : NotificationCode::LeasePaymentAnnulledLandlord;
             rescue(fn () => $this->avis->envoyer($annulee, NotificationCode::LeasePaymentAnnulled, $auBailleur, $params));
         } elseif ($avant['recorded_by_id'] === $bailleurId && $bailleurId !== $par->id) {
-            rescue(fn () => $this->avis->auBailleur($annulee, NotificationCode::LeasePaymentAnnulledLandlord, $params));
+            rescue(fn () => $this->avis->auBailleur($annulee->lease, NotificationCode::LeasePaymentAnnulledLandlord, $params));
         }
 
         return $annulee->refresh();

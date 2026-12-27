@@ -243,6 +243,7 @@ class DepositRefundService
      *     deposit_refund_reason: ?string,
      *     state: 'none'|'partial'|'full',
      *     held_by_landlord: bool,
+     *     payout_pending: bool,
      *     attachments: list<array{id:int,name:string,url:string}>,
      * }
      */
@@ -281,6 +282,9 @@ class DepositRefundService
             'state' => $state,
             // P351.02 — « vous la détenez » pour le bailleur, « détenue par le bailleur » pour l'agence.
             'held_by_landlord' => $lease->cautionChezLeBailleur(),
+            // P355.03 — une restitution enregistrée n'est pas encore versée : l'écran ne dit pas « remboursée ».
+            'payout_pending' => Payout::query()->where('lease_id', $lease->id)->where('payee_role', PayeeRole::Tenant->value)
+                ->whereNull('refunded_payment_id')->whereIn('status', array_column(PayoutStatus::upcoming(), 'value'))->exists(),
             'attachments' => $attachments,
         ] + InventoryRetention::proposedFor($lease); // TCK-2646 — la retenue proposée par la dernière sortie signée.
     }

@@ -125,8 +125,10 @@ export function CreatePayoutDialog({ open, onOpenChange, onCreated, bailleurInit
   const lateFees = prep?.lines.late_fees ?? [];
   const credits = prep?.credits ?? [];
   const recusParLeBailleur = prep?.received_by_landlord ?? [];
+  // P355.01, P355.04 — l'indemnité de départ et la part retenue sur la caution.
+  const factures = prep?.lines.lease_invoices ?? [];
   const lineCount = prep
-    ? prep.lines.lease_payments.length + prep.lines.booking_payments.length + prep.lines.service_provider_bills.length + lateFees.length + credits.length
+    ? prep.lines.lease_payments.length + prep.lines.booking_payments.length + prep.lines.service_provider_bills.length + lateFees.length + factures.length + credits.length
     : 0;
   // TCK-2074 (P178.03, décision du porteur du 2026-10-23) — l'agence porte la commission de la
   // plateforme sur ce que celle-ci a encaissé : la préparation la montre, et avertit sans bloquer
@@ -201,7 +203,7 @@ export function CreatePayoutDialog({ open, onOpenChange, onCreated, bailleurInit
     }
   };
   // P281.10 (TCK-3477) — ce que le calcul écarte se dit sous lui, avec sa raison.
-  const LIGNE_EN_ATTENTE = { lease_payment: 'leaseLine', booking_payment: 'bookingLine', late_fee: 'lateFeeLine' } as const;
+  const LIGNE_EN_ATTENTE = { lease_payment: 'leaseLine', booking_payment: 'bookingLine', late_fee: 'lateFeeLine', lease_invoice: 'leaseInvoiceLine' } as const;
   const retenues = prep
     ? [
         ...prep.awaiting_platform.map((p) => ({ ...p, raison: t('awaitingPlatform') })),
@@ -232,6 +234,7 @@ export function CreatePayoutDialog({ open, onOpenChange, onCreated, bailleurInit
         booking_payment_ids: prep.lines.booking_payments.map((l) => l.id),
         service_provider_bill_ids: prep.lines.service_provider_bills.map((l) => l.id),
         late_fee_lease_payment_ids: lateFees.map((l) => l.id),
+        invoice_ids: factures.map((l) => l.id),
         expected_net: prep.totals.net,
         period_start: prep.period_start,
         period_end: prep.period_end,
@@ -376,10 +379,12 @@ export function CreatePayoutDialog({ open, onOpenChange, onCreated, bailleurInit
                           </td>
                         </tr>
                       ))}
-                      {lateFees.map((l) => (
-                        <tr key={`lf-${l.id}`} className="border-t border-border">
+                      {[...lateFees.map((l) => ({ ...l, cle: `lf-${l.id}`, libelle: 'lateFeeLine' as const })),
+                        ...factures.map((l) => ({ ...l, cle: `li-${l.id}`, libelle: l.payment_type === 'exit_penalty' ? ('exitPenaltyLine' as const) : ('depositRetentionLine' as const) })),
+                      ].map((l) => (
+                        <tr key={l.cle} className="border-t border-border">
                           <td className="px-3 py-2">
-                            {t('lateFeeLine', { reference: l.lease_reference ?? `#${l.lease_id}` })}
+                            {t(l.libelle, { reference: l.lease_reference ?? `#${l.lease_id}` })}
                           </td>
                           <td className="px-3 py-2">{l.paid_at ? formatDate(l.paid_at, locale) : '—'}</td>
                           <td className="px-3 py-2 text-right">{money(l.amount)}</td>

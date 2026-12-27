@@ -4119,7 +4119,10 @@
       "creditBooking": "Acompte rendu par le bailleur — réservation {reference}",
       "creditCommission": "Commission qui n'est plus due — {reference}",
       "receivedByLandlord": "Reçu par le bailleur, hors du calcul",
-      "receivedByLandlordCommission": "Commission due à l'agence : {amount}"
+      "receivedByLandlordCommission": "Commission due à l'agence : {amount}",
+      "exitPenaltyLine": "Indemnité de départ — bail {reference}",
+      "depositRetentionLine": "Part retenue sur la caution — bail {reference}",
+      "leaseInvoiceLine": "Facture du bail — {reference}"
     },
     "payoutDetail": {
       "title": "Peymaan {reference}",
@@ -4223,7 +4226,11 @@
       "clawback": "Reprise",
       "credit": "Rendu par l'agence",
       "receivedByYou": "Reçu par vous : {amount}. L'agence ne vous reverse pas cette somme ; sa commission ({commission}) est retenue sur un prochain reversement.",
-      "receivedByLandlord": "Reçu par le bailleur : {amount}. Commission due à l'agence : {commission}."
+      "receivedByLandlord": "Reçu par le bailleur : {amount}. Commission due à l'agence : {commission}.",
+      "leaseInvoice": {
+        "exit_penalty": "Dont indemnité de départ — bail {reference}",
+        "deposit_retention": "Dont part retenue sur la caution — bail {reference}"
+      }
     },
     "serviceProviderBills": {
       "providerTitle": "Samay factuur liggéey",
@@ -4672,7 +4679,9 @@
         "cta": "Delloo kaution",
         "continue_cta": "Sopp lépp",
         "held_by_you": "Vous détenez cette caution : rendez-la au locataire, puis enregistrez-le ici.",
-        "held_by_landlord": "Le bailleur détient cette caution : lui seul enregistre sa restitution."
+        "held_by_landlord": "Le bailleur détient cette caution : lui seul enregistre sa restitution.",
+        "recorded_title": "Restitution de la caution enregistrée",
+        "recorded_summary": "{refunded} à rendre sur {total} — enregistrée le {date}, versement en attente"
       },
       "modal": {
         "title": "Delloo kaution",
@@ -4789,6 +4798,18 @@
         "cancelled_toast_body": "La vente revient à l'état actif.",
         "cancel_failed_title": "La vente n'a pas pu être maintenue",
         "cancel": "Fermer"
+      },
+      "penalty_waived": "Abandonnée le {date}",
+      "waive": {
+        "cta": "Renoncer à l’indemnité",
+        "titre": "Renoncer à l’indemnité de départ",
+        "effet": "L’indemnité de {montant} n’est plus à payer et sa facture est annulée par un avoir. Le bail prend fin à sa date d’effet, et la caution se restitue. Le locataire et le bailleur en sont avertis. Ce geste ne se défait pas.",
+        "motif": "Motif",
+        "motifExemple": "Ex. accord avec le locataire",
+        "annuler": "Annuler",
+        "confirmer": "Renoncer",
+        "fait": "Indemnité abandonnée",
+        "echec": "L’indemnité n’a pas pu être abandonnée."
       }
     },
     "error_generic": "Lu ñu mën a def amul.",
@@ -9929,7 +9950,8 @@
         "lease_payment_annulled": "Encaissement annulé",
         "late_fee_annulled": "Règlement de la pénalité annulé",
         "invoice_reopened": "Facture remise à payer",
-        "booking_payment_annulled": "Paiement de réservation annulé"
+        "booking_payment_annulled": "Paiement de réservation annulé",
+        "lease_exit_penalty_waived": "Indemnité de départ abandonnée"
       },
       "subjectWithId": "{label} n° {id}",
       "otherAction": "Autre action",
@@ -25380,11 +25402,13 @@
         },
         "written_off": {
           "title": "Échéance abandonnée : {property}",
-          "body": "L’agence renonce à l’échéance du {due_date} ({amount}) pour {property}. Vous n’avez plus à la payer."
+          "body": "L’agence renonce à l’échéance du {due_date} ({amount}) pour {property}. Vous n’avez plus à la payer.",
+          "body_late_fee": "L’agence renonce à l’échéance du {due_date} ({amount}) pour {property}, et à sa pénalité de retard de {late_fee}. Vous n’avez plus à les payer."
         },
         "written_off_landlord": {
           "title": "Échéance abandonnée : {property}",
-          "body": "L’agence renonce à l’échéance du {due_date} ({amount}) que devait {tenant} pour {property}. Rien n’a été encaissé : elle n’entrera dans aucun reversement."
+          "body": "L’agence renonce à l’échéance du {due_date} ({amount}) que devait {tenant} pour {property}. Rien n’a été encaissé : elle n’entrera dans aucun reversement.",
+          "body_late_fee": "L’agence renonce à l’échéance du {due_date} ({amount}) que devait {tenant} pour {property}, et à sa pénalité de retard de {late_fee}. Rien n’a été encaissé : elles n’entreront dans aucun reversement."
         },
         "deposit_received_landlord": {
           "title": "Caution reçue : {property}",
@@ -25401,6 +25425,29 @@
         "received_by_landlord": {
           "title": "Somme reçue par le bailleur : {property}",
           "body": "Le bailleur a noté avoir reçu lui-même {amount} pour {property}. L’agence ne détient pas cette somme : elle n’est pas à lui reverser."
+        },
+        "charges_added": {
+          "title": "Charges à payer : {property}",
+          "body": "Des charges de {amount} sont ajoutées à l’échéancier de votre bail pour {property} : elles sont dues le {due_date}.",
+          "body_unnamed": "Des charges de {amount} sont ajoutées à l’échéancier de votre bail pour {property}."
+        },
+        "regularization_added": {
+          "title": "Régularisation à payer : {property}",
+          "body": "Une régularisation de {amount} est ajoutée à l’échéancier de votre bail pour {property} : elle est due le {due_date}.",
+          "body_unnamed": "Une régularisation de {amount} est ajoutée à l’échéancier de votre bail pour {property}."
+        },
+        "penalty_added": {
+          "title": "Pénalité à payer : {property}",
+          "body": "Une pénalité de {amount} est ajoutée à l’échéancier de votre bail pour {property} : elle est due le {due_date}.",
+          "body_unnamed": "Une pénalité de {amount} est ajoutée à l’échéancier de votre bail pour {property}."
+        },
+        "late_fee_recorded": {
+          "title": "Pénalité de retard réglée : {property}",
+          "body": "Votre règlement de {amount} pour la pénalité de retard de {property} a été enregistré."
+        },
+        "late_fee_received_landlord": {
+          "title": "Pénalité de retard reçue : {property}",
+          "body": "{tenant} a réglé la pénalité de retard de {amount} pour {property}."
         }
       },
       "payment": {
@@ -25972,6 +26019,38 @@
         "created_by_landlord": {
           "title": "Bail créé par le bailleur : {reference}",
           "body": "Le bailleur a créé le bail {reference} pour {property}. L’agent et la commission restent à saisir."
+        },
+        "signature_requested_again": {
+          "title": "Bail à signer de nouveau : {reference}",
+          "body": "Un nouveau contrat remplace celui que vous aviez signé pour le bail {reference}, {property}. Votre signature ne compte plus : relisez le contrat, puis signez-le de nouveau."
+        },
+        "activated_landlord": {
+          "title": "Bail actif : {reference}",
+          "body": "Le bail {reference} pour {property}, signé sur papier, est enregistré et actif du {start_date} au {end_date}, pour un loyer de {rent}.",
+          "body_unnamed": "Le bail {reference} pour {property}, signé sur papier, est enregistré et actif à partir du {start_date}, sans date de fin, pour un loyer de {rent}.",
+          "title_sale": "Contrat de vente actif : {reference}",
+          "body_sale": "Le contrat de vente {reference} pour {property}, signé sur papier, est enregistré et actif à partir du {start_date}."
+        },
+        "draft_abandoned": {
+          "title": "Brouillon de bail abandonné : {reference}",
+          "body": "Le brouillon du bail {reference} que vous aviez ouvert pour {property} a été abandonné. Il n’engage personne."
+        },
+        "exit_penalty_received_landlord": {
+          "title": "Indemnité de départ reçue : {property}",
+          "body": "L’indemnité de départ anticipé de {amount} du bail {reference} ({property}) est réglée. Elle vous revient : elle figure sur sa propre ligne dans votre relevé."
+        },
+        "exit_penalty_waived": {
+          "title": "Indemnité de départ abandonnée : {reference}",
+          "body": "L’agence renonce à l’indemnité de départ anticipé de {amount} du bail {reference} ({property}). Elle n’est plus à payer."
+        },
+        "deposit_refunded_landlord": {
+          "title": "Restitution de caution enregistrée : {reference}",
+          "body": "La restitution de la caution du bail {reference} ({property}) est enregistrée : {amount} à rendre au locataire, {retained} retenus. Motif : {reason}",
+          "body_unnamed": "La restitution de la caution du bail {reference} ({property}) est enregistrée : {amount} à rendre au locataire, sans retenue."
+        },
+        "deposit_refund_reversed": {
+          "title": "Restitution de caution annulée : {reference}",
+          "body": "La restitution de {amount} enregistrée sur la caution du bail {reference} ({property}) n’a pas abouti : elle est annulée. Cette somme n’a pas été versée et reste détenue."
         }
       },
       "impersonation": {
@@ -26352,7 +26431,8 @@
         "signature_requested": "Signer",
         "schedule_gap": "Vérifier",
         "overlaps_confirmed_stays": "Résoudre",
-        "created_by_landlord": "Compléter"
+        "created_by_landlord": "Compléter",
+        "signature_requested_again": "Signer"
       },
       "payout": {
         "awaiting_approval": "Approuver",

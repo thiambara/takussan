@@ -23,6 +23,7 @@ class LateFeeSettlement
     public function __construct(
         private readonly EncaissementDuBailleur $duBailleur,
         private readonly AvisDEncaissementDuBailleur $avisALAgence,
+        private readonly AvisAuxPartiesDuBail $avis,
     ) {}
 
     /**
@@ -101,6 +102,7 @@ class LateFeeSettlement
         if ($reglee->late_fee_received_by_landlord) {
             $this->avisALAgence->surLeBail($reglee->lease, (float) $reglee->late_fee_amount, $by->id);
         }
+        rescue(fn () => $this->avis->penaliteReglee($reglee, $by));
 
         return $reglee;
     }

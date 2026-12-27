@@ -27,7 +27,8 @@ class AbandonDEcheance
 
     public function abandonner(LeasePayment $echeance, User $par, string $motif): LeasePayment
     {
-        $abandonnee = DB::transaction(function () use ($echeance, $par, $motif): LeasePayment {
+        $penalite = 0.0;
+        $abandonnee = DB::transaction(function () use ($echeance, $par, $motif, &$penalite): LeasePayment {
             $locked = LeasePayment::query()->whereKey($echeance->getKey())->lockForUpdate()->firstOrFail();
             abort_code_unless(GestesDuBail::echeanceAbandonnable($locked), 422, 'lease_payment.cannot_write_off');
             $this->gateway->assertNoOpenCheckout($locked);
@@ -58,6 +59,8 @@ class AbandonDEcheance
         rescue(fn () => $this->avis->envoyer($abandonnee, NotificationCode::LeasePaymentWrittenOff, NotificationCode::LeasePaymentWrittenOffLandlord, [
             'amount' => NotificationRenderer::money((float) $abandonnee->amount, $abandonnee->currency),
             'due_date' => $abandonnee->due_date?->toDateString(),
+            // P355.08 — la pénalité de retard qui s'éteint avec elle.
+            ...($penalite > 0 ? ['late_fee' => NotificationRenderer::money($penalite, $abandonnee->currency)] : []),
         ]));
 
         return $abandonnee;

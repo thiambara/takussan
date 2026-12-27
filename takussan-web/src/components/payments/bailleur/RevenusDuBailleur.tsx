@@ -204,6 +204,10 @@ function Ventilation({ releve, periode }: { readonly releve: OwnerStatement; rea
           libelle={!annuel && attendus > 0 ? t('encaisseLoyers', { payes, attendus }) : t('encaisse')}
           valeur={unMontantPositif(encaisse) ? `+ ${m(encaisse)}` : m(encaisse)}
         />
+        {/* P355.01, P355.04 — comprises dans l'encaissé, dites chacune sur sa ligne. */}
+        {releve.lines?.lease_invoices?.map((l) => (
+          <Ligne key={l.id} libelle={tReleve(`leaseInvoice.${l.payment_type}`, { reference: l.lease_reference ?? `#${l.lease_id}` })} valeur={f.montantCourt(l.amount, l.currency ?? devise)} />
+        ))}
         <Ligne
           libelle={taux !== null ? t('commissionTaux', { taux: f.nombre(taux, { maximumFractionDigits: 2 }) }) : t('commission')}
           valeur={retenu(total('commission'))}

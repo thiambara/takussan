@@ -105,6 +105,12 @@ class SmsSegmentsTest extends TestCase
 
             return $jeux;
         }
+        // P355.08 — l'échéance abandonnée avec sa pénalité de retard.
+        if ($code === NotificationCode::LeasePaymentWrittenOff) {
+            $jeux[] = [$this->params($code, false) + ['late_fee' => NotificationRenderer::money(1250000, 'XOF')], self::MAX_SEGMENTS];
+
+            return $jeux;
+        }
         $avecLiens = array_key_exists('payment_url', $code->optionalParams());
         $argent = NotificationRenderer::money(1250000, 'XOF');
         foreach (['rent_charges' => ['rent' => $argent, 'charges' => $argent], 'charges' => ['charges' => $argent]] as $variante => $detail) {

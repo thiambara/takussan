@@ -200,9 +200,9 @@ return [
     ],
 
     'lease_deposit_refunded' => [
-        'subject' => 'Deposit refund — lease :reference',
+        'subject' => 'Deposit refund recorded — lease :reference',
         'greeting' => 'Hello,',
-        'intro' => 'Your deposit for lease :reference has been refunded — :amount.',
+        'intro' => 'The refund of your deposit for lease :reference has been recorded: :amount to be returned to you.',
         'retention' => 'A retention of :amount has been applied. Reason: :reason.',
     ],
 
@@ -525,11 +525,17 @@ return [
                 'title' => 'Payment written off: :property',
                 'body' => 'The agency has written off the payment due on :due_date (:amount) for :property. You no longer have to pay it.',
                 'sms' => 'Takussan: the payment due on :due_date (:amount) for :property is no longer owed.',
+                // P355.08 — avec la pénalité de retard abandonnée.
+                'body_late_fee' => 'The agency has written off the payment due on :due_date (:amount) for :property, and its late fee of :late_fee. You no longer have to pay them.',
+                'sms_late_fee' => 'Takussan: the payment due on :due_date (:amount) and its late fee of :late_fee are no longer owed.',
             ],
             'written_off_landlord' => [
                 'title' => 'Payment written off: :property',
                 'body' => 'The agency has written off the payment due on :due_date (:amount) owed by :tenant for :property. Nothing was collected: it will not be part of any payout.',
                 'sms' => 'Takussan: payment due on :due_date (:amount) from :tenant written off (:property).',
+                // P355.08 — avec la pénalité de retard abandonnée.
+                'body_late_fee' => 'The agency has written off the payment due on :due_date (:amount) owed by :tenant for :property, and its late fee of :late_fee. Nothing was collected: they will not be part of any payout.',
+                'sms_late_fee' => 'Takussan: payment due on :due_date (:amount) and late fee of :late_fee from :tenant written off (:property).',
             ],
             // P349.01 — l'avis rectificatif d'un encaissement saisi par erreur.
             'annulled' => [
@@ -541,6 +547,35 @@ return [
                 'title' => 'Payment cancelled: :property',
                 'body' => 'The :amount payment from :tenant recorded on :paid_at for :property was entered by mistake: it has been cancelled and no longer counts in your income.',
                 'sms' => 'Takussan: :amount payment from :tenant cancelled, entered by mistake (:property).',
+            ],
+            // P355.07, P355.08 (TCK-4053) — la ligne ajoutée à la main, et la pénalité de retard réglée seule.
+            'charges_added' => [
+                'title' => 'Charges to pay: :property',
+                'body' => 'Charges of :amount have been added to the payment schedule of your lease for :property, due on :due_date.',
+                'body_unnamed' => 'Charges of :amount have been added to the payment schedule of your lease for :property.',
+                'sms' => 'Takussan: charges of :amount added to pay (:property).',
+            ],
+            'regularization_added' => [
+                'title' => 'Adjustment to pay: :property',
+                'body' => 'An adjustment of :amount has been added to the payment schedule of your lease for :property, due on :due_date.',
+                'body_unnamed' => 'An adjustment of :amount has been added to the payment schedule of your lease for :property.',
+                'sms' => 'Takussan: adjustment of :amount added to pay (:property).',
+            ],
+            'penalty_added' => [
+                'title' => 'Penalty to pay: :property',
+                'body' => 'A penalty of :amount has been added to the payment schedule of your lease for :property, due on :due_date.',
+                'body_unnamed' => 'A penalty of :amount has been added to the payment schedule of your lease for :property.',
+                'sms' => 'Takussan: penalty of :amount added to pay (:property).',
+            ],
+            'late_fee_recorded' => [
+                'title' => 'Late fee paid: :property',
+                'body' => 'Your :amount payment for the late fee on :property has been recorded.',
+                'sms' => 'Takussan: late fee of :amount paid (:property).',
+            ],
+            'late_fee_received_landlord' => [
+                'title' => 'Late fee received: :property',
+                'body' => ':tenant has paid the :amount late fee for :property.',
+                'sms' => 'Takussan: :tenant paid the :amount late fee (:property).',
             ],
         ],
         // TCK-593 — un double encaissement à rembourser, signalé aux admins de l'agence.
@@ -1296,6 +1331,46 @@ return [
                 'title' => 'Lease to sign: :reference',
                 'body' => 'Lease :reference for :property is ready. Read the contract, then sign it with the code you will receive.',
                 'sms' => 'Takussan: lease :reference is ready to sign.',
+            ],
+            // P355.01 à P355.03, P355.05, P355.06, P355.08 (TCK-4053).
+            'signature_requested_again' => [
+                'title' => 'Lease to sign again: :reference',
+                'body' => 'A new contract replaces the one you had signed for lease :reference, :property. Your signature no longer counts: read the contract again, then sign it again.',
+                'sms' => 'Takussan: the contract of lease :reference has been replaced and must be signed again.',
+            ],
+            'activated_landlord' => [
+                'title' => 'Lease active: :reference',
+                'body' => 'Lease :reference for :property, signed on paper, has been recorded and is active from :start_date to :end_date, for a rent of :rent.',
+                'body_unnamed' => 'Lease :reference for :property, signed on paper, has been recorded and is active from :start_date, with no end date, for a rent of :rent.',
+                'title_sale' => 'Sale contract active: :reference',
+                'body_sale' => 'Sale contract :reference for :property, signed on paper, has been recorded and is active from :start_date.',
+                'sms' => 'Takussan: lease :reference, signed on paper, is active.',
+            ],
+            'draft_abandoned' => [
+                'title' => 'Draft lease abandoned: :reference',
+                'body' => 'The draft of lease :reference that you had opened for :property has been abandoned. It binds no one.',
+                'sms' => 'Takussan: the draft of lease :reference has been abandoned.',
+            ],
+            'exit_penalty_received_landlord' => [
+                'title' => 'Early-exit penalty received: :property',
+                'body' => 'The early-exit penalty of :amount for lease :reference (:property) has been paid. It is yours: it has its own line in your statement.',
+                'sms' => 'Takussan: early-exit penalty of :amount paid (lease :reference).',
+            ],
+            'exit_penalty_waived' => [
+                'title' => 'Early-exit penalty waived: :reference',
+                'body' => 'The agency has waived the early-exit penalty of :amount for lease :reference (:property). It no longer has to be paid.',
+                'sms' => 'Takussan: the early-exit penalty of :amount for lease :reference is no longer owed.',
+            ],
+            'deposit_refunded_landlord' => [
+                'title' => 'Deposit refund recorded: :reference',
+                'body' => 'The deposit refund for lease :reference (:property) has been recorded: :amount to return to the tenant, :retained withheld. Reason: :reason',
+                'body_unnamed' => 'The deposit refund for lease :reference (:property) has been recorded: :amount to return to the tenant, nothing withheld.',
+                'sms' => 'Takussan: deposit refund of :amount recorded (lease :reference).',
+            ],
+            'deposit_refund_reversed' => [
+                'title' => 'Deposit refund cancelled: :reference',
+                'body' => 'The recorded refund of :amount on the deposit of lease :reference (:property) did not go through: it is cancelled. The amount was not paid and is still held.',
+                'sms' => 'Takussan: deposit refund of :amount cancelled (lease :reference).',
             ],
             'signed_by_party' => [
                 'title' => 'Lease :reference signed by :signer',

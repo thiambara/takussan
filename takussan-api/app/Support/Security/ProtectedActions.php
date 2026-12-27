@@ -249,6 +249,7 @@ final class ProtectedActions
         // {@see self::engageCommePartieAuBail()}.
         LeaseEarlyTerminationController::class.'@store',
         LeaseEarlyTerminationController::class.'@confirm',
+        LeaseEarlyTerminationController::class.'@waivePenalty', // P355.02 — une créance qui s'efface, comme un loyer abandonné.
     ];
 
     /**

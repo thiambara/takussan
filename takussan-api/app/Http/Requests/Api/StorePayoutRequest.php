@@ -59,6 +59,9 @@ class StorePayoutRequest extends BaseFormRequest
             // P206.01 — les lignes de loyer dont la pénalité de retard réglée est reversée.
             'late_fee_lease_payment_ids' => ['nullable', 'array', 'max:500'],
             'late_fee_lease_payment_ids.*' => ['integer', 'distinct'],
+            // P355.01, P355.04 — l'indemnité de départ et la part retenue sur la caution, par leur facture réglée.
+            'invoice_ids' => ['nullable', 'array', 'max:500'],
+            'invoice_ids.*' => ['integer', 'distinct'],
             'payout_method_id' => ['nullable', 'integer'],
             'lease_id' => ['prohibited'],
             'booking_id' => ['prohibited'],

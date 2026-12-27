@@ -15,6 +15,7 @@ use App\Models\Enums\RentPeriod;
 use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\Payout;
+use App\Services\Payout\FacturesDuBailleur;
 use App\Services\Payout\PayoutClawbacks;
 use App\Services\Payout\PiecesGardees;
 use Carbon\CarbonImmutable;
@@ -394,7 +395,7 @@ class PortfolioMetrics
     }
 
     /**
-     * TCK-3192 (P258.03) — cautions détenues, par devise : dépôts payés − restitutions payées, sur tous les
+     * TCK-3192 (P258.03) — cautions détenues, par devise : dépôts payés − restitutions payées − retenues réglées, sur tous les
      * baux du périmètre.
      *
      * @return array<string, float>
@@ -418,7 +419,14 @@ class PortfolioMetrics
             ->unless($scope->deBailleur(), fn (Builder $q) => CollectedPayments::recuesParLAgence($q))
             ->toBase()
             ->selectRaw('lease_payments.currency, CASE WHEN lease_payments.payment_type = ? THEN lease_payments.amount ELSE -lease_payments.amount END AS held', [LeasePaymentType::Deposit->value])
-            ->unionAll($reprises);
+            ->unionAll($reprises)
+            // P355.04 — la part retenue, sa facture réglée, revient au bailleur : elle n'est plus détenue.
+            ->unionAll(FacturesDuBailleur::reglees(FacturesDuBailleur::RETENUE)
+                ->whereNull('leases.deleted_at')
+                ->where(fn (Builder $q) => $scope->leases($q))
+                ->toBase()
+                ->select('invoices.currency')
+                ->selectRaw('-invoices.total_amount AS held'));
 
         return DB::query()->fromSub($mouvements, 'cautions')
             ->selectRaw('currency, SUM(held) AS held')

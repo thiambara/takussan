@@ -855,6 +855,8 @@ export type DepositRefundState = {
   deposit_refunded_amount: number;
   deposit_remaining: number;
   deposit_refunded_at: string | null;
+  /** P355.03 — la restitution est enregistrée, son versement pas encore fait. */
+  payout_pending?: boolean;
   deposit_refund_reason: string | null;
   state: 'none' | 'partial' | 'full';
   /** P351.02 (ADR-0159, point 4) — le bailleur l'a reçue et la détient : lui seul la rend. */
@@ -947,6 +949,21 @@ export function useCancelEarlyTermination(leaseId: number) {
       invalidate: [
         ['leases', 'detail', leaseId],
         ['leases', 'list'],
+      ],
+    },
+  );
+}
+
+/** P355.02 — l'agence renonce à l'indemnité de départ encore due, motif obligatoire : le bail se clôt à sa date. Sous second facteur. */
+export function useWaiveExitPenalty(leaseId: number) {
+  return useApiMutation<ApiResponse<Lease>, { reason: string }>(
+    { path: cheminApi`/api/leases/${leaseId}/early-termination/waive-penalty`, method: 'POST' },
+    {
+      invalidate: [
+        ['leases', 'detail', leaseId],
+        ['leases', 'list'],
+        ['invoices'],
+        agencyReportingKeys.finance,
       ],
     },
   );
