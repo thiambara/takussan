@@ -10,7 +10,10 @@ import {
   FormTextarea,
 } from '@/components/forms';
 import { Button } from '@/components/ui/button';
+import { useFormState } from 'react-hook-form';
+
 import { useApiForm } from '@/hooks/useApiForm';
+import { useAvertissementDepart } from '@/hooks/useAvertissementDepart';
 import {
   maintenanceCompleteSchema,
   type MaintenanceCompleteInput,
@@ -85,6 +88,10 @@ export function MaintenanceCompleteForm({
       router.refresh();
     },
   });
+
+  // P388.02 (TCK-4088) — les photos de fin, prises sur place, vivent hors du formulaire : `isDirty` ne les voit pas.
+  const { isDirty } = useFormState({ control: form.control });
+  useAvertissementDepart(isDirty || photos.length > 0 || isSubmitting);
 
   return (
     <form

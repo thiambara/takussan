@@ -17,7 +17,7 @@ import { useRouter } from 'next/navigation';
 import { useId, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
-import { Controller } from 'react-hook-form';
+import { Controller, useFormState } from 'react-hook-form';
 
 import {
   FormGlobalError,
@@ -92,8 +92,10 @@ export function MaintenanceForm({
     },
   });
 
-  // P350.05 (TCK-4036) — la demande, puis ses photos : fermer la page en perdrait une partie.
-  useAvertissementDepart(isSubmitting);
+  // P350.05 (TCK-4036) — la demande, puis ses photos : fermer la page en perdrait une partie. P388.01 (TCK-4088) — et
+  // avant l'envoi, la saisie ; les photos vivent hors du formulaire, `isDirty` ne les voit pas.
+  const { isDirty } = useFormState({ control: form.control });
+  useAvertissementDepart(isSubmitting || (!create.isSuccess && (isDirty || photos.length > 0)));
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5" noValidate>

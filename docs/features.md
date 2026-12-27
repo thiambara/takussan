@@ -455,6 +455,9 @@ un pouvoir, il ne l'explique pas.
   signalement et écrire dans le fil exigent un bail en cours du bien (préavis et renouvellement
   compris). Le fil s'affiche alors en lecture seule. Un demandeur qui n'a jamais été locataire du
   bien n'est pas visé.
+- **Une saisie de maintenance ne se perd pas sans prévenir** (TCK-4088). Fermer ou recharger la page avec un texte
+  saisi ou des photos choisies, sans avoir envoyé, demande confirmation : demande, signalement du locataire, clôture.
+  Le locataire de plusieurs logements qui en change garde ses photos et son texte.
 
 ### 1.9 État des lieux & inventaires
 

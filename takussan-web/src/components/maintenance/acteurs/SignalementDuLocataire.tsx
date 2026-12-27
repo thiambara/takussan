@@ -116,8 +116,8 @@ export function SignalementDuLocataire({ initialPropertyId = null }: Signalement
 
   const logement = logements.length === 1 ? logements[0] : (logements.find((l) => l.propertyId === choisi) ?? null);
 
-  if (logement === null || choisir) {
-    return (
+  const choixDuLogement =
+    logement === null || choisir ? (
       <CarteDuSignalement>
         <fieldset className="space-y-3">
           <legend className="contents">
@@ -144,15 +144,18 @@ export function SignalementDuLocataire({ initialPropertyId = null }: Signalement
           </div>
         </fieldset>
       </CarteDuSignalement>
-    );
-  }
+    ) : null;
 
+  // P388.03 (TCK-4088) — « Changer » ne corrige que le logement : le formulaire reste monté, caché, avec ses photos et son texte.
   return (
-    <FormulaireDuLocataire
-      key={logement.propertyId}
-      logement={logement}
-      onChanger={logements.length > 1 ? () => setChoisir(true) : undefined}
-    />
+    <>
+      {choixDuLogement}
+      {logement !== null ? (
+        <div hidden={choisir}>
+          <FormulaireDuLocataire logement={logement} enRetrait={choisir} onChanger={logements.length > 1 ? () => setChoisir(true) : undefined} />
+        </div>
+      ) : null}
+    </>
   );
 }
 
@@ -179,7 +182,7 @@ interface PhotoChoisie {
   readonly url: string;
 }
 
-function FormulaireDuLocataire({ logement, onChanger }: { readonly logement: Logement; readonly onChanger?: () => void }) {
+function FormulaireDuLocataire({ logement, enRetrait, onChanger }: { readonly logement: Logement; readonly enRetrait: boolean; readonly onChanger?: () => void }) {
   const t = useTranslations('maintenance.locataire.signaler');
   const tCommon = useTranslations('common');
   const tRacine = useTranslations();
@@ -258,7 +261,9 @@ function FormulaireDuLocataire({ logement, onChanger }: { readonly logement: Log
   };
 
   // P350.05 (TCK-4036) — la demande, puis ses photos. Pas `enCours`, qui reste vrai jusqu'à la page d'arrivée.
-  useAvertissementDepart(signaler.isPending || signalerAvecNote.isPending || photosDeLaDemande.libelle !== null);
+  // P388.03 (TCK-4088) — et, avant l'envoi, ce que la personne a déjà donné.
+  const saisie = photos.length > 0 || note !== null || categorie !== null || urgence !== null || texte.trim() !== '';
+  useAvertissementDepart((saisie && !enCours) || signaler.isPending || signalerAvecNote.isPending || photosDeLaDemande.libelle !== null);
   const libelleEnvoyer = enCours ? (photosDeLaDemande.libelle ?? t('envoi')) : t('envoyer');
 
   return (
@@ -450,12 +455,14 @@ function FormulaireDuLocataire({ logement, onChanger }: { readonly logement: Log
         </div>
       </form>
 
-      {/* Rendue en portail, hors du `<form>` : le bouton le nomme (`form`). */}
-      <BarreDAction taille="action">
-        <Button type="submit" form={formulaire} size="xl" className="w-full" disabled={enCours}>
-          {libelleEnvoyer}
-        </Button>
-      </BarreDAction>
+      {/* Rendue en portail, hors du `<form>` : le bouton le nomme (`form`), et la cacher avec lui ne suffit pas. */}
+      {enRetrait ? null : (
+        <BarreDAction taille="action">
+          <Button type="submit" form={formulaire} size="xl" className="w-full" disabled={enCours}>
+            {libelleEnvoyer}
+          </Button>
+        </BarreDAction>
+      )}
     </CarteDuSignalement>
   );
 }
