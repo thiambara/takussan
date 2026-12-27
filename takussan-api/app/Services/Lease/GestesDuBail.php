@@ -505,6 +505,15 @@ final class GestesDuBail
     }
 
     /**
+     * TCK-4059 (P359.03) — `lease_signature.term_over` : signé, ce bail serait dit échu la nuit suivante. Le contrat déjà
+     * signé d'un bail repris s'enregistre sur papier (ADR-0152) ; une vente n'a pas de terme.
+     */
+    public static function termePasse(Lease $bail): bool
+    {
+        return $bail->type !== LeaseType::Sale && $bail->end_date !== null && $bail->end_date->toDateString() < now()->toDateString();
+    }
+
+    /**
      * TCK-3255 — `LeaseSignatureService::signOnPaper` : un brouillon dont le bien est supprimé ne se signe pas sur
      * papier. Un contrat déjà envoyé, si : les parties l'ont peut-être déjà signé.
      */

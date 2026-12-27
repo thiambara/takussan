@@ -300,7 +300,7 @@ class LienDActionTest extends ApiTestCase
         return ['déplacé' => [2, 5], 'retiré' => [2, null], 'posé' => [null, 5]];
     }
 
-    /** TCK-4044 — la date lue est toujours la bonne, même passée ou absente, et quelle que soit son écriture : elle reste, sans avis. */
+    /** TCK-4044 — la date lue est toujours la bonne, même du jour ou absente (un jour passé : TCK-4059), et quelle que soit son écriture : elle reste, sans avis. */
     #[DataProvider('passagesInchanges')]
     public function test_un_passage_inchange_s_accepte_sans_avis(?int $dans, ?string $fuseau): void
     {
@@ -323,7 +323,7 @@ class LienDActionTest extends ApiTestCase
         return [
             'à venir' => [2, null],
             'à venir, écrit dans un autre fuseau' => [2, '+05:00'],
-            'passé' => [-1, null],
+            'du jour même' => [0, null],
             'absent' => [null, null],
         ];
     }
@@ -553,5 +553,20 @@ class LienDActionTest extends ApiTestCase
             'message' => __('errors.action_link.revoked'),
         ]);
         $this->assertSame(1, ActionLink::query()->count());
+    }
+
+    /** TCK-4059 (P359.01) — un passage déjà passé : la page le dit, et le geste refusé garde le lien. */
+    public function test_le_lien_d_une_intervention_dont_le_passage_est_passe_le_dit(): void
+    {
+        ['mr' => $mr, 'provider' => $prestataire] = $this->maintenanceScenario(MaintenanceStatus::Assigned, ['scheduled_at' => self::dansJours(1)]);
+        [$jeton] = $this->lien($prestataire, 'maintenance_request.accept', $mr);
+        $this->travel(3)->days();
+
+        $this->getJson("/api/a/{$jeton}")->assertOk()->assertJsonPath('data.state', 'time_passed');
+        $this->postJson("/api/a/{$jeton}")->assertStatus(422)->assertJsonPath('code', 'maintenance.slot_passed');
+
+        // L'agence repousse le passage : le même lien ressert.
+        $mr->forceFill(['scheduled_at' => now()->addDays(2)])->save();
+        $this->postJson("/api/a/{$jeton}")->assertOk();
     }
 }

@@ -30,7 +30,7 @@ class StoreAgencySpotlightRequest extends BaseFormRequest
             'agency_id' => ['required', 'integer', Rule::exists('agencies', 'id')->whereNull('deleted_at')],
             'geo_city_id' => ['present', 'nullable', 'integer', Rule::exists('geo_cities', 'id')],
             'starts_at' => ['required', 'date', new InstantIso],
-            'ends_at' => ['required', 'date', new InstantIso, 'after:starts_at'],
+            'ends_at' => ['required', 'date', new InstantIso, 'after:starts_at', 'after:now'],
             'note' => ['required', 'string', 'min:5', 'max:255'],
         ];
     }

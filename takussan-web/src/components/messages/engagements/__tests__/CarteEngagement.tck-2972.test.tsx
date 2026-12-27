@@ -127,6 +127,14 @@ describe('TCK-2972 — les gestes de la carte, sur leurs seules abilities', () =
     );
   });
 
+  it('TCK-4059 (P359.04) — une échéance déjà passée ne se confirme plus : une autre date, en premier', async () => {
+    monter(carte(engagement({ etat: 'proposed', status: 'proposed', due_at: '2020-11-19T10:00:00+00:00', abilities: { confirm: true } })));
+    expect(screen.queryByRole('button', { name: 'Je confirme' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Proposer une autre date' }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(apiRequest).not.toHaveBeenCalled();
+  });
+
   it('« Proposer une autre date » sur un engagement à confirmer confirme avec la nouvelle échéance, heure comprise', async () => {
     monter(carte(engagement({ etat: 'proposed', status: 'proposed', abilities: { confirm: true } })));
     expect(screen.getByText('Votre engagement')).toBeTruthy();

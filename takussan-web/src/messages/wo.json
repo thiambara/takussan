@@ -3214,7 +3214,8 @@
           "action": "Confirmer : {montant}",
           "texte": "{nom} pourra commencer les travaux. Tant qu’ils n’ont pas commencé, la décision se reprend.",
           "texteSansNom": "Le prestataire pourra commencer les travaux. Tant qu’ils n’ont pas commencé, la décision se reprend."
-        }
+        },
+        "devisExpire": "Ce devis n’est plus valable : sa date est passée. Refusez-le pour en recevoir un nouveau."
       },
       "parAuteur": "{auteur} · {heure}",
       "refusDuDevis": {
@@ -6001,7 +6002,8 @@
         "approve_text": "Le prestataire pourra commencer les travaux. Tant qu’ils n’ont pas commencé, la décision se reprend.",
         "reopen": "Reprendre la décision",
         "reopen_title": "Reprendre la décision ?",
-        "reopen_text": "Le devis attendra de nouveau une décision, et le prestataire en sera averti."
+        "reopen_text": "Le devis attendra de nouveau une décision, et le prestataire en sera averti.",
+        "expired": "Ce devis n’est plus valable : sa date est passée. Refusez-le pour que le prestataire en envoie un nouveau."
       },
       "quote_form": {
         "title": "Yónne devi",
@@ -6284,7 +6286,8 @@
           "action": "Confirmer : {montant}",
           "texte": "{nom} pourra commencer les travaux. Tant qu’ils n’ont pas commencé, la décision se reprend.",
           "texteSansNom": "Le prestataire pourra commencer les travaux. Tant qu’ils n’ont pas commencé, la décision se reprend."
-        }
+        },
+        "expire": "Ce devis n’est plus valable : sa date est passée. Refusez-le pour que le prestataire en envoie un nouveau."
       },
       "enCours": {
         "titre": "En cours sur vos biens",
@@ -27712,6 +27715,10 @@
         "sansNumero": "Aucun numéro ne peut recevoir le code. Répondez à l’agence sur WhatsApp.",
         "smsNonParti": "Le SMS n’a pas pu partir. Réessayez dans un instant.",
         "passageChange": "La date du passage a changé. Relisez-la avant d’accepter."
+      },
+      "passagePasse": {
+        "titre": "Le jour du passage est passé",
+        "texte": "Cette date n’a pas été acceptée à temps. Écrivez à l’agence sur WhatsApp pour fixer un autre passage : ce lien servira alors à l’accepter."
       }
     }
   },

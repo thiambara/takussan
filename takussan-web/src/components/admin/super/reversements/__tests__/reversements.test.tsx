@@ -25,6 +25,7 @@ import { doublerLApi } from '@/test/api-simulee';
 import { simulerLaFenetre } from '@/test/fenetre-simulee';
 import { navigationDeTest } from '@/test/navigation-url';
 import { rendre, rendreLeHook } from '@/test/rendu';
+import { attendreAucunJourAVenir } from '@/test/jours-a-venir';
 import type { PlatformPayout, PlatformPayoutClosePreview, PlatformPayoutsSummaryResponse } from '@/types/super-admin';
 
 import { Reversements } from '../Reversements';
@@ -299,6 +300,13 @@ describe('Reversements — le panneau et les quatre yeux (AC3, AC5, AC6)', () =>
     expect(api.appels('/api/admin/payouts/100/mark-paid')[0].corps).toMatchObject({ payment_reference: 'WAVE-BUS-7790' });
   });
 
+  it('TCK-4095 (P395.01) — la date du virement s’arrête à aujourd’hui', async () => {
+    api.sur('GET', '/api/admin/payouts/100', detail({ ...DAKAR, status: 'approved', approved_by: IBRAHIMA.id, approver: IBRAHIMA, approved_at: '2026-12-03T13:48:00Z' }));
+    const user = userEvent.setup();
+    monter('reversement=100', { utilisateur: 13 });
+    await attendreAucunJourAVenir(user, await screen.findByRole('button', { name: 'Date du virement' }));
+  });
+
   it('annuler : le motif de 3 caractères utiles, puis la raison envoyée (TCK-1370)', async () => {
     api.sur('POST', '/api/admin/payouts/100/cancel', detail({ ...DAKAR, status: 'cancelled', failure_reason: 'Loyer remboursé' }));
     const user = userEvent.setup();
@@ -416,6 +424,13 @@ describe('Reversements — la clôture en deux temps (AC4)', () => {
     // Après la création, l'onglet « À approuver » et la page close.
     await waitFor(() => expect(screen.queryByTestId('recapitulatif-du-geste')).not.toBeInTheDocument());
     expect(navigationDeTest.requete()).toBe('etape=a-approuver');
+  });
+
+  it('TCK-4095 (P395.02) — la fin de période s’arrête à aujourd’hui', async () => {
+    const user = userEvent.setup();
+    monter();
+    await user.click(await screen.findByRole('button', { name: 'Clôturer une période…' }));
+    await attendreAucunJourAVenir(user, within(await screen.findByTestId('cloture-etape-1')).getByRole('button', { name: 'Fin de période' }));
   });
 
   it('un 409 `platform_payout.preview_stale` rend l’aperçu recalculé, sans erreur ; la suite part avec la nouvelle empreinte', async () => {

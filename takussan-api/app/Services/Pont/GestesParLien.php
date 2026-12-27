@@ -13,6 +13,7 @@ use App\Models\PropertyVisit;
 use App\Models\User;
 use App\Services\Inventory\GestesDeLEtatDesLieux;
 use App\Services\Inventory\InventorySignatureService;
+use App\Services\Maintenance\MaintenanceQueue;
 use App\Services\Messaging\SujetsDuFil;
 use App\Services\Model\MaintenanceRequestService;
 use App\Services\Signature\SignatureOtpService;
@@ -168,10 +169,11 @@ final class GestesParLien
         };
     }
 
-    /** TCK-3763 (P325.05) — la visite attend toujours sa confirmation, mais son heure est passée. */
+    /** TCK-3763 (P325.05), TCK-4059 (P359.01) — la réponse est toujours attendue, mais l'heure de la visite ou le jour du passage est passé. */
     public static function heurePassee(string $geste, Model $objet): bool
     {
-        return $geste === 'property_visit.confirm' && $objet instanceof PropertyVisit && GestesDeLaVisite::heurePassee($objet);
+        return $geste === 'property_visit.confirm' && $objet instanceof PropertyVisit && GestesDeLaVisite::heurePassee($objet)
+            || $geste === 'maintenance_request.accept' && $objet instanceof MaintenanceRequest && MaintenanceQueue::slotPast($objet->scheduled_at);
     }
 
     private static function estPartie(Inventory $inventaire, User $compte): bool

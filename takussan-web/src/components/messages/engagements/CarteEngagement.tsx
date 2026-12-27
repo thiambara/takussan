@@ -67,8 +67,8 @@ export function CarteEngagement({ objet, conversationId, code }: CarteEngagement
         {libelle}
       </LienDeCarte>
     ) : null;
-  const plein = (g: GesteDEngagement, libelle: string) => (
-    <Button type="button" className={CLASSE_DU_GESTE} disabled={geste.isPending} aria-busy={geste.isPending || undefined} onClick={() => appeler(g)}>
+  const plein = (g: GesteDEngagement, libelle: string, action?: () => void) => (
+    <Button type="button" className={CLASSE_DU_GESTE} disabled={geste.isPending} aria-busy={geste.isPending || undefined} onClick={action ?? (() => appeler(g))}>
       {libelle}
     </Button>
   );
@@ -134,10 +134,12 @@ export function CarteEngagement({ objet, conversationId, code }: CarteEngagement
     liens = [lien('not_yet', t('pasEncore'))];
   } else {
     const libelleTenu = porteur || beneficiaire ? t('cEstFait') : t('marquerTenu');
-    if (permis.has('confirm')) principal = plein('confirm', t('jeConfirme'));
+    // TCK-4059 (P359.04) — une échéance déjà passée ne se confirme plus telle quelle (`commitment.due_in_past`) : une autre date.
+    const passee = objet.due_at ? new Date(objet.due_at).getTime() <= maintenant.getTime() : false;
+    if (permis.has('confirm')) principal = passee ? plein('confirm', t('proposerUneAutreDate'), () => setFeuille('autreDate')) : plein('confirm', t('jeConfirme'));
     else if (permis.has('keep')) principal = plein('keep', libelleTenu);
     liens = [
-      permis.has('confirm') ? lien('confirm', t('proposerUneAutreDate'), () => setFeuille('autreDate')) : null,
+      permis.has('confirm') && !passee ? lien('confirm', t('proposerUneAutreDate'), () => setFeuille('autreDate')) : null,
       permis.has('confirm') ? lien('keep', libelleTenu) : null,
       lien('update', porteur ? t('proposerUneAutreDate') : t('accorderUneNouvelleDate'), () => setFeuille('autreDate')),
       porteur ? null : lien('update', t('modifier'), () => setFeuille('modifier')),

@@ -581,6 +581,7 @@ return [
         'property_deleted' => 'This lease\'s property has been deleted: the lease can no longer be sent for signature. Create a new lease on one of the agency\'s properties.',
         'resend_too_soon' => 'A code was just sent: wait a minute before asking for another one.',
         'terms_changed' => 'The lease changed while the contract was being prepared: nothing was frozen. Request the signature again.',
+        'term_over' => 'The end date of this lease has passed: it can no longer be signed here. Correct its dates, or record the contract already signed on paper.', // P359.03
         'sms_not_sent' => 'The code could not be sent by SMS: try again in a minute, or contact support.',
         'sms_limit_reached' => 'Too many codes requested by SMS within an hour: request a new one in :minutes min.',
         'no_destination' => 'There is no way to send you the code: verify your phone number from your profile, then try again.',
@@ -637,6 +638,7 @@ return [
         'reassign_after_completion' => 'The work is done: the job can no longer be reassigned.',
         // TCK-4044
         'schedule_changed_since_read' => 'The visit date has changed. Read it again before accepting.',
+        'slot_passed' => 'The planned visit date has passed. Propose a new slot to accept.', // P359.01
         'status_transition_invalid' => 'This maintenance status change is not allowed.',
         'terminal_request' => 'A closed or cancelled request can no longer be changed.',
         // TCK-2786

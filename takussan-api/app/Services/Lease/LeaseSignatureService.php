@@ -61,6 +61,7 @@ class LeaseSignatureService
         // TCK-3255 — avant le rendu, qui imprime le bien ; rejugé sous le verrou du bien plus bas.
         abort_code_unless(GestesDuBail::bienEnPlace($lease), 422, 'lease_signature.property_deleted');
         self::refuserUnBienFerme($lease);
+        abort_code_if(GestesDuBail::termePasse($lease), 422, 'lease_signature.term_over');
 
         $lease->loadMissing(['property.address', 'tenant.user', 'landlord', 'agency', 'guarantors']);
         // ADR-0042 §5 — la v1 exige un compte au locataire ; sinon, la voie papier.
@@ -424,6 +425,7 @@ class LeaseSignatureService
         // TCK-3011 (D4) — les règles d'`abilities.sign` (`GestesDuBail`), relues ici (sous verrou pour `sign`).
         abort_code_unless(GestesDuBail::signatureAttendue($lease), 409, 'lease_signature.not_requested');
         abort_code_unless(GestesDuBail::bienEnPlace($lease), 422, 'lease_signature.property_deleted');
+        abort_code_if(GestesDuBail::termePasse($lease), 422, 'lease_signature.term_over');
         // ADR-0042 §1 — on ne signe pas une empreinte sans document : le contrat figé doit exister et
         // avoir encore cette empreinte (fermé à l'échec, comme le téléchargement).
         abort_code_if($lease->frozenContractBytes() === null, 409, 'lease_signature.contract_missing');

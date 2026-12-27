@@ -75,8 +75,8 @@ final class SujetsDuFil
         'lease' => [
             'modele' => Lease::class, 'lecture' => 'view', 'sujet' => true,
             'projection' => [
-                'id', 'reference_number', 'type', 'status', 'start_date', 'end_date', 'monthly_rent',
-                'monthly_charges', 'currency', 'payment_frequency', 'property_id', 'landlord_id', 'agent_id',
+                'id', 'reference_number', 'type', 'status', 'start_date', 'end_date',
+                'early_termination_effective_date', 'monthly_rent', 'monthly_charges', 'currency', 'payment_frequency', 'property_id', 'landlord_id', 'agent_id',
                 'property.id', 'property.title', 'landlord.id', 'landlord.full_name', 'agent.id', 'agent.full_name',
                 'abilities',
             ],

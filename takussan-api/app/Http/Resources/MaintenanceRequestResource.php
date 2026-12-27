@@ -11,6 +11,7 @@ use App\Policies\MaintenanceRequestPolicy;
 use App\Services\Maintenance\AgencyResponseTime;
 use App\Services\Maintenance\InvitesDeLIntervention;
 use App\Services\Maintenance\MaintenanceQueue;
+use App\Services\Maintenance\MaintenanceQuoteWorkflow;
 use App\Services\Maintenance\MaintenanceStateMachine;
 use App\Services\Maintenance\OwnerApprovalThreshold;
 use App\Services\Maintenance\OwnerReminder;
@@ -291,6 +292,8 @@ class MaintenanceRequestResource extends BaseResource
         $canRespond = ! in_array($status, MaintenanceQueue::NOT_ACCEPTABLE, true)
             && $user->can('respondToAssignment', $mr) && $mr->accepted_at === null;
 
+        $decidesQuote = $user->can('decideQuote', $mr) && in_array($status, MaintenanceStateMachine::AWAITING_QUOTE_DECISION, true);
+
         // Mêmes portes que `UpdateStatusMaintenanceRequestRequest::authorize()` : `update` PUIS
         // (acteur, cible). Le demandeur n'a pas `update` : il confirme par son propre geste.
         $transitions = collect($user->can('update', $mr) ? $machine->targetsFrom($mr) : [])
@@ -305,8 +308,9 @@ class MaintenanceRequestResource extends BaseResource
             'can_request_quote' => $user->can('manageQuotes', $mr)
                 && $machine->canTransition($status, MaintenanceStatus::QuoteRequested),
             // ADR-0037 — en `awaiting_owner`, seul le bailleur du bien tranche : `decideQuote` le dit.
-            'can_decide_quote' => $user->can('decideQuote', $mr)
-                && in_array($status, MaintenanceStateMachine::AWAITING_QUOTE_DECISION, true),
+            'can_decide_quote' => $decidesQuote,
+            // TCK-4059 (P359.02) — un devis expiré se refuse encore, il ne s'approuve plus.
+            'can_approve_quote' => $decidesQuote && ! MaintenanceQuoteWorkflow::expired($mr),
             // TCK-3712 — la décision se reprend tant que les travaux n'ont pas commencé.
             'can_reopen_quote' => in_array($status, MaintenanceStateMachine::REOPENABLE_QUOTE, true) && $user->can('reopenQuote', $mr),
             'can_view_quote_pdf' => $mr->quote_submitted_at !== null && $user->can('viewQuote', $mr),

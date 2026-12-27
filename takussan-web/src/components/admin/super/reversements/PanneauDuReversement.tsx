@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/context/AuthContext';
 import { commenceParUneVoyelle } from '@/lib/audit-events';
+import { aujourdhuiADakar } from '@/lib/finances/date-d-encaissement';
 import { useFormatteurs, VALEUR_ABSENTE, type Formatteurs } from '@/lib/format/useFormatteurs';
 import { GESTE_SUPER_ADMIN } from '@/lib/navigation/inventaire-console';
 import {
@@ -443,7 +444,7 @@ function GesteDeLEtape({ payout }: { readonly payout: PlatformPayout }) {
   const { user } = useAuth();
   const [ouvert, setOuvert] = useState<GesteOuvert>(null);
   const [reference, setReference] = useState('');
-  const [dateDuVirement, setDateDuVirement] = useState(() => new Date().toISOString().slice(0, 10));
+  const [dateDuVirement, setDateDuVirement] = useState(() => aujourdhuiADakar());
   const [motif, setMotif] = useState('');
 
   if (payout.status !== 'pending' && payout.status !== 'approved') return null;
@@ -520,6 +521,7 @@ function GesteDeLEtape({ payout }: { readonly payout: PlatformPayout }) {
             <DatePicker
               value={dateDuVirement}
               onValueChange={setDateDuVirement}
+              max={aujourdhuiADakar()}
               aria-label={t('dateDuVirement')}
               buttonClassName="h-9 w-full"
             />

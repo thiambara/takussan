@@ -581,6 +581,7 @@ return [
         'property_deleted' => 'Le bien de ce bail a été supprimé : le bail ne peut plus être envoyé en signature. Créez un nouveau bail sur un bien de l\'agence.',
         'resend_too_soon' => 'Un code vient d\'être envoyé : patientez une minute avant d\'en demander un autre.',
         'terms_changed' => 'Le bail a été modifié pendant la préparation du contrat : rien n\'a été figé. Relancez la demande de signature.',
+        'term_over' => 'La date de fin de ce bail est passée : il ne se signe plus ici. Corrigez ses dates, ou enregistrez le contrat déjà signé sur papier.', // P359.03
         'sms_not_sent' => 'Le code n\'a pas pu partir par SMS : réessayez dans une minute, ou contactez le support.',
         'sms_limit_reached' => 'Trop de codes demandés par SMS en une heure : redemandez-en un dans :minutes min.',
         'no_destination' => 'Aucun moyen de vous envoyer le code : vérifiez votre numéro de téléphone depuis votre profil, puis réessayez.',
@@ -637,6 +638,7 @@ return [
         'reassign_after_completion' => 'Les travaux sont terminés : l\'intervention ne se réassigne plus.',
         // TCK-4044
         'schedule_changed_since_read' => 'La date du passage a changé. Relisez-la avant d\'accepter.',
+        'slot_passed' => 'Le passage prévu est passé. Proposez un nouveau créneau pour accepter.', // P359.01
         'status_transition_invalid' => 'Ce changement de statut de l\'intervention n\'est pas autorisé.',
         'terminal_request' => 'Une demande clôturée ou annulée ne se modifie plus.',
         // TCK-2786

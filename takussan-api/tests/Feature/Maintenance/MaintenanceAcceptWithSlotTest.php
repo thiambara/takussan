@@ -291,4 +291,27 @@ class MaintenanceAcceptWithSlotTest extends TestCase
     {
         return AppNotification::query()->where('user_id', $user->id)->where('code', $code)->count();
     }
+
+    /** TCK-4059 (P359.01) — un passage prévu un jour déjà passé ne s'accepte pas tel quel ; avec un nouveau créneau, si. */
+    public function test_un_passage_deja_passe_ne_s_accepte_qu_avec_un_nouveau_creneau(): void
+    {
+        ['mr' => $mr, 'provider' => $provider] = $this->maintenanceScenario(MaintenanceStatus::Assigned, ['scheduled_at' => '2026-11-07 10:00:00']);
+        Sanctum::actingAs($provider);
+
+        $this->postJson("/api/maintenance-requests/{$mr->id}/accept")
+            ->assertStatus(422)->assertJsonPath('code', 'maintenance.slot_passed');
+        $this->assertNull($mr->refresh()->accepted_at);
+
+        $this->postJson("/api/maintenance-requests/{$mr->id}/accept", ['scheduled_at' => '2026-11-12T10:00:00'])->assertOk();
+        $this->assertSame('2026-11-12 10:00:00', $mr->refresh()->scheduled_at->format('Y-m-d H:i:s'));
+    }
+
+    /** Le jour même, même l'heure passée, l'acceptation reste possible. */
+    public function test_un_passage_du_jour_s_accepte_encore(): void
+    {
+        ['mr' => $mr, 'provider' => $provider] = $this->maintenanceScenario(MaintenanceStatus::Assigned, ['scheduled_at' => '2026-11-11 07:00:00']);
+        Sanctum::actingAs($provider);
+
+        $this->postJson("/api/maintenance-requests/{$mr->id}/accept")->assertOk();
+    }
 }

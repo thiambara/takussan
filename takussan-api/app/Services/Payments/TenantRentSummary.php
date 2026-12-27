@@ -12,6 +12,7 @@ use App\Models\Property;
 use App\Models\User;
 use App\Rules\PersonnelDeLAgence;
 use App\Services\Dashboard\CollectedPayments;
+use App\Services\Lease\BauxEnCours;
 use App\Services\Media\PublicPhotoUrl;
 use App\Services\Messaging\MessagingReach;
 use App\Services\Model\LeaseService;
@@ -107,8 +108,8 @@ final class TenantRentSummary
                 'monthly_rent' => $lease->monthly_rent !== null ? (float) $lease->monthly_rent : null,
                 'monthly_charges' => $lease->monthly_charges !== null ? (float) $lease->monthly_charges : null,
                 'currency' => $lease->currency?->value,
-                // TCK-2851 — jusqu'à quand court le bail.
-                'end_date' => $lease->end_date?->toDateString(),
+                // TCK-2851 — jusqu'à quand court le bail ; TCK-4060 — en préavis, la date de sortie.
+                'end_date' => BauxEnCours::finEffective($lease)?->toDateString(),
                 'property' => $lease->property ? [
                     'id' => $lease->property->id,
                     'title' => $lease->property->title,

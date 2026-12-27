@@ -190,6 +190,8 @@ return [
         'jour' => 'Le champ :attribute doit être une date au format AAAA-MM-JJ, entre :min et :max.',
         // TCK-4015 (ADR-0158, point 7) — la date d'un règlement saisi à la main.
         'encaissement_futur' => 'La date de l’encaissement ne peut pas être dans le futur.',
+        // TCK-4095 — la date d'un fait accompli (virement, clôture, état des lieux, facture émise).
+        'fait_futur' => 'La date ne peut pas être dans le futur.',
     ],
     'max_guarantors_reached' => 'Benn luwé du mën a am lu ëpp 3 ñu koy wóolu.',
     'bounds_format' => 'Barabu :attribute bi war na am ñeent nimero ñu taxaw ci virgule : sw_lat,sw_lng,ne_lat,ne_lng.',
@@ -270,6 +272,7 @@ return [
         'effective_date' => ['today' => 'tey'],
         'expires_at' => ['now' => 'léegi'],
         'scheduled_at' => ['now' => 'léegi'],
+        'ends_at' => ['now' => 'maintenant', 'today' => 'aujourd’hui'],
         'starts_at' => ['now' => 'léegi'],
         'trial_ends_at' => ['now' => 'léegi'],
     ],

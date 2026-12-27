@@ -247,6 +247,8 @@ export type ProjectionIntervention = {
   readonly assignee?: Partie;
   readonly abilities?: {
     readonly can_decide_quote?: boolean;
+    /** TCK-4059 — faux sur un devis expiré : il se refuse encore, il ne s'approuve plus. */
+    readonly can_approve_quote?: boolean;
     readonly can_view_quote_pdf?: boolean;
     readonly can_request_reschedule?: boolean;
     readonly [geste: string]: unknown;
@@ -308,6 +310,7 @@ export type ProjectionBail = {
   readonly status?: string | null;
   readonly start_date?: string | null;
   readonly end_date?: string | null;
+  readonly early_termination_effective_date?: string | null;
   readonly monthly_rent?: number | null;
   readonly currency?: string | null;
   readonly property?: { readonly id: number; readonly title?: string | null } | null;

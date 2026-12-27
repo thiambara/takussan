@@ -125,6 +125,7 @@ function DevisADecider({
   const erreurDuGeste = useErreurDuGeste();
   const geste = useGesteDeLaCarte(conversationId, clesDeLObjet.intervention());
   const [refus, setRefus] = useState(false);
+  const devisExpire = objet.abilities?.can_approve_quote === false;
   // TCK-3712 — « Approuver » ouvre la confirmation, qui redit le montant.
   const [accord, setAccord] = useState(false);
   const approuver = () =>
@@ -138,15 +139,17 @@ function DevisADecider({
       ton="attend"
       erreur={erreurDuGeste(geste.error)}
       geste={
-        <Button
-          type="button"
-          className={CLASSE_DU_GESTE}
-          disabled={geste.isPending}
-          aria-busy={geste.isPending || undefined}
-          onClick={() => setAccord(true)}
-        >
-          {t('approuver')}
-        </Button>
+        devisExpire ? undefined : (
+          <Button
+            type="button"
+            className={CLASSE_DU_GESTE}
+            disabled={geste.isPending}
+            aria-busy={geste.isPending || undefined}
+            onClick={() => setAccord(true)}
+          >
+            {t('approuver')}
+          </Button>
+        )
       }
       liens={
         <LienDeCarte onClick={() => setRefus(true)} disabled={geste.isPending}>
@@ -155,6 +158,7 @@ function DevisADecider({
       }
     >
       <Chiffre>{montant}</Chiffre>
+      {devisExpire ? <TexteDeCarte>{t('devisExpire')}</TexteDeCarte> : null}
       {prestataire ? <TexteDeCarte>{t('par', { nom: prestataire })}</TexteDeCarte> : null}
       <ConfirmerLeDevis open={accord} onOpenChange={setAccord} titre={t('confirmer.titre')} montant={montant} action={t('confirmer.action', { montant })} enCours={geste.isPending} onConfirmer={approuver}>
         {prestataire ? t('confirmer.texte', { nom: prestataire }) : t('confirmer.texteSansNom')}

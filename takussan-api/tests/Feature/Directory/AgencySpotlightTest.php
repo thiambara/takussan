@@ -31,6 +31,8 @@ class AgencySpotlightTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // Les périodes de ce fichier sont de décembre 2026 : une période déjà finie est refusée (TCK-4059).
+        $this->travelTo('2026-11-20 10:00:00');
         $this->dakar = GeoCity::factory()->create(['name' => 'Dakar', 'slug' => 'dakar']);
     }
 
@@ -78,6 +80,17 @@ class AgencySpotlightTest extends TestCase
         // Pour le super-admin, un identifiant inconnu reste un 404 (la ligne se cherche après la garde).
         $this->deleteJson("/api/admin/agency-spotlights/{$id}")->assertNotFound();
         $this->assertTrue(Activity::query()->where('event', 'super_admin_agency_spotlight_revoked')->exists());
+    }
+
+    /** TCK-4059 (P359.05) — une place déjà finie ne s'offre pas : elle ne se serait jamais vue. */
+    public function test_une_periode_deja_finie_est_refusee(): void
+    {
+        $agence = $this->agence('Teranga', 1);
+        $this->actingAsRole('super_admin');
+
+        $this->offrir($agence, null, now()->subDays(9)->toIso8601String(), now()->subDays(2)->toIso8601String())
+            ->assertStatus(422)->assertJsonValidationErrors(['ends_at']);
+        $this->offrir($agence, null, now()->subDays(2)->toIso8601String(), now()->addDays(2)->toIso8601String())->assertCreated();
     }
 
     /** AC1 — deux places qui se chevauchent sur Dakar : la seconde est refusée (422), la base n'en garde qu'une. */

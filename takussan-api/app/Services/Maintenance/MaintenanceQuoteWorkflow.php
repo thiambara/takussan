@@ -260,11 +260,13 @@ class MaintenanceQuoteWorkflow
 
     private function assertNotExpired(MaintenanceRequest $mr): void
     {
-        abort_code_if(
-            $mr->quote_valid_until !== null && $mr->quote_valid_until->endOfDay()->isPast(),
-            422,
-            'maintenance.quote_expired',
-        );
+        abort_code_if(self::expired($mr), 422, 'maintenance.quote_expired');
+    }
+
+    /** Le devis n'est plus valable ; `abilities.can_approve_quote` le lit aussi (TCK-4059). */
+    public static function expired(MaintenanceRequest $mr): bool
+    {
+        return $mr->quote_valid_until !== null && $mr->quote_valid_until->endOfDay()->isPast();
     }
 
     private function isLandlord(MaintenanceRequest $mr, int $userId): bool

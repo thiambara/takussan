@@ -20,6 +20,9 @@ import { withIntl } from '@/test/intl';
 import type { BailDeLaListe, EntreeDAttention } from '@/lib/queries/leases-file';
 import type { PaymentHistoryRow } from '@/types/invoice';
 
+import type { LectureDuBail } from '../lecture';
+import { LigneDuBail, TableDesBaux } from '../PiecesDesBaux';
+
 const DICTIONNAIRES = { fr, en, wo } as const;
 const LIEN = 'https://www.takussan.com/pay/k7Qm2xR9';
 const L = fr.lease.liste;
@@ -675,5 +678,24 @@ describe('TCK-2644 — le bailleur', () => {
     expect(document.querySelector('[data-slot="geste-du-bail"]')).toBeNull();
     expect(requetes('/api/leases/summary')).toHaveLength(0);
     expect(requetes('/api/leases').at(-1)!.get('filter[a_traiter]')).toBeNull();
+  });
+});
+
+describe('TCK-4060 (P360.04) — la fin affichée est celle où le bail finit vraiment', () => {
+  const lecture = { locataire: () => 'Awa', bien: () => 'Villa', reference: () => 'LS', agent: () => '—' } as unknown as LectureDuBail;
+  const baux = [
+    bail(1, null, { status: 'terminating', end_date: '2027-08-31', early_termination_effective_date: '2026-12-31' }),
+    bail(2, null, { status: 'terminated', end_date: '2027-08-31', terminated_at: '2026-10-15T09:00:00Z' }),
+    bail(3, null, { status: 'active', end_date: '2027-08-31' }),
+  ];
+
+  it.each([
+    ['le tableau', () => <TableDesBaux baux={baux} lecture={lecture} />],
+    ['les cartes', () => baux.map((b) => <LigneDuBail key={b.id} bail={b} lecture={lecture} />)],
+  ])('%s : sortie en préavis, jour de résiliation, sinon le terme', (_nom, piece) => {
+    const { container } = render(withIntl(<>{piece()}</>));
+    expect(container).toHaveTextContent('31 déc. 2026');
+    expect(container).toHaveTextContent('15 oct. 2026');
+    expect(screen.getAllByText(/31 août 2027/)).toHaveLength(1);
   });
 });
