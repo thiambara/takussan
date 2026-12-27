@@ -99,13 +99,14 @@ final class CodesDuFil
 
         // TCK-2961 (ADR-0128 § 3) — les objets parlent dans leur fil ({@see FilDeLObjet}). Des dates, des
         // codes et des identifiants : le montant d'une échéance se relit par sa projection, pour le lecteur.
-        'lease_payment.due_soon' => ['objet' => 'lease_payment', 'nature' => self::NATURE_EVENEMENT, 'data' => ['due_date'], 'attend' => true],
-        'lease_payment.overdue' => ['objet' => 'lease_payment', 'nature' => self::NATURE_EVENEMENT, 'data' => ['due_date', 'days_late'], 'attend' => true],
-        'lease_payment.reminded' => ['objet' => 'lease_payment', 'nature' => self::NATURE_EVENEMENT, 'data' => ['due_date'], 'attend' => true],
+        // TCK-4058 — `kind` : ce qu'est l'échéance quand elle n'est pas un loyer (`NotificationCode::NATURES`).
+        'lease_payment.due_soon' => ['objet' => 'lease_payment', 'nature' => self::NATURE_EVENEMENT, 'data' => ['due_date', 'kind'], 'attend' => true],
+        'lease_payment.overdue' => ['objet' => 'lease_payment', 'nature' => self::NATURE_EVENEMENT, 'data' => ['due_date', 'days_late', 'kind'], 'attend' => true],
+        'lease_payment.reminded' => ['objet' => 'lease_payment', 'nature' => self::NATURE_EVENEMENT, 'data' => ['due_date', 'kind'], 'attend' => true],
         // `method` : le CODE du moyen (`PaymentMethod`), jamais un numéro ni un nom.
-        'lease_payment.paid' => ['objet' => 'lease_payment', 'nature' => self::NATURE_EVENEMENT, 'data' => ['method'], 'eteint' => self::LOYER_ATTENDU],
+        'lease_payment.paid' => ['objet' => 'lease_payment', 'nature' => self::NATURE_EVENEMENT, 'data' => ['method', 'kind'], 'eteint' => self::LOYER_ATTENDU],
         // Un reçu ne s'émet que pour une échéance réglée.
-        'lease_payment.receipt_issued' => ['objet' => 'lease_payment', 'nature' => self::NATURE_EVENEMENT, 'data' => [], 'eteint' => self::LOYER_ATTENDU],
+        'lease_payment.receipt_issued' => ['objet' => 'lease_payment', 'nature' => self::NATURE_EVENEMENT, 'data' => ['kind'], 'eteint' => self::LOYER_ATTENDU],
         // TCK-3743 — annulée par la sortie du bail ou son renouvellement : plus rien n'est à payer.
         'lease_payment.cancelled' => ['objet' => 'lease_payment', 'nature' => self::NATURE_EVENEMENT, 'data' => ['due_date'], 'eteint' => self::LOYER_ATTENDU],
         'lease.notice_given' => ['objet' => 'lease', 'nature' => self::NATURE_EVENEMENT, 'data' => ['effective_date']],

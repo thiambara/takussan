@@ -345,6 +345,18 @@ return [
         'holder' => 'the person who made it',
     ],
 
+    // TCK-4058 — ce qu'est une échéance de bail qui n'est pas un loyer (`NotificationCode::PARAM_PAYMENT_KIND`).
+    'payment_kinds' => [
+        'deposit' => 'security deposit',
+        'charges' => 'charges',
+        'regularization' => 'charges adjustment',
+        'penalty' => 'penalty',
+        'sale_price' => 'sale price',
+    ],
+    'payment_kinds_sms' => [
+        'regularization' => 'adjustment',
+    ],
+
     // TCK-588 (ADR-0032) — une notification est un CODE rendu par surface dans la langue du destinataire : `codes.<code>.<surface>` (title, body, sms ; mail_subject/mail_body retombent sur title/body ; `_link` quand le lien de paiement est fourni). LangGroupParityTest garde les trois langues.
     'codes' => [
         // TCK-2704 — une Vedette ou un Badge a pris fin (`BoostEndedNotification`, texte venu de `credits.boost.ended`).
@@ -447,6 +459,12 @@ return [
                 'body_charges_link' => 'Your charges of :amount for :property are due on :due_date. Pay online: :payment_url',
                 'sms_charges' => 'Takussan: charges of :amount due on :due_date (:property).',
                 'sms_charges_link' => 'Takussan: charges of :amount due on :due_date. Pay: :payment_url',
+                // TCK-4058 — l'échéance n'est pas un loyer : le texte la nomme.
+                'title_kind' => 'Due on :due_date: :kind',
+                'body_kind' => 'You have :amount left to pay for :property (:kind), by :due_date.',
+                'body_kind_link' => 'You have :amount left to pay for :property (:kind), by :due_date. Pay online: :payment_url',
+                'sms_kind' => 'Takussan: :kind, :amount due on :due_date (:property).',
+                'sms_kind_link' => 'Takussan: :kind, :amount due on :due_date. Pay: :payment_url',
             ],
             'overdue' => [
                 'title' => 'Rent overdue',
@@ -466,6 +484,12 @@ return [
                 'body_charges_link' => '{1} Your charges of :amount for :property, due on :due_date, are :days day overdue. Pay online: :payment_url|[0,*] Your charges of :amount for :property, due on :due_date, are :days days overdue. Pay online: :payment_url',
                 'sms_charges' => '{1} Takussan: charges of :amount are :days day overdue (:property).|[0,*] Takussan: charges of :amount are :days days overdue (:property).',
                 'sms_charges_link' => '{1} Takussan: charges of :amount are :days day overdue. Pay: :payment_url|[0,*] Takussan: charges of :amount are :days days overdue. Pay: :payment_url',
+                // TCK-4058 — l'échéance n'est pas un loyer : le texte la nomme.
+                'title_kind' => 'Overdue: :kind',
+                'body_kind' => '{1} You still owe :amount for :property (:kind). It was due on :due_date, :days day ago.|[0,*] You still owe :amount for :property (:kind). It was due on :due_date, :days days ago.',
+                'body_kind_link' => '{1} You still owe :amount for :property (:kind). It was due on :due_date, :days day ago. Pay online: :payment_url|[0,*] You still owe :amount for :property (:kind). It was due on :due_date, :days days ago. Pay online: :payment_url',
+                'sms_kind' => '{1} Takussan: :kind, :amount :days day overdue (:property).|[0,*] Takussan: :kind, :amount :days days overdue (:property).',
+                'sms_kind_link' => '{1} Takussan: :kind, :amount :days day overdue. Pay: :payment_url|[0,*] Takussan: :kind, :amount :days days overdue. Pay: :payment_url',
             ],
             'overdue_landlord' => [
                 'title' => 'Unpaid rent: :property',
@@ -479,11 +503,15 @@ return [
                 'title_charges' => 'Unpaid charges: :property',
                 'body_charges' => '{1} The charges of :amount from :tenant for :property are :days day overdue.|[0,*] The charges of :amount from :tenant for :property are :days days overdue.',
                 'sms_charges' => '{1} Takussan: charges of :amount from :tenant (:property) are :days day overdue.|[0,*] Takussan: charges of :amount from :tenant (:property) are :days days overdue.',
+                // TCK-4058 — l'échéance n'est pas un loyer : le texte la nomme.
+                'title_kind' => 'Unpaid (:kind): :property',
+                'body_kind' => '{1} :tenant still owes :amount for :property (:kind), :days day overdue.|[0,*] :tenant still owes :amount for :property (:kind), :days days overdue.',
+                'sms_kind' => '{1} Takussan: :kind, :amount from :tenant (:property) :days day overdue.|[0,*] Takussan: :kind, :amount from :tenant (:property) :days days overdue.',
             ],
             'overdue_digest' => [
-                'title' => '{1} :count overdue rent|[0,*] :count overdue rents',
+                'title' => '{1} :count overdue payment|[0,*] :count overdue payments',
                 'body' => '{1} :count payment on your leases is overdue, totalling :total.|[0,*] :count payments on your leases are overdue, totalling :total.',
-                'sms' => '{1} Takussan: :count overdue rent (:total).|[0,*] Takussan: :count overdue rents (:total).',
+                'sms' => '{1} Takussan: :count overdue payment (:total).|[0,*] Takussan: :count overdue payments (:total).',
             ],
             'recorded' => [
                 'title' => 'Payment recorded',
@@ -496,6 +524,9 @@ return [
                 'title' => 'Rent received: :property',
                 'body' => ':tenant paid :amount for :property.',
                 'sms' => 'Takussan: :tenant paid :amount (:property).',
+                // TCK-4058 — l'échéance n'est pas un loyer : le texte la nomme.
+                'title_kind' => 'Payment received: :property',
+                'body_kind' => ':tenant paid :amount for :property (:kind).',
             ],
             'deposit_received_landlord' => [
                 'title' => 'Deposit received: :property',
@@ -518,11 +549,18 @@ return [
                 'title' => 'Refund: :property',
                 'body' => 'A refund of :amount was made on your rent payment for :property. Your receipt no longer covers the refunded amount.',
                 'sms' => 'Takussan: refund of :amount on your rent (:property).',
+                // TCK-4058 — l'échéance n'est pas un loyer : le texte la nomme.
+                'body_kind' => 'A refund of :amount was made on your payment for :property (:kind). Your receipt no longer covers the refunded amount.',
+                'sms_kind' => 'Takussan: refund of :amount on your payment, :kind (:property).',
             ],
             'refunded_landlord' => [
                 'title' => 'Rent refunded: :property',
                 'body' => ':amount of the rent paid by :tenant for :property was refunded through the online payment method.',
                 'sms' => 'Takussan: :amount of the rent from :tenant (:property) refunded.',
+                // TCK-4058 — l'échéance n'est pas un loyer : le texte la nomme.
+                'title_kind' => 'Payment refunded: :property',
+                'body_kind' => ':amount paid by :tenant for :property (:kind) was refunded through the online payment method.',
+                'sms_kind' => 'Takussan: :amount paid by :tenant (:property, :kind) refunded.',
             ],
             // TCK-2793 — the late fee paid on its own, refunded through the online payment method.
             'late_fee_refunded' => [

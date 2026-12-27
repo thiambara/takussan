@@ -72,6 +72,8 @@ function TeteDu({ resume, dus, historique, onCommentPayerALAgence }: Omit<TetePr
   const morceaux = [
     c.loyers > 0 ? t('morceaux.loyers', { n: c.loyers }) : null,
     c.charges > 0 ? t('morceaux.charges', { n: c.charges }) : null,
+    c.regularisations > 0 ? t('morceaux.regularisations', { n: c.regularisations }) : null,
+    c.penalitesPosees > 0 ? t('morceaux.penalitesPosees', { n: c.penalitesPosees }) : null,
     c.penalites > 0
       ? c.moisDesPenalites.length > 0
         ? t('morceaux.penalitesDe', { n: c.penalites, mois: liste([...new Set(c.moisDesPenalites.map(mois))]) })
@@ -156,6 +158,8 @@ function LigneDuDetail({
       ? mois
         ? t('penaliteDe', { mois, voyelle })
         : t('penalite')
+      : ligne.kind === 'regularization' || ligne.kind === 'penalty'
+        ? t(ligne.kind === 'penalty' ? 'penalitePosee' : 'regularisation')
       : ligne.kind === 'charges'
         ? mois
           ? t('chargesDe', { mois, voyelle })

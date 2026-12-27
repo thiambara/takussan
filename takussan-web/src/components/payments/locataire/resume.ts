@@ -11,6 +11,9 @@ export interface CompositionDuDu {
   readonly loyers: number;
   readonly charges: number;
   readonly penalites: number;
+  /** TCK-4058 — les lignes posées à la main par l'agence. */
+  readonly regularisations: number;
+  readonly penalitesPosees: number;
   /** Le début de période des loyers pénalisés, du plus récent au plus ancien (« octobre et juillet »). */
   readonly moisDesPenalites: readonly string[];
   readonly lieu: LieuDuReglement;
@@ -28,6 +31,8 @@ export function compositionDuDu(resume: Pick<ResumeDuLoyer, 'items' | 'parts'>):
     loyers: compte('rent'),
     charges: compte('charges'),
     penalites: compte('late_fee'),
+    regularisations: compte('regularization'),
+    penalitesPosees: compte('penalty'),
     moisDesPenalites,
     lieu: enLigne > 0 && aLAgence > 0 ? 'mixte' : enLigne > 0 ? 'en_ligne' : 'agence',
   };

@@ -29,7 +29,9 @@ use Illuminate\Support\Collection;
  *
  * - **`total_due`** : le reste dû des échéances de loyer ET de charges (TCK-2679,
  *   {@see LeaseService::SCHEDULED_PERIOD_TYPES}) échues ou dues aujourd'hui, PLUS toutes les
- *   pénalités restant dues, y compris sur un loyer payé (décision 8 du porteur, 2026-11-10). La
+ *   pénalités restant dues, y compris sur un loyer payé (décision 8 du porteur, 2026-11-10). TCK-4058 —
+ *   une régularisation ou une pénalité posée à la main y entre aussi : annoncée et relancée, elle
+ *   laissait la page dire « à jour ». La
  *   caution n'y est pas : elle n'est pas un terme périodique.
  * - **`parts.payable_online`** : la somme de `PaymentGatewayService::amountDue()` des échéances qui
  *   se paient en ligne — payables ET dont l'agence a un fournisseur actif, la porte du lien de
@@ -46,6 +48,9 @@ use Illuminate\Support\Collection;
  */
 final class TenantRentSummary
 {
+    /** TCK-4058 — ce que l'agence réclame au locataire ; la caution, argent détenu, reste à part. */
+    private const DUS = [...LeaseService::SCHEDULED_PERIOD_TYPES, LeasePaymentType::Regularization->value, LeasePaymentType::Penalty->value];
+
     public function __construct(private readonly PaymentGatewayService $gateway) {}
 
     /** @return array<string, mixed> */
@@ -253,7 +258,7 @@ final class TenantRentSummary
     }
 
     /**
-     * Les échéances périodiques dues, échues ou dues aujourd'hui, avec un reste.
+     * Les échéances réclamées ({@see DUS}), échues ou dues aujourd'hui, avec un reste.
      *
      * @param  list<int>  $customerIds
      * @return Collection<int, LeasePayment>
@@ -265,7 +270,7 @@ final class TenantRentSummary
         }
 
         return $this->ofTenant(CollectedPayments::leaseOwed(), $customerIds)
-            ->whereIn('lease_payments.payment_type', LeaseService::SCHEDULED_PERIOD_TYPES)
+            ->whereIn('lease_payments.payment_type', self::DUS)
             ->whereDate('lease_payments.due_date', '<=', $today)
             ->orderBy('lease_payments.due_date')
             ->orderBy('lease_payments.id')

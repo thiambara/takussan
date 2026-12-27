@@ -183,7 +183,8 @@ describe('CreatePayoutDialog — le calcul se lit, il ne se saisit pas (TCK-594)
     const user = userEvent.setup();
     await monterLeCalcul();
 
-    expect(screen.getAllByText('Loyer — bail BAIL-7')).toHaveLength(2);
+    expect(screen.getAllByText('Loyer — bail BAIL-7')).toHaveLength(1);
+    expect(screen.getByText('Charges — bail BAIL-7')).toBeInTheDocument(); // TCK-4058
     expect(screen.getByText('Intervention SPB-1')).toBeInTheDocument();
     expect(total('Net')).toBe('183000FCFA');
     expect(screen.getByText(/seuil d'approbation/)).toBeInTheDocument();
@@ -282,16 +283,18 @@ describe('CreatePayoutDialog — le calcul se lit, il ne se saisit pas (TCK-594)
       totals: { gross: 0, commission: 0, fees: 0, clawback: 0, net: 0, platform_fee: 0 },
       awaiting_platform: [
         { kind: 'lease_payment', id: 201, reference: 'BAIL-9', amount: 150000, currency: 'XOF', paid_at: '2026-09-10T10:00:00Z' },
+        { kind: 'lease_payment', id: 202, payment_type: 'charges', reference: 'BAIL-9', amount: 20000, currency: 'XOF', paid_at: '2026-09-10T10:00:00Z' },
         { kind: 'late_fee', id: 201, reference: 'BAIL-9', amount: 7500, currency: 'XOF', paid_at: '2026-09-12T10:00:00Z' },
       ],
       held_for_refund: [{ id: 301, booking_id: 12, booking_reference: 'RES-12', amount: 50000, currency: 'XOF', paid_at: '2026-09-11T10:00:00Z' }],
     });
 
     const retenues = within(screen.getByRole('region', { name: 'Pas encore reversable, hors du calcul' })).getAllByRole('listitem').map((li) => sansEspaces(li.textContent ?? ''));
-    expect(retenues).toHaveLength(3);
+    expect(retenues).toHaveLength(4);
     expect(retenues[0]).toMatch(/^Loyer—bailBAIL-9EnattenteduversementdeTakussan.*150000FCFA$/);
-    expect(retenues[1]).toMatch(/^Pénalitéderetard—bailBAIL-9EnattenteduversementdeTakussan.*7500FCFA$/);
-    expect(retenues[2]).toMatch(/^RéservationRES-12Remboursementàtraiter.*50000FCFA$/);
+    expect(retenues[1]).toMatch(/^Charges—bailBAIL-9/); // TCK-4058
+    expect(retenues[2]).toMatch(/^Pénalitéderetard—bailBAIL-9EnattenteduversementdeTakussan.*7500FCFA$/);
+    expect(retenues[3]).toMatch(/^RéservationRES-12Remboursementàtraiter.*50000FCFA$/);
     expect(total('Net')).toBe('0FCFA');
   });
 

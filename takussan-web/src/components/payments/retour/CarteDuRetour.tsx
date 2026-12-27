@@ -75,6 +75,9 @@ export interface CarteDuRetourProps {
   readonly dejaRegle?: boolean;
 }
 
+const NATURES = ['deposit', 'charges', 'regularization', 'penalty'] as const;
+const estNature = (v: unknown): v is (typeof NATURES)[number] => (NATURES as readonly unknown[]).includes(v);
+
 export function CarteDuRetour({
   issue,
   lien,
@@ -92,9 +95,12 @@ export function CarteDuRetour({
   const mesPaiements = useMesPaiements();
   const t = useTranslations('payments.retour');
   const tPasserelle = useTranslations('payments.gateway');
+  const tNature = useTranslations('payments.retour.natures');
   const f = useFormatteurs();
   const loyer = lien?.type === 'lease-payments';
   const reservation = lien?.type === 'booking-payments';
+  // TCK-4058 — l'échéance payée peut être une caution, des charges, une régularisation ou une pénalité : pas « ce loyer ».
+  const nature = loyer && estNature(paiement?.payment_type) ? paiement.payment_type : null;
   const fournisseur = estFournisseur(paiement?.provider) ? tPasserelle(`picker.providers.${paiement.provider}`) : null;
   // Le grand montant est celui que le fournisseur débite (`checkout_amount`), la ligne seule à défaut.
   // « dont pénalité de retard » est la part que le serveur a figée pour CE checkout
@@ -110,7 +116,7 @@ export function CarteDuRetour({
 
   const titre =
     issue === 'rembourse'
-      ? t(annulee ? (reservation ? 'rembourse.titreReservation' : 'rembourse.titreAnnulee') : loyer ? 'rembourse.titreLoyer' : 'rembourse.titre')
+      ? t(annulee ? (reservation ? 'rembourse.titreReservation' : 'rembourse.titreAnnulee') : loyer && nature === null ? 'rembourse.titreLoyer' : 'rembourse.titre')
       : issue === 'annulee' && reservation
         ? t('annulee.titreReservation')
         : t(TITRES[issue]);
@@ -126,7 +132,7 @@ export function CarteDuRetour({
           : t('attente.texte', { loyer: loyer ? 'oui' : 'non' });
       break;
     case 'confirme':
-      texte = t(loyer && paiement?.lease_id ? 'confirme.texteQuittance' : 'confirme.texte');
+      texte = t(loyer && paiement?.lease_id ? (nature === null ? 'confirme.texteQuittance' : 'confirme.texteRecu') : 'confirme.texte');
       break;
     case 'annulee':
       texte = t(reservation ? 'annulee.texteReservation' : 'annulee.texte');
@@ -147,7 +153,7 @@ export function CarteDuRetour({
 
   const mois = loyer && paiement?.period_start ? f.date(paiement.period_start, { month: 'long', year: 'numeric', dateStyle: undefined }) : null;
   // « Loyer de décembre », mais « Loyer d'avril » : l'élision devant une voyelle (fr).
-  const libelleDuMontant = mois ? t('detail.loyerDe', { mois, voyelle: /^[aeiouéèêh]/i.test(mois) ? 'oui' : 'non' }) : t('detail.montant');
+  const libelleDuMontant = nature ? tNature(nature) : mois ? t('detail.loyerDe', { mois, voyelle: /^[aeiouéèêh]/i.test(mois) ? 'oui' : 'non' }) : t('detail.montant');
   const statut =
     issue === 'attente'
       ? fournisseur
@@ -178,8 +184,8 @@ export function CarteDuRetour({
       : loyer && typeof paiement?.lease_id === 'number'
         ? {
             chemin: cheminApi`/api/leases/${paiement.lease_id}/receipts/${lien.id}/pdf`,
-            nom: `quittance-${paiement.reference_number ?? lien.id}.pdf`,
-            libelle: t('actions.telechargerQuittance'),
+            nom: `${nature === null ? 'quittance' : 'recu'}-${paiement.reference_number ?? lien.id}.pdf`,
+            libelle: t(nature === null ? 'actions.telechargerQuittance' : 'actions.telechargerRecu'),
           }
         : reservation
           ? {

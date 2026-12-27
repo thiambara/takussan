@@ -89,8 +89,10 @@ function FeuilleDePaiement({
   const mois = echeance.periodStart ? f.date(echeance.periodStart, { month: 'long', year: 'numeric', dateStyle: undefined }) : null;
   const voyelle = mois && commenceParUneVoyelle(mois) ? 'oui' : 'non';
   const charges = echeance.nature === 'charges';
-  const titre = mois ? t(charges ? 'titreCharges' : 'titreLoyer', { mois, voyelle }) : t(charges ? 'titreChargesSansMois' : 'titreLoyerSansMois');
-  const ligne = mois ? t(charges ? 'chargesDe' : 'loyerDe', { mois, voyelle }) : t(charges ? 'charges' : 'loyer');
+  // TCK-4058 — une régularisation ou une pénalité posée à la main n'est pas « le loyer de … ».
+  const autre = echeance.nature === 'regularization' ? 'Regularisation' : echeance.nature === 'penalty' ? 'PenalitePosee' : null;
+  const titre = autre ? t(`titre${autre}`) : mois ? t(charges ? 'titreCharges' : 'titreLoyer', { mois, voyelle }) : t(charges ? 'titreChargesSansMois' : 'titreLoyerSansMois');
+  const ligne = autre ? t(autre === 'Regularisation' ? 'regularisation' : 'penalitePosee') : mois ? t(charges ? 'chargesDe' : 'loyerDe', { mois, voyelle }) : t(charges ? 'charges' : 'loyer');
 
   const pied = (
     <div className="flex flex-col-reverse gap-2 md:flex-row md:justify-end">

@@ -16,6 +16,7 @@ use App\Services\Dashboard\CollectedPayments;
 use App\Services\Lease\LateFeeCalculator;
 use App\Services\Messaging\FilDeLObjet;
 use App\Services\Model\LeasePaymentService;
+use App\Services\Model\LeaseService;
 use App\Services\Model\NotificationService;
 use App\Services\Notifications\ContactSansCompte;
 use App\Services\Notifications\NotificationRenderer;
@@ -339,7 +340,7 @@ class SendLeasePaymentReminders implements ShouldQueue
                 ->all();
 
             if ($claimed !== []) {
-                yield $claimed;
+                yield from self::parRelance($claimed);
             }
         }
     }
@@ -380,34 +381,48 @@ class SendLeasePaymentReminders implements ShouldQueue
      * TCK-2706 (voie 2 du porteur, 2026-11-11) — le détail d'une relance qui porte des charges : le
      * solde du loyer (`rent`) et celui des charges (`charges`), qui font choisir le texte « loyer et
      * charges » ou « charges » ({@see NotificationCode::variant()}). Vide — le texte du loyer
-     * d'aujourd'hui, octet pour octet — pour un loyer seul, et pour un groupe qui porte autre chose
-     * que le loyer et les charges, ou deux échéances d'un même type : ces textes ne sauraient pas le
-     * dire, ni la relance donner un lien à chacune.
+     * d'aujourd'hui, octet pour octet — pour un loyer seul. TCK-4058 — toute autre échéance (une
+     * régularisation, une pénalité posée à la main) part seule ({@see parRelance()}) et dit sa nature.
      *
-     * @param  non-empty-list<LeasePayment>  $dues
+     * @param  non-empty-list<LeasePayment>  $dues  un groupe de {@see parRelance()}
      * @param  \Closure(LeasePayment): float  $montant  {@see dueAmount()} ou {@see payableAmount()}
-     * @return array<string, array{amount: string, currency: string}>
+     * @return array<string, array{amount: string, currency: string}|string>
      */
     private function detail(array $dues, \Closure $montant): array
     {
-        $byType = [];
-        foreach ($dues as $due) {
-            $type = $due->payment_type;
-            if (! in_array($type, [LeasePaymentType::Rent, LeasePaymentType::Charges], true) || isset($byType[$type->value])) {
-                return [];
-            }
-            $byType[$type->value] = $due;
-        }
-        if (! isset($byType[LeasePaymentType::Charges->value])) {
-            return [];
-        }
-
         $detail = [];
-        foreach ($byType as $type => $due) {
-            $detail[$type] = NotificationRenderer::money($montant($due), $due->currency);
+        foreach ($dues as $due) {
+            if (! in_array($due->payment_type, [LeasePaymentType::Rent, LeasePaymentType::Charges], true)) {
+                return NotificationCode::natureDe($due->payment_type);
+            }
+            $detail[$due->payment_type->value] = NotificationRenderer::money($montant($due), $due->currency);
         }
 
-        return $detail;
+        return isset($detail[LeasePaymentType::Charges->value]) ? $detail : [];
+    }
+
+    /**
+     * TCK-4058 — les échéances d'un même jour en relances que leurs textes savent dire : le loyer et ses charges
+     * ensemble, chaque autre ligne à part. Réunies, une régularisation et un loyer se lisaient « votre loyer » pour
+     * leur total, avec le seul lien du loyer.
+     *
+     * @param  non-empty-list<LeasePayment>  $dues  le loyer en tête
+     * @return list<non-empty-list<LeasePayment>>
+     */
+    private static function parRelance(array $dues): array
+    {
+        $terme = [];
+        $seules = [];
+        foreach ($dues as $due) {
+            $type = $due->payment_type?->value;
+            if (in_array($type, LeaseService::SCHEDULED_PERIOD_TYPES, true) && ! isset($terme[$type])) {
+                $terme[$type] = $due;
+            } else {
+                $seules[] = [$due];
+            }
+        }
+
+        return $terme === [] ? $seules : [array_values($terme), ...$seules];
     }
 
     /**
@@ -513,7 +528,7 @@ class SendLeasePaymentReminders implements ShouldQueue
      */
     private static function parlerDansLeFil(LeasePayment $payment, string $code, array $data): void
     {
-        app(FilDeLObjet::class)->parler($payment, $code, $data, LeasePaymentService::locataireDe($payment));
+        app(FilDeLObjet::class)->parler($payment, $code, $data + NotificationCode::natureDe($payment->payment_type), LeasePaymentService::locataireDe($payment));
     }
 
     private static function agenceDuBail(?Lease $lease): ?int

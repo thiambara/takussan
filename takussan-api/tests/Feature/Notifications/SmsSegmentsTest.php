@@ -118,6 +118,19 @@ class SmsSegmentsTest extends TestCase
             return $jeux;
         }
         $avecLiens = array_key_exists('payment_url', $code->optionalParams());
+        // TCK-4058 — une échéance qui n'est pas un loyer, nommée, sans puis avec son lien.
+        if (in_array(NotificationCode::NATURE, $code->variantParams(), true)) {
+            foreach (NotificationCode::NATURES as $nature) {
+                $base = $this->params($code, false) + [NotificationCode::NATURE => $nature];
+                $jeux[] = [$base, self::MAX_SEGMENTS];
+                if ($avecLiens) {
+                    $jeux[] = [$base + ['payment_url' => self::LIEN], self::MAX_SEGMENTS];
+                }
+            }
+            if ($code === NotificationCode::LeasePaymentRefunded) {
+                return $jeux;
+            }
+        }
         $argent = NotificationRenderer::money(1250000, 'XOF');
         foreach (['rent_charges' => ['rent' => $argent, 'charges' => $argent], 'charges' => ['charges' => $argent]] as $variante => $detail) {
             $base = $this->params($code, false) + $detail;

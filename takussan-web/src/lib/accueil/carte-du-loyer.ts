@@ -6,7 +6,7 @@ import type { LigneDuDu, ProchainLoyer, ResumeDuLoyer } from '@/types/invoice';
  * l'API (`GET /api/me/rent-summary`, TCK-2649) : aucune addition ici, le total vient de l'API.
  *
  * La caution et sa restitution n'y entrent jamais : le résumé ne lit que les termes périodiques
- * (loyer, charges) et les pénalités, et `next_rent` que le loyer (`TenantRentSummary`).
+ * (loyer, charges), les régularisations et les pénalités (TCK-4058), et `next_rent` que le loyer (`TenantRentSummary`).
  *
  *  - `du` : il reste quelque chose d'échu. La carte dit le TOTAL, le retard (le plus long des lignes
  *    qui en portent un ; aucun quand aucune n'en porte), et « Payer » vise l'échéance de loyer ou de
@@ -39,7 +39,7 @@ export type CarteDuLoyer =
     }
   | { readonly genre: 'sansEcheance' };
 
-const PAYABLES: readonly string[] = ['rent', 'charges'];
+const PAYABLES: readonly string[] = ['rent', 'charges', 'regularization', 'penalty'];
 
 export function carteDuLoyer(resume: ResumeDuLoyer | null | undefined, aujourdHui: string): CarteDuLoyer | null {
   if (!resume) return null;

@@ -67,6 +67,8 @@ function useTitreDeLEcheance() {
   return (nature: string, debut: string | null) => {
     const mois = debut ? f.date(debut, { month: 'long', dateStyle: undefined }) : null;
     const voyelle = mois && commenceParUneVoyelle(mois) ? 'oui' : 'non';
+    if (nature === 'regularization') return t('regularisation');
+    if (nature === 'penalty') return t('penalitePosee');
     if (nature === 'charges') return mois ? t('chargesDe', { mois, voyelle }) : t('charges');
     return mois ? t('loyerDe', { mois, voyelle }) : t('loyer');
   };
