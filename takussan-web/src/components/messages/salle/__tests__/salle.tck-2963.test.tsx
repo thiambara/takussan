@@ -221,3 +221,13 @@ describe('TCK-3871 — un bail sans date de fin dit « sans terme »', () => {
     },
   );
 });
+
+describe('TCK-4060 (P360.04) — en préavis, le dossier et le bandeau disent la même date', () => {
+  it('la période du dossier finit à la sortie', async () => {
+    reponseDuBail = bail({ status: 'terminating', end_date: '2027-08-31', early_termination_effective_date: '2026-12-31' });
+    monter(<DossierDuFil conversation={salleDuBail()} forme="feuille" />);
+    const periode = (await screen.findByText('Période')).parentElement;
+    expect(periode).toHaveTextContent('→ 31 déc.');
+    expect(periode).not.toHaveTextContent('août');
+  });
+});

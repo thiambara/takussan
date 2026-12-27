@@ -143,6 +143,7 @@ const CHAMPS_DE_LA_LISTE = [
   'currency',
   'signed_at',
   'early_termination_effective_date',
+  'terminated_at',
   'property_id',
   'tenant_id',
   'landlord_id',

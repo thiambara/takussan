@@ -289,4 +289,14 @@ class PropertyOccupancyTest extends ApiTestCase
         $occupancy = $this->getJson("/api/properties/{$property->id}?include=occupancy")->assertOk()->json('data.occupancy');
         $this->assertSame(['occupied', 'late', 6, 'DIOUF'], [$occupancy['state'], $occupancy['current_month']['status'], $occupancy['current_month']['days_late'], $occupancy['tenant']['last_name']]);
     }
+
+    /** TCK-4060 (P360.01) — en préavis, la fin servie est celle de la sortie, pas le terme du contrat. */
+    public function test_un_bail_en_preavis_rend_sa_date_de_sortie(): void
+    {
+        $this->bail($this->bienLoue($this->agency, $this->owner, 'Préavis'), 'Moussa Fall', [
+            'status' => LeaseStatus::Terminating, 'end_date' => '2027-08-31', 'early_termination_effective_date' => '2026-12-31',
+        ]);
+
+        $this->assertStringStartsWith('2026-12-31', $this->rows()['Préavis']['occupancy']['lease']['end_date']);
+    }
 }

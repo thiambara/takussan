@@ -18,6 +18,7 @@ use App\Models\Property;
 use App\Models\PropertyVisit;
 use App\Models\Task;
 use App\Models\User;
+use App\Services\Lease\BauxEnCours;
 use App\Services\Lecture\InterventionsLisibles;
 use App\Services\Lecture\TachesLisibles;
 use App\Services\Maintenance\ProviderEligibility;
@@ -443,7 +444,8 @@ class CalendarEventCollector
             ->locations()
             ->whereIn('status', [LeaseStatus::Active, LeaseStatus::PendingSignature, LeaseStatus::Terminating])
             ->where(function (Builder $q) use ($start, $end) {
-                $q->whereBetween('end_date', [$start->toDateString(), $end->toDateString()])
+                // TCK-4060 — la fin d'un bail en préavis est sa date de sortie.
+                $q->whereRaw('('.BauxEnCours::FIN_EFFECTIVE_SQL.') BETWEEN ? AND ?', [$start->toDateString(), $end->toDateString()])
                     ->orWhere(fn (Builder $r) => $r->whereNotNull('renewed_from_lease_id')
                         ->whereBetween('start_date', [$start->toDateString(), $end->toDateString()]));
             });
@@ -452,7 +454,7 @@ class CalendarEventCollector
         $events = collect();
         foreach ($query->with('property:id,title,slug')->get() as $lease) {
             $renouvellement = $lease->renewed_from_lease_id !== null ? $lease->start_date : null;
-            foreach (['end' => $lease->end_date, 'renewal' => $renouvellement] as $kind => $date) {
+            foreach (['end' => BauxEnCours::finEffective($lease), 'renewal' => $renouvellement] as $kind => $date) {
                 if ($date === null) {
                     continue;
                 }

@@ -8,6 +8,7 @@ import { ChevronRight, FileText, FolderOpen } from 'lucide-react';
 import { EchecDeLecture } from '@/components/feedback';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/context/AuthContext';
+import { finDuBail } from '@/lib/fin-du-bail';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { lectureManquante } from '@/lib/nature-de-l-erreur';
 import { useBooking } from '@/lib/queries/bookings';
@@ -219,6 +220,7 @@ function DossierDuBail({ id, conversation }: { readonly id: number; readonly con
   const bail: BailDeLaSalle | undefined = data?.data;
   if (isError || !bail) return <p className="text-ui text-muted-foreground">{t('erreur')}</p>;
 
+  const fin = finDuBail(bail);
   const devise = bail.currency ?? 'XOF';
   const montant = (v: number | null | undefined) => f.montantCourt(v, devise);
   // Le personnel de l'agence du bail est le seul lecteur à qui l'API rend `commission_amount` : la
@@ -232,7 +234,7 @@ function DossierDuBail({ id, conversation }: { readonly id: number; readonly con
       <DocumentsDuBail id={id} />
       <Section titre={t('datesCles')}>
         {bail.payment_day ? <Ligne cle={t('echeance')} valeur={t('leJourDuMois', { jour: bail.payment_day })} /> : null}
-        <Ligne cle={t('periode')} valeur={t('periodeValeur', { debut: f.jourMois(bail.start_date), fin: bail.end_date ? f.jourMois(bail.end_date) : t('sansTerme') })} />
+        <Ligne cle={t('periode')} valeur={t('periodeValeur', { debut: f.jourMois(bail.start_date), fin: fin ? f.jourMois(fin) : t('sansTerme') })} />
         {bail.next_revision_date ? <Ligne cle={t('revisionPossible')} valeur={f.jourMois(bail.next_revision_date)} /> : null}
         {bail.notice_period_days ? <Ligne cle={t('preavis')} valeur={t('preavisJours', { n: bail.notice_period_days })} /> : null}
       </Section>

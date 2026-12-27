@@ -7,6 +7,7 @@ use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\Property;
 use App\Models\User;
+use App\Services\Lease\BauxEnCours;
 use App\Services\Payments\NextDueNotice;
 use App\Services\Payments\PaymentGatewayService;
 use App\Services\Payments\RentMonthStatus;
@@ -123,7 +124,8 @@ final class PropertyOccupancy
                 'type' => $lease->type?->value,
                 'status' => $lease->status?->value,
                 'start_date' => $lease->start_date,
-                'end_date' => $lease->end_date,
+                // TCK-4060 — en préavis, la date de sortie, pas le terme du contrat.
+                'end_date' => BauxEnCours::finEffective($lease),
             ],
             'tenant' => $this->tenantBlock($lease),
             'rent' => [

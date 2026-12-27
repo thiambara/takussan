@@ -46,6 +46,17 @@ describe('CustomerLinkedRecords', () => {
     expect(url).toContain('fields[properties]=id,title');
   });
 
+  it('TCK-4060 (P360.04) — un bail en préavis finit à sa sortie', async () => {
+    apiRequest.mockResolvedValueOnce({
+      data: [{ id: 5, status: 'terminating', start_date: '2025-09-01', end_date: '2027-08-31', early_termination_effective_date: '2026-12-31', property: { id: 2, title: 'F3 Mermoz' } }],
+      meta: { current_page: 1, last_page: 1, per_page: 20, total: 1 },
+    });
+    rendu('leases');
+
+    expect(await screen.findByText(/→ 31 déc\. 2026/)).toBeInTheDocument();
+    expect(decodeURIComponent(String(apiRequest.mock.calls[0][0]))).toContain('early_termination_effective_date');
+  });
+
   it('cherche les baux où le client est locataire', async () => {
     apiRequest.mockResolvedValueOnce({ data: [], meta: { current_page: 1, last_page: 1, per_page: 20, total: 0 } });
     rendu('leases');
