@@ -14,6 +14,7 @@ use App\Models\Enums\PaymentStatus;
 use App\Models\Enums\PropertyStatus;
 use App\Models\Lease;
 use App\Models\User;
+use App\Policies\BasePolicy;
 use App\Services\Agency\PresenceDansLAgence;
 use App\Services\Billing\PlatformPayoutService;
 use App\Services\Lecture\ReservationsLisibles;
@@ -217,6 +218,8 @@ final class GestesDeLaReservation
             && $bien !== null
             && $bien->contract_type === $contrat
             && ! self::bienRetire($booking)
+            // TCK-4086 — pas son propre bail.
+            && ! BasePolicy::estLeClient($lecteur, $booking->customer)
             && $lecteur->can('createOn', [Lease::class, $bien]);
     }
 

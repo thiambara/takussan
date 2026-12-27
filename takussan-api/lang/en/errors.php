@@ -538,6 +538,7 @@ return [
         'abandon_has_inventory' => 'An inventory on this draft has been committed — sent for signature, signed or disputed: it cannot disappear with the draft. This draft therefore cannot be abandoned.',
         'not_found' => 'Lease not found.',
         // ADR-0148 (TCK-3479)
+        'own_tenant' => 'You are the tenant of this lease: another member of the agency must create it.',
         'property_already_leased' => 'Another lease is in force on this property for these dates: this one cannot take effect. Change its dates, or wait for the other lease to end.',
         // ADR-0148, amendement du 2026-12-25 (TCK-3610)
         'property_already_sold' => 'A sale of this property is already signed: this one cannot take effect. Cancel the other sale first if it falls through.',

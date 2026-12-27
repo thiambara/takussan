@@ -5,6 +5,7 @@ namespace Tests\Feature\Api;
 use App\Models\AppNotification;
 use App\Models\Booking;
 use App\Models\BookingCounterOffer;
+use App\Models\Customer;
 use App\Models\Enums\BookingKind;
 use App\Models\Enums\BookingPaymentType;
 use App\Models\Enums\BookingStatus;
@@ -528,5 +529,37 @@ class BookingGestesTest extends TestCase
         $this->assertTrue($parId[$especes->id]);
         $this->assertFalse($parId[$attente->id], 'rien d\'encaissé');
         $this->assertTrue($this->geste($this->landlord, $booking, 'refund'));
+    }
+
+    /**
+     * P386.03 (TCK-4086) — un membre de l'agence ne décide pas de sa propre demande : ni l'accepter, ni la refuser, ni en
+     * encaisser ou rembourser l'argent. Il l'annule et la paie comme tout client ; un collègue décide.
+     */
+    public function test_le_personnel_candidat_ne_decide_pas_de_sa_propre_demande(): void
+    {
+        $admin = $this->agencyAdmin($this->agency);
+        $saFiche = Customer::factory()->create(['agency_id' => $this->agency->id, 'user_id' => $admin->id]);
+        $demande = $this->bookingOfClient([
+            'customer_id' => $saFiche->id, 'created_by_id' => $admin->id, 'status' => BookingStatus::Pending, 'kind' => BookingKind::Stay,
+            'start_date' => '2026-12-01', 'end_date' => '2026-12-04', 'total_amount' => 60_000,
+        ]);
+
+        $gestes = $this->gestesDe($admin, $demande);
+        foreach (['confirm', 'reject', 'record_payment', 'request_dossier_piece'] as $geste) {
+            $this->assertFalse($gestes[$geste], $geste);
+        }
+        $this->assertTrue($gestes['cancel']);
+        $this->postJson("/api/bookings/{$demande->id}/confirm")->assertForbidden();
+
+        $collegue = $this->agencyAdmin($this->agency);
+        $this->assertTrue($this->gestesDe($collegue, $demande)['confirm']);
+        $this->postJson("/api/bookings/{$demande->id}/confirm")->assertOk();
+
+        $gestes = $this->gestesDe($admin, $demande->fresh());
+        $this->assertTrue($gestes['pay']);
+        $this->assertFalse($gestes['record_payment']);
+        $this->paidDeposit($demande);
+        $this->assertFalse($this->gestesDe($admin, $demande->fresh())['refund']);
+        $this->assertTrue($this->gestesDe($collegue, $demande->fresh())['refund']);
     }
 }

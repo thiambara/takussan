@@ -161,6 +161,7 @@ final class NotificationClassification
         'commitment.rescheduled' => [self::D, false],
         'commitment.cancelled' => [self::D, false],
         'lead.received' => [self::D, true],
+        'lead.converted_twice' => [self::D, true],
         'lead.acknowledged' => [self::D, false],
 
         // ─── KYC d'agence ─────────────────────────────────────────────────────────────────
@@ -401,6 +402,7 @@ final class NotificationClassification
         'property' => self::B,
         'conversation' => self::D,
         'lead' => self::D,
+        'customer' => self::D,
         'agency_kyc' => self::S,
         'kyc_review' => self::S,
         'agency_upgrade_request' => self::S,

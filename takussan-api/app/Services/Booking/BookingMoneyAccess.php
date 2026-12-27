@@ -6,6 +6,7 @@ use App\Models\Agency;
 use App\Models\Booking;
 use App\Models\Enums\Capability;
 use App\Models\User;
+use App\Policies\BasePolicy;
 use App\Services\Lecture\AgenceDuLecteur;
 use App\Services\Lecture\ReservationsLisibles;
 use App\Services\Property\BailleurDuBien;
@@ -88,7 +89,8 @@ final class BookingMoneyAccess
     /** Du personnel de l'agence de la réservation, titulaire de `$capability` dans CETTE agence. */
     private static function staffHolding(User $user, Booking $booking, Capability $capability): bool
     {
-        if (! self::isStaff($user, $booking)) {
+        // TCK-4086 — ni encaisser, ni rembourser, ni annuler un acompte sur sa propre réservation.
+        if (! self::isStaff($user, $booking) || BasePolicy::estLeClient($user, $booking->customer)) {
             return false;
         }
 

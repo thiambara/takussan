@@ -172,6 +172,8 @@ enum NotificationCode: string
     case CommitmentRescheduled = 'commitment.rescheduled';
     case CommitmentCancelled = 'commitment.cancelled';
     case LeadReceived = 'lead.received';
+    /** TCK-4085 (P385.02) — au personnel : le bailleur a fait naître une fiche que l'agence avait déjà. */
+    case LeadConvertedTwice = 'lead.converted_twice';
 
     // ─── Visites et demandes de contact (TCK-590) ───────────────────────────────────────
     // Vers l'agence : une demande, un créneau proposé ou une annulation par le visiteur.
@@ -631,7 +633,7 @@ enum NotificationCode: string
             self::VisitConfirmedByOwner /* TCK-2849 */,
             self::VisitAgencySuspended /* TCK-3603 */, self::VisitAgencyClosed /* TCK-3732 */,
             self::VisitNoShow /* TCK-2871 */ => NotificationType::Visit,
-            self::MessageReceived, self::MessageGroupInvite, self::LeadReceived, self::LeadAcknowledged => NotificationType::Message,
+            self::MessageReceived, self::MessageGroupInvite, self::LeadReceived, self::LeadConvertedTwice, self::LeadAcknowledged => NotificationType::Message,
             self::CommitmentRescheduled, self::CommitmentCancelled /* TCK-3755 */,
             self::MessageMention /* TCK-2966 */ => NotificationType::Message,
             self::RoleDelegationActivated, self::RoleDelegationActivatedDelegator => NotificationType::RoleDelegated,
@@ -723,7 +725,7 @@ enum NotificationCode: string
             self::VisitAgencySuspended /* TCK-3603 */, self::VisitAgencyClosed /* TCK-3732 */,
             self::VisitNoShow /* TCK-2871 */ => 'visit_reminder',
             self::ReviewToModerate, self::ReviewReceived => 'review_received',
-            self::MessageReceived, self::MessageGroupInvite, self::LeadReceived => 'message_received',
+            self::MessageReceived, self::MessageGroupInvite, self::LeadReceived, self::LeadConvertedTwice => 'message_received',
             // TCK-2966 — l'interrupteur des messages : une mention est un message, et la sourdine (propre au
             // fil) n'est pas une préférence de canal.
             self::MessageMention => 'message_received',
@@ -908,6 +910,7 @@ enum NotificationCode: string
             self::MessageGroupInvite => ['inviter' => self::PARAM_TEXT, 'subject' => self::PARAM_TEXT],
             // TCK-590 — de quoi RÉPONDRE : le message entier et le moyen de joindre (téléphone ·
             // e-mail). L'extrait de 80 caractères sans téléphone disait qu'on avait été contacté.
+            self::LeadConvertedTwice => ['customer' => self::PARAM_TEXT, 'owner' => self::PARAM_PERSON],
             self::LeadReceived => ['name' => self::PARAM_TEXT, 'contact' => self::PARAM_TEXT, 'message' => self::PARAM_TEXT],
             // L'accusé ne recopie rien de ce que le visiteur a saisi : le bien, ou le nom de l'agent.
             self::LeadAcknowledged => ['about' => self::PARAM_TEXT],

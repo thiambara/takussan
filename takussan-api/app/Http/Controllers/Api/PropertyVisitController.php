@@ -278,7 +278,7 @@ class PropertyVisitController extends Controller
                 abort_code_if($visit === null, 404, 'http.not_found');
                 abort_code_unless($user->can('confirm', $visit), 403, PropertyVisitPolicy::codeDuRefus($user, $visit));
 
-                [, $sms] = $this->gestes->confirmer($user, $visit, $row['scheduled_at'], $row['expected_scheduled_at']);
+                [, $sms] = $this->gestes->confirmer($user, $visit, $row['scheduled_at'], $row['expected_scheduled_at'], prendre: false);
 
                 return $sms === null ? [] : ['sms_sent' => $sms];
             });

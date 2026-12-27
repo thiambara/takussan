@@ -57,6 +57,8 @@ final class NotificationTarget
         'conversation' => '/app/messages?conversation={id}',
         // TCK-590 — la boîte « Demandes », ouverte sur la demande.
         'lead' => '/app/leads?lead={id}',
+        // TCK-4085 — une fiche client.
+        'customer' => '/app/customers/{id}',
         'agency_kyc' => '/app/agency/kyc',
         'kyc_review' => '/super-admin/kyc',
         // TCK-2704 — la revue d'une demande de passage en agence professionnelle, par le super-admin.

@@ -11304,7 +11304,8 @@
         "late_fee_annulled": "Late fee payment cancelled",
         "invoice_reopened": "Invoice set back to unpaid",
         "booking_payment_annulled": "Booking payment cancelled",
-        "lease_exit_penalty_waived": "Early-exit penalty waived"
+        "lease_exit_penalty_waived": "Early-exit penalty waived",
+        "visit_report_changed": "Visit report changed"
       },
       "subjectWithId": "{label} #{id}",
       "otherAction": "Other action",
@@ -25746,6 +25747,10 @@
         "acknowledged": {
           "title": "Your request has been sent",
           "body": "Your request about “{about}” has been sent. You will hear back shortly, by phone or by email."
+        },
+        "converted_twice": {
+          "title": "Duplicate customer: {customer}",
+          "body": "{owner} created a record for {customer} from a request. The agency already has one with the same number or e-mail."
         }
       },
       "governance": {
@@ -26438,7 +26443,8 @@
           "received": "New messages"
         },
         "lead": {
-          "received": "New requests"
+          "received": "New requests",
+          "converted_twice": "Duplicate customers"
         },
         "maintenance_quote": {
           "requested": "Quote requests",
@@ -26478,7 +26484,8 @@
         "rescheduled_by_visitor": "Confirm"
       },
       "lead": {
-        "received": "Reply"
+        "received": "Reply",
+        "converted_twice": "Check"
       },
       "kyc": {
         "submitted": "Review",

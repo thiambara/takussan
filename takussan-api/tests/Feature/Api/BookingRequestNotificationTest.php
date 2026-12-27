@@ -169,4 +169,21 @@ class BookingRequestNotificationTest extends TestCase
             'guests' => 1,
         ])->assertCreated();
     }
+
+    /** P386.05 (TCK-4086) — le bien ne tient plus qu'à un agent, qui le demande pour lui : l'administrateur l'apprend. */
+    public function test_la_demande_du_seul_agent_du_bien_previent_l_administrateur(): void
+    {
+        $this->buildStakeholders();
+        $this->property->update(['user_id' => User::factory()->create()->id]); // qui l'a saisi n'est plus de l'agence
+        $admin = $this->agencyAdmin($this->agency);
+        Sanctum::actingAs($this->agent);
+
+        $this->postJson("/api/public/properties/{$this->property->slug}/booking-request", [
+            'start_date' => now()->addDay()->toDateString(),
+            'end_date' => now()->addDays(3)->toDateString(),
+            'guests' => 2,
+        ])->assertCreated();
+
+        $this->assertSame($this->ids($admin), $this->recipientsOf('booking.created'));
+    }
 }

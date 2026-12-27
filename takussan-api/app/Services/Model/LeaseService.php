@@ -26,6 +26,7 @@ use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\Property;
 use App\Models\User;
+use App\Policies\BasePolicy;
 use App\Rules\PersonnelDeLAgence;
 use App\Services\Booking\BookingNotificationParams;
 use App\Services\Lease\AvisAuxPartiesDuBail;
@@ -191,6 +192,8 @@ class LeaseService
                 || ClientCite::duBailleur($user, $property)->whereKey($tenant->getKey())->exists())
             && ContactDeLAgenceDuBien::client($tenant, $property->agency_id), 403, 'lease.tenant_unavailable');
         abort_code_if(CoherenceDuContrat::locataireEstLeBailleur($tenant, $property->user_id), 422, 'lease.tenant_is_landlord');
+        // TCK-4086 (ADR-0031, amendement du 2026-12-27) — un membre du personnel n'établit pas son propre bail.
+        abort_code_if(! $user->agitEnConsole() && BasePolicy::estLeClient($user, $tenant), 403, 'lease.own_tenant');
         if (! empty($data['guarantor_id'])) {
             $guarantor = Guarantor::query()->find($data['guarantor_id']);
             abort_unless($guarantor !== null && $user->can('view', $guarantor)

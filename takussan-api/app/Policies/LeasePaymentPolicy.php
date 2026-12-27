@@ -60,6 +60,6 @@ class LeasePaymentPolicy extends BasePolicy
             return true;
         }
 
-        return $this->isStaffOf($user, $model->lease?->agency_id);
+        return $this->agitPourLAgence($user, $model->lease?->agency_id, $model->lease?->tenant);
     }
 }

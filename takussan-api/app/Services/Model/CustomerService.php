@@ -4,8 +4,11 @@ namespace App\Services\Model;
 
 use App\Models\Customer;
 use App\Models\Enums\CustomerPipelineStage;
+use App\Models\Enums\RelationshipStatus;
+use App\Models\Enums\RelationshipType;
 use App\Models\Property;
 use App\Models\User;
+use App\Rules\PersonnelDeLAgence;
 use App\Services\Crm\CustomerDuplicateDetector;
 use App\Services\Crm\CustomerPhoneNormalizer;
 use App\Support\CaseInsensitive;
@@ -19,17 +22,42 @@ class CustomerService
      * active de l'acteur faisait naître la fiche dans une agence que l'appelant ne visait pas
      * (vérification adverse m2 de `ContactLeadService::convert`) : sans agence, rien ne naît.
      *
+     * P370.02 (TCK-4070) — `$referent` : qui suivra la fiche ({@see self::confier()}).
+     *
      * @param  array<string,mixed>  $data
      */
-    public function create(array $data, User $actor): Customer
+    public function create(array $data, User $actor, ?User $referent = null): Customer
     {
         if (empty($data['agency_id'])) {
             throw new \LogicException('CustomerService::create exige un agency_id.');
         }
 
-        return Customer::create(array_merge($data, [
+        $customer = Customer::create(array_merge($data, [
             'added_by_id' => $actor->id,
         ]));
+        $this->confier($customer, $referent);
+
+        return $customer;
+    }
+
+    /**
+     * P370.01 (TCK-4070) — le référent d'une fiche qui naît : la relation `agent_client` principale. Sans elle, la fiche
+     * n'est dans « Mes clients » de personne et ne suit aucune passation. Seul le personnel de l'agence de la fiche l'est ;
+     * pour tout autre, la fiche reste « sans référent », et l'agence la confie.
+     */
+    public function confier(Customer $customer, ?User $referent): void
+    {
+        if (! PersonnelDeLAgence::estPersonnel($referent, $customer->agency_id)) {
+            return;
+        }
+
+        $customer->relationships()->create([
+            'user_id' => $referent->id,
+            'relationship_type' => RelationshipType::AgentClient,
+            'status' => RelationshipStatus::Active,
+            'is_primary' => true,
+            'started_at' => now()->toDateString(),
+        ]);
     }
 
     public function linkUser(Customer $customer, User $user): void

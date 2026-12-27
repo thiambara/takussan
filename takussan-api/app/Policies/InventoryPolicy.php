@@ -41,13 +41,16 @@ class InventoryPolicy extends BasePolicy
         // P257.01 (ADR-0138, amendement du 2026-12-23) — le bien corbeille comprise ; absent, il refuse.
         $property = InventairesLisibles::bien($model);
 
+        // TCK-4086 — l'état des lieux du logement qu'il loue : ni comme conducteur, ni comme personnel.
+        $sonLogement = self::estLeClient($user, $model->tenant);
+
         return $user->agitEnConsole()
             // P218.04 (TCK-2198) — `landlordWrites` gardé, et le conducteur encore membre.
-            || ($property && $this->landlordWrites($user, $model->conducted_by, $property->agency_id)
+            || ($property && ! $sonLogement && $this->landlordWrites($user, $model->conducted_by, $property->agency_id)
                 && $this->auteurEncoreMembre($user, $model->conducted_by, $property->agency_id))
             // TCK-1928 (P190.01) — `bailleurEcrit` : le bailleur non bloqué, jamais l'agent créateur.
             || ($property && $this->bailleurEcrit($user, $property->user_id, $property->agency_id, $property))
-            || ($property && $this->isStaffOf($user, $property->agency_id));
+            || ($property && ! $sonLogement && $this->isStaffOf($user, $property->agency_id));
     }
 
     /**
@@ -57,7 +60,8 @@ class InventoryPolicy extends BasePolicy
      */
     public function returnToDraft(User $user, Model $model): bool
     {
-        return $model instanceof Inventory && $this->isStaffOf($user, InventairesLisibles::bien($model)?->agency_id);
+        return $model instanceof Inventory
+            && $this->agitPourLAgence($user, InventairesLisibles::bien($model)?->agency_id, $model->tenant);
     }
 
     /**

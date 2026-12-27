@@ -6,6 +6,7 @@ use App\Domain\Notifications\NotificationCode;
 use App\Events\Booking\BookingRequested;
 use App\Services\Booking\BookingNotificationParams;
 use App\Services\Booking\BookingStakeholders;
+use App\Services\Membership\AdminsDeLAgence;
 use App\Services\Model\NotificationService;
 
 /**
@@ -30,10 +31,13 @@ class NotifyOnBookingRequested
             ? NotificationCode::BookingCreated
             : NotificationCode::BookingRequestedUndated;
 
-        foreach ($this->stakeholders->for($booking) as $user) {
-            if (in_array($user->id, $excluded, true)) {
-                continue;
-            }
+        $destinataires = $this->stakeholders->for($booking)->whereNotIn('id', $excluded);
+        // TCK-4086 — le candidat est aussi celui qui suit le bien : sans ce repli, personne n'apprend sa demande.
+        if ($destinataires->isEmpty()) {
+            $destinataires = AdminsDeLAgence::destinataires($booking->agency_id)->whereNotIn('id', $excluded);
+        }
+
+        foreach ($destinataires as $user) {
             $this->notifications->send($user, $code, BookingNotificationParams::for($booking, $code), BookingNotificationParams::target($booking));
         }
     }

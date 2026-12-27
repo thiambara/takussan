@@ -6,6 +6,7 @@ use App\Models\Agency;
 use App\Models\Customer;
 use App\Models\Enums\CollaborationStatus;
 use App\Models\Enums\CollaboratorRole;
+use App\Models\Enums\ContactLeadChannel;
 use App\Models\Enums\MaintenanceStatus;
 use App\Models\Enums\RelationshipStatus;
 use App\Models\Enums\RelationshipType;
@@ -18,12 +19,15 @@ use App\Models\Profiles\ServiceProviderAgencyCollaboration;
 use App\Models\Profiles\ServiceProviderProfile;
 use App\Models\Property;
 use App\Models\PropertyCollaborator;
+use App\Models\PropertyContactLead;
 use App\Models\PropertyVisit;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\UserCustomerRelationship;
+use App\Services\Account\ErasedMemberPortfolio;
 use App\Services\Agency\AgencyMemberRemovalService;
 use App\Services\Agency\AgentHandoverService;
+use App\Services\Agency\AgentPortfolio;
 use App\Services\Messaging\ConversationAccess;
 use App\Services\Model\MaintenanceRequestService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -480,5 +484,23 @@ class AgentHandoverTest extends ApiTestCase
         $this->actingAsApi($this->admin)->apiDelete($membre, ['leave_unassigned' => true])->assertOk();
         $this->assertSoftDeleted('agent_profiles', ['user_id' => $partant->id]);
         $this->assertSame([$partant->id], $this->referentsDe($comptes));
+    }
+
+    /** P370.04 (TCK-4070) — un prospect venu par WhatsApp, confié à un membre, suit son portefeuille comme une demande du formulaire. */
+    public function test_un_prospect_whatsapp_suit_la_passation_et_l_effacement(): void
+    {
+        $creer = fn (ContactLeadChannel $canal) => PropertyContactLead::factory()->create([
+            'property_id' => null, 'agency_id' => $this->agency->id, 'recipient_user_id' => $this->leaver->id,
+            'channel' => $canal, 'handled_at' => null,
+        ]);
+        $prospect = $creer(ContactLeadChannel::WhatsappInbound);
+        $clic = $creer(ContactLeadChannel::Whatsapp);
+
+        $enAttente = app(AgentPortfolio::class)->query('contact_leads', $this->agency, $this->leaver)->pluck('id')->all();
+        $this->assertSame([$prospect->id], $enAttente);
+
+        app(ErasedMemberPortfolio::class)->release($this->leaver);
+        $this->assertNull($prospect->fresh()->recipient_user_id);
+        $this->assertSame($this->leaver->id, $clic->fresh()->recipient_user_id);
     }
 }
