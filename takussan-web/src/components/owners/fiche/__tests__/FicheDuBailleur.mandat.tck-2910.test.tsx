@@ -354,3 +354,23 @@ describe('TCK-2910 — identité, encaissements, reversements, « ⋯ »', () =>
     expect(screen.queryByTestId('plus-d-actions')).toBeNull();
   });
 });
+
+describe('TCK-4078 (P378.08) — un réglage du mandat retapé pendant l’envoi', () => {
+  it('garde le formulaire ouvert, avec la nouvelle valeur', async () => {
+    const user = userEvent.setup();
+    let repondre = () => {};
+    apiRequest.mockImplementation((_: string, options?: { method?: string }) =>
+      options?.method === 'PATCH' ? new Promise((r) => (repondre = () => r({ data: {} }))) : Promise.resolve(vide));
+    monter();
+    await user.click(screen.getByRole('button', { name: 'Modifier' }));
+    const jour = screen.getByRole('spinbutton', { name: 'Versé avant le (jour du mois)' });
+    fireEvent.change(jour, { target: { value: '20' } });
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(apiRequest).toHaveBeenCalledWith('/api/owners/5', expect.objectContaining({ method: 'PATCH' })));
+    fireEvent.change(jour, { target: { value: '25' } });
+    repondre();
+    await waitFor(() => expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ type: 'success' })));
+    expect(jour).toBeInTheDocument();
+    expect(jour).toHaveValue(25);
+  });
+});

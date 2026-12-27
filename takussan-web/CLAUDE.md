@@ -248,6 +248,10 @@ remappe les erreurs 422 de Laravel sur les champs RHF — y compris les clés im
 (`address.city`) et indexées (`items.0.quantity`) — et agrège les clés inconnues dans un
 `globalError`. 17 schémas zod dans `src/lib/schemas/`, 8 composants `Form*` exposés par un barrel.
 
+**Un dialogue qui part d'une valeur de la page s'exporte par `neufAChaqueOuverture(Contenu)`** (`components/ui`,
+TCK-4055) : son `useState` ne se lit qu'au montage. **Au succès, ne vider un champ que s'il porte encore ce qui est
+parti** ; s'il se ferme avec la réponse, `readOnly` pendant l'envoi (TCK-4078, `retapesPendantLEnvoi`).
+
 ## i18n
 
 **La langue est le premier segment de l'URL publique, toujours présent — `fr` compris**

@@ -167,9 +167,10 @@ function BlockDatesSection({
     setError(null);
     try {
       await create.mutateAsync({ starts_on: startsOn, ends_on: endsOn, reason: reason || undefined });
-      setStartsOn('');
-      setEndsOn('');
-      setReason('');
+      // P378.04 (TCK-4078) — ce qui a été saisi pendant l'envoi reste : c'est le blocage suivant.
+      setStartsOn((courant) => (courant === startsOn ? '' : courant));
+      setEndsOn((courant) => (courant === endsOn ? '' : courant));
+      setReason((courant) => (courant === reason ? '' : courant));
     } catch (err) {
       setError(errorOf(err));
     }
@@ -284,8 +285,9 @@ function FeedsSection({
     setError(null);
     try {
       await create.mutateAsync({ url, label: label || undefined });
-      setUrl('');
-      setLabel('');
+      // P378.04 — de même pour le calendrier suivant.
+      setUrl((courant) => (courant === url ? '' : courant));
+      setLabel((courant) => (courant === label ? '' : courant));
     } catch (err) {
       setError(errorOf(err));
     }

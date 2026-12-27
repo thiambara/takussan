@@ -240,3 +240,24 @@ describe('la section « Édition » garde la saisie', () => {
     expect(barre()).toHaveTextContent(/enregistrer les modifications/i);
   });
 });
+
+describe('TCK-4078 (P378.01) — un champ retapé pendant l’envoi', () => {
+  it('le bien part ; ce qui a été tapé depuis reste, compte encore comme modifié, et repart au suivant', async () => {
+    let repondre = () => {};
+    actions.updatePropertyAction.mockImplementationOnce(() => new Promise((r) => (repondre = () => r({ ok: true, data: { id: 7 } }))));
+    monter();
+    await corrigerLeTitre();
+    await enregistrerLeBien();
+    expect(actions.updatePropertyAction).toHaveBeenCalledOnce();
+    fireEvent.change(titre()!, { target: { value: 'Villa des Almadies, vue mer' } });
+    await act(async () => repondre());
+
+    expect(routeur.push).not.toHaveBeenCalled();
+    expect(titre()).toHaveValue('Villa des Almadies, vue mer');
+    expect(fermerLaPage()).toBe(true);
+
+    await enregistrerLeBien();
+    await waitFor(() => expect(routeur.push).toHaveBeenCalledWith('/app/properties'));
+    expect(actions.updatePropertyAction.mock.calls[1][1]).toEqual({ title: 'Villa des Almadies, vue mer' });
+  });
+});

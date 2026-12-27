@@ -774,7 +774,8 @@ function EditionDuMandat({ owner, agencyId, onFermer }: { readonly owner: OwnerP
       await updateOwnerMandate(token, owner.id, changements);
       marquerUneEcriture();
       void perimer('bailleur');
-      onFermer();
+      // P378.08 (TCK-4078) — un champ retapé pendant l'envoi garde le formulaire ouvert.
+      if (Object.keys(changementsDuMandat(valeurs, form.getValues())).length === 0) onFermer();
       toast.add({ title: t('enregistre'), type: 'success' });
       router.refresh();
     } catch (error) {

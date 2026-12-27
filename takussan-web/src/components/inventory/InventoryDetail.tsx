@@ -456,6 +456,7 @@ function ActionBar({ inventory }: { readonly inventory: Inventory }) {
           <Button
             type="button"
             variant="outline"
+            disabled={dispute.isPending}
             onClick={() => setShowDispute((v) => !v)}
           >
             {showDispute ? t('cancelDispute') : t('dispute')}
@@ -487,6 +488,7 @@ function ActionBar({ inventory }: { readonly inventory: Inventory }) {
             id="dispute-reason"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
+            readOnly={dispute.isPending}
             rows={3}
             className="bg-card"
             placeholder={t('disputeReasonPlaceholder')}

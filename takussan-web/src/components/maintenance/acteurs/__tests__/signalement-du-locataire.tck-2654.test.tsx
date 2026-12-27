@@ -230,3 +230,18 @@ describe('SignalementDuLocataire — TCK-2654', () => {
     expect(envoi()[0].corps).toMatchObject({ property_id: 44, lease_id: 5 });
   });
 });
+
+describe('TCK-4078 (P378.07) — pendant l’envoi', () => {
+  it('plus rien ne se modifie : la page quitte le formulaire avec la réponse', async () => {
+    monter();
+    const form = await formulaire();
+    fireEvent.click(within(form).getByRole('radio', { name: 'Eau' }));
+    const texte = within(form).getByLabelText(/En deux mots/);
+    fireEvent.change(texte, { target: { value: 'Fuite' } });
+    expect(texte).toBeEnabled();
+    fireEvent.submit(form);
+    await waitFor(() => expect(texte).toBeDisabled());
+    expect(form.querySelector('input[type="file"]')).toBeDisabled();
+    await waitFor(() => expect(routeur.push).toHaveBeenCalled());
+  });
+});

@@ -347,3 +347,21 @@ describe('Équipements et tags — le geste avant le bouton', () => {
     expect(api.appels()).toHaveLength(0);
   });
 });
+
+describe('TCK-4078 (P378.07) — renommer, pendant l’envoi', () => {
+  it('le nom ne se modifie plus, et une seconde Entrée ne renvoie rien', async () => {
+    const user = userEvent.setup();
+    let repondre: () => void = () => {};
+    actions.update.mockImplementationOnce(() => new Promise((r) => (repondre = () => r({ ok: true, data: { ...PISCINE, name: 'Piscine privée' } }))));
+    monter();
+    await user.click(within(ligne(PISCINE)).getByRole('button', { name: 'Renommer Piscine' }));
+    const nom = within(ligne(PISCINE)).getByRole('textbox');
+    await user.type(nom, ' privée{Enter}');
+    await waitFor(() => expect(nom).toHaveAttribute('readonly'));
+    await user.type(nom, ' et chauffée{Enter}');
+    expect(nom).toHaveValue('Piscine privée');
+    expect(actions.update).toHaveBeenCalledOnce();
+    repondre();
+    expect(await screen.findByRole('button', { name: 'Renommer Piscine privée' })).toBeInTheDocument();
+  });
+});

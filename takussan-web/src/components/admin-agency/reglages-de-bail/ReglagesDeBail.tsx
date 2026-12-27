@@ -149,7 +149,10 @@ export function ReglagesDeBail({ retour = null }: { readonly retour?: RetourAuBa
     } finally {
       setEnvoi(false);
     }
-    setSaisies(restantes);
+    // P378.05 (TCK-4078) — un réglage retapé pendant l'envoi garde sa nouvelle saisie.
+    setSaisies((courantes) =>
+      Object.fromEntries(Object.entries(courantes).filter(([cle, valeur]) => cle in restantes || valeur !== saisies[cle as keyof Saisies])) as Saisies,
+    );
     setErreurs(rejets);
     if (Object.keys(rejets).length === 0 && Object.keys(restantes).length === 0) {
       setAnnonce(t('enregistre'));
@@ -164,7 +167,11 @@ export function ReglagesDeBail({ retour = null }: { readonly retour?: RetourAuBa
     setEnregistreDepuisLeBail(false);
     try {
       await revenir.mutateAsync({ settingId: r.setting_id });
-      setSaisies(({ [r.key]: _retiree, ...reste }) => reste);
+      const { [r.key]: abandonnee } = saisies;
+      setSaisies((courantes) => {
+        const { [r.key]: courante, ...reste } = courantes;
+        return courante === abandonnee ? reste : courantes;
+      });
       setErreurs(({ [r.key]: _retiree, ...reste }) => reste);
       setAnnonce(t('revenu', { reglage: t(`cles.${LIBELLES[r.key]}.titre`) }));
     } catch (e) {

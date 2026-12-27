@@ -290,6 +290,8 @@ Encaissements, factures et reversements.
 | P2 | 🏠🔧🏢 | Moyens de versement du bénéficiaire (Wave, Orange Money, Free Money, virement), vérifiés par l'agence ; décaissement tracé par une référence de transaction obligatoire ; avis de versement effectué / échoué au bénéficiaire (TCK-594) ; **le titulaire d'un compte bancaire « à confirmer » y dépose son RIB (PDF ou image, sous double authentification récente, `POST /api/me/payout-methods/{id}/bank-statement` ; un compte mobile money → 422 `payout.bank_statement_bank_only`) : le compte passe « En revue » — un état informatif, seule la vérification de l'agence autorise le versement ; qui vérifie lit la pièce — par `bank_statement_url` de la destination, une URL d'API signée (`media.private.show`) rendue au titulaire et à qui vérifie, `null` à tout autre lecteur et sous impersonation ; l'ancienne `GET /api/media/{id}/sign` est retirée (TCK-2463) ; changer le compte retire le RIB. Le sommaire du profil du bailleur signale ce compte et ses pièces d'identité à envoyer** (TCK-2863, TCK-2864) | |
 | P1 | 🛡️🧑‍💼 | Commissions automatiques par agent / collaborateur : à l'activation d'un bail, le grand livre ventile sa commission entre les collaborateurs agents du bien (leur part) et son négociateur (son taux), puis la fige ; relevé par agent — l'agent voit les siennes, l'admin toutes, qu'il marque « payée à l'agent » ou annule (TCK-595, [ADR-0049](adr/0049-attribution-des-transactions-et-grand-livre-des-commissions.md)) ; **le paiement porte sa date, son moyen et sa référence (obligatoire sauf espèces), l'admin solde plusieurs lignes d'un même agent en une fois, l'annulation exige un motif codé visible de l'agent, l'agent est prévenu d'un paiement et exporte son relevé** ; l'admin ouvre le relevé d'un agent depuis sa ligne (« Relevé de l'agent — {nom} », TCK-2922) (TCK-2661, TCK-2662) |
 | P3 | 🛡️ | Comptabilité exportable (FEC, journaux) |
+- **Un dialogue s'ouvre sur les valeurs du moment** (TCK-4055) : renouveler un bail, enregistrer un paiement, rendre la
+  caution, ajouter une version de document. Fermé sans envoyer, il se rouvre vide, et il ne se ferme pas pendant l'envoi.
 
 ### 1.6 CRM & relation client
 
@@ -325,6 +327,9 @@ Gestion des contacts (Customer) liés ou non à un compte utilisateur.
 | P1 | 🧑‍💼 | Fiche client : prochaine action (la plus proche entre visite à venir et tâche à échéance) et relance due — tâche échue, compte rendu de visite manquant, ou fiche d'une étape vivante sans contact depuis 7 jours (réglage `crm.follow_up_days`) ; liste filtrable par référent (moi, aucun, un agent) et triable par prochaine action, dernier contact ou retard (TCK-2588, TCK-2590) ; triable aussi par étape (ordre du pipeline) et par référent ; la vue « À relancer » ajoute aux retards les fiches dont la relance ou la prochaine action tombe d'ici dimanche (`filter[follow_up]=week`), séparées au téléphone sous « Relances prévues cette semaine », avec « Voir plus » (TCK-2889, TCK-2890) |
 | P1 | 🧑‍💼 | Fiche client, la veille d'une visite : l'adresse du bien et « Itinéraire » vers ses coordonnées (aucun geste sans coordonnées), au seul lecteur de l'adresse au titre du bien ; la recherche déduite du bien d'une demande se dit telle jusqu'à sa première modification ; « SMS envoyé » n'est pas dit, l'envoi n'étant pas tracé (TCK-2761) |
 | P3 | 🧑‍💼 | Campagnes email / SMS ciblées |
+- **Ce qui est tapé pendant un envoi n'est pas perdu** (TCK-4078). Un formulaire qui reste ouvert (note et tâche d'un
+  client, fiche du bien, fiche et réglages de l'agence, mandat, coordonnées) garde ce qui a été retapé, à enregistrer
+  ensuite ; un formulaire qui se ferme avec la réponse ne se modifie plus pendant l'envoi.
 
 ### 1.7 Communication & messagerie
 

@@ -268,191 +268,194 @@ function FormulaireDuLocataire({ logement, enRetrait, onChanger }: { readonly lo
 
   return (
     <CarteDuSignalement>
-      <form id={formulaire} onSubmit={(e) => void envoyer(e)} noValidate className="space-y-6" data-slot="signalement-du-locataire">
-        <FormGlobalError className="mb-0">{erreur}</FormGlobalError>
+      <form id={formulaire} onSubmit={(e) => void envoyer(e)} noValidate data-slot="signalement-du-locataire">
+        {/* P378.07 (TCK-4078) — ce qui part ne se change plus : la page quitte le formulaire dès la réponse. */}
+        <fieldset disabled={enCours} className="min-w-0 space-y-6">
+          <FormGlobalError className="mb-0">{erreur}</FormGlobalError>
 
-        {/* L'entrée photo est le PREMIER champ du formulaire (AC1) : la bannière qui la précède n'en porte aucun. */}
-        <div className="flex items-center gap-2.5 rounded-xl bg-muted px-3.5 py-3 text-corps">
-          <Home className="size-icone flex-none text-muted-foreground" aria-hidden="true" />
-          <span className="min-w-0 flex-1 leading-tight">
-            <span className="block text-xs text-muted-foreground">{t('logement')}</span>
-            <span className="block truncate font-medium text-foreground">{logement.libelle}</span>
-          </span>
-          {onChanger ? (
-            <Button type="button" variant="ghost" size="sm" onClick={onChanger}>
-              {t('changer')}
-            </Button>
-          ) : null}
-        </div>
-
-        <div>
-          <label
-            className={cn(
-              'flex h-[4.5rem] cursor-pointer items-center justify-center gap-3 rounded-2xl bg-primary text-titre-court font-semibold text-primary-foreground',
-              'has-[input:focus-visible]:ring-3 has-[input:focus-visible]:ring-ring has-[input:focus-visible]:ring-offset-2',
-            )}
-          >
-            <input
-              type="file"
-              accept={TYPES_ACCEPTES}
-              capture="environment"
-              className="sr-only"
-              data-slot="photo-appareil"
-              onChange={(e) => {
-                ajouter(e.target.files);
-                e.target.value = '';
-              }}
-            />
-            <Camera className="size-6" strokeWidth={1.75} aria-hidden="true" />
-            {t('prendrePhoto')}
-          </label>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            {photos.map((p, i) => (
-              <span key={p.url} className="relative size-[4.5rem] flex-none overflow-hidden rounded-xl bg-muted">
-                {/* Vignette locale (URL `blob:`) : `next/image` n'apporte rien à un fichier pas encore envoyé. */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.url} alt="" className="size-full object-cover" />
-                <button
-                  type="button"
-                  onClick={() => retirer(i)}
-                  aria-label={t('retirerPhoto', { numero: i + 1 })}
-                  className="absolute right-1 top-1 inline-flex size-6 items-center justify-center rounded-full bg-card text-foreground"
-                >
-                  <X className="size-3.5" aria-hidden="true" />
-                </button>
-              </span>
-            ))}
-            {photos.length < PHOTOS_PAR_SELECTION_MAX ? (
-              <label
-                aria-label={t('galerie')}
-                className="inline-flex size-[4.5rem] flex-none cursor-pointer items-center justify-center rounded-xl border border-dashed border-border text-muted-foreground has-[input:focus-visible]:ring-3 has-[input:focus-visible]:ring-ring"
-              >
-                <input
-                  type="file"
-                  accept={TYPES_ACCEPTES}
-                  multiple
-                  className="sr-only"
-                  data-slot="photo-galerie"
-                  onChange={(e) => {
-                    ajouter(e.target.files);
-                    e.target.value = '';
-                  }}
-                />
-                <Plus className="size-5" aria-hidden="true" />
-              </label>
-            ) : null}
-            <span className="pl-1 text-xs leading-snug text-muted-foreground" aria-live="polite">
-              {t('compte', { count: photos.length, max: PHOTOS_PAR_SELECTION_MAX })}
-              <br />
-              {t('ouGalerie')}
+          {/* L'entrée photo est le PREMIER champ du formulaire (AC1) : la bannière qui la précède n'en porte aucun. */}
+          <div className="flex items-center gap-2.5 rounded-xl bg-muted px-3.5 py-3 text-corps">
+            <Home className="size-icone flex-none text-muted-foreground" aria-hidden="true" />
+            <span className="min-w-0 flex-1 leading-tight">
+              <span className="block text-xs text-muted-foreground">{t('logement')}</span>
+              <span className="block truncate font-medium text-foreground">{logement.libelle}</span>
             </span>
+            {onChanger ? (
+              <Button type="button" variant="ghost" size="sm" onClick={onChanger}>
+                {t('changer')}
+              </Button>
+            ) : null}
           </div>
-          {refusees > 0 ? (
-            <p role="alert" className="mt-2 text-xs text-destructive">
-              {t('tropDePhotos', { count: refusees, max: PHOTOS_PAR_SELECTION_MAX })}
-            </p>
-          ) : null}
-        </div>
 
-        <fieldset aria-describedby={categorieManquante ? `${id}-quoi-erreur` : undefined}>
-          <legend className="contents">
-            <Question>{t('quoi')}</Question>
-          </legend>
-          <div className="mt-3 grid grid-cols-3 gap-2">
-            {TUILES_DU_LOCATAIRE.map((c, i) => {
-              const I = ICONES[c];
-              const retenue = categorie === c;
-              return (
+          <div>
+            <label
+              className={cn(
+                'flex h-[4.5rem] cursor-pointer items-center justify-center gap-3 rounded-2xl bg-primary text-titre-court font-semibold text-primary-foreground',
+                'has-[input:focus-visible]:ring-3 has-[input:focus-visible]:ring-ring has-[input:focus-visible]:ring-offset-2',
+              )}
+            >
+              <input
+                type="file"
+                accept={TYPES_ACCEPTES}
+                capture="environment"
+                className="sr-only"
+                data-slot="photo-appareil"
+                onChange={(e) => {
+                  ajouter(e.target.files);
+                  e.target.value = '';
+                }}
+              />
+              <Camera className="size-6" strokeWidth={1.75} aria-hidden="true" />
+              {t('prendrePhoto')}
+            </label>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              {photos.map((p, i) => (
+                <span key={p.url} className="relative size-[4.5rem] flex-none overflow-hidden rounded-xl bg-muted">
+                  {/* Vignette locale (URL `blob:`) : `next/image` n'apporte rien à un fichier pas encore envoyé. */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={p.url} alt="" className="size-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => retirer(i)}
+                    aria-label={t('retirerPhoto', { numero: i + 1 })}
+                    className="absolute right-1 top-1 inline-flex size-6 items-center justify-center rounded-full bg-card text-foreground"
+                  >
+                    <X className="size-3.5" aria-hidden="true" />
+                  </button>
+                </span>
+              ))}
+              {photos.length < PHOTOS_PAR_SELECTION_MAX ? (
                 <label
-                  key={c}
-                  className={cn(
-                    'flex h-[5.25rem] cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border text-center text-ui font-medium has-[input:focus-visible]:ring-3 has-[input:focus-visible]:ring-ring',
-                    retenue ? 'border-primary bg-secondary text-primary-deep' : 'border-border bg-card text-foreground',
-                  )}
+                  aria-label={t('galerie')}
+                  className="inline-flex size-[4.5rem] flex-none cursor-pointer items-center justify-center rounded-xl border border-dashed border-border text-muted-foreground has-[input:focus-visible]:ring-3 has-[input:focus-visible]:ring-ring"
                 >
                   <input
-                    ref={i === 0 ? premiereTuile : undefined}
-                    type="radio"
-                    name={`${id}-categorie`}
-                    value={c}
-                    checked={retenue}
-                    onChange={() => {
-                      setCategorie(c);
-                      setCategorieManquante(false);
-                    }}
+                    type="file"
+                    accept={TYPES_ACCEPTES}
+                    multiple
                     className="sr-only"
+                    data-slot="photo-galerie"
+                    onChange={(e) => {
+                      ajouter(e.target.files);
+                      e.target.value = '';
+                    }}
                   />
-                  <I className={cn('size-6', retenue ? 'text-primary' : 'text-muted-foreground')} strokeWidth={1.5} aria-hidden="true" />
-                  {t(`tuiles.${c}`)}
+                  <Plus className="size-5" aria-hidden="true" />
                 </label>
-              );
-            })}
+              ) : null}
+              <span className="pl-1 text-xs leading-snug text-muted-foreground" aria-live="polite">
+                {t('compte', { count: photos.length, max: PHOTOS_PAR_SELECTION_MAX })}
+                <br />
+                {t('ouGalerie')}
+              </span>
+            </div>
+            {refusees > 0 ? (
+              <p role="alert" className="mt-2 text-xs text-destructive">
+                {t('tropDePhotos', { count: refusees, max: PHOTOS_PAR_SELECTION_MAX })}
+              </p>
+            ) : null}
           </div>
-          {categorieManquante ? (
-            <p id={`${id}-quoi-erreur`} role="alert" className="mt-2 text-xs text-destructive">
-              {t('choisirQuoi')}
+
+          <fieldset aria-describedby={categorieManquante ? `${id}-quoi-erreur` : undefined}>
+            <legend className="contents">
+              <Question>{t('quoi')}</Question>
+            </legend>
+            <div className="mt-3 grid grid-cols-3 gap-2">
+              {TUILES_DU_LOCATAIRE.map((c, i) => {
+                const I = ICONES[c];
+                const retenue = categorie === c;
+                return (
+                  <label
+                    key={c}
+                    className={cn(
+                      'flex h-[5.25rem] cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border text-center text-ui font-medium has-[input:focus-visible]:ring-3 has-[input:focus-visible]:ring-ring',
+                      retenue ? 'border-primary bg-secondary text-primary-deep' : 'border-border bg-card text-foreground',
+                    )}
+                  >
+                    <input
+                      ref={i === 0 ? premiereTuile : undefined}
+                      type="radio"
+                      name={`${id}-categorie`}
+                      value={c}
+                      checked={retenue}
+                      onChange={() => {
+                        setCategorie(c);
+                        setCategorieManquante(false);
+                      }}
+                      className="sr-only"
+                    />
+                    <I className={cn('size-6', retenue ? 'text-primary' : 'text-muted-foreground')} strokeWidth={1.5} aria-hidden="true" />
+                    {t(`tuiles.${c}`)}
+                  </label>
+                );
+              })}
+            </div>
+            {categorieManquante ? (
+              <p id={`${id}-quoi-erreur`} role="alert" className="mt-2 text-xs text-destructive">
+                {t('choisirQuoi')}
+              </p>
+            ) : null}
+          </fieldset>
+
+          <fieldset>
+            <legend className="contents">
+              <Question>{t('urgent')}</Question>
+            </legend>
+            <div className="mt-3 space-y-2">
+              <TuileDUrgence
+                nom={`${id}-urgence`}
+                valeur="urgent"
+                retenue={urgence === 'urgent'}
+                onChoisir={setUrgence}
+                icone={TriangleAlert}
+                titre={t('urgentOui')}
+                aide={t('urgentOuiAide')}
+              />
+              <TuileDUrgence
+                nom={`${id}-urgence`}
+                valeur="attendre"
+                retenue={urgence === 'attendre'}
+                onChoisir={setUrgence}
+                icone={Clock}
+                titre={t('urgentNon')}
+                aide={t('urgentNonAide')}
+              />
+            </div>
+          </fieldset>
+
+          <div>
+            <label htmlFor={`${id}-texte`} className="block">
+              <Question aide={t('facultatif')}>{t('deuxMots')}</Question>
+            </label>
+            {/* TCK-2902 — le champ et, à sa droite, le micro ; une note en cours ou enregistrée passe dessous. */}
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <Input
+                profil="phrase"
+                id={`${id}-texte`}
+                value={texte}
+                onChange={(e) => setTexte(e.target.value)}
+                placeholder={t('deuxMotsExemple')}
+                maxLength={2000}
+                aria-describedby={`${id}-texte-aide`}
+                className="min-w-0 flex-1 rounded-xl px-3.5 text-corps"
+              />
+              <EnregistreurDeNoteVocale mode="appui" onChange={setNote} onActif={setNoteActive} className={cn('flex-none', noteActive && 'basis-full')} />
+            </div>
+            <p id={`${id}-texte-aide`} className="mt-2 text-xs text-muted-foreground">
+              {micro ? t('aideVocal') : t('aideTexte')}
             </p>
-          ) : null}
-        </fieldset>
+          </div>
 
-        <fieldset>
-          <legend className="contents">
-            <Question>{t('urgent')}</Question>
-          </legend>
-          <div className="mt-3 space-y-2">
-            <TuileDUrgence
-              nom={`${id}-urgence`}
-              valeur="urgent"
-              retenue={urgence === 'urgent'}
-              onChoisir={setUrgence}
-              icone={TriangleAlert}
-              titre={t('urgentOui')}
-              aide={t('urgentOuiAide')}
-            />
-            <TuileDUrgence
-              nom={`${id}-urgence`}
-              valeur="attendre"
-              retenue={urgence === 'attendre'}
-              onChoisir={setUrgence}
-              icone={Clock}
-              titre={t('urgentNon')}
-              aide={t('urgentNonAide')}
-            />
+          {/* Bureau : le pied de la carte. Le téléphone a la barre collante, ci-dessous. */}
+          <div className="hidden justify-end gap-2 border-t border-border pt-5 md:mt-8 md:flex">
+            <Link href="/app/maintenance" className={buttonVariants({ variant: 'outline', size: 'xl' })}>
+              {tCommon('actions.cancel')}
+            </Link>
+            <Button type="submit" size="xl" disabled={enCours}>
+              {libelleEnvoyer}
+            </Button>
           </div>
         </fieldset>
-
-        <div>
-          <label htmlFor={`${id}-texte`} className="block">
-            <Question aide={t('facultatif')}>{t('deuxMots')}</Question>
-          </label>
-          {/* TCK-2902 — le champ et, à sa droite, le micro ; une note en cours ou enregistrée passe dessous. */}
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <Input
-              profil="phrase"
-              id={`${id}-texte`}
-              value={texte}
-              onChange={(e) => setTexte(e.target.value)}
-              placeholder={t('deuxMotsExemple')}
-              maxLength={2000}
-              aria-describedby={`${id}-texte-aide`}
-              className="min-w-0 flex-1 rounded-xl px-3.5 text-corps"
-            />
-            <EnregistreurDeNoteVocale mode="appui" onChange={setNote} onActif={setNoteActive} className={cn('flex-none', noteActive && 'basis-full')} />
-          </div>
-          <p id={`${id}-texte-aide`} className="mt-2 text-xs text-muted-foreground">
-            {micro ? t('aideVocal') : t('aideTexte')}
-          </p>
-        </div>
-
-        {/* Bureau : le pied de la carte. Le téléphone a la barre collante, ci-dessous. */}
-        <div className="hidden justify-end gap-2 border-t border-border pt-5 md:mt-8 md:flex">
-          <Link href="/app/maintenance" className={buttonVariants({ variant: 'outline', size: 'xl' })}>
-            {tCommon('actions.cancel')}
-          </Link>
-          <Button type="submit" size="xl" disabled={enCours}>
-            {libelleEnvoyer}
-          </Button>
-        </div>
       </form>
 
       {/* Rendue en portail, hors du `<form>` : le bouton le nomme (`form`), et la cacher avec lui ne suffit pas. */}

@@ -36,6 +36,7 @@ import { useEcriture } from '@/hooks/useEcriture';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useDeclarerLEdition } from '@/lib/biens/edition-en-cours';
 import { espaceDeLOnglet, type EspaceDeLOnglet } from '@/lib/espace-de-l-onglet';
+import { retapesPendantLEnvoi } from '@/lib/saisie-relue';
 import { ApiError } from '@/lib/api';
 import {
   conditionValues,
@@ -258,6 +259,8 @@ export function PropertyForm({ property, tags = [], affiche = true, onMontrer, c
   const surPlace = useRef({ demande: false, abouti: false });
   const lues = toDefaults(property);
   const departDesEquipements = useRef<readonly number[]>(lues.tag_ids ?? []);
+  // P378.01 (TCK-4078) — la saisie telle qu'elle est partie : ce qui a été tapé depuis n'est pas enregistré.
+  const partie = useRef<PropertyFormValues>(lues);
   const { form, isSubmitting, globalError, handleSubmit, clearGlobalError } =
     useApiForm<PropertyFormValues, PropertyDetail>({
       schema: propertyFormSchema,
@@ -265,6 +268,7 @@ export function PropertyForm({ property, tags = [], affiche = true, onMontrer, c
       onSubmit: async (values) => {
         setSuccessMessage(null);
         setResteARefaire(null);
+        partie.current = structuredClone(form.getValues());
         const payload = values as unknown as PropertyFormPayload;
         const basePayload = corpsDesChampsModifies(payload, form.formState.dirtyFields);
         const address = withAddressErasures(
@@ -345,8 +349,14 @@ export function PropertyForm({ property, tags = [], affiche = true, onMontrer, c
         }
         // Sur place, ce qui vient de partir n'est plus une modification : la base des champs suit.
         // P330.05 — le départ des équipements aussi, sans attendre que le bien soit relu.
-        if (surPlace.current.demande || !contactsEnregistres) {
-          form.reset(form.getValues());
+        // P378.01 — un champ retapé pendant l'envoi reste une modification, et la page reste pour lui.
+        const envoyee = { ...partie.current, tag_ids: values.tag_ids, tag_names: values.tag_names } as PropertyFormValues;
+        const retapes = retapesPendantLEnvoi(form.getValues(), envoyee);
+        if (surPlace.current.demande || !contactsEnregistres || Object.keys(retapes).length > 0) {
+          form.reset(envoyee, { keepFieldsRef: true });
+          for (const [cle, valeur] of Object.entries(retapes)) {
+            form.setValue(cle as keyof PropertyFormValues, valeur as never, { shouldDirty: true });
+          }
           departDesEquipements.current = choisis;
         } else router.push('/app/properties');
         // P331.04 — contacts refusés : la page reste, leur saisie aussi, et leur bloc en dit la raison.

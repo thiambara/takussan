@@ -107,6 +107,7 @@ export function MaintenanceForm({
         control={form.control}
         label={t('title_label')}
         placeholder={t('title_placeholder')}
+        readOnly={isSubmitting}
         required
       />
 
@@ -116,6 +117,7 @@ export function MaintenanceForm({
         control={form.control}
         label={t('description_label')}
         placeholder={t('description_placeholder')}
+        readOnly={isSubmitting}
         rows={5}
         required
       />
@@ -130,6 +132,7 @@ export function MaintenanceForm({
               label: tCategory(c),
             }))}
             label={t('category_label')}
+            disabled={isSubmitting}
             required
           />
         </div>
@@ -163,6 +166,7 @@ export function MaintenanceForm({
           type="file"
           accept="image/jpeg,image/png,image/webp"
           multiple
+          disabled={isSubmitting}
           aria-describedby={borneId}
           onChange={(e) => {
             const choisies = Array.from(e.target.files ?? []);
