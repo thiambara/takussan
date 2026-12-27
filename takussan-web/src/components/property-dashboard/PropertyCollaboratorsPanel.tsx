@@ -12,6 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/context/AuthContext';
 import { usePerimer } from '@/hooks/useEcriture';
 import { ApiError, messageErreurApi } from '@/lib/api';
+import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import {
   PROPERTY_COLLABORATORS_QUERY_KEY,
   collaboratorName,
@@ -74,12 +75,12 @@ export function PropertyCollaboratorsPanel({ propertyId }: PropertyCollaborators
     },
   });
 
-  // Un refus de lecture (le bien n'est pas de ceux que l'appelant voit) ne s'affiche pas : la
-  // page elle-même l'aurait déjà refusé.
-  if (query.isError && (query.error.status === 401 || query.error.status === 403)) return null;
-  // TCK-2639 — toute autre panne LE DIT (le bloc rendait `null` : « qui répond » disparaissait sans
-  // trace), avec de quoi réessayer.
-  if (query.isError) {
+  if (erreurRemplaceLEcran(query)) {
+    // Un refus de lecture (le bien n'est pas de ceux que l'appelant voit) ne s'affiche pas : la
+    // page elle-même l'aurait déjà refusé.
+    if (query.error?.status === 401 || query.error?.status === 403) return null;
+    // TCK-2639 — toute autre panne LE DIT (le bloc rendait `null` : « qui répond » disparaissait sans
+    // trace), avec de quoi réessayer.
     return (
       <section className="rounded-xl bg-card p-6" data-testid="property-collaborators" aria-labelledby="property-collaborators-title">
         <h2 id="property-collaborators-title" className="text-base font-semibold text-foreground">

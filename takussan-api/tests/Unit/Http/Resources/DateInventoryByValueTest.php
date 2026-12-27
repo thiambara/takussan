@@ -301,6 +301,8 @@ class DateInventoryByValueTest extends TestCase
         'App\Http\Resources\LeaseResource::rent_review_cap_pct' => '`when()` sur le même lecteur posé par `forViewer()` '
             .'(TCK-2642) : un pourcentage (`RentReviewService::maxPctFor(): float`), jamais une date.',
         // TCK-3756 — deux DATES, dont la forme est gardée ailleurs.
+        'App\Http\Resources\LeaseResource::sale_settlement' => '`when()` sur le même lecteur (TCK-4062) : quatre montants, '
+            .'aucune date — `PrixDeVente::etat()`.',
         'App\Http\Resources\LeaseResource::settlement' => '`when()` sur le même lecteur posé par `forViewer()` : '
             .'`rent_settled_until` par `$this->calendarDate()` et `declared_at` par `$this->iso()`, que garde '
             .'`scripts/check-resource-date-format.mjs`, ou `null`.',

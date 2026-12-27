@@ -204,7 +204,7 @@ class MontantsParDeviseTest extends ApiTestCase
             $this->assertEquals([300_000, 300_000, 0], [$totaux['amount'], $totaux['paid_amount'], $totaux['deposits_amount']]);
             $this->assertCount(1, $totaux['other_currencies']);
             $this->assertEquals(
-                ['currency' => 'EUR', 'amount' => 1_600, 'paid_amount' => 1_600, 'remaining_amount' => 0, 'deposits_amount' => 600, 'deposit_refunds_amount' => 0],
+                ['currency' => 'EUR', 'amount' => 1_600, 'paid_amount' => 1_600, 'remaining_amount' => 0, 'deposits_amount' => 600, 'deposit_refunds_amount' => 0, 'received_by_landlord_amount' => 0],
                 $totaux['other_currencies'][0],
             );
         }

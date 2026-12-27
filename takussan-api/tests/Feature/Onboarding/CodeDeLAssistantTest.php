@@ -61,7 +61,7 @@ class CodeDeLAssistantTest extends TestCase
      * @param  class-string|null  $profil
      */
     #[DataProvider('assistants')]
-    public function test_un_invite_a_l_etranger_termine_son_accueil_sans_code(string $route, ?string $profil): void
+    public function test_un_invite_a_l_etranger_termine_son_accueil_sans_code(string $route, ?string $profil, string $dernierEvenement): void
     {
         $user = User::factory()->create(['phone' => '+33612345678', 'phone_verified_at' => null]);
         Sanctum::actingAs($user);

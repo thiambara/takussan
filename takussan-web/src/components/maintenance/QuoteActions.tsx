@@ -53,6 +53,7 @@ export function QuoteActions({
   const error = requestQuote.error;
   const montant = f.montant(request.quote_amount, request.quote_currency ?? undefined);
   const geste = aConfirmer === 'reopen' ? reopen : approve;
+  const erreurDuGeste = aConfirmer === 'reopen' ? reopen.error : approve.error;
   const confirmer = (quoi: 'approve' | 'reopen') => {
     (quoi === 'reopen' ? reopen : approve).reset();
     setAConfirmer(quoi);
@@ -124,7 +125,7 @@ export function QuoteActions({
         montant={montant}
         action={aConfirmer === 'reopen' ? t('reopen') : t('approve_confirm', { montant })}
         enCours={geste.isPending}
-        erreur={geste.error ? messageErreur(geste.error, t('failed')) : null}
+        erreur={erreurDuGeste ? messageErreur(erreurDuGeste, t('failed')) : null}
         onConfirmer={() => {
           const fermer = { onSuccess: () => setAConfirmer(null) };
           if (aConfirmer === 'reopen') reopen.mutate(undefined, fermer);

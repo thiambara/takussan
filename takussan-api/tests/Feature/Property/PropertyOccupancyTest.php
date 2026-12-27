@@ -312,6 +312,6 @@ class PropertyOccupancyTest extends ApiTestCase
             'status' => LeaseStatus::Terminating, 'end_date' => '2027-08-31', 'early_termination_effective_date' => '2026-12-31',
         ]);
 
-        $this->assertStringStartsWith('2026-12-31', $this->rows()['Préavis']['occupancy']['lease']['end_date']);
+        $this->assertStringStartsWith('2026-12-31', $this->rows()['Préavis']['occupancy']['lease']['effective_end_date']);
     }
 }
