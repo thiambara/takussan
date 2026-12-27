@@ -177,3 +177,20 @@ describe('ReglagesDeBail (TCK-2832, approche A)', () => {
     await waitFor(() => expect(within(carte('Pénalité de retard')).getByText('La valeur ne peut pas dépasser 50.')).toBeInTheDocument());
   });
 });
+
+describe('TCK-4078 (P378.05) — un réglage retapé pendant l’envoi', () => {
+  it('garde la nouvelle valeur, encore à enregistrer', async () => {
+    let repondre = () => {};
+    ENREGISTRER.mutateAsync.mockImplementationOnce(() => new Promise((r) => (repondre = () => r({}))));
+    render(withIntl(<ReglagesDeBail />));
+    await saisir('Pénalité de retard', '6');
+    await userEvent.click(enregistrer());
+    await waitFor(() => expect(ENREGISTRER.mutateAsync).toHaveBeenCalledWith({ key: 'lease.late_fee_percent', value: 6 }));
+    await saisir('Pénalité de retard', '8');
+    await saisir('Délai de grâce', '3');
+    repondre();
+    await waitFor(() => expect(enregistrer()).toBeEnabled());
+    expect(champ('Pénalité de retard')).toHaveValue('8');
+    expect(champ('Délai de grâce')).toHaveValue('3');
+  });
+});

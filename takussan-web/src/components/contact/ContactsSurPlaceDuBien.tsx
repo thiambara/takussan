@@ -129,20 +129,23 @@ export function ContactsSurPlaceDuBien({ propertyId, ref }: ContactsSurPlaceDuBi
 
   return (
     <section className="mt-6 space-y-3" data-testid="contacts-du-bien">
-      <ContactsSurPlace
-        valeur={contactsAffiches(lus, brouillon)}
-        onChange={(v) => {
-          setRetour(null);
-          setBrouillon(apresLeGeste(lus, brouillon, v));
-        }}
-        sousLeChamp={(contact, champ, champId) => {
-          const valeur = changesAilleurs(lus, brouillon, contact)[champ];
-          const { id } = contact;
-          return valeur === undefined || id === undefined ? null : (
-            <ValeurChangeeAilleurs valeur={valeur} champId={champId} onReprendre={() => setBrouillon(reprendre(lus, brouillon, id, champ))} />
-          );
-        }}
-      />
+      {/* P378.07 (TCK-4078) — le brouillon se vide au succès : ce qui part ne se change plus. */}
+      <fieldset disabled={enCours} className="contents">
+        <ContactsSurPlace
+          valeur={contactsAffiches(lus, brouillon)}
+          onChange={(v) => {
+            setRetour(null);
+            setBrouillon(apresLeGeste(lus, brouillon, v));
+          }}
+          sousLeChamp={(contact, champ, champId) => {
+            const valeur = changesAilleurs(lus, brouillon, contact)[champ];
+            const { id } = contact;
+            return valeur === undefined || id === undefined ? null : (
+              <ValeurChangeeAilleurs valeur={valeur} champId={champId} onReprendre={() => setBrouillon(reprendre(lus, brouillon, id, champ))} />
+            );
+          }}
+        />
+      </fieldset>
       <div className="flex flex-wrap items-center gap-3">
         <Button type="button" size="sm" onClick={() => void enregistrer(espaceDeLOnglet(), true)} disabled={enCours || aEnvoyer === null}>
           {enCours ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}

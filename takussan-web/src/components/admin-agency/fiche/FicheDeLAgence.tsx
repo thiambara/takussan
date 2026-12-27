@@ -62,7 +62,7 @@ import {
   type SectionDeLaFiche,
   type ValeursDeLaFiche,
 } from '@/lib/agence/fiche';
-import { changeesAilleurs, sansLaCle, suivreLaRelecture } from '@/lib/saisie-relue';
+import { changeesAilleurs, retapesPendantLEnvoi, sansLaCle, suivreLaRelecture } from '@/lib/saisie-relue';
 import { avecGardeDoubleFacteurAction } from '@/lib/double-facteur';
 import { fetchAgencyKyc } from '@/lib/queries/kyc';
 import { agencyKycKey } from '@/lib/queries/agency-queues';
@@ -211,11 +211,14 @@ export function FicheDeLAgence({ agency, vitrine, filigranes, origineSite }: Fic
     readonly n: number;
   } | null>(null);
   const indexDesPoints = useRef<readonly number[]>([]);
+  // P378.02 (TCK-4078) — la saisie telle qu'elle est partie : ce qui a été tapé depuis reste à l'écran.
+  const partie = useRef<ValeursDeLaFiche>(valeursDeLAgence(agency));
 
   const { form, isSubmitting, globalError, handleSubmit, clearGlobalError } = useApiForm<ValeursDeLaFiche, Agency>({
     schema: schemaDeLaFiche(enregistree),
     defaultValues: valeursDeLAgence(agency),
     onSubmit: async (valeurs) => {
+      partie.current = structuredClone(form.getValues());
       const envoi = corpsDeLaFiche(valeurs, enregistree, { vitrine });
       indexDesPoints.current = envoi.indexDesPoints;
       if (Object.keys(envoi.corps).length === 0) return enregistree;
@@ -235,7 +238,7 @@ export function FicheDeLAgence({ agency, vitrine, filigranes, origineSite }: Fic
       const nouvelle = referenceApresEnregistrement(enregistree, lue);
       setReference({ agence: nouvelle, departs: {} });
       // La réponse fait foi pour l'écran : un numéro rendu en E.164, une modération refusée (TCK-597).
-      form.reset(valeursDeLAgence(nouvelle));
+      form.reset({ ...valeursDeLAgence(nouvelle), ...retapesPendantLEnvoi(form.getValues(), partie.current) });
       const enAttente =
         nouvelle.pending_payout_threshold_change != null &&
         enregistree.pending_payout_threshold_change?.requested_at !== nouvelle.pending_payout_threshold_change.requested_at;

@@ -49,11 +49,13 @@ export function CustomerTasksPanel({ customerId }: CustomerTasksPanelProps) {
     return Promise.all(relecturesDUneTache(customerId).map((queryKey) => queryClient.invalidateQueries({ queryKey })));
   };
 
-  const create = useMutation<Task, ApiError, { title: string; due_at?: string }>({
-    mutationFn: (payload) => createCustomerTask(token ?? '', customerId, payload),
-    onSuccess: () => {
-      setTitle('');
-      setDue('');
+  const create = useMutation<Task, ApiError, { title: string; due: string }>({
+    mutationFn: (saisie) =>
+      createCustomerTask(token ?? '', customerId, { title: saisie.title, due_at: saisie.due ? new Date(saisie.due).toISOString() : undefined }),
+    onSuccess: (_tache, saisie) => {
+      // P378.04 (TCK-4078) — la tâche suivante, commencée pendant l'envoi, reste.
+      setTitle((courant) => (courant.trim() === saisie.title ? '' : courant));
+      setDue((courante) => (courante === saisie.due ? '' : courante));
       void refresh();
     },
   });
@@ -72,7 +74,7 @@ export function CustomerTasksPanel({ customerId }: CustomerTasksPanelProps) {
         onSubmit={(e) => {
           e.preventDefault();
           if (title.trim().length === 0) return;
-          create.mutate({ title: title.trim(), due_at: due ? new Date(due).toISOString() : undefined });
+          create.mutate({ title: title.trim(), due });
         }}
       >
         <Input

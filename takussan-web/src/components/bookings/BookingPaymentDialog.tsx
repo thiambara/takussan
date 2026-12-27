@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { Controller, useWatch } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
+import { neufAChaqueOuverture } from '@/components/ui/neuf-a-chaque-ouverture';
 import { FormAmountInput, FormGlobalError, FormInput, FormTextarea } from '@/components/forms';
 import { FormDatePicker } from '@/components/forms/FormDatePicker';
 import { PasserOutreDialog } from '@/components/leases/PasserOutreDialog';
@@ -44,7 +45,9 @@ const MOYENS_A_TRANSACTION = new Set<string>(['orange_money', 'wave', 'free_mone
  * type et moyen en pastilles (les huit moyens de l'API, en clair), référence, notes ; le bouton dit
  * le montant qu'il enregistre.
  */
-export function BookingPaymentDialog({ bookingId, open, onOpenChange, restant = null, typeParDefaut = 'deposit', devise = 'XOF' }: BookingPaymentDialogProps) {
+export const BookingPaymentDialog = neufAChaqueOuverture(BookingPaymentDialogContenu);
+
+function BookingPaymentDialogContenu({ bookingId, open, onOpenChange, restant = null, typeParDefaut = 'deposit', devise = 'XOF' }: BookingPaymentDialogProps) {
   const t = useTranslations('bookings.feuilles.paiement');
   const tTypes = useTranslations('bookings.paymentType');
   const tMoyens = useTranslations('payments.methods');
@@ -82,13 +85,14 @@ export function BookingPaymentDialog({ bookingId, open, onOpenChange, restant = 
       return true;
     },
     onSuccess: (enregistre) => {
-      if (enregistre) fermer();
+      if (enregistre) onOpenChange(false);
     },
   });
 
-  function fermer() {
-    form.reset();
-    onOpenChange(false);
+  // P287.09 — fermée pendant l'envoi, la feuille rouverte laisserait enregistrer le même paiement deux fois.
+  function changerOuverture(suivant: boolean) {
+    if (isSubmitting) return;
+    onOpenChange(suivant);
   }
 
   async function passerOutre(paiement: CreateBookingPaymentPayload, motif: string) {
@@ -99,8 +103,7 @@ export function BookingPaymentDialog({ bookingId, open, onOpenChange, restant = 
       setRefus(messageErreur(erreur));
       return;
     }
-    setBloque(null);
-    fermer();
+    onOpenChange(false);
   }
 
   const montant = useWatch({ control: form.control, name: 'amount' });
@@ -143,7 +146,7 @@ export function BookingPaymentDialog({ bookingId, open, onOpenChange, restant = 
   }
 
   return (
-    <FeuilleOuPanneau open={open} onOpenChange={onOpenChange} titre={t('titre')} pied={pied}>
+    <FeuilleOuPanneau open={open} onOpenChange={changerOuverture} titre={t('titre')} pied={pied}>
       <form
         id={formId}
         onSubmit={(e) => {

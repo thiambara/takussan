@@ -167,204 +167,207 @@ export function QuoteSubmitForm({ request }: { readonly request: MaintenanceRequ
       <p className="mt-1 text-xs text-muted-foreground">{t('intro')}</p>
 
       <form
-        className="mt-4 space-y-4"
+        className="mt-4"
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
           void submit().catch(() => undefined);
         }}
       >
-        <ol className="space-y-3">
-          {lines.map((line, index) => (
-            <li key={index} className="grid grid-cols-2 gap-2 rounded-lg border border-border p-3 sm:grid-cols-[1fr_calc(var(--spacing)*36)_calc(var(--spacing)*24)_calc(var(--spacing)*32)_auto]">
-              <div className="col-span-2 sm:col-span-1">
-                <label htmlFor={`quote-line-label-${index}`} className="mb-1 block text-xs font-medium">
-                  {tQuote('line_label')}
-                </label>
-                <Input
-                  id={`quote-line-label-${index}`}
-                  profil="phrase"
-                  placeholder={tQuote('line_label_placeholder')}
-                  value={line.label}
-                  onChange={(e) => updateLine(index, { label: e.target.value })}
-                />
-              </div>
-              <div className="col-span-2 sm:col-span-1">
-                <span className="mb-1 block text-xs font-medium">{tQuote('line_kind')}</span>
-                <div className="flex gap-1" role="radiogroup" aria-label={tQuote('line_kind')}>
-                  {(['labour', 'supply'] as const).map((kind) => (
-                    <Button
-                      key={kind}
-                      type="button"
-                      size="sm"
-                      role="radio"
-                      aria-checked={line.kind === kind}
-                      variant={line.kind === kind ? 'default' : 'outline'}
-                      className="h-11 flex-1 sm:h-9"
-                      onClick={() => updateLine(index, { kind })}
-                    >
-                      {tQuote(`kinds.${kind}`)}
-                    </Button>
-                  ))}
+        {/* P378.07 (TCK-4078) — le formulaire se vide au succès : ce qui part ne se change plus. */}
+        <fieldset disabled={mutation.isPending} className="min-w-0 space-y-4">
+          <ol className="space-y-3">
+            {lines.map((line, index) => (
+              <li key={index} className="grid grid-cols-2 gap-2 rounded-lg border border-border p-3 sm:grid-cols-[1fr_calc(var(--spacing)*36)_calc(var(--spacing)*24)_calc(var(--spacing)*32)_auto]">
+                <div className="col-span-2 sm:col-span-1">
+                  <label htmlFor={`quote-line-label-${index}`} className="mb-1 block text-xs font-medium">
+                    {tQuote('line_label')}
+                  </label>
+                  <Input
+                    id={`quote-line-label-${index}`}
+                    profil="phrase"
+                    placeholder={tQuote('line_label_placeholder')}
+                    value={line.label}
+                    onChange={(e) => updateLine(index, { label: e.target.value })}
+                  />
                 </div>
-              </div>
-              <div>
-                <label htmlFor={`quote-line-quantity-${index}`} className="mb-1 block text-xs font-medium">
-                  {tQuote('line_quantity')}
-                </label>
-                <Input
-                  id={`quote-line-quantity-${index}`}
-                  profil="decimal"
-                  placeholder={tQuote('line_quantity_placeholder')}
-                  value={line.quantity}
-                  onChange={(e) => updateLine(index, { quantity: e.target.value })}
-                />
-              </div>
-              <div>
-                <label htmlFor={`quote-line-price-${index}`} className="mb-1 block text-xs font-medium">
-                  {tQuote('line_unit_price')}
-                </label>
-                <Input
-                  id={`quote-line-price-${index}`}
-                  profil="montant"
-                  placeholder={tQuote('line_unit_price_placeholder')}
-                  value={line.unit_price}
-                  onChange={(e) => updateLine(index, { unit_price: e.target.value })}
-                />
-              </div>
-              <div className="col-span-2 flex items-end justify-end sm:col-span-1">
-                {lines.length > 1 ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label={t('remove_line')}
-                    onClick={() => setLines((prev) => prev.filter((_, i) => i !== index))}
-                  >
-                    <Trash2 aria-hidden="true" />
-                  </Button>
-                ) : null}
-              </div>
-            </li>
-          ))}
-        </ol>
+                <div className="col-span-2 sm:col-span-1">
+                  <span className="mb-1 block text-xs font-medium">{tQuote('line_kind')}</span>
+                  <div className="flex gap-1" role="radiogroup" aria-label={tQuote('line_kind')}>
+                    {(['labour', 'supply'] as const).map((kind) => (
+                      <Button
+                        key={kind}
+                        type="button"
+                        size="sm"
+                        role="radio"
+                        aria-checked={line.kind === kind}
+                        variant={line.kind === kind ? 'default' : 'outline'}
+                        className="h-11 flex-1 sm:h-9"
+                        onClick={() => updateLine(index, { kind })}
+                      >
+                        {tQuote(`kinds.${kind}`)}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <label htmlFor={`quote-line-quantity-${index}`} className="mb-1 block text-xs font-medium">
+                    {tQuote('line_quantity')}
+                  </label>
+                  <Input
+                    id={`quote-line-quantity-${index}`}
+                    profil="decimal"
+                    placeholder={tQuote('line_quantity_placeholder')}
+                    value={line.quantity}
+                    onChange={(e) => updateLine(index, { quantity: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label htmlFor={`quote-line-price-${index}`} className="mb-1 block text-xs font-medium">
+                    {tQuote('line_unit_price')}
+                  </label>
+                  <Input
+                    id={`quote-line-price-${index}`}
+                    profil="montant"
+                    placeholder={tQuote('line_unit_price_placeholder')}
+                    value={line.unit_price}
+                    onChange={(e) => updateLine(index, { unit_price: e.target.value })}
+                  />
+                </div>
+                <div className="col-span-2 flex items-end justify-end sm:col-span-1">
+                  {lines.length > 1 ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label={t('remove_line')}
+                      onClick={() => setLines((prev) => prev.filter((_, i) => i !== index))}
+                    >
+                      <Trash2 aria-hidden="true" />
+                    </Button>
+                  ) : null}
+                </div>
+              </li>
+            ))}
+          </ol>
 
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <Button type="button" variant="outline" size="sm" onClick={() => setLines((prev) => [...prev, emptyLine()])}>
-            <Plus aria-hidden="true" />
-            {t('add_line')}
-          </Button>
-          <p className="text-sm font-medium tabular-nums text-foreground">
-            {t('total_preview', { amount: formatCurrency(total, locale, { currency }) })}
-          </p>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label htmlFor="quote-valid-until" className="mb-1.5 block text-sm font-medium">
-              {t('valid_until_label')}
-            </label>
-            {/* P212.06 — `after_or_equal:today` de `SubmitQuoteRequest`, jugé au jour UTC. */}
-            <DatePicker
-              id="quote-valid-until"
-              value={validUntil}
-              onValueChange={setValidUntil}
-              min={jourDeLApi()}
-            />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Button type="button" variant="outline" size="sm" onClick={() => setLines((prev) => [...prev, emptyLine()])}>
+              <Plus aria-hidden="true" />
+              {t('add_line')}
+            </Button>
+            <p className="text-sm font-medium tabular-nums text-foreground">
+              {t('total_preview', { amount: formatCurrency(total, locale, { currency }) })}
+            </p>
           </div>
-          <div>
-            <label htmlFor="quote-duration" className="mb-1.5 block text-sm font-medium">
-              {t('duration_label')}
-            </label>
-            <Input
-              id="quote-duration"
-              profil="entier"
-              placeholder={t('duration_placeholder')}
-              min={1}
-              max={365}
-              value={duration}
-              onChange={(e) => setDuration(e.target.value)}
-            />
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="quote-valid-until" className="mb-1.5 block text-sm font-medium">
+                {t('valid_until_label')}
+              </label>
+              {/* P212.06 — `after_or_equal:today` de `SubmitQuoteRequest`, jugé au jour UTC. */}
+              <DatePicker
+                id="quote-valid-until"
+                value={validUntil}
+                onValueChange={setValidUntil}
+                min={jourDeLApi()}
+              />
+            </div>
+            <div>
+              <label htmlFor="quote-duration" className="mb-1.5 block text-sm font-medium">
+                {t('duration_label')}
+              </label>
+              <Input
+                id="quote-duration"
+                profil="entier"
+                placeholder={t('duration_placeholder')}
+                min={1}
+                max={365}
+                value={duration}
+                onChange={(e) => setDuration(e.target.value)}
+              />
+            </div>
           </div>
-        </div>
 
-        <div>
-          <label htmlFor="quote-attachments" className="mb-1.5 block text-sm font-medium">
-            {t('attachments_label')}
-          </label>
-          <input
-            id="quote-attachments"
-            type="file"
-            multiple
-            accept={QUOTE_ATTACHMENT_ACCEPT}
-            onChange={(e) => {
-              pickFiles(Array.from(e.target.files ?? []));
-              e.target.value = '';
-            }}
-            className="block w-full text-sm text-muted-foreground file:mr-3 file:h-11 file:cursor-pointer file:rounded-lg file:border file:border-border file:bg-background file:px-3 file:text-sm file:font-medium file:text-foreground hover:file:bg-muted sm:file:h-8"
-          />
-          {attachments.length > 0 ? (
-            <ul className="mt-2 space-y-1 text-xs text-foreground">
-              {attachments.map((file, index) => (
-                <li key={`${file.name}-${index}`} className="flex items-center justify-between gap-2">
-                  <span className="truncate">{file.name}</span>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
-                      setAttachments((prev) => prev.filter((_, i) => i !== index));
-                      setTooManyFiles(false);
-                      setTotalTooLarge(false);
-                    }}
-                  >
-                    {t('remove_file')}
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          {rejectedFiles.length > 0 ? (
-            <p role="alert" className="mt-1 text-xs text-destructive">
-              {t('file_type_refused', { files: rejectedFiles.join(', ') })}
-            </p>
-          ) : null}
-          {tooLargeFiles.length > 0 ? (
-            <p role="alert" className="mt-1 text-xs text-destructive">
-              {t('file_too_large', { max: MAX_ATTACHMENT_MB, files: tooLargeFiles.join(', ') })}
-            </p>
-          ) : null}
-          {tooManyFiles ? (
-            <p role="alert" className="mt-1 text-xs text-destructive">
-              {t('max_files', { max: MAX_ATTACHMENTS })}
-            </p>
-          ) : null}
-          {totalTooLarge ? (
-            <p role="alert" className="mt-1 text-xs text-destructive">
-              {t('total_too_large', { max: PIECES_PAR_ENVOI_MAX_MO })}
-            </p>
-          ) : null}
-          {attachmentErrors.map(([field, messages]) => (
-            <p key={field} role="alert" className="mt-1 text-xs text-destructive">
-              {messages[0]}
-            </p>
-          ))}
-        </div>
+          <div>
+            <label htmlFor="quote-attachments" className="mb-1.5 block text-sm font-medium">
+              {t('attachments_label')}
+            </label>
+            <input
+              id="quote-attachments"
+              type="file"
+              multiple
+              accept={QUOTE_ATTACHMENT_ACCEPT}
+              onChange={(e) => {
+                pickFiles(Array.from(e.target.files ?? []));
+                e.target.value = '';
+              }}
+              className="block w-full text-sm text-muted-foreground file:mr-3 file:h-11 file:cursor-pointer file:rounded-lg file:border file:border-border file:bg-background file:px-3 file:text-sm file:font-medium file:text-foreground hover:file:bg-muted sm:file:h-8"
+            />
+            {attachments.length > 0 ? (
+              <ul className="mt-2 space-y-1 text-xs text-foreground">
+                {attachments.map((file, index) => (
+                  <li key={`${file.name}-${index}`} className="flex items-center justify-between gap-2">
+                    <span className="truncate">{file.name}</span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setAttachments((prev) => prev.filter((_, i) => i !== index));
+                        setTooManyFiles(false);
+                        setTotalTooLarge(false);
+                      }}
+                    >
+                      {t('remove_file')}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {rejectedFiles.length > 0 ? (
+              <p role="alert" className="mt-1 text-xs text-destructive">
+                {t('file_type_refused', { files: rejectedFiles.join(', ') })}
+              </p>
+            ) : null}
+            {tooLargeFiles.length > 0 ? (
+              <p role="alert" className="mt-1 text-xs text-destructive">
+                {t('file_too_large', { max: MAX_ATTACHMENT_MB, files: tooLargeFiles.join(', ') })}
+              </p>
+            ) : null}
+            {tooManyFiles ? (
+              <p role="alert" className="mt-1 text-xs text-destructive">
+                {t('max_files', { max: MAX_ATTACHMENTS })}
+              </p>
+            ) : null}
+            {totalTooLarge ? (
+              <p role="alert" className="mt-1 text-xs text-destructive">
+                {t('total_too_large', { max: PIECES_PAR_ENVOI_MAX_MO })}
+              </p>
+            ) : null}
+            {attachmentErrors.map(([field, messages]) => (
+              <p key={field} role="alert" className="mt-1 text-xs text-destructive">
+                {messages[0]}
+              </p>
+            ))}
+          </div>
 
-        {localError ? (
-          <p role="alert" className="text-xs text-destructive">{localError}</p>
-        ) : null}
-        {mutation.isError && attachmentErrors.length === 0 ? (
-          <p role="alert" className="text-xs text-destructive">
-            {messageErreur(mutation.error, t('failed'))}
-          </p>
-        ) : null}
+          {localError ? (
+            <p role="alert" className="text-xs text-destructive">{localError}</p>
+          ) : null}
+          {mutation.isError && attachmentErrors.length === 0 ? (
+            <p role="alert" className="text-xs text-destructive">
+              {messageErreur(mutation.error, t('failed'))}
+            </p>
+          ) : null}
 
-        <div className="flex justify-end">
-          <Button type="submit" className="h-11 sm:h-9" disabled={mutation.isPending}>
-            {mutation.isPending ? t('submitting') : t('submit')}
-          </Button>
-        </div>
+          <div className="flex justify-end">
+            <Button type="submit" className="h-11 sm:h-9" disabled={mutation.isPending}>
+              {mutation.isPending ? t('submitting') : t('submit')}
+            </Button>
+          </div>
+        </fieldset>
       </form>
     </section>
   );

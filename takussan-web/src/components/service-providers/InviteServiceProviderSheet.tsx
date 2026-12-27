@@ -29,6 +29,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { neufAChaqueOuverture } from '@/components/ui/neuf-a-chaque-ouverture';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/context/AuthContext';
 import { ApiError } from '@/lib/api';
@@ -100,7 +101,9 @@ function emptyForm(
   };
 }
 
-export function InviteServiceProviderSheet({
+export const InviteServiceProviderSheet = neufAChaqueOuverture(InviteServiceProviderSheetContenu);
+
+function InviteServiceProviderSheetContenu({
   open,
   onOpenChange,
   agencyId,
@@ -152,8 +155,6 @@ export function InviteServiceProviderSheet({
             : t('toasts.existing_other_agency'),
         type: 'success',
       });
-      setForm(emptyForm(prefilledTrades, prefilledZones));
-      setFieldErrors({});
       onOpenChange(false);
       onInvited?.(response);
       await queryClient.invalidateQueries({
@@ -229,14 +230,9 @@ export function InviteServiceProviderSheet({
     return fieldErrors[key]?.[0];
   }
 
-  // P287.01 — « Annuler » ne passe pas par l'`onOpenChange` de la feuille : l'effacement vit ici pour les deux.
   // Pendant l'envoi, la feuille reste ouverte (« Annuler » y est déjà inerte) : fermée, son refus ne se lirait nulle part.
   function changerOuverture(suivant: boolean) {
     if (mutation.isPending) return;
-    if (!suivant) {
-      setFieldErrors({});
-      setRefus(null);
-    }
     onOpenChange(suivant);
   }
 
@@ -339,6 +335,7 @@ export function InviteServiceProviderSheet({
                   <button
                     key={cat}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => toggleTrade(cat)}
                     className={`rounded-full border px-3 py-1 text-xs transition-colors ${
                       active
@@ -364,6 +361,7 @@ export function InviteServiceProviderSheet({
                   <button
                     key={zone}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => toggleZone(zone)}
                     className={`rounded-full border px-3 py-1 text-xs transition-colors ${
                       active

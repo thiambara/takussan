@@ -79,6 +79,7 @@ export function MaintenanceResolutionResponse({ request }: { readonly request: M
             value={comment}
             onChange={(e) => setComment(e.target.value)}
             rows={3}
+            readOnly={pending}
             placeholder={t('comment_placeholder')}
           />
           <label htmlFor="contest-photos" className="block text-sm font-medium">
@@ -90,6 +91,7 @@ export function MaintenanceResolutionResponse({ request }: { readonly request: M
             accept="image/jpeg,image/png,image/webp"
             capture="environment"
             multiple
+            disabled={pending}
             onChange={(e) => {
               // TCK-1889 (P195.02) — au-delà de la borne de l'API, la sélection est refusée et
               // dite, comme `MediaDropzone`, au lieu d'être coupée en silence à l'envoi.
@@ -118,7 +120,7 @@ export function MaintenanceResolutionResponse({ request }: { readonly request: M
             >
               {t('send_contest')}
             </Button>
-            <Button type="button" variant="ghost" className="h-11 sm:h-9" onClick={() => setContesting(false)}>
+            <Button type="button" variant="ghost" className="h-11 sm:h-9" disabled={pending} onClick={() => setContesting(false)}>
               {t('back')}
             </Button>
           </div>

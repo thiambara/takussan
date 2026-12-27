@@ -370,3 +370,26 @@ describe('TCK-2589 (vérification C/C2, d1 a) — la vie de la fiche et de ses t
     await waitFor(() => expect(api.fil.mock.calls.length).toBeGreaterThan(lectures));
   });
 });
+
+describe('TCK-4078 (P378.03) — la note suivante, commencée pendant l’envoi', () => {
+  it('reste dans le champ ; sans rien retaper, il se vide', async () => {
+    let repondre = () => {};
+    api.note.mockImplementation(() => new Promise((r) => (repondre = () => r({ id: 99 }))));
+    rendu();
+    const champ = screen.getByRole('textbox');
+    await userEvent.type(champ, 'Budget 300 000');
+    const envoyer = champ.closest('form')!.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    await userEvent.click(envoyer);
+    await waitFor(() => expect(api.note).toHaveBeenCalledOnce());
+    await userEvent.clear(champ);
+    await userEvent.type(champ, 'Préfère Mermoz');
+    repondre();
+    await waitFor(() => expect(envoyer).toBeEnabled());
+    expect(champ).toHaveValue('Préfère Mermoz');
+
+    await userEvent.click(envoyer);
+    await waitFor(() => expect(api.note).toHaveBeenCalledTimes(2));
+    repondre();
+    await waitFor(() => expect(champ).toHaveValue(''));
+  });
+});

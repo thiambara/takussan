@@ -329,10 +329,11 @@ function SaisieDuFil({ customer, demande }: { readonly customer: CustomerDetail;
       else await createCustomerNote(token ?? '', customer.id, corps, epinglee, undefined, idempotence.cle());
       return m;
     },
-    onSuccess: (m, { epinglee }) => {
+    onSuccess: (m, { corps, epinglee }) => {
       if (m === 'note') idempotence.apres({ ok: true });
-      setTexte('');
-      setEpingler(false);
+      // P378.03 (TCK-4078) — la note suivante, commencée pendant l'envoi, reste.
+      setTexte((courant) => (courant.trim() === corps ? '' : courant));
+      setEpingler((courant) => (epinglee ? false : courant));
       if (m === 'tache') {
         for (const queryKey of relecturesDUneTache(customer.id)) void queryClient.invalidateQueries({ queryKey });
       } else {

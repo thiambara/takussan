@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
+import { fermetureRetenue } from '@/test/fermeture';
 import { withIntl } from '@/test/intl';
 import { ToastProvider, Toaster } from '@/components/ui/toast';
 import { MaintenanceForm } from '../MaintenanceForm';
@@ -100,5 +101,16 @@ describe('<MaintenanceForm> — photos une à une (P236.02)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Signaler le problème' }));
     await waitFor(() => expect(routeur.push).toHaveBeenCalledWith('/app/maintenance/42'));
     expect(upload.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  // P388.01 (TCK-4088)
+  it('des photos choisies, ou un titre saisi, retiennent la fermeture de la page avant l’envoi', () => {
+    const { unmount } = render(withIntl(<ToastProvider><MaintenanceForm propertyId={3} /></ToastProvider>));
+    expect(fermetureRetenue()).toBe(false);
+    choisir(photos(1));
+    expect(fermetureRetenue()).toBe(true);
+    unmount();
+    monter();
+    expect(fermetureRetenue()).toBe(true);
   });
 });
