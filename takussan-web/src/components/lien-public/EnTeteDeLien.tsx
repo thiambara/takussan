@@ -37,15 +37,16 @@ export function EnTeteDeLien({
   return (
     <header
       className={cn(
-        'sticky top-0 z-10 flex h-14 flex-none border-b border-border bg-card px-4',
-        large ? 'lg:h-16 lg:px-8' : 'lg:static lg:rounded-t-2xl',
+        // `min-h` et une ligne qui se replie : à grande police, la mention passe SOUS la marque ou l'agence (TCK-4081).
+        'sticky top-0 z-10 flex min-h-14 flex-none border-b border-border bg-card px-4 py-1.5',
+        large ? 'lg:min-h-16 lg:px-8' : 'lg:static lg:rounded-t-2xl',
         // En bureau, la carte étroite est déjà sous le bandeau de marque de la coque : sans émetteur
         // ni mention, cet en-tête n'y répéterait que le logo.
         !large && !nom && !mention && 'lg:hidden',
         className,
       )}
     >
-      <div className={cn('flex w-full items-center gap-2.5', large && 'lg:mx-auto lg:max-w-[1120px]')}>
+      <div className={cn('flex w-full flex-wrap items-center gap-x-2.5', large && 'lg:mx-auto lg:max-w-[1120px]')}>
         {nom ? (
           <>
             <span
@@ -54,10 +55,10 @@ export function EnTeteDeLien({
             >
               {initialesDe(nom)}
             </span>
-            <p className="min-w-0 flex-1 truncate text-[0.9375rem] font-semibold text-foreground">{nom}</p>
+            <p className="min-w-28 flex-1 truncate text-[0.9375rem] font-semibold text-foreground">{nom}</p>
           </>
         ) : (
-          <span className="min-w-0 flex-1">
+          <span className="min-w-fit flex-1">
             {/* Même raison : en bureau, la carte étroite ne garde que la mention. */}
             <span className={cn(!large && 'lg:hidden')}>
               <Logo nom={tCommon('appName')} />

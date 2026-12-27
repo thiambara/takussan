@@ -70,12 +70,12 @@ describe.each([
     expect(precedent).not.toHaveClass('-ml-2.5');
   });
 
-  it('à côté de « Plus tard » : « Continuer » cède son retrait sous 390 px, les écarts passent à 8 (a-4 à 360)', () => {
+  it('à côté de « Plus tard » : « Continuer » cède son retrait sous 390 px, les écarts passent à 8 (a-4 à 360), et il passe à la ligne à grande police (TCK-4081)', () => {
     monter(2, { cadreDEntree });
-    expect(bouton(/^continuer$/i)).toHaveClass('max-lg:flex-1', 'max-[389px]:px-5');
+    expect(bouton(/^continuer$/i)).toHaveClass('max-lg:flex-1', 'max-lg:min-w-fit', 'max-[24.3125rem]:px-5');
     expect(bouton(/^plus tard$/i)).toHaveClass(...GESTE_48, 'max-lg:px-2');
-    expect(bouton(/^continuer$/i).parentElement).toHaveClass('gap-3', 'max-[389px]:gap-2');
-    expect(bouton(/^précédent$/i).parentElement).toHaveClass('gap-3', 'max-[389px]:gap-2');
+    expect(bouton(/^continuer$/i).parentElement).toHaveClass('flex-wrap', 'gap-3', 'max-[24.3125rem]:gap-2');
+    expect(bouton(/^précédent$/i).parentElement).toHaveClass('gap-3', 'max-[24.3125rem]:gap-2');
   });
 
   it('la dernière étape : « Publier l’annonce », au même gabarit', () => {

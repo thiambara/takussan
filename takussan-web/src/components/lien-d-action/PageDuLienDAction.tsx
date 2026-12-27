@@ -272,9 +272,9 @@ export function PageDuLienDAction({ jeton }: { readonly jeton: string }) {
 /** Une ligne du récapitulatif, seulement quand la réponse porte sa valeur. */
 function LigneRecap({ libelle, children }: { readonly libelle: string; readonly children: ReactNode }) {
   return (
-    <div className="flex gap-3 py-2.5 text-sm">
+    <div className="flex flex-wrap gap-x-3 py-2.5 text-sm">
       <dt className="w-24 flex-none bg-card text-muted-foreground">{libelle}</dt>
-      <dd className="min-w-0 flex-1 font-medium text-foreground [overflow-wrap:anywhere]">{children}</dd>
+      <dd className="min-w-32 flex-1 font-medium text-foreground [overflow-wrap:anywhere]">{children}</dd>
     </div>
   );
 }

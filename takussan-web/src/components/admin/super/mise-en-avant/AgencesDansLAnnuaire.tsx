@@ -33,7 +33,6 @@ import { GESTE_SUPER_ADMIN } from '@/lib/navigation/inventaire-console';
 import { useVillesDuReferentiel } from '@/lib/queries/referentiel-public';
 import { fetchPortefeuilleDeCredits } from '@/lib/queries/super-admin-credits';
 import { REQUETE_SOUS_MD } from '@/lib/seuils-d-ecran';
-import { cn } from '@/lib/utils';
 
 import { CadreDeLaMiseEnAvant, CLASSES_DE_TABLE } from './pieces';
 

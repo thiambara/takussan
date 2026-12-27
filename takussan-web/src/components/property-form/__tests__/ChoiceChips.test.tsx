@@ -169,4 +169,11 @@ describe('ChoiceChips', () => {
     // L'emoji est un repère de FORME : il ne doit pas s'ajouter au nom accessible du bouton.
     expect(screen.getByRole('button', { name: 'Terrain' })).toBeInTheDocument();
   });
+
+  it('TCK-4081 — les tuiles : deux par ligne sous 20,5 rem, trois au-delà (le seuil suit la police)', () => {
+    render(
+      <ChoiceChips id="t" label="Type" variant="tuiles" options={[{ value: 'a', label: 'Appartement' }]} value={undefined} onChange={vi.fn()} />,
+    );
+    expect(screen.getByRole('group')).toHaveClass('grid-cols-2', 'min-[20.5rem]:grid-cols-3');
+  });
 });

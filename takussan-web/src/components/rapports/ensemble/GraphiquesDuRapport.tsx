@@ -152,7 +152,7 @@ export function GraphiquesDuRapport({ series, moisEnCours, className }: Graphiqu
   return (
     <div className={cn('grid grid-cols-1 gap-5 xl:grid-cols-2', className)}>
       {series.length > 1 ? (
-        <div role="group" aria-label={t('choix')} className="flex gap-1 rounded-xl bg-muted p-1 md:hidden">
+        <div role="group" aria-label={t('choix')} className="flex gap-1 overflow-x-auto rounded-xl bg-muted p-1 md:hidden">
           {series.map((s) => (
             <button
               key={s.id}
