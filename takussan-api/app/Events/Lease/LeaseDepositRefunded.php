@@ -27,7 +27,7 @@ class LeaseDepositRefunded implements ShouldDispatchAfterCommit
     public function __construct(
         public Lease $lease,
         public LeasePayment $payment,
-        public Payout $payout,
+        public ?Payout $payout,
         public ?Invoice $invoice,
         public float $refunded,
         public float $retained,

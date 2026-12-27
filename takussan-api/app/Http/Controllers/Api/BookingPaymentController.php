@@ -101,7 +101,7 @@ class BookingPaymentController extends Controller
 
         $data = $request->validated();
 
-        $payment = $this->payments->refund($payment, $data);
+        $payment = $this->payments->refund($payment, $data, $request->user());
 
         return $this->json([
             'data' => BookingPaymentResource::make($payment)->resolve($request),

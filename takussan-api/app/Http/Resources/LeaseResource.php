@@ -109,6 +109,7 @@ class LeaseResource extends BaseResource
             'currency' => $this->currency?->value,
             'deposit_amount' => $this->deposit_amount !== null ? (float) $this->deposit_amount : null,
             'deposit_refunded_amount' => $this->deposit_refunded_amount !== null ? (float) $this->deposit_refunded_amount : null,
+            'deposit_retained_amount' => $this->deposit_retained_amount !== null ? (float) $this->deposit_retained_amount : null,
             'deposit_refunded_at' => $this->iso($this->deposit_refunded_at),
             'deposit_refund_reason' => $this->deposit_refund_reason,
             'commission_rate' => $this->commission_rate !== null ? (float) $this->commission_rate : null,

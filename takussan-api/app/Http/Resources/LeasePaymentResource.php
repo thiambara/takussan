@@ -62,6 +62,9 @@ class LeasePaymentResource extends BaseResource
             // P206.04 (ADR-0039, amendement du 2026-10-24, point 7) — la part de pénalité rendue : une
             // pénalité rendue en entier est remise, ni acquittée ni due.
             'late_fee_refund_amount' => $this->late_fee_refund_amount !== null ? (float) $this->late_fee_refund_amount : null,
+            // P351.01 (ADR-0159, point 1) — le bailleur a reçu lui-même la pièce, ou sa pénalité de retard.
+            'received_by_landlord' => (bool) $this->received_by_landlord,
+            'late_fee_received_by_landlord' => (bool) $this->late_fee_received_by_landlord,
             'late_fee_outstanding' => $this->resource->lateFeeOutstanding(),
             'late_fee_payable_online' => $gateway->lateFeeIncluded($this->resource),
             'amount_due' => $du,

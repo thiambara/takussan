@@ -51,6 +51,9 @@
             @if ($fees > 0)
                 <tr><td>{{ __('money_out.statement.fees') }}</td><td class="right amount">− @currency($fees, $currency)</td></tr>
             @endif
+            @if ((float) ($payout->credit_amount ?? 0) > 0)
+                <tr><td>{{ __('money_out.statement.credit') }}</td><td class="right amount">@currency((float) $payout->credit_amount, $currency)</td></tr>
+            @endif
             @if ($clawback > 0)
                 <tr><td>{{ __('money_out.statement.clawback') }}</td><td class="right amount">− @currency($clawback, $currency)</td></tr>
             @endif

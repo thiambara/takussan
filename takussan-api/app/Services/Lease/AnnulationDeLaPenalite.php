@@ -11,6 +11,7 @@ use App\Models\LeasePayment;
 use App\Models\User;
 use App\Services\Payments\EncaissementSaisi;
 use App\Services\Payout\EncaissementDejaVerse;
+use App\Services\Payout\EncaissementDuBailleur;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -19,7 +20,10 @@ use Illuminate\Support\Facades\DB;
  */
 class AnnulationDeLaPenalite
 {
-    public function __construct(private readonly EncaissementDejaVerse $dejaVerse) {}
+    public function __construct(
+        private readonly EncaissementDejaVerse $dejaVerse,
+        private readonly EncaissementDuBailleur $duBailleur,
+    ) {}
 
     public function annuler(LeasePayment $echeance, User $par, string $motif): LeasePayment
     {
@@ -44,12 +48,17 @@ class AnnulationDeLaPenalite
                 'paid_at' => $locked->late_fee_paid_at->toIso8601String(),
                 'payment_method' => $metadata['late_fee_payment_method'] ?? null,
                 'recorded_by_id' => EncaissementSaisi::auteurDeLaPenaliteId($locked),
+                ...($locked->late_fee_received_by_landlord ? ['received_by_landlord' => true] : []),
                 ...($archive !== null ? ['payout_id' => $reversement->id, 'archive_payment_id' => $archive->id] : []),
             ];
             unset($metadata['late_fee_payment_method']);
+            if ($locked->late_fee_received_by_landlord) {
+                $this->duBailleur->ajusterLaCommission($locked, penalite: true, annule: true);
+            }
 
             $locked->forceFill([
                 'late_fee_paid_at' => null,
+                'late_fee_received_by_landlord' => false,
                 'late_fee_commission_rate_at_payment' => null,
                 'metadata' => $metadata,
                 ...EncaissementDejaVerse::sansReversementDeLaPenalite(),

@@ -7,6 +7,7 @@ use App\Models\Enums\PaymentStatus;
 use App\Models\LeasePayment;
 use App\Models\User;
 use App\Services\Payments\PaymentGatewayService;
+use App\Services\Payout\EncaissementDuBailleur;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -18,6 +19,8 @@ use Illuminate\Support\Facades\DB;
  */
 class LateFeeSettlement
 {
+    public function __construct(private readonly EncaissementDuBailleur $duBailleur) {}
+
     /**
      * @param  array{paid_at?: \DateTimeInterface|string|null, payment_method?: ?string, override_open_checkout?: bool, override_reason?: ?string}  $data
      */
@@ -61,10 +64,16 @@ class LateFeeSettlement
                 $metadata['late_fee_payment_method'] = $data['payment_method'];
             }
 
+            // P351.01 (ADR-0159, point 1) — saisie par le bailleur, c'est lui qui a reçu la somme.
+            $recueParLeBailleur = $locked->lease !== null && EncaissementDuBailleur::recuPar($by, $locked->lease);
             $locked->forceFill([
                 'late_fee_paid_at' => $data['paid_at'] ?? now(),
+                'late_fee_received_by_landlord' => $recueParLeBailleur,
                 'metadata' => $metadata,
             ])->save();
+            if ($recueParLeBailleur) {
+                $this->duBailleur->retenirLaCommission($locked, penalite: true);
+            }
 
             if ($overridden !== null) {
                 $gateway->logCheckoutOverride($locked, $by, $overridden, 'late_fee_mark_paid');

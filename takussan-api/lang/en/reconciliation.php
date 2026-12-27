@@ -22,6 +22,7 @@ return [
         'csv_column' => 'A column is designated by its header name or by its position.',
         'payout_not_completed' => 'Only a completed payout can be reconciled with a debit.',
         'invoice_not_reconcilable' => 'Only a sent, overdue or paid invoice can be reconciled with a credit.',
+        'received_by_landlord' => 'The landlord received this payment themselves: it does not reach your account.',
         'settled_by_platform' => 'This payment was collected by the platform: it reaches your account with the platform payout, not on its own.',
         // TCK-2793 — la pénalité payée seule d'une échéance, sa seconde part.
         'late_fee_not_reconcilable' => 'This instalment has no late fee paid on its own online, collected by your agency, to reconcile.',

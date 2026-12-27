@@ -10,6 +10,7 @@ use App\Models\Enums\PaymentStatus;
 use App\Models\Enums\PayoutStatus;
 use App\Models\User;
 use App\Services\Payments\EncaissementSaisi;
+use App\Services\Payout\EncaissementDuBailleur;
 use App\Services\Payout\PayoutClawbacks;
 use Illuminate\Support\Facades\DB;
 
@@ -25,6 +26,7 @@ class AnnulationDUnAcompte
 
     public function __construct(
         private readonly PayoutClawbacks $clawbacks,
+        private readonly EncaissementDuBailleur $duBailleur,
         private readonly BookingRefundTaskService $refundTasks,
     ) {}
 
@@ -79,6 +81,9 @@ class AnnulationDUnAcompte
             $locked->update(['status' => PaymentStatus::Cancelled]);
             // Déjà versé au bailleur : la ligne reste la pièce de ce reversement, dont le relevé lit la copie ; sa part se reprend.
             $this->clawbacks->recordRefund($locked, (float) $locked->amount, now(), rembourse: false);
+            if ($locked->received_by_landlord) {
+                $this->duBailleur->ajusterLaCommission($locked, annule: true);
+            }
             BankStatementLine::libererLesPropositionsSur($locked);
 
             activity('BookingPayment')

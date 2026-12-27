@@ -209,10 +209,10 @@ class AgencyDetailController extends Controller
      */
     private function transactionsDepuis(int $agencyId, DateTimeInterface $since): int
     {
-        $loyers = CollectedPayments::leaseIncome($this->leasePaymentsOf($agencyId))
+        $loyers = CollectedPayments::recuesParLAgence(CollectedPayments::leaseIncome($this->leasePaymentsOf($agencyId)))
             ->where('lease_payments.paid_at', '>=', $since)
             ->count();
-        $reservations = CollectedPayments::bookingIncome($this->bookingPaymentsOf($agencyId))
+        $reservations = CollectedPayments::recuesParLAgence(CollectedPayments::bookingIncome($this->bookingPaymentsOf($agencyId)))
             ->where('booking_payments.paid_at', '>=', $since)
             ->count();
 

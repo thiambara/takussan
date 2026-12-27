@@ -260,6 +260,7 @@ class PaymentHistory
             'remaining_amount' => (float) $p->remaining_amount,
             'date' => ($p->paid_at ?? $p->created_at)?->toISOString(),
             'paid_at' => $p->paid_at?->toISOString(),
+            'received_by_landlord' => (bool) $p->received_by_landlord,
             'booking_id' => $p->booking_id,
             'lease_id' => null,
             'property_id' => $booking?->property_id,
@@ -297,6 +298,7 @@ class PaymentHistory
             // calendaire elle-même sort dans `period_start`.
             'date' => ($p->paid_at ?? $p->period_start?->startOfDay() ?? $p->created_at)?->toISOString(),
             'paid_at' => $p->paid_at?->toISOString(),
+            'received_by_landlord' => (bool) $p->received_by_landlord,
             'period_start' => $p->period_start?->toDateString(),
             'period_end' => $p->period_end?->toDateString(),
             'due_date' => $p->due_date?->toDateString(),

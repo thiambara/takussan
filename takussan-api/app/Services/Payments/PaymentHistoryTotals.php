@@ -14,12 +14,13 @@ use Illuminate\Support\Collection;
  * - `amount`, `paid_amount`, `remaining_amount` : l'argent qui ENTRE. TCK-3190 (P258.02) — la caution
  *   rendue (`deposit_refund`) sort de l'agence : elle n'y entre pas, et se lit dans `deposit_refunds_*`.
  * - `deposits_*` (TCK-2733) : la part des cautions, que la tuile « Encaissé » exclut — celle du bail
- *   ({@see CollectedPayments::DEPOSIT_TYPES}) et celle d'un séjour. Hors cautions, le registre égale la tuile.
+ *   ({@see CollectedPayments::DEPOSIT_TYPES}) et celle d'un séjour. Hors cautions, et hors sommes reçues par le
+ *   bailleur (`received_by_landlord_amount`, ADR-0159), le registre égale la tuile.
  * - `count` : toutes les lignes, caution rendue comprise.
  */
 final class PaymentHistoryTotals
 {
-    private const AMOUNTS = ['amount', 'paid_amount', 'remaining_amount', 'deposits_amount', 'deposit_refunds_amount'];
+    private const AMOUNTS = ['amount', 'paid_amount', 'remaining_amount', 'deposits_amount', 'deposit_refunds_amount', 'received_by_landlord_amount'];
 
     /**
      * TCK-3192 (P258.03) — un total par devise : `$currency` (celle de l'agence lue) tient les montants,
@@ -45,6 +46,7 @@ final class PaymentHistoryTotals
             'deposits_amount' => $of('deposits_amount'),
             'deposit_refunds_count' => $rows->filter(self::isDepositRefund(...))->count(),
             'deposit_refunds_amount' => $of('deposit_refunds_amount'),
+            'received_by_landlord_amount' => $of('received_by_landlord_amount'),
             ...AmountsByCurrency::others($byCurrency, $currency, self::AMOUNTS),
         ];
     }
@@ -65,6 +67,7 @@ final class PaymentHistoryTotals
             'remaining_amount' => (float) $incoming->sum('remaining_amount'),
             'deposits_amount' => (float) $incoming->filter(self::isDeposit(...))->sum('paid_amount'),
             'deposit_refunds_amount' => (float) $refunds->sum('paid_amount'),
+            'received_by_landlord_amount' => (float) $incoming->where('received_by_landlord', true)->reject(self::isDeposit(...))->sum('paid_amount'),
         ];
     }
 

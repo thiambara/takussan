@@ -56,6 +56,7 @@ final class IgnoredPaymentService
             ->where("{$table}.status", PaymentStatus::Paid->value)
             ->whereNotNull("{$table}.paid_at")
             ->whereNull("{$table}.bank_reconciled_at")
+            ->where("{$table}.received_by_landlord", false)
             ->whereRaw('NOT '.ReconciliationOverviewService::gatewaySettledSql($table))
             ->when($payment instanceof LeasePayment, fn (Builder $q) => $q->exceptDepositRefunds())
             ->exists();

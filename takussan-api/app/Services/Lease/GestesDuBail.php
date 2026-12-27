@@ -19,6 +19,7 @@ use App\Policies\LeasePolicy;
 use App\Services\Model\LeasePaymentService;
 use App\Services\Model\LeaseService;
 use App\Services\Payments\EncaissementSaisi;
+use App\Services\Property\BailleurDuBien;
 use App\Services\Property\LoueEncoreEnLigne;
 use Illuminate\Support\Carbon;
 
@@ -132,7 +133,9 @@ final class GestesDuBail
             && (float) ($bail->deposit_amount ?? 0) > 0
             && $lecteur->can('refundDeposit', $bail)
             && $bail->collectedDeposit() > 0
-            && $bail->deposit_remaining > 0;
+            && $bail->deposit_remaining > 0
+            // P351.02 (ADR-0159, point 4) — chez le bailleur, lui seul la rend.
+            && (! $bail->cautionChezLeBailleur() || BailleurDuBien::est($lecteur, $bail->landlord_id, $bail->agency_id, $bail));
     }
 
     /**

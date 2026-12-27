@@ -287,6 +287,7 @@ return [
         'already_refunded' => 'Kaution bi delloo nañu ko ba noppi.',
         'amount_required' => 'Mbënd mi war a am, bu nu war a delloo.',
         'exceeds_remaining' => 'Mbënd mi gënal kaution bi des.',
+        'held_by_landlord' => 'Le bailleur a reçu cette caution : lui seul peut la rendre au locataire.',
         'lease_not_ended' => 'Luwé bi war a jeex walla mujj bala ñu delloo kaution.',
         'no_deposit' => 'Amul kaution bu ñuy delloo.',
         'not_collected' => 'Aucune caution n\'a été encaissée pour ce bail : rien n\'est à rembourser.',

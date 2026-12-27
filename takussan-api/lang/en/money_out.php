@@ -48,6 +48,10 @@ return [
         'clawback_refund' => 'Refund',
         'clawback_commission' => 'Commission returned',
         'clawback_net' => 'Net clawed back',
+        // P351.01, P351.03 (ADR-0159) — ce que le bailleur a reçu lui-même, et ce que l'agence lui doit hors d'une pièce.
+        'landlord_commission' => 'Commission on a sum you received',
+        'credit' => 'Owed by the agency',
+        'received_by_landlord' => 'Received by you',
     ],
 
     'legal' => [

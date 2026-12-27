@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\Billing\PlatformPayoutService;
 use App\Services\Booking\BookingRefundTaskService;
 use App\Services\Payments\PaymentGatewayService;
+use App\Services\Payout\EncaissementDuBailleur;
 use App\Services\Payout\ObservedRefundPayout;
 use App\Services\Payout\PayoutClawbacks;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +25,7 @@ class BookingPaymentService
         private readonly PlatformPayoutService $platformPayouts,
         private readonly ObservedRefundPayout $observedRefunds,
         private readonly PayoutClawbacks $clawbacks,
+        private readonly EncaissementDuBailleur $duBailleur,
     ) {}
 
     /**
@@ -153,7 +155,7 @@ class BookingPaymentService
         $isPaid = $status === PaymentStatus::Paid->value
             || ($status instanceof PaymentStatus && $status === PaymentStatus::Paid);
 
-        $payment = $booking->payments()->create([
+        $payment = $booking->payments()->make([
             'payer_id' => $booking->customer_id,
             'collector_id' => $user->id,
             'reference_number' => ReferenceNumberGenerator::bookingPayment(),
@@ -167,6 +169,12 @@ class BookingPaymentService
             'transaction_id' => $data['transaction_id'] ?? null,
             'notes' => $data['notes'] ?? null,
         ]);
+        // P351.01 (ADR-0159, point 1) — saisi par le bailleur, c'est lui qui a reçu la somme.
+        $payment->received_by_landlord = $isPaid && EncaissementDuBailleur::concerne($payment->payment_type) && EncaissementDuBailleur::recuPar($user, $booking);
+        $payment->save();
+        if ($payment->received_by_landlord) {
+            $this->duBailleur->retenirLaCommission($payment);
+        }
 
         // TCK-3463 (P281.07) — un relevé déjà importé porte peut-être sa ligne.
         if ($isPaid) {
@@ -228,9 +236,11 @@ class BookingPaymentService
      *
      * @param  array<string,mixed>  $data
      */
-    public function refund(BookingPayment $payment, array $data): BookingPayment
+    public function refund(BookingPayment $payment, array $data, ?User $by = null): BookingPayment
     {
-        $payment = DB::transaction(function () use ($payment, $data): BookingPayment {
+        // P351.03 (ADR-0159, point 5) — le bailleur dit qui a rendu l'argent ; tout autre le rend pour l'agence.
+        $parLeBailleur = ($data['returned_by'] ?? null) === 'landlord';
+        $payment = DB::transaction(function () use ($payment, $data, $by, $parLeBailleur): BookingPayment {
             $payment = BookingPayment::query()->whereKey($payment->getKey())->lockForUpdate()->firstOrFail();
 
             abort_code_unless(
@@ -274,16 +284,25 @@ class BookingPaymentService
                 'refund_reason' => $data['refund_reason'] ?? $payment->refund_reason,
             ]);
 
+            if ($parLeBailleur || $payment->received_by_landlord) {
+                $this->duBailleur->acompteRendu($payment, (float) $data['refund_amount'], $parLeBailleur);
+            }
+
             // TCK-2052 (ADR-0039, amendement du 2026-10-23) — l'argent est sorti du compte de
             // l'agence : un `Payout` constaté, de CE remboursement, que le débit du relevé rapproche.
-            $this->observedRefunds->record($payment, (float) $data['refund_amount'], now(), auth()->id() !== null ? (int) auth()->id() : null);
+            // P351.03 — sauf rendu par le bailleur : rien n'est sorti, et rien n'est à lui reprendre.
+            if (! $parLeBailleur) {
+                $this->observedRefunds->record($payment, (float) $data['refund_amount'], now(), auth()->id() !== null ? (int) auth()->id() : null);
+            }
 
             // TCK-2151 (ADR-0039, amendement du 2026-10-24, point 2) — l'acompte déjà reversé au
             // bailleur : une reprise au net de commission, imputée à son reversement suivant.
-            $this->clawbacks->recordRefund($payment, (float) $data['refund_amount'], now());
+            if (! $parLeBailleur) {
+                $this->clawbacks->recordRefund($payment, (float) $data['refund_amount'], now());
+            }
 
             // TCK-3744 (P320.03) — le client et le bailleur sont avertis de CETTE somme.
-            event(new BookingPaymentRefunded((int) $payment->getKey(), (float) $data['refund_amount']));
+            event(new BookingPaymentRefunded((int) $payment->getKey(), (float) $data['refund_amount'], $by?->id, $parLeBailleur));
 
             return $payment->refresh();
         });
