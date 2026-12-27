@@ -25817,6 +25817,10 @@
         "proposed": {
           "title": "Property proposed by a landlord: {property}",
           "body": "A landlord is proposing “{property}” to your agency. Open it to review it."
+        },
+        "approved_offline_owner": {
+          "title": "Property approved: {property}",
+          "body": "Your property \"{property}\" was approved. It is not online yet: your agency is the one that publishes it."
         }
       },
       "lease": {

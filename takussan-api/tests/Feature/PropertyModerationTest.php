@@ -362,6 +362,26 @@ class PropertyModerationTest extends TestCase
         ], $this->dernierAvis($agent));
     }
 
+    /** P357.01 — un bailleur n'a pas `properties.publish` : l'avis ne lui demande pas de publier, il dit que l'agence le fera. */
+    public function test_un_bailleur_n_est_pas_invite_a_publier_ce_que_seule_l_agence_publie(): void
+    {
+        $agency = Agency::factory()->create(['moderation_required' => true]);
+        $bailleur = $this->actingAsRole('owner', ['agency_id' => $agency->id]);
+        $property = Property::factory()->draft()->create([
+            'agency_id' => $agency->id, 'user_id' => $bailleur->id, 'title' => 'Villa Ngor',
+            'status' => PropertyStatus::PendingReview, 'visibility' => PropertyVisibility::Private,
+        ]);
+        $this->postJson("/api/properties/{$property->id}/publish")->assertForbidden();
+
+        $this->actingAsRole('agency_admin', ['agency_id' => $agency->id]);
+        $this->postJson("/api/properties/{$property->id}/approve")->assertOk()->assertJsonPath('data.is_online', false);
+
+        $this->assertSame([
+            'code' => 'property.approved_offline_owner',
+            'body' => 'Votre bien « Villa Ngor » a été approuvé. Il n\'est pas encore en ligne : c\'est votre agence qui le publie.',
+        ], $this->dernierAvis($bailleur));
+    }
+
     /** P279.01, témoin — un bien réellement mis en ligne garde l'avis d'avant. */
     public function test_un_bien_publie_puis_approuve_est_annonce_en_ligne(): void
     {

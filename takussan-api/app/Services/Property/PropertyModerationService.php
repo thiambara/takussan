@@ -5,6 +5,7 @@ namespace App\Services\Property;
 use App\Domain\Notifications\NotificationCode;
 use App\Domain\Notifications\NotificationTarget;
 use App\Models\DuplicateSuspicion;
+use App\Models\Enums\Capability;
 use App\Models\Enums\PropertyStatus;
 use App\Models\Enums\PropertyVisibility;
 use App\Models\ModerationClaim; // TCK-3053
@@ -74,7 +75,9 @@ class PropertyModerationService
         $online = $property->isOnline();
         $owner = $property->owner;
         if ($owner) {
-            $owner->notify(new PropertyApprovedNotification($property, $online));
+            // P357.01 — hors ligne, l'avis ne demande de publier qu'à qui le peut (`PropertyPolicy::publish`).
+            $peutPublier = $property->agency === null || $owner->canActAt(Capability::PropertiesPublish, $property->agency);
+            $owner->notify(new PropertyApprovedNotification($property, $online, $peutPublier));
         }
 
         $property->refresh();

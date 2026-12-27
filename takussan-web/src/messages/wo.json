@@ -25817,6 +25817,10 @@
         "proposed": {
           "title": "Bien proposé par un bailleur : {property}",
           "body": "Un bailleur propose « {property} » à votre agence. Ouvrez-le pour l’examiner."
+        },
+        "approved_offline_owner": {
+          "title": "Bien approuvé : {property}",
+          "body": "Votre bien « {property} » a été approuvé. Il n'est pas encore en ligne : c'est votre agence qui le publie."
         }
       },
       "lease": {

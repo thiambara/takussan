@@ -263,6 +263,9 @@ enum NotificationCode: string
 
     /** TCK-3357 (P279.01, P279.02) — approuvé, mais pas en ligne (`is_online` faux) : il reste à le publier. */
     case PropertyApprovedOffline = 'property.approved_offline';
+
+    /** P357.01 (TCK-4057) — le même, à qui ne peut pas publier (le bailleur) : c'est l'agence qui le fera. */
+    case PropertyApprovedOfflineOwner = 'property.approved_offline_owner';
     case PropertyRejected = 'property.rejected';
 
     /** TCK-782 (P15.10) — un bien passe en `pending_review` : les admins actifs de son agence. */
@@ -555,7 +558,7 @@ enum NotificationCode: string
             self::DocumentArchiveReady, self::DocumentArchiveFailed /* TCK-2812 */,
             self::GovernanceRoleCapabilitiesChanged, self::GovernanceRoleAssigned, self::GovernanceAdminAdded, self::GovernanceDataExported,
             self::GovernanceIntegrationChanged, self::GovernanceApprovalThresholdChanged,
-            self::PropertyApproved, self::PropertyApprovedOffline, self::PropertyRejected, self::PropertySubmittedForReview,
+            self::PropertyApproved, self::PropertyApprovedOffline, self::PropertyApprovedOfflineOwner, self::PropertyRejected, self::PropertySubmittedForReview,
             self::PropertyAssignedToOwner, self::PropertyOwnerNotTransferred,
             self::ReviewToModerate, self::ReviewReceived,
             self::ModerationPropertyHidden, self::ModerationPropertyRemoved,
@@ -649,7 +652,7 @@ enum NotificationCode: string
             self::RoleDelegationExpired, self::RoleDelegationExpiredDelegator,
             self::RoleDelegationRevoked, self::RoleDelegationRevokedDelegator,
             self::BankStatementImported, self::BankStatementFinalized,
-            self::PropertyApproved, self::PropertyApprovedOffline, self::PropertyRejected, self::ProspectMatchDigest,
+            self::PropertyApproved, self::PropertyApprovedOffline, self::PropertyApprovedOfflineOwner, self::PropertyRejected, self::ProspectMatchDigest,
             // TCK-782 — comme l'approbation et le refus : non désactivable.
             self::PropertySubmittedForReview,
             self::PropertyCalendarConflict, self::PropertyCalendarFeedFailing,
@@ -848,7 +851,7 @@ enum NotificationCode: string
             self::MaintenanceStepAcknowledgedScheduled, self::MaintenanceStepAssignedScheduled,
             self::MaintenanceStepInProgressScheduled,
             self::MaintenanceScheduleChanged, self::MaintenanceScheduleDropped => ['request' => self::PARAM_TEXT, 'scheduled_at' => self::PARAM_DATETIME],
-            self::PropertyApproved, self::PropertyApprovedOffline => ['property' => self::PARAM_TEXT],
+            self::PropertyApproved, self::PropertyApprovedOffline, self::PropertyApprovedOfflineOwner => ['property' => self::PARAM_TEXT],
             self::PropertySubmittedForReview => ['property' => self::PARAM_TEXT],
             self::PropertyAssignedToOwner => ['property' => self::PARAM_TEXT],
             self::PropertyOwnerNotTransferred => ['property' => self::PARAM_TEXT, 'owner' => self::PARAM_TEXT],

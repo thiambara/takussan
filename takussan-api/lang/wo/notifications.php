@@ -1315,6 +1315,11 @@ return [
                 'body' => 'Votre bien « :property » a été approuvé. Il n\'est pas encore en ligne : il reste à le publier depuis sa fiche.',
                 'sms' => 'Takussan : annonce « :property » approuvée, à publier.',
             ],
+            'approved_offline_owner' => [
+                'title' => 'Bien approuvé : :property',
+                'body' => 'Votre bien « :property » a été approuvé. Il n\'est pas encore en ligne : c\'est votre agence qui le publie.',
+                'sms' => 'Takussan : annonce « :property » approuvée. Votre agence la publiera.',
+            ],
             'assigned_to_owner' => [
                 'title' => 'Un bien saisi à votre nom : :property',
                 'body' => 'Votre agence a enregistré le bien « :property » à votre nom. Vous le retrouvez dans vos biens, avec ses baux et votre relevé de gérance.',
