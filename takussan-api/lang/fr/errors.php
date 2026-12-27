@@ -527,6 +527,7 @@ return [
         'abandon_has_inventory' => 'Un état des lieux engagé — envoyé en signature, signé ou contesté — est établi sur ce brouillon : il ne disparaît pas avec lui. Ce brouillon ne peut donc pas être abandonné.',
         'not_found' => 'Bail introuvable.',
         // ADR-0148 (TCK-3479)
+        'own_tenant' => 'Vous êtes le locataire de ce bail : un autre membre de l\'agence doit l\'établir.',
         'property_already_leased' => 'Un autre bail est en cours sur ce bien à ces dates : celui-ci ne peut pas prendre effet. Changez ses dates, ou attendez la fin de l\'autre bail.',
         // ADR-0148, amendement du 2026-12-25 (TCK-3610)
         'property_already_sold' => 'Une vente de ce bien est déjà signée : celle-ci ne peut pas prendre effet. Annulez d\'abord l\'autre vente si elle n\'aboutit pas.',

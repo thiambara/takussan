@@ -50,8 +50,9 @@ class InvoicePolicy extends BasePolicy
         }
 
         return $user->agitEnConsole()
-            || $this->auteurEncoreMembre($user, $model->issued_by_id, $model->agency_id)
-            || $this->isStaffOf($user, $model->agency_id);
+            || (! self::estLeClient($user, $model->customer)
+                && ($this->auteurEncoreMembre($user, $model->issued_by_id, $model->agency_id)
+                    || $this->isStaffOf($user, $model->agency_id)));
     }
 
     /**
@@ -104,6 +105,11 @@ class InvoicePolicy extends BasePolicy
     {
         if ($user->agitEnConsole()) {
             return true;
+        }
+
+        // TCK-4086 — jamais sur la facture qui lui est adressée.
+        if (self::estLeClient($user, $invoice->customer)) {
+            return false;
         }
 
         // Une facture hors de toute agence reste à son émetteur : aucun rôle ne peut porter la

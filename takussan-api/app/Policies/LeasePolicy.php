@@ -109,7 +109,7 @@ class LeasePolicy extends BasePolicy
             return true;
         }
 
-        if ($this->isStaffOf($user, $model->agency_id)) {
+        if ($this->agitPourLAgence($user, $model->agency_id, $model->tenant)) {
             return true;
         }
 
@@ -145,7 +145,7 @@ class LeasePolicy extends BasePolicy
             return true;
         }
 
-        if ($this->isStaffOf($user, $lease->agency_id)) {
+        if ($this->agitPourLAgence($user, $lease->agency_id, $lease->tenant)) {
             return $user->can(Capability::PaymentsRecord->value, $lease);
         }
 
@@ -166,7 +166,7 @@ class LeasePolicy extends BasePolicy
             return true;
         }
 
-        if ($this->isStaffOf($user, $lease->agency_id)) {
+        if ($this->agitPourLAgence($user, $lease->agency_id, $lease->tenant)) {
             return $user->can('leases.refund_deposit');
         }
 
@@ -185,7 +185,7 @@ class LeasePolicy extends BasePolicy
             return true;
         }
 
-        if ($this->isStaffOf($user, $lease->agency_id)) {
+        if ($this->agitPourLAgence($user, $lease->agency_id, $lease->tenant)) {
             return $user->can(Capability::PaymentsRefund->value, $lease);
         }
 
@@ -198,7 +198,7 @@ class LeasePolicy extends BasePolicy
      */
     public function writeOffPayment(User $user, Lease $lease): bool
     {
-        return $this->isStaffOf($user, $lease->agency_id)
+        return $this->agitPourLAgence($user, $lease->agency_id, $lease->tenant)
             && $user->can(Capability::InvoicesWriteOff->value, $lease);
     }
 
@@ -208,7 +208,7 @@ class LeasePolicy extends BasePolicy
      */
     public function annulPayment(User $user, Lease $lease): bool
     {
-        return $this->isStaffOf($user, $lease->agency_id)
+        return $this->agitPourLAgence($user, $lease->agency_id, $lease->tenant)
             && $user->can(Capability::PaymentsRefund->value, $lease);
     }
 
@@ -228,7 +228,7 @@ class LeasePolicy extends BasePolicy
             return true;
         }
 
-        if ($this->isStaffOf($user, $lease->agency_id)) {
+        if ($this->agitPourLAgence($user, $lease->agency_id, $lease->tenant)) {
             return $user->can('leases.renew');
         }
 
@@ -263,7 +263,7 @@ class LeasePolicy extends BasePolicy
             return true;
         }
 
-        if ($this->isStaffOf($user, $lease->agency_id)) {
+        if ($this->agitPourLAgence($user, $lease->agency_id, $lease->tenant)) {
             return $user->can('leases.terminate');
         }
 
@@ -293,7 +293,7 @@ class LeasePolicy extends BasePolicy
             return $this->bailleurEcrit($user, $lease->landlord_id, null, $lease);
         }
 
-        return $this->isStaffOf($user, $lease->agency_id) && $user->can('leases.terminate');
+        return $this->agitPourLAgence($user, $lease->agency_id, $lease->tenant) && $user->can('leases.terminate');
     }
 
     /**
@@ -310,7 +310,7 @@ class LeasePolicy extends BasePolicy
             return true;
         }
 
-        if ($this->isStaffOf($user, $lease->agency_id)) {
+        if ($this->agitPourLAgence($user, $lease->agency_id, $lease->tenant)) {
             return $user->can('leases.terminate');
         }
 
@@ -331,7 +331,7 @@ class LeasePolicy extends BasePolicy
             return true;
         }
 
-        if ($this->isStaffOf($user, $lease->agency_id)) {
+        if ($this->agitPourLAgence($user, $lease->agency_id, $lease->tenant)) {
             return $user->can('leases.rent_review');
         }
 

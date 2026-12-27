@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Services\Lease\DepositRefundService;
 use App\Services\Lease\EarlyTerminationService;
 use App\Services\Lease\GestesDuBail;
+use App\Services\Lease\LeaseSignatureService;
 use App\Services\Model\LeasePaymentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -432,5 +433,53 @@ class GestesDuBailTest extends TestCase
             $this->assertSame('lease_payment.lease_not_active', $e->errorCode);
         }
         $this->assertSame(0, $bail->payments()->count());
+    }
+
+    /**
+     * P386.01 (TCK-4086) — un membre de l'agence locataire de ce bail n'y est que locataire : ni encaisser, ni réviser, ni
+     * rembourser, ni signer pour son bailleur, même administrateur. Un collègue le peut, et il garde ses droits de locataire.
+     */
+    public function test_le_personnel_locataire_ne_decide_pas_de_son_propre_bail(): void
+    {
+        $admin = $this->agencyAdmin($this->agency);
+        $saFiche = Customer::factory()->create(['agency_id' => $this->agency->id, 'user_id' => $admin->id]);
+        $leSien = $this->bail(['tenant_id' => $saFiche->id]);
+        $echeance = LeasePayment::factory()->create(['lease_id' => $leSien->id, 'status' => PaymentStatus::Pending, 'payment_type' => LeasePaymentType::Rent, 'amount' => 100_000]);
+        $gestion = ['renew', 'review_rent', 'record_payment', 'add_payment', 'update'];
+
+        $lesSiens = $this->gestesDe($admin, $leSien);
+        foreach ($gestion as $geste) {
+            $this->assertFalse($lesSiens[$geste], $geste);
+        }
+        $this->assertTrue($lesSiens['give_notice']);
+        $this->assertTrue($lesSiens['request_early_termination']);
+        $this->postJson("/api/lease-payments/{$echeance->id}/mark-paid", ['payment_method' => 'cash'])->assertForbidden();
+        $this->assertSame(PaymentStatus::Pending, $echeance->fresh()->status);
+        foreach (['refundDeposit', 'refundDuplicate', 'writeOffPayment', 'annulPayment', 'confirmEarlyTermination'] as $geste) {
+            $this->assertFalse($admin->can($geste, $leSien), $geste);
+        }
+        $aSigner = $this->bail(['tenant_id' => $saFiche->id, 'status' => LeaseStatus::PendingSignature]);
+        $this->assertSame(['tenant'], LeaseSignatureService::rolesFor($admin, $aSigner->load('tenant')));
+
+        $duCollegue = $this->gestesDe($this->agencyAdmin($this->agency), $leSien);
+        foreach ($gestion as $geste) {
+            $this->assertTrue($duCollegue[$geste], $geste);
+        }
+    }
+
+    /** P386.02 (TCK-4086) — ni établir son propre bail : un collègue ou le bailleur le fait. */
+    public function test_le_personnel_n_etablit_pas_son_propre_bail(): void
+    {
+        $admin = $this->agencyAdmin($this->agency);
+        $saFiche = Customer::factory()->create(['agency_id' => $this->agency->id, 'user_id' => $admin->id, 'added_by_id' => $admin->id]);
+        $corps = [
+            'property_id' => $this->property->id, 'tenant_id' => $saFiche->id, 'type' => LeaseType::ResidentialRent->value,
+            'start_date' => '2026-12-01', 'end_date' => '2027-11-30', 'monthly_rent' => 100_000, 'payment_day' => 5,
+        ];
+
+        Sanctum::actingAs($admin);
+        $this->postJson('/api/leases', $corps)->assertForbidden();
+        Sanctum::actingAs($this->agencyAdmin($this->agency));
+        $this->postJson('/api/leases', $corps)->assertCreated();
     }
 }

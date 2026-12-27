@@ -3,6 +3,7 @@
 namespace Tests\Feature\Api;
 
 use App\Exceptions\ApiError;
+use App\Models\Agency;
 use App\Models\Customer;
 use App\Models\Enums\InvoiceStatus;
 use App\Models\Invoice;
@@ -13,6 +14,7 @@ use App\Services\Model\InvoiceService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
+use Tests\Concerns\CreatesAgencyMembers;
 use Tests\Feature\Payments\QuiOuvreLePaiementEnLigneTest;
 use Tests\TestCase;
 
@@ -25,7 +27,7 @@ use Tests\TestCase;
  */
 class InvoiceGestesTest extends TestCase
 {
-    use RefreshDatabase;
+    use CreatesAgencyMembers, RefreshDatabase;
 
     /** @return array<string, bool> */
     private function gestesDe(User $lecteur, Invoice $facture): array
@@ -212,5 +214,21 @@ class InvoiceGestesTest extends TestCase
         Sanctum::actingAs(User::factory()->create());
 
         $this->postJson("/api/invoices/{$facture->id}/send", ['due_date' => 'demain'])->assertForbidden();
+    }
+
+    /** P386.04 (TCK-4086) — la facture qui lui est adressée, un membre de l'agence la paie ; il ne la note pas payée, même émise par lui. */
+    public function test_le_personnel_facture_ne_note_pas_sa_propre_facture_payee(): void
+    {
+        $agence = Agency::factory()->create();
+        [$admin, $collegue] = [$this->agencyAdmin($agence), $this->agencyAdmin($agence)];
+        $saFiche = Customer::factory()->create(['agency_id' => $agence->id, 'user_id' => $admin->id]);
+        $facture = Invoice::factory()->sent()->create(['agency_id' => $agence->id, 'customer_id' => $saFiche->id, 'issued_by_id' => $admin->id]);
+
+        $gestes = $this->gestesDe($admin, $facture);
+        $this->assertSame([true, false, false], [$gestes['pay'], $gestes['mark_paid'], $gestes['cancel']]);
+        $this->postJson("/api/invoices/{$facture->id}/mark-paid", ['payment_method' => 'cash'])->assertForbidden();
+        $this->assertFalse($admin->can('update', $facture));
+
+        $this->assertTrue($this->gestesDe($collegue, $facture)['mark_paid']);
     }
 }

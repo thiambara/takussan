@@ -54,7 +54,7 @@ class BookingPolicy extends BasePolicy
 
         return $user->agitEnConsole()
             || $this->ownerOfProperty($user, $property)
-            || $this->isStaffOf($user, $model->agency_id);
+            || $this->agitPourLAgence($user, $model->agency_id, $model->customer);
     }
 
     /**
@@ -68,7 +68,7 @@ class BookingPolicy extends BasePolicy
             return true;
         }
 
-        return $this->isStaffOf($user, $booking->agency_id)
+        return $this->agitPourLAgence($user, $booking->agency_id, $booking->customer)
             && $user->can(Capability::BookingsValidate->value, $booking);
     }
 
@@ -85,7 +85,7 @@ class BookingPolicy extends BasePolicy
             return true;
         }
 
-        return $this->isStaffOf($user, $booking->agency_id)
+        return $this->agitPourLAgence($user, $booking->agency_id, $booking->customer)
             && $user->can(Capability::BookingsCancel->value, $booking);
     }
 
@@ -101,7 +101,7 @@ class BookingPolicy extends BasePolicy
             return true;
         }
 
-        return $this->isStaffOf($user, $booking->agency_id)
+        return $this->agitPourLAgence($user, $booking->agency_id, $booking->customer)
             && $user->can(Capability::BookingsCancel->value, $booking);
     }
 
@@ -121,7 +121,7 @@ class BookingPolicy extends BasePolicy
     /** TCK-2872 (ADR-0110 § 2) — « Demander » une pièce : le personnel de l'agence du bien seul. */
     public function requestDossierPiece(User $user, Booking $booking): bool
     {
-        return $user->agitEnConsole() || $this->isStaffOf($user, $booking->agency_id);
+        return $user->agitEnConsole() || $this->agitPourLAgence($user, $booking->agency_id, $booking->customer);
     }
 
     /**
@@ -146,7 +146,7 @@ class BookingPolicy extends BasePolicy
             return true;
         }
 
-        return $this->isStaffOf($user, $booking->agency_id)
+        return $this->agitPourLAgence($user, $booking->agency_id, $booking->customer)
             && $user->can(Capability::BookingsValidate->value, $booking);
     }
 
