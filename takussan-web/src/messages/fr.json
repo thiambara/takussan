@@ -4560,11 +4560,11 @@
         "notice_withdrawn": "Le préavis a été retiré : le bail continue."
       },
       "lease_payment": {
-        "due_soon": "Le loyer arrive à échéance le {date}.",
-        "overdue": "Le loyer du {date} est en retard de {jours, plural, one {# jour} other {# jours}}.",
-        "paid": "Le loyer a été payé.",
-        "receipt_issued": "La quittance a été émise.",
-        "reminded": "Une relance a été faite pour le loyer du {date}.",
+        "due_soon": "{nature, select, deposit {La caution arrive à échéance le {date}.} charges {Les charges arrivent à échéance le {date}.} regularization {La régularisation de charges arrive à échéance le {date}.} penalty {La pénalité arrive à échéance le {date}.} sale_price {Le paiement de la vente arrive à échéance le {date}.} other {Le loyer arrive à échéance le {date}.}}",
+        "overdue": "{nature, select, deposit {La caution du {date} est en retard de {jours, plural, one {# jour} other {# jours}}.} charges {Les charges du {date} sont en retard de {jours, plural, one {# jour} other {# jours}}.} regularization {La régularisation de charges du {date} est en retard de {jours, plural, one {# jour} other {# jours}}.} penalty {La pénalité du {date} est en retard de {jours, plural, one {# jour} other {# jours}}.} sale_price {Le paiement de la vente du {date} est en retard de {jours, plural, one {# jour} other {# jours}}.} other {Le loyer du {date} est en retard de {jours, plural, one {# jour} other {# jours}}.}}",
+        "paid": "{nature, select, deposit {La caution a été payée.} charges {Les charges ont été payées.} regularization {La régularisation de charges a été payée.} penalty {La pénalité a été payée.} sale_price {Le paiement de la vente a été payé.} other {Le loyer a été payé.}}",
+        "receipt_issued": "{nature, select, deposit {Le reçu a été émis.} regularization {Le reçu a été émis.} penalty {Le reçu a été émis.} sale_price {Le reçu a été émis.} charges {Le reçu a été émis.} other {La quittance a été émise.}}",
+        "reminded": "{nature, select, deposit {Une relance a été faite pour la caution du {date}.} charges {Une relance a été faite pour les charges du {date}.} regularization {Une relance a été faite pour la régularisation de charges du {date}.} penalty {Une relance a été faite pour la pénalité du {date}.} other {Une relance a été faite pour le loyer du {date}.}}",
         "cancelled": "L’échéance du {date} a été annulée : elle n’est plus à payer."
       },
       "maintenance": {
@@ -4635,7 +4635,9 @@
         "finDePeriode": "Fin de période",
         "sansTerme": "Sans terme",
         "sortie": "Sortie",
-        "revision": "Révision {date}"
+        "revision": "Révision {date}",
+        "enRetardEtPenalites": "{n, plural, one {# échéance en retard} other {# échéances en retard}}, pénalités comprises",
+        "penalites": "Pénalités de retard à régler"
       },
       "reservation": {
         "statut": {
@@ -5366,7 +5368,7 @@
       "colDate": "Encaissé le",
       "colAmount": "Montant",
       "colCommission": "Commission",
-      "leaseLine": "Loyer — bail {reference}",
+      "leaseLine": "{nature, select, charges {Charges} regularization {Régularisation de charges} penalty {Pénalité} other {Loyer}} — bail {reference}",
       "lateFeeLine": "Pénalité de retard — bail {reference}",
       "bookingLine": "Réservation {reference}",
       "billLine": "Intervention {reference}",
@@ -5576,7 +5578,8 @@
         "texte": "Votre paiement est bien reçu.",
         "texteQuittance": "Votre paiement est bien reçu. Votre quittance est disponible.",
         "partPenalite": "Votre pénalité de retard avait déjà été réglée à l’agence : cette part vous sera remboursée.",
-        "partEnTrop": "Une partie de ce paiement dépasse ce que vous deviez encore : l’agence vous la remboursera."
+        "partEnTrop": "Une partie de ce paiement dépasse ce que vous deviez encore : l’agence vous la remboursera.",
+        "texteRecu": "Votre paiement est bien reçu. Votre reçu est disponible."
       },
       "echec": {
         "titre": "Paiement non abouti",
@@ -5634,6 +5637,12 @@
         "texte": "Elle n’est plus due. Si vous avez été débité, l’agence vous remboursera.",
         "titreReservation": "Cette réservation a été annulée",
         "texteReservation": "Vous n’avez plus à la payer. Si vous avez été débité, l’agence vous remboursera."
+      },
+      "natures": {
+        "deposit": "Caution",
+        "charges": "Charges",
+        "regularization": "Régularisation de charges",
+        "penalty": "Pénalité"
       }
     },
     "locataire": {
@@ -5644,7 +5653,9 @@
           "loyers": "{n, plural, one {# loyer} other {# loyers}}",
           "charges": "{n, plural, one {# échéance de charges} other {# échéances de charges}}",
           "penalites": "{n, plural, one {# pénalité de retard} other {# pénalités de retard}}",
-          "penalitesDe": "{n, plural, one {# pénalité de retard} other {# pénalités de retard}} ({mois})"
+          "penalitesDe": "{n, plural, one {# pénalité de retard} other {# pénalités de retard}} ({mois})",
+          "regularisations": "{n, plural, one {# régularisation de charges} other {# régularisations de charges}}",
+          "penalitesPosees": "{n, plural, one {# pénalité} other {# pénalités}}"
         },
         "lieu": {
           "agence": "à régler à l’agence",
@@ -5662,7 +5673,9 @@
           "loyer": "Loyer",
           "loyerPayeLe": "Loyer payé le {date}{jours, plural, =0 {} one { · # jour de retard} other { · # jours de retard}}",
           "echeanceDu": "Échéance du {date}",
-          "dueDepuis": "Échéance du {date} · {jours, plural, one {# jour de retard} other {# jours de retard}}"
+          "dueDepuis": "Échéance du {date} · {jours, plural, one {# jour de retard} other {# jours de retard}}",
+          "regularisation": "Régularisation de charges",
+          "penalitePosee": "Pénalité"
         },
         "aJour": "Vous êtes à jour",
         "prochainLoyer": "Prochain loyer",
@@ -5737,7 +5750,9 @@
             "demande": "La préparation de l’archive n’a pas pu être demandée. Réessayez."
           }
         },
-        "prix": "Part du prix"
+        "prix": "Part du prix",
+        "regularisation": "Régularisation de charges",
+        "penalite": "Pénalité"
       },
       "agence": {
         "titre": "Comment payer à l’agence",
@@ -5785,7 +5800,11 @@
         "annuler": "Annuler",
         "redirection": "Redirection…",
         "payerAvec": "Payer {montant} avec {fournisseur}",
-        "payer": "Payer {montant}"
+        "payer": "Payer {montant}",
+        "titreRegularisation": "Payer la régularisation de charges",
+        "titrePenalitePosee": "Payer la pénalité",
+        "regularisation": "Régularisation de charges",
+        "penalitePosee": "Pénalité"
       },
       "factures": {
         "titre": "Mes factures",
@@ -25462,7 +25481,9 @@
           "title_rent_charges": "Loyer et charges à payer le {due_date}",
           "body_rent_charges": "Votre loyer et vos charges pour {property} sont dus le {due_date} : loyer {rent}, charges {charges}, total {amount}.",
           "title_charges": "Charges à payer le {due_date}",
-          "body_charges": "Vos charges de {amount} pour {property} sont dues le {due_date}."
+          "body_charges": "Vos charges de {amount} pour {property} sont dues le {due_date}.",
+          "title_kind": "À payer le {due_date} : {kind, select, deposit {caution} charges {charges} regularization {régularisation de charges} penalty {pénalité} other {prix de vente}}",
+          "body_kind": "Il vous reste {amount} à payer pour {property} ({kind, select, deposit {caution} charges {charges} regularization {régularisation de charges} penalty {pénalité} other {prix de vente}}), le {due_date} au plus tard."
         },
         "overdue": {
           "title": "Loyer en retard",
@@ -25470,7 +25491,9 @@
           "title_rent_charges": "Loyer et charges en retard",
           "body_rent_charges": "{days, plural, one {Votre loyer et vos charges pour {property}, dus le {due_date}, sont en retard de # jour : loyer {rent}, charges {charges}, total {amount}.} other {Votre loyer et vos charges pour {property}, dus le {due_date}, sont en retard de # jours : loyer {rent}, charges {charges}, total {amount}.}}",
           "title_charges": "Charges en retard",
-          "body_charges": "{days, plural, one {Vos charges de {amount} pour {property}, dues le {due_date}, sont en retard de # jour.} other {Vos charges de {amount} pour {property}, dues le {due_date}, sont en retard de # jours.}}"
+          "body_charges": "{days, plural, one {Vos charges de {amount} pour {property}, dues le {due_date}, sont en retard de # jour.} other {Vos charges de {amount} pour {property}, dues le {due_date}, sont en retard de # jours.}}",
+          "title_kind": "En retard : {kind, select, deposit {caution} charges {charges} regularization {régularisation de charges} penalty {pénalité} other {prix de vente}}",
+          "body_kind": "Il vous reste {amount} à payer pour {property} ({kind, select, deposit {caution} charges {charges} regularization {régularisation de charges} penalty {pénalité} other {prix de vente}}). C’était dû le {due_date}, il y a {days, plural, one {# jour} other {# jours}}."
         },
         "overdue_landlord": {
           "title": "Loyer impayé : {property}",
@@ -25478,10 +25501,12 @@
           "title_rent_charges": "Loyer et charges impayés : {property}",
           "body_rent_charges": "{days, plural, one {Le loyer et les charges de {tenant} pour {property} sont en retard de # jour : loyer {rent}, charges {charges}, total {amount}.} other {Le loyer et les charges de {tenant} pour {property} sont en retard de # jours : loyer {rent}, charges {charges}, total {amount}.}}",
           "title_charges": "Charges impayées : {property}",
-          "body_charges": "{days, plural, one {Les charges de {amount} de {tenant} pour {property} sont en retard de # jour.} other {Les charges de {amount} de {tenant} pour {property} sont en retard de # jours.}}"
+          "body_charges": "{days, plural, one {Les charges de {amount} de {tenant} pour {property} sont en retard de # jour.} other {Les charges de {amount} de {tenant} pour {property} sont en retard de # jours.}}",
+          "title_kind": "Impayé ({kind, select, deposit {caution} charges {charges} regularization {régularisation de charges} penalty {pénalité} other {prix de vente}}) : {property}",
+          "body_kind": "{tenant} doit encore {amount} pour {property} ({kind, select, deposit {caution} charges {charges} regularization {régularisation de charges} penalty {pénalité} other {prix de vente}}), en retard de {days, plural, one {# jour} other {# jours}}."
         },
         "overdue_digest": {
-          "title": "{count, plural, one {# loyer en retard} other {# loyers en retard}}",
+          "title": "{count, plural, one {# échéance en retard} other {# échéances en retard}}",
           "body": "{count, plural, one {# échéance de vos baux est en retard, pour un total de {total}.} other {# échéances de vos baux sont en retard, pour un total de {total}.}}"
         },
         "recorded": {
@@ -25490,7 +25515,9 @@
         },
         "received_landlord": {
           "title": "Loyer reçu : {property}",
-          "body": "{tenant} a payé {amount} pour {property}."
+          "body": "{tenant} a payé {amount} pour {property}.",
+          "title_kind": "Paiement reçu : {property}",
+          "body_kind": "{tenant} a payé {amount} pour {property} ({kind, select, deposit {caution} charges {charges} regularization {régularisation de charges} penalty {pénalité} other {prix de vente}})."
         },
         "settled_online": {
           "title": "Paiement reçu : {property}",
@@ -25498,11 +25525,14 @@
         },
         "refunded": {
           "title": "Remboursement : {property}",
-          "body": "Un remboursement de {amount} a été fait sur votre paiement de loyer pour {property}. Votre quittance ne couvre plus la somme remboursée."
+          "body": "Un remboursement de {amount} a été fait sur votre paiement de loyer pour {property}. Votre quittance ne couvre plus la somme remboursée.",
+          "body_kind": "Un remboursement de {amount} a été fait sur votre paiement pour {property} ({kind, select, deposit {caution} charges {charges} regularization {régularisation de charges} penalty {pénalité} other {prix de vente}}). Votre reçu ne couvre plus la somme remboursée."
         },
         "refunded_landlord": {
           "title": "Loyer remboursé : {property}",
-          "body": "{amount} du loyer payé par {tenant} pour {property} ont été remboursés par le moyen de paiement en ligne."
+          "body": "{amount} du loyer payé par {tenant} pour {property} ont été remboursés par le moyen de paiement en ligne.",
+          "title_kind": "Paiement remboursé : {property}",
+          "body_kind": "{amount} payés par {tenant} pour {property} ({kind, select, deposit {caution} charges {charges} regularization {régularisation de charges} penalty {pénalité} other {prix de vente}}) ont été remboursés par le moyen de paiement en ligne."
         },
         "late_fee_refunded": {
           "title": "Remboursement : {property}",
@@ -27542,7 +27572,8 @@
         "retardTitre": "Loyer en retard",
         "retardDetail": "{count, plural, one {# échéance} other {# échéances}} · {montant}",
         "action": "Payer",
-        "retardLigne": "{montant} en retard"
+        "retardLigne": "{montant} en retard",
+        "detailSansDate": "{montant} à régler"
       },
       "visite": {
         "titre": "Visite le {date}",

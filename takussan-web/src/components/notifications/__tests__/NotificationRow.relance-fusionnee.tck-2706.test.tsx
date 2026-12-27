@@ -46,6 +46,21 @@ const LOYER_SEUL = { ...BASE, amount: argent(500000) };
 /** Le texte de la ligne entière : titre et corps. */
 const texte = () => document.body.textContent ?? '';
 
+describe('NotificationRow — une échéance qui n’est pas un loyer (TCK-4058)', () => {
+  it.each([
+    ['lease_payment.due_soon', 'regularization', 'régularisation de charges'],
+    ['lease_payment.overdue', 'penalty', 'pénalité'],
+    ['lease_payment.overdue_landlord', 'regularization', 'régularisation de charges'],
+    ['lease_payment.received_landlord', 'charges', 'charges'],
+    ['lease_payment.refunded', 'deposit', 'caution'],
+    ['lease_payment.refunded_landlord', 'sale_price', 'prix de vente'],
+  ])('%s nomme la ligne', (code, kind, nom) => {
+    renderRow(notification(code, { ...BASE, tenant: 'Awa Ndiaye', amount: argent(12000), kind }));
+    expect(texte()).toContain(nom);
+    expect(texte()).not.toMatch(/loyer/i);
+  });
+});
+
 describe('NotificationRow — relance fusionnée loyer et charges (TCK-2706)', () => {
   it.each([
     ['fr', 'Loyer et charges en retard', /^Votre loyer et vos charges pour Villa Ngor, dus le 5 novembre 2026, sont en retard de 1 jour : loyer 500.000.*, charges 150.000.*, total 650.000.*\.$/],

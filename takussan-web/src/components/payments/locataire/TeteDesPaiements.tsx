@@ -5,13 +5,14 @@ import { useTranslations } from 'next-intl';
 
 import { isReachable, telHref } from '@/components/crm/contact';
 import { buttonVariants } from '@/components/ui/button';
+import { direLesMontants, unMontantPositif, type MontantEnDevise } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { cn } from '@/lib/utils';
 import type { LigneDuDu, PaymentHistoryRow, ProchainLoyer, ResumeDuLoyer } from '@/types/invoice';
 
 import { detailMontantDu } from '../montant-du';
 import { PayerUneEcheance } from './PayerUneEcheance';
-import { aujourdHuiADakar, commenceParUneVoyelle, compositionDuDu, joursJusquA, lignesDuDetail } from './resume';
+import { aujourdHuiADakar, commenceParUneVoyelle, compositionDuDu, doitALAgence, joursJusquA, lignesDuDetail, montantsDuResume } from './resume';
 
 /**
  * TCK-2650 — la tête de la page « Paiements » du locataire, selon `schedule_state` (maquette
@@ -66,12 +67,15 @@ function TeteDu({ resume, dus, historique, onCommentPayerALAgence }: Omit<TetePr
   const f = useFormatteurs();
   const c = compositionDuDu(resume);
   const devise = resume.currency;
+  const aLAgence = montantsDuResume(resume, 'payable_at_agency');
   const mois = (iso: string) => f.date(iso, { month: 'long', dateStyle: undefined });
   const liste = (mots: readonly string[]) => new Intl.ListFormat(f.locale, { style: 'long', type: 'conjunction' }).format(mots);
 
   const morceaux = [
     c.loyers > 0 ? t('morceaux.loyers', { n: c.loyers }) : null,
     c.charges > 0 ? t('morceaux.charges', { n: c.charges }) : null,
+    c.regularisations > 0 ? t('morceaux.regularisations', { n: c.regularisations }) : null,
+    c.penalitesPosees > 0 ? t('morceaux.penalitesPosees', { n: c.penalitesPosees }) : null,
     c.penalites > 0
       ? c.moisDesPenalites.length > 0
         ? t('morceaux.penalitesDe', { n: c.penalites, mois: liste([...new Set(c.moisDesPenalites.map(mois))]) })
@@ -79,7 +83,7 @@ function TeteDu({ resume, dus, historique, onCommentPayerALAgence }: Omit<TetePr
       : null,
   ].filter((m): m is string => m !== null);
   // TCK-4077 — les agences où il reste un dû, jamais celle du seul bail montré.
-  const debitrices = (resume.agencies ?? []).filter((a) => a.payable_at_agency > 0).map((a) => a.name);
+  const debitrices = (resume.agencies ?? []).filter(doitALAgence).map((a) => a.name);
   const agence = debitrices.length > 0 ? liste(debitrices) : (resume.lease?.agency?.name ?? null);
   const plusieursBaux = new Set(resume.items.map((i) => i.lease_id)).size > 1;
   const lieu =
@@ -89,7 +93,7 @@ function TeteDu({ resume, dus, historique, onCommentPayerALAgence }: Omit<TetePr
         : t('lieu.agence')
       : c.lieu === 'en_ligne'
         ? t('lieu.enLigne')
-        : t('lieu.mixte', { enLigne: f.montantCourt(resume.parts.payable_online, devise), aLAgence: f.montantCourt(resume.parts.payable_at_agency, devise) });
+        : t('lieu.mixte', { enLigne: direLesMontants(montantsDuResume(resume, 'payable_online'), f.montantCourt), aLAgence: direLesMontants(aLAgence, f.montantCourt) });
 
   return (
     <section
@@ -104,17 +108,17 @@ function TeteDu({ resume, dus, historique, onCommentPayerALAgence }: Omit<TetePr
           {t('aRegler')}
         </p>
         <p className="mt-1.5 font-display text-affiche-40 font-semibold leading-none tracking-titre tabular-nums text-foreground" data-testid="total-du">
-          {f.montantCourt(resume.total_due, devise)}
+          {direLesMontants(montantsDuResume(resume, 'total_due'), f.montantCourt)}
         </p>
         <p className="mt-2.5 text-corps leading-snug text-foreground">{t('phrase', { morceaux: liste(morceaux), lieu })}</p>
       </div>
       <div className="mt-4 min-w-0 flex-1 lg:mt-0">
         <ul className="divide-y divide-warning/20 border-y border-warning/20" data-slot="detail-du-du">
           {lignesDuDetail(resume.items).map((ligne) => (
-            <LigneDuDetail key={`${ligne.kind}-${ligne.lease_payment_id}`} ligne={ligne} dus={dus} historique={historique} devise={devise} aLAgence={resume.parts.payable_at_agency} logement={plusieursBaux ? (ligne.property_title ?? null) : null} />
+            <LigneDuDetail key={`${ligne.kind}-${ligne.lease_payment_id}`} ligne={ligne} dus={dus} historique={historique} devise={devise} aLAgence={aLAgence} logement={plusieursBaux ? (ligne.property_title ?? null) : null} />
           ))}
         </ul>
-        {resume.parts.payable_at_agency > 0 ? (
+        {unMontantPositif(aLAgence) ? (
           <button
             type="button"
             onClick={onCommentPayerALAgence}
@@ -143,7 +147,7 @@ function LigneDuDetail({
   readonly dus: readonly PaymentHistoryRow[];
   readonly historique: readonly PaymentHistoryRow[];
   readonly devise: string | null;
-  readonly aLAgence: number;
+  readonly aLAgence: readonly MontantEnDevise[];
 }) {
   const t = useTranslations('payments.locataire.tete.ligne');
   const tPayer = useTranslations('payments.locataire.payer');
@@ -156,6 +160,8 @@ function LigneDuDetail({
       ? mois
         ? t('penaliteDe', { mois, voyelle })
         : t('penalite')
+      : ligne.kind === 'regularization' || ligne.kind === 'penalty'
+        ? t(ligne.kind === 'penalty' ? 'penalitePosee' : 'regularisation')
       : ligne.kind === 'charges'
         ? mois
           ? t('chargesDe', { mois, voyelle })
@@ -246,7 +252,7 @@ function TeteAJour({ resume, dus, aujourdHui }: { readonly resume: ResumeDuLoyer
       </div>
       {prochain?.payable_online ? (
         <div className="mt-4 lg:mt-0 lg:w-[15rem] lg:flex-none">
-          <BoutonPayerLeProchain prochain={prochain} dus={dus} libelle={t('payerDAvance')} secondaire aLAgence={resume.parts.payable_at_agency} />
+          <BoutonPayerLeProchain prochain={prochain} dus={dus} libelle={t('payerDAvance')} secondaire aLAgence={montantsDuResume(resume, 'payable_at_agency')} />
         </div>
       ) : null}
     </section>
@@ -305,7 +311,7 @@ function BoutonPayerLeProchain({
   readonly dus: readonly PaymentHistoryRow[];
   readonly libelle: string;
   readonly secondaire: boolean;
-  readonly aLAgence: number;
+  readonly aLAgence: readonly MontantEnDevise[];
 }) {
   const row = dus.find((r) => r.source === 'lease' && r.id === prochain.lease_payment_id);
   return (
@@ -348,7 +354,7 @@ export function CarteDuProchainLoyer({
   const prochain = resume.next_rent;
   if (!prochain) return null;
   const jours = joursJusquA(prochain.due_date, aujourdHui);
-  const secondaire = resume.parts.payable_at_agency > 0;
+  const secondaire = unMontantPositif(montantsDuResume(resume, 'payable_at_agency'));
   return (
     <section aria-label={t('titre')} data-slot="prochain-loyer" className="rounded-xl border border-border bg-card p-4 lg:flex lg:items-center lg:gap-4">
       <div className="flex min-w-0 flex-1 items-center gap-3.5">
@@ -368,7 +374,7 @@ export function CarteDuProchainLoyer({
       </div>
       {prochain.payable_online ? (
         <div className="mt-4 lg:mt-0 lg:w-56 lg:flex-none">
-          <BoutonPayerLeProchain prochain={prochain} dus={dus} libelle={t('payerMaintenant')} secondaire={secondaire} aLAgence={resume.parts.payable_at_agency} />
+          <BoutonPayerLeProchain prochain={prochain} dus={dus} libelle={t('payerMaintenant')} secondaire={secondaire} aLAgence={montantsDuResume(resume, 'payable_at_agency')} />
         </div>
       ) : null}
       {nombreAVenir.n > 0 ? (

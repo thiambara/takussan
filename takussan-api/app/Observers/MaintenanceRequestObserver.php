@@ -7,6 +7,7 @@ use App\Models\Enums\MaintenanceStatus;
 use App\Models\Enums\ServiceProviderBillStatus;
 use App\Models\MaintenanceRequest;
 use App\Models\ServiceProviderBill;
+use App\Services\Maintenance\CurrencyUnit;
 use App\Services\Maintenance\ReopenedRequestBills;
 use Illuminate\Contracts\Events\ShouldHandleEventsAfterCommit;
 use Illuminate\Support\Str;
@@ -79,7 +80,7 @@ class MaintenanceRequestObserver implements ShouldHandleEventsAfterCommit
         // TCK-3249 — corbeille comprise : la facture d'un bien supprimé garde son agence.
         $property = $request->property()->withTrashed()->first(['id', 'agency_id']);
         $now = now();
-        $currency = $request->quote_currency ?? 'XOF';
+        $currency = CurrencyUnit::of($request)->value;
 
         ServiceProviderBill::query()->insertOrIgnore([
             'maintenance_request_id' => $request->id,

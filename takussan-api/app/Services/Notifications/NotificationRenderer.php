@@ -112,6 +112,8 @@ class NotificationRenderer
                 NotificationCode::PARAM_BOOKING_REJECTION_REASON => $this->bookingRejectionReason($value, $params['message'] ?? null, $locale, $textMax),
                 // TCK-4074
                 NotificationCode::PARAM_PARTY => $this->party($value, $locale),
+                // TCK-4058
+                NotificationCode::PARAM_PAYMENT_KIND => $this->paymentKind($value, $locale, $textMax !== null),
                 default => is_scalar($value) && (string) $value !== '' ? $this->text((string) $value, $textMax) : '—',
             };
         }
@@ -242,8 +244,8 @@ class NotificationRenderer
     private function hasOptional(NotificationCode $code, array $params): bool
     {
         foreach (array_keys($code->optionalParams()) as $name) {
-            // TCK-4074 — l'auteur choisit la variante `by`, pas le suffixe `_link`.
-            if ($name !== NotificationCode::AUTEUR && is_string($params[$name] ?? null) && $params[$name] !== '') {
+            // TCK-4074, TCK-4058 — l'auteur et la nature choisissent leur variante, pas le suffixe `_link`.
+            if (! in_array($name, [NotificationCode::AUTEUR, NotificationCode::NATURE], true) && is_string($params[$name] ?? null) && $params[$name] !== '') {
                 return true;
             }
         }
@@ -290,6 +292,17 @@ class NotificationRenderer
     private function party(mixed $code, string $locale): string
     {
         return in_array($code, NotificationCode::PARTIES, true) ? __('notifications.parties.'.$code, [], $locale) : '—';
+    }
+
+    /** TCK-4058 — ce qu'est l'échéance (« régularisation de charges »), jamais son code ; au SMS, son nom court s'il en a un. */
+    private function paymentKind(mixed $code, string $locale, bool $sms): string
+    {
+        if (! in_array($code, NotificationCode::NATURES, true)) {
+            return '—';
+        }
+        $court = 'notifications.payment_kinds_sms.'.$code;
+
+        return $sms && trans()->has($court, $locale) ? __($court, [], $locale) : __('notifications.payment_kinds.'.$code, [], $locale);
     }
 
     /** TCK-2873 — la réponse du client à une contre-offre, jamais son code quand il est connu. */

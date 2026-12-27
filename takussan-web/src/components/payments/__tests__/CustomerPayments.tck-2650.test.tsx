@@ -181,6 +181,21 @@ afterEach(() => {
 
 const rendre = () => render(withIntl(<CustomerPayments />));
 
+describe('TCK-4058 — une régularisation et une pénalité posées par l’agence', () => {
+  it('se nomment dans le dû et dans l’historique, jamais « loyer »', () => {
+    const regul = { ...PENALITE(41, '2026-10'), kind: 'regularization', payment_type: 'regularization', amount: 12_000, days_late: 5 };
+    const penalite = { ...PENALITE(42, '2026-10'), kind: 'penalty', payment_type: 'penalty', amount: 5_000, days_late: 5 };
+    poser({ ...DU, items: [regul, penalite] }, { historique: [ligne({ id: 43, payment_type: 'regularization' })] });
+    const { container } = rendre();
+    const tete = container.querySelector('[data-slot="tete-des-paiements"]') as HTMLElement;
+    expect(texte(tete.textContent)).toContain('1 régularisation de charges et 1 pénalité, à régler à l’agence');
+    expect(within(tete).getByText('Régularisation de charges')).toBeInTheDocument();
+    expect(within(tete).getByText('Pénalité')).toBeInTheDocument();
+    expect(tete.textContent).not.toMatch(/loyer/i);
+    expect(screen.getAllByText('Régularisation de charges').length).toBeGreaterThan(1);
+  });
+});
+
 describe('TCK-2650 — la tête selon `schedule_state`', () => {
   it('AC2 — `due` : « À régler », le total servi par l’API, sa composition, à régler à l’agence ; jamais « à jour »', () => {
     poser(DU);
@@ -454,6 +469,22 @@ describe('TCK-4077 — des baux chez deux agences', () => {
     const tete = container.querySelector('[data-slot="tete-des-paiements"]') as HTMLElement;
     expect(texte(tete.textContent)).toContain('à régler aux agences Dakar Immo et Thiès Habitat.');
     expect(within(tete).getByText('Studio Thiès')).toBeInTheDocument();
+  });
+
+  it('TCK-4065 — deux devises : la tête et la feuille disent chacune à part, sans les additionner', () => {
+    recherche = 'moyen=agence';
+    const [francs, euros] = DEUX.agencies!;
+    poser({
+      ...DEUX,
+      total_due: 67_750,
+      parts: { payable_online: 0, payable_at_agency: 67_750 },
+      other_currencies: [{ currency: 'EUR', total_due: 900, payable_online: 0, payable_at_agency: 900 }],
+      agencies: [{ ...francs!, currency: 'XOF' }, { ...euros!, currency: 'EUR', payable_at_agency: 900 }],
+    });
+    rendre();
+    expect(texte(screen.getByTestId('total-du').textContent)).toBe('67 750 F + 900,00 €');
+    const blocs = [...document.querySelectorAll('[data-slot="moyens-d-une-agence"]')].map((b) => texte(b.textContent));
+    expect(blocs[1]).toContain('À régler à l’agence Thiès Habitat : 900,00 €.');
   });
 
   it('« Mon bail » ne prend ni le jour ni la caution d’un autre bail', () => {

@@ -9,6 +9,7 @@ use App\Http\Requests\Maintenance\SubmitQuoteRequest;
 use App\Http\Resources\MaintenanceRequestResource;
 use App\Models\Enums\MaintenanceStatus;
 use App\Models\MaintenanceRequest;
+use App\Services\Maintenance\CurrencyUnit;
 use App\Services\Maintenance\MaintenanceQuoteWorkflow;
 use App\Services\Pdf\DocumentPdfService;
 use Illuminate\Http\JsonResponse;
@@ -106,7 +107,7 @@ class MaintenanceQuoteController extends Controller
             'mr' => $maintenanceRequest,
             'lines' => $maintenanceRequest->quote_lines ?? [],
             'amount' => (float) $maintenanceRequest->quote_amount,
-            'currency' => $maintenanceRequest->quote_currency ?? 'XOF',
+            'currency' => CurrencyUnit::of($maintenanceRequest)->value,
             'property' => $maintenanceRequest->property,
             'provider' => $maintenanceRequest->assignee,
             'agency' => $maintenanceRequest->property?->agency,

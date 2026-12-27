@@ -252,8 +252,9 @@ GET /api/properties/portfolio-summary?filter[user_id]=42
 - **`include=attention`** → `attention[]` : `{motif, since, amount?, due_date?}`, `since` et
   `due_date` en date calendaire, du plus grave au moins grave. Le filtre et la ligne lisent la même
   règle. Absent sans l'inclusion ; ce n'est pas un champ de `fields[leases]` (→ 400).
-- **`include=due_summary`** → `next_due` (`{due_date, amount, status}` de la prochaine échéance à
-  venir, reste dû ; `null` sinon), `overdue_count`, `overdue_amount` (au reste dû).
+- **`include=due_summary`** → `next_due` (`{due_date, amount, status, payment_type}` de la prochaine
+  échéance à venir, reste dû ; `null` sinon), `overdue_count`, `overdue_amount` (au reste dû),
+  `late_fees_outstanding_amount` (pénalités de retard encore dues, y compris sur un loyer payé).
 - **`include=landlord`**, **`include=agent`** → `{id, first_name, last_name, full_name}` ; le
   téléphone du bailleur pour le personnel de l'agence du bail et pour le bailleur lui-même ; celui de
   l'agent pour le seul personnel de l'agence du bail (TCK-2906).

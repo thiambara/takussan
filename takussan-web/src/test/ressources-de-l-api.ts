@@ -146,7 +146,7 @@ const baux: DescriptionDeRessource = {
     renewals: ['renewals'],
     renewalsCount: ['renewals_count'],
     attention: ['attention'],
-    due_summary: ['next_due', 'overdue_count', 'overdue_amount', 'next_due_notice_date'],
+    due_summary: ['next_due', 'overdue_count', 'overdue_amount', 'late_fees_outstanding_amount', 'next_due_notice_date'],
     maintenance_summary: ['maintenance_summary'],
     // `LeaseController::calculsDeLaFiche` : le nom d'inclusion n'est pas celui de la clé.
     documentsCount: ['documents_count'],
@@ -161,7 +161,7 @@ const baux: DescriptionDeRessource = {
     // TCK-3617 — l'avis au tiers d'une agence suspendue : servi au lecteur, comme `abilities`.
     'agency_suspension',
     // ADR-0152 (TCK-3756, TCK-3758, TCK-3766) — le bail repris : déclaration, question à poser, bienvenue, mois sans loyer.
-    'settlement', 'settlement_question', 'tenant_already_housed', 'missing_rent_months',
+    'settlement', 'settlement_question', 'tenant_already_housed', 'sale_settlement', 'missing_rent_months',
   ],
   idToujours: false,
   // `LeaseController::show` : `load(['property.address', 'signatures.signer', …])`.

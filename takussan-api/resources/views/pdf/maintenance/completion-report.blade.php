@@ -28,7 +28,7 @@
         @endif
         <tr><th>{{ $t('completed_at') }}</th><td>{{ $day($mr->completed_at) }}</td></tr>
         @if ($mr->actual_cost !== null)
-            <tr><th>{{ $t('cost') }}</th><td class="amount">@currency((float) $mr->actual_cost, $mr->quote_currency ?? 'XOF')</td></tr>
+            <tr><th>{{ $t('cost') }}</th><td class="amount">@currency((float) $mr->actual_cost, \App\Services\Maintenance\CurrencyUnit::of($mr))</td></tr>
         @endif
     </table>
 

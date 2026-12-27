@@ -7,12 +7,12 @@ import { useTranslations } from 'next-intl';
 import { useAuth } from '@/context/AuthContext';
 import { useCompteursDuMenu } from '@/components/layout/useCompteursDuMenu';
 import { buttonVariants } from '@/components/ui/button';
-import { direLeChiffre } from '@/lib/format/par-devise';
+import { direLesMontants } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { cn } from '@/lib/utils';
 import type { User } from '@/types/user';
 import { useEspacePublic } from './useEspacePublic';
-import { useRappelDuPersona } from './useRappelDuPersona';
+import { useDetailDuLoyer, useRappelDuPersona } from './useRappelDuPersona';
 
 interface ContenuDuRappel {
   readonly icone: ComponentType<{ className?: string }>;
@@ -42,6 +42,7 @@ function RappelDuCompte({ user }: { readonly user: User }) {
   const espace = useEspacePublic(user);
   const compteurs = useCompteursDuMenu(espace.entrees, { agencyIsStandard: espace.agencyIsStandard });
   const rappel = useRappelDuPersona(espace.persona);
+  const detailDuLoyer = useDetailDuLoyer(rappel);
   const demandes = espace.entrees.find((e) => e.id === 'demandes' && !e.locked);
   const visites = espace.entrees.find((e) => e.id === 'visites' && !e.locked);
   const aTraiter = demandes ? compteurs.unhandledLeads : 0;
@@ -51,7 +52,7 @@ function RappelDuCompte({ user }: { readonly user: User }) {
       return {
         icone: CreditCard,
         titre: t('loyer.retardTitre'),
-        detail: t('loyer.retardDetail', { count: rappel.retard.nombre, montant: direLeChiffre(rappel.retard.montant, rappel.retard.montants, f.montant) }),
+        detail: t('loyer.retardDetail', { count: rappel.retard.nombre, montant: direLesMontants(rappel.retard.montants, f.montant) }),
         action: t('loyer.action'),
         href: '/app/payments',
       };
@@ -60,10 +61,7 @@ function RappelDuCompte({ user }: { readonly user: User }) {
       return {
         icone: CreditCard,
         titre: t('loyer.titre'),
-        detail: t('loyer.detail', {
-          montant: f.montant(rappel.loyer.montant, rappel.loyer.devise),
-          date: f.date(rappel.loyer.echeance, { day: 'numeric', month: 'short' }),
-        }),
+        detail: detailDuLoyer,
         action: t('loyer.action'),
         href: '/app/payments',
       };

@@ -3,6 +3,7 @@
 namespace App\Services\Payments;
 
 use App\Models\Customer;
+use App\Models\Enums\Currency;
 use App\Models\Enums\LeasePaymentType;
 use App\Models\Enums\PaymentProvider;
 use App\Models\Enums\PaymentStatus;
@@ -29,13 +30,15 @@ use Illuminate\Support\Collection;
  *
  * - **`total_due`** : le reste dû des échéances de loyer ET de charges (TCK-2679,
  *   {@see LeaseService::SCHEDULED_PERIOD_TYPES}) échues ou dues aujourd'hui, PLUS toutes les
- *   pénalités restant dues, y compris sur un loyer payé (décision 8 du porteur, 2026-11-10). La
+ *   pénalités restant dues, y compris sur un loyer payé (décision 8 du porteur, 2026-11-10). TCK-4058 —
+ *   une régularisation ou une pénalité posée à la main y entre aussi : annoncée et relancée, elle
+ *   laissait la page dire « à jour ». La
  *   caution n'y est pas : elle n'est pas un terme périodique.
  * - **`parts.payable_online`** : la somme de `PaymentGatewayService::amountDue()` des échéances qui
  *   se paient en ligne — payables ET dont l'agence a un fournisseur actif, la porte du lien de
  *   paiement (`PublicPaymentLinkController`). La règle n'est pas réinventée : `amountDue` décide si
  *   la pénalité est encaissée en ligne. `payable_at_agency` est le reste : la somme des deux parts
- *   vaut `total_due` au centime.
+ *   vaut `total_due` au centime. TCK-4065 — une autre devise suit dans `other_currencies`, jamais additionnée.
  * - **`schedule_state`** : `due` s'il reste quelque chose ; sinon `none` si un bail en cours n'a
  *   AUCUNE échéance de loyer non annulée (une caution seule n'est pas un échéancier, TCK-957) ;
  *   sinon `up_to_date`. Sans bail du tout : `null`.
@@ -46,6 +49,9 @@ use Illuminate\Support\Collection;
  */
 final class TenantRentSummary
 {
+    /** TCK-4058 — ce que l'agence réclame au locataire ; la caution, argent détenu, reste à part. */
+    private const DUS = [...LeaseService::SCHEDULED_PERIOD_TYPES, LeasePaymentType::Regularization->value, LeasePaymentType::Penalty->value];
+
     public function __construct(private readonly PaymentGatewayService $gateway) {}
 
     /** @return array<string, mixed> */
@@ -69,34 +75,40 @@ final class TenantRentSummary
         $fees = $this->outstandingFees($customerIds);
 
         $items = [];
-        $total = 0.0;
-        $online = 0.0;
+        /** @var array<string, array{total_due: float, payable_online: float}> $parDevise TCK-4065 — chaque devise à part */
+        $parDevise = [];
         /** @var array<int, float> $owedBy bail → reste dû ; $onlineBy → sa part en ligne (TCK-4077) */
         $owedBy = [];
         $onlineBy = [];
         foreach ($dues as $due) {
             $isOnline = $this->payableOnline($due);
             $remaining = (float) $due->remaining_amount;
-            $total += $remaining;
+            $devise = $due->currency?->value ?? Currency::default()->value;
+            $parDevise[$devise] ??= ['total_due' => 0.0, 'payable_online' => 0.0];
+            $parDevise[$devise]['total_due'] += $remaining;
             $owedBy[$due->lease_id] = ($owedBy[$due->lease_id] ?? 0.0) + $remaining;
             if ($isOnline) {
                 // `amountDue` = le reste dû, plus la pénalité quand l'agence l'encaisse en ligne.
                 $amount = (float) $this->gateway->amountDue($due);
-                $online += $amount;
+                $parDevise[$devise]['payable_online'] += $amount;
                 $onlineBy[$due->lease_id] = ($onlineBy[$due->lease_id] ?? 0.0) + $amount;
             }
             $items[] = $this->item($due, $due->payment_type->value, $remaining, $isOnline);
         }
         foreach ($fees as $due) {
             $fee = $due->lateFeeOutstanding();
-            $total += $fee;
+            $devise = $due->currency?->value ?? Currency::default()->value;
+            $parDevise[$devise] ??= ['total_due' => 0.0, 'payable_online' => 0.0];
+            $parDevise[$devise]['total_due'] += $fee;
             $owedBy[$due->lease_id] = ($owedBy[$due->lease_id] ?? 0.0) + $fee;
             $items[] = $this->item($due, 'late_fee', $fee, $this->payableOnline($due) && $this->gateway->lateFeeIncluded($due));
         }
 
-        $total = round($total, 2);
-        $online = round(min($online, $total), 2);
-        $scheduleState = $this->scheduleState($leases, $ongoing, $total);
+        foreach ($parDevise as $devise => $du) {
+            $enLigne = round(min($du['payable_online'], $du['total_due']), 2);
+            $parDevise[$devise] = ['total_due' => $du['total_due'], 'payable_online' => $enLigne, 'payable_at_agency' => round($du['total_due'] - $enLigne, 2)];
+        }
+        $scheduleState = $this->scheduleState($leases, $ongoing, $parDevise !== []);
         // TCK-4077 — « premier loyer pas encore programmé » parle du bail SANS échéancier, pas du plus récent.
         $lease = ($scheduleState === 'none' ? $ongoing->first(fn (Lease $l) => $this->withoutSchedule($l)) : null)
             ?? $ongoing->first() ?? $leases->first();
@@ -104,13 +116,17 @@ final class TenantRentSummary
         // TCK-4077 — les moyens en ligne sont ceux de l'échéance que l'accueil propose de payer.
         $payable = $dues->first(fn (LeasePayment $due) => $this->payableOnline($due))?->lease_id ?? $next['lease_id'] ?? null;
 
+        // TCK-4065 — la devise du bail montré, sauf s'il ne doit rien et qu'un autre, d'une autre devise, doit.
+        $currency = self::deviseDuDu($parDevise, $lease?->currency?->value);
+
         return [
-            'currency' => $lease?->currency?->value ?? $dues->first()?->currency?->value,
-            'total_due' => $total,
+            'currency' => $currency,
+            'total_due' => AmountsByCurrency::of($parDevise, (string) $currency, 'total_due'),
             'parts' => [
-                'payable_online' => $online,
-                'payable_at_agency' => round($total - $online, 2),
+                'payable_online' => AmountsByCurrency::of($parDevise, (string) $currency, 'payable_online'),
+                'payable_at_agency' => AmountsByCurrency::of($parDevise, (string) $currency, 'payable_at_agency'),
             ],
+            ...AmountsByCurrency::others($parDevise, (string) $currency, ['total_due', 'payable_online', 'payable_at_agency']),
             'items' => $items,
             'next_rent' => $next,
             'schedule_state' => $scheduleState,
@@ -165,8 +181,15 @@ final class TenantRentSummary
             ->map(function (Collection $group) use ($ongoing, $owedBy, $onlineBy): array {
                 $agency = $group->first()->agency;
                 $ids = $group->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
-                $owed = array_sum(array_intersect_key($owedBy, array_flip($ids)));
-                $online = array_sum(array_intersect_key($onlineBy, array_flip($ids)));
+                $parDevise = [];
+                foreach ($group->groupBy(fn (Lease $l): string => ($l->currency ?? Currency::default())->value) as $devise => $baux) {
+                    $desBaux = array_flip($baux->modelKeys());
+                    $owed = array_sum(array_intersect_key($owedBy, $desBaux));
+                    if ($owed > 0) {
+                        $parDevise[$devise]['payable_at_agency'] = round($owed - min(array_sum(array_intersect_key($onlineBy, $desBaux)), $owed), 2);
+                    }
+                }
+                $devise = self::deviseDuDu($parDevise, $group->first()->currency?->value);
 
                 return [
                     'id' => $agency->id,
@@ -174,12 +197,24 @@ final class TenantRentSummary
                     'phone' => $agency->phone,
                     'lease_ids' => $ids,
                     'ongoing' => $ongoing->whereIn('id', $ids)->isNotEmpty(),
-                    'payable_at_agency' => round($owed - min($online, $owed), 2),
+                    'currency' => $devise,
+                    'payable_at_agency' => AmountsByCurrency::of($parDevise, (string) $devise, 'payable_at_agency'),
+                    ...AmountsByCurrency::others($parDevise, (string) $devise, ['payable_at_agency']),
                     'offline_payment' => OfflinePaymentMeans::of($agency),
                 ];
             })
             ->values()
             ->all();
+    }
+
+    /**
+     * La devise où se dit d'abord un dû : `$voulue` si elle doit quelque chose ou si rien n'est dû, sinon la première qui doit.
+     *
+     * @param  array<string, mixed>  $parDevise
+     */
+    private static function deviseDuDu(array $parDevise, ?string $voulue): ?string
+    {
+        return $parDevise === [] || isset($parDevise[$voulue ?? '']) ? $voulue : (string) array_key_first($parDevise);
     }
 
     /**
@@ -253,7 +288,7 @@ final class TenantRentSummary
     }
 
     /**
-     * Les échéances périodiques dues, échues ou dues aujourd'hui, avec un reste.
+     * Les échéances réclamées ({@see DUS}), échues ou dues aujourd'hui, avec un reste.
      *
      * @param  list<int>  $customerIds
      * @return Collection<int, LeasePayment>
@@ -265,7 +300,7 @@ final class TenantRentSummary
         }
 
         return $this->ofTenant(CollectedPayments::leaseOwed(), $customerIds)
-            ->whereIn('lease_payments.payment_type', LeaseService::SCHEDULED_PERIOD_TYPES)
+            ->whereIn('lease_payments.payment_type', self::DUS)
             ->whereDate('lease_payments.due_date', '<=', $today)
             ->orderBy('lease_payments.due_date')
             ->orderBy('lease_payments.id')
@@ -382,9 +417,9 @@ final class TenantRentSummary
      * @param  Collection<int, Lease>  $leases
      * @param  Collection<int, Lease>  $ongoing
      */
-    private function scheduleState(Collection $leases, Collection $ongoing, float $total): ?string
+    private function scheduleState(Collection $leases, Collection $ongoing, bool $du): ?string
     {
-        if ($total > 0) {
+        if ($du) {
             return 'due';
         }
         if ($leases->isEmpty()) {

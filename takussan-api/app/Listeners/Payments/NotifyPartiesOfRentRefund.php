@@ -36,6 +36,6 @@ class NotifyPartiesOfRentRefund
 
         $this->avis->envoyer($payment, $toTenant, $toLandlord, [
             'amount' => NotificationRenderer::money($event->refundedPart, $payment->currency),
-        ]);
+        ] + ($event->lateFeeAlone ? [] : NotificationCode::natureDe($payment->payment_type, $payment->lease?->type)));
     }
 }

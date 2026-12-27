@@ -387,6 +387,8 @@ export type PayoutPreparation = {
   awaiting_platform: Array<{
     kind: 'lease_payment' | 'booking_payment' | 'late_fee' | 'lease_invoice';
     id: number;
+    /** TCK-4058 — nomme la ligne d'un bail qui n'est pas un loyer. */
+    payment_type?: string | null;
     reference: string | null;
     amount: number;
     currency: string;
@@ -563,8 +565,11 @@ export type ServiceProviderBill = {
 export type EtatDeLEcheancier = 'due' | 'up_to_date' | 'none';
 
 export interface LigneDuDu {
-  /** `rent`, `charges` (TCK-2679) ou `late_fee` : une pénalité restant due, même sur un loyer payé. */
-  readonly kind: 'rent' | 'charges' | 'late_fee' | string;
+  /**
+   * `rent`, `charges` (TCK-2679), `regularization`, `penalty` (posées à la main, TCK-4058) ou `late_fee` : une
+   * pénalité de retard restant due, même sur un loyer payé.
+   */
+  readonly kind: 'rent' | 'charges' | 'regularization' | 'penalty' | 'late_fee' | string;
   readonly lease_payment_id: number;
   readonly lease_id: number;
   /** TCK-4077 — le logement de l'échéance, montré quand le dû couvre plusieurs baux. */
@@ -600,6 +605,8 @@ export interface ResumeDuLoyer {
   readonly currency: string | null;
   readonly total_due: number;
   readonly parts: { readonly payable_online: number; readonly payable_at_agency: number };
+  /** TCK-4065 — ce qui est dû dans une autre devise que `currency`, jamais additionné ; absent sans autre devise. */
+  readonly other_currencies?: readonly { readonly currency: string; readonly total_due: number; readonly payable_online: number; readonly payable_at_agency: number }[];
   readonly items: readonly LigneDuDu[];
   readonly next_rent: ProchainLoyer | null;
   /** `null` : aucun bail (un client de réservation). */
@@ -651,6 +658,9 @@ export interface AgenceDuDu {
   /** Un bail en cours chez elle. */
   readonly ongoing: boolean;
   readonly payable_at_agency: number;
+  /** TCK-4065 — la devise de `payable_at_agency` ; absente d'une API d'avant : celle du résumé. */
+  readonly currency?: string | null;
+  readonly other_currencies?: readonly { readonly currency: string; readonly payable_at_agency: number }[];
   readonly offline_payment: MoyensHorsLigne | null;
 }
 

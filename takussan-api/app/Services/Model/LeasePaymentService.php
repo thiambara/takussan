@@ -197,11 +197,12 @@ class LeasePaymentService
             }
             // P351.09 (ADR-0158, amendement du 2026-12-26) — jamais l'avis de sa propre saisie.
             if ($landlord && ! ($by !== null && $landlord->is($by))) {
-                $this->notifications->send($landlord, NotificationCode::encaissementDuBailleur($payment->payment_type, $lease->type), [
+                $code = NotificationCode::encaissementDuBailleur($payment->payment_type, $lease->type);
+                $this->notifications->send($landlord, $code, [
                     'amount' => $amount,
                     'property' => $lease->property?->title,
                     'tenant' => trim(($lease->tenant?->first_name ?? '').' '.($lease->tenant?->last_name ?? '')),
-                ], $target);
+                ] + ($code === NotificationCode::LeasePaymentReceivedLandlord ? NotificationCode::natureDe($payment->payment_type) : []), $target);
             }
         }
 
@@ -217,8 +218,10 @@ class LeasePaymentService
     {
         $fil = app(FilDeLObjet::class);
         $methode = $payment->payment_method instanceof \BackedEnum ? $payment->payment_method->value : $payment->payment_method;
-        $fil->parler($payment, 'lease_payment.paid', ['method' => $methode]);
-        $fil->parler($payment, 'lease_payment.receipt_issued');
+        // TCK-4058 — « Le loyer a été payé » se disait aussi d'une caution, de charges ou d'une pénalité.
+        $nature = NotificationCode::natureDe($payment->payment_type, $payment->lease?->type);
+        $fil->parler($payment, 'lease_payment.paid', ['method' => $methode] + $nature);
+        $fil->parler($payment, 'lease_payment.receipt_issued', $nature);
     }
 
     /**

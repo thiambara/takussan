@@ -142,7 +142,7 @@ final class PayoutPreparationService
      * @param  Collection<int, BookingPayment>  $bookingPayments  les acomptes gardés
      * @param  Collection<int, LeasePayment>  $lateFees  les pénalités gardées
      * @param  Collection<int, Invoice>  $invoices  les factures gardées
-     * @return list<array{kind: string, id: int, reference: ?string, amount: float, currency: string, paid_at: ?string}>
+     * @return list<array{kind: string, id: int, payment_type: ?string, reference: ?string, amount: float, currency: string, paid_at: ?string}>
      */
     private function awaitingPlatform(Agency $agency, User $landlord, CarbonInterface $start, CarbonInterface $end, Collection $leasePayments, Collection $bookingPayments, Collection $lateFees, Collection $invoices): array
     {
@@ -167,6 +167,8 @@ final class PayoutPreparationService
                     $waiting[] = [
                         'kind' => $kind,
                         'id' => (int) $line['id'],
+                        // TCK-4058 — des charges ou une pénalité ne se disent pas « Loyer ».
+                        'payment_type' => $line['payment_type'] ?? null,
                         'reference' => $line['lease_reference'] ?? $line['booking_reference'] ?? null,
                         'amount' => (float) $line['amount'],
                         'currency' => $currency,

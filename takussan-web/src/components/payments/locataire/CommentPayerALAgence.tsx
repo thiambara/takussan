@@ -6,12 +6,13 @@ import { useTranslations } from 'next-intl';
 import { isReachable, telHref } from '@/components/crm/contact';
 import { buttonVariants } from '@/components/ui/button';
 import { FeuilleDuBas } from '@/components/ui/feuille-du-bas';
+import { direLesMontants, unMontantPositif } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { formaterTelephone } from '@/lib/phone';
 import { cn } from '@/lib/utils';
 import type { MoyensHorsLigne, ResumeDuLoyer } from '@/types/invoice';
 
-import { agencesAPayer } from './resume';
+import { agencesAPayer, montantsDeLAgence, montantsDuResume } from './resume';
 
 /**
  * TCK-2650 — « Comment payer à l'agence » : les moyens hors ligne que l'agence DÉCLARE
@@ -39,12 +40,12 @@ export function CommentPayerALAgence({
   const seule = agences.length === 1 ? agences[0]! : null;
   const blocs =
     agences.length > 1
-      ? agences.map((a) => ({ cle: a.id, nom: a.name, montant: a.payable_at_agency, moyens: a.offline_payment, telephone: a.offline_payment?.agency_phone ?? a.phone }))
+      ? agences.map((a) => ({ cle: a.id, nom: a.name, montants: montantsDeLAgence(a, resume.currency), moyens: a.offline_payment, telephone: a.offline_payment?.agency_phone ?? a.phone }))
       : [
           {
             cle: 0,
             nom: seule?.name ?? resume.lease?.agency?.name ?? null,
-            montant: resume.parts.payable_at_agency,
+            montants: montantsDuResume(resume, 'payable_at_agency'),
             moyens: seule ? seule.offline_payment : resume.offline_payment,
             telephone: seule ? (seule.offline_payment?.agency_phone ?? seule.phone) : telephoneDeLAgence(resume),
           },
@@ -53,11 +54,11 @@ export function CommentPayerALAgence({
   return (
     <FeuilleDuBas open={open} onOpenChange={onOpenChange} titre={t('titre')}>
       <div className="divide-y divide-border" data-slot="comment-payer-a-l-agence">
-        {blocs.map(({ cle, nom, montant, moyens, telephone }) => (
+        {blocs.map(({ cle, nom, montants, moyens, telephone }) => (
           <div key={cle} className="space-y-4 py-4 first:pt-0 last:pb-0" data-slot="moyens-d-une-agence">
-            {montant > 0 ? (
+            {unMontantPositif(montants) ? (
               <p className="text-corps text-foreground">
-                {nom ? t('montantNomme', { montant: f.montantCourt(montant, resume.currency), agence: nom }) : t('montant', { montant: f.montantCourt(montant, resume.currency) })}
+                {nom ? t('montantNomme', { montant: direLesMontants(montants, f.montantCourt), agence: nom }) : t('montant', { montant: direLesMontants(montants, f.montantCourt) })}
               </p>
             ) : blocs.length > 1 ? (
               <p className="text-corps text-foreground">{nom}</p>

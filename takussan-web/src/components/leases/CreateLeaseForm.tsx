@@ -49,7 +49,7 @@ import { createLeaseSchema, createLeaseSchemaDuPersonnel, type CreateLeaseFormVa
 import { messageErreurApi } from '@/lib/api';
 import { lectureManquante, natureDeLErreur } from '@/lib/nature-de-l-erreur';
 import { commissionDeVente } from '@/lib/commission-de-vente';
-import { totalALEntreeDuBail } from '@/lib/cout-d-entree';
+import { moisDeLaPremiereEcheance, totalALEntreeDuBail } from '@/lib/cout-d-entree';
 import { formatCurrency } from '@/lib/format';
 import type { FormatDateOptions } from '@/lib/format';
 import type { Locale } from '@/i18n/config';
@@ -920,6 +920,7 @@ function SaisieDuBail({
         moisDAvance: defauts?.advance_months?.value,
         moisDeFrais: defauts?.agency_fee_months?.value,
         devise,
+        moisParEcheance: moisDeLaPremiereEcheance(toutesLesValeurs.payment_frequency, toutesLesValeurs.start_date, toutesLesValeurs.end_date),
       });
 
   // Le taux des reversements : une information sur les loyers, donc sur une location seulement (TCK-3626).

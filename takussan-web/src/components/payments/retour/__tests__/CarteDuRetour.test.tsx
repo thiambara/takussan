@@ -66,6 +66,17 @@ describe('CarteDuRetour — le justificatif d’un paiement confirmé (TCK-3682)
     expect(screen.queryByRole('button', { name: 'Télécharger le reçu' })).toBeNull();
   });
 
+  it('caution : son reçu et son nom, jamais « loyer » ni « quittance » (TCK-4058)', () => {
+    const paiement: PaiementVerifie = { ...PAIEMENT, lease_id: 9, payment_type: 'deposit', period_start: '2026-12-01' };
+    const { container, unmount } = carte('lease-payments', { paiement });
+    expect(screen.getByRole('button', { name: 'Télécharger le reçu' })).toBeInTheDocument();
+    expect(screen.getByText('Caution')).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/loyer|quittance/i);
+    unmount();
+    const { container: rendu } = carte('lease-payments', { paiement, issue: 'rembourse' });
+    expect(rendu.textContent).not.toMatch(/loyer/i);
+  });
+
   it('facture : aucun justificatif', () => {
     carte('invoices', {});
     expect(screen.queryByRole('button')).toBeNull();

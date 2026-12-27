@@ -583,6 +583,31 @@ enum NotificationCode: string
     /** @var list<string> */
     public const PARTIES = ['client', 'requester', 'provider', 'tenant', 'landlord', 'agency', 'holder'];
 
+    /**
+     * TCK-4058 — ce qu'est une échéance de bail qui n'est pas un loyer, CODÉ ({@see self::NATURES}), traduit au rendu sous
+     * `notifications.payment_kinds.<code>` ; la cloche du front le lit par un `select`. Absent : le texte du loyer.
+     */
+    public const PARAM_PAYMENT_KIND = 'payment_kind';
+
+    /** TCK-4058 — le paramètre facultatif qui porte la nature d'une échéance ({@see natureDe()}). */
+    public const NATURE = 'kind';
+
+    /** @var list<string> */
+    public const NATURES = ['deposit', 'charges', 'regularization', 'penalty', 'sale_price'];
+
+    /**
+     * TCK-4058 — `['kind' => …]` pour une échéance qui n'est pas un loyer, `[]` pour un loyer.
+     *
+     * @return array{kind?: string}
+     */
+    public static function natureDe(?LeasePaymentType $type, ?LeaseType $contrat = null): array
+    {
+        // ADR-0174 — la caution d'une vente est un acompte sur le prix.
+        $nature = $type === LeasePaymentType::Deposit && $contrat === LeaseType::Sale ? LeasePaymentType::SalePrice->value : $type?->value;
+
+        return in_array($nature, self::NATURES, true) ? [self::NATURE => $nature] : [];
+    }
+
     /** P324.07 (TCK-3762) — l'avis au bailleur d'une échéance encaissée, à la main ou en ligne : la caution a le sien. */
     public static function encaissementDuBailleur(?LeasePaymentType $type, ?LeaseType $contrat = null): self
     {
@@ -1084,8 +1109,11 @@ enum NotificationCode: string
                 'rent' => self::PARAM_MONEY,
                 'charges' => self::PARAM_MONEY,
                 'charges_url' => self::PARAM_URL,
+                self::NATURE => self::PARAM_PAYMENT_KIND,
             ],
-            self::LeasePaymentOverdueLandlord => ['rent' => self::PARAM_MONEY, 'charges' => self::PARAM_MONEY],
+            self::LeasePaymentOverdueLandlord => ['rent' => self::PARAM_MONEY, 'charges' => self::PARAM_MONEY, self::NATURE => self::PARAM_PAYMENT_KIND],
+            // TCK-4058 — charges, régularisation, pénalité, caution : le texte du loyer les nommait « loyer ».
+            self::LeasePaymentReceivedLandlord, self::LeasePaymentRefunded, self::LeasePaymentRefundedLandlord => [self::NATURE => self::PARAM_PAYMENT_KIND],
             // P355.08 — la pénalité de retard abandonnée avec l'échéance ({@see variant()}).
             self::LeasePaymentWrittenOff, self::LeasePaymentWrittenOffLandlord => ['late_fee' => self::PARAM_MONEY],
             // Le lien `/pay/{jeton}` sert la quittance : jamais tronqué.
@@ -1173,12 +1201,17 @@ enum NotificationCode: string
      *
      * TCK-4074 — `by` : l'avis dit quelle partie a fait le geste.
      *
+     * TCK-4058 — `kind` : l'échéance n'est ni un loyer ni ses charges, le texte la nomme.
+     *
      * @param  array<string, mixed>  $params
      */
     public function variant(array $params): ?string
     {
         if (array_key_exists(self::AUTEUR, $this->optionalParams())) {
             return in_array($params[self::AUTEUR] ?? null, self::PARTIES, true) ? self::AUTEUR : null;
+        }
+        if (array_key_exists(self::NATURE, $this->optionalParams()) && in_array($params[self::NATURE] ?? null, self::NATURES, true)) {
+            return self::NATURE;
         }
         if ($this === self::BookingRejected) {
             return is_string($params['contact_reason'] ?? null) ? 'contact' : null;
@@ -1207,8 +1240,9 @@ enum NotificationCode: string
     public function variantParams(): array
     {
         return match ($this) {
-            self::LeasePaymentDueSoon, self::LeasePaymentOverdue => ['rent', 'charges', 'charges_url'],
-            self::LeasePaymentOverdueLandlord => ['rent', 'charges'],
+            self::LeasePaymentDueSoon, self::LeasePaymentOverdue => ['rent', 'charges', 'charges_url', self::NATURE],
+            self::LeasePaymentOverdueLandlord => ['rent', 'charges', self::NATURE],
+            self::LeasePaymentReceivedLandlord, self::LeasePaymentRefunded, self::LeasePaymentRefundedLandlord => [self::NATURE],
             self::BookingRejected => ['contact_reason'],
             self::LeasePaymentWrittenOff, self::LeasePaymentWrittenOffLandlord => ['late_fee'],
             default => array_key_exists(self::AUTEUR, $this->optionalParams()) ? [self::AUTEUR] : [],

@@ -187,7 +187,7 @@ describe('TCK-2493 — l’écran « Moi » (connecté)', () => {
 
   it('locataire : la ligne Loyer porte le montant dû et l’échéance', () => {
     etat.user = compte(['customer', 'tenant']);
-    etat.rappel = { loyer: { montant: 150000, devise: 'XOF', echeance: '2026-12-05' }, retard: null, visite: null };
+    etat.rappel = { loyer: { montants: [{ montant: 150000, currency: 'XOF' }], echeance: '2026-12-05' }, retard: null, visite: null };
     monter(<EcranDuCompte />);
     const loyer = screen.getAllByRole('link').find((a) => a.getAttribute('href') === '/app/payments' && a.textContent?.includes('dû le'));
     expect(loyer).toBeDefined();
@@ -199,8 +199,8 @@ describe('TCK-2493 — l’écran « Moi » (connecté)', () => {
   it('locataire en retard : la ligne Loyer dit le montant en retard, avant l’échéance à venir', () => {
     etat.user = compte(['customer', 'tenant']);
     etat.rappel = {
-      loyer: { montant: 150000, devise: 'XOF', echeance: '2026-12-05' },
-      retard: { nombre: 6, montant: 6343953 },
+      loyer: { montants: [{ montant: 150000, currency: 'XOF' }], echeance: '2026-12-05' },
+      retard: { nombre: 6, montants: [{ montant: 6343953, currency: 'XOF' }] },
       visite: null,
     };
     monter(<EcranDuCompte />);
@@ -318,7 +318,7 @@ describe('TCK-2494 — le menu « Mon espace »', () => {
 
   it('locataire : Loyer (avec le montant dû) en tête, Interventions, Mon bail, Documents, puis Messages', async () => {
     etat.user = compte(['customer', 'tenant']);
-    etat.rappel = { loyer: { montant: 150000, devise: 'XOF', echeance: '2026-12-05' }, retard: null, visite: null };
+    etat.rappel = { loyer: { montants: [{ montant: 150000, currency: 'XOF' }], echeance: '2026-12-05' }, retard: null, visite: null };
     monter(<MenuMonEspace user={etat.user} />);
     const menu = await ouvrir();
     const lignes = Array.from(menu.querySelectorAll('[data-ligne]')).map((el) => el.getAttribute('data-ligne'));
@@ -332,7 +332,7 @@ describe('TCK-2494 — le menu « Mon espace »', () => {
 
   it('locataire en retard : la ligne Loyer porte le montant en retard', async () => {
     etat.user = compte(['customer', 'tenant']);
-    etat.rappel = { loyer: null, retard: { nombre: 6, montant: 6343953 }, visite: null };
+    etat.rappel = { loyer: null, retard: { nombre: 6, montants: [{ montant: 6343953, currency: 'XOF' }] }, visite: null };
     monter(<MenuMonEspace user={etat.user} />);
     const menu = await ouvrir();
     expect(menu.querySelector('[data-ligne="paiements"]')!.textContent).toMatch(/^Loyer.*6\s?343\s?953.*en retard/);
@@ -454,8 +454,8 @@ describe('TCK-2493 — la carte de rappel de l’accueil connecté', () => {
   it('un retard passe avant l’échéance : « Loyer en retard », Payer', () => {
     etat.user = compte(['customer', 'tenant']);
     etat.rappel = {
-      loyer: { montant: 150000, devise: 'XOF', echeance: '2026-12-05' },
-      retard: { nombre: 2, montant: 300000 },
+      loyer: { montants: [{ montant: 150000, currency: 'XOF' }], echeance: '2026-12-05' },
+      retard: { nombre: 2, montants: [{ montant: 300000, currency: 'XOF' }] },
       visite: null,
     };
     monter(<CarteDeRappel />);

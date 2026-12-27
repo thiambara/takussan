@@ -365,7 +365,7 @@ export function CreatePayoutDialog({ open, onOpenChange, onCreated, bailleurInit
                       {prep.lines.lease_payments.map((l) => (
                         <tr key={`lp-${l.id}`} className="border-t border-border">
                           <td className="px-3 py-2">
-                            <span>{t(deVente(l) ? 'saleLine' : 'leaseLine', { reference: l.lease_reference ?? `#${l.lease_id}` })}</span>
+                            <span>{deVente(l) ? t('saleLine', { reference: l.lease_reference ?? `#${l.lease_id}` }) : t('leaseLine', { nature: l.payment_type ?? 'rent', reference: l.lease_reference ?? `#${l.lease_id}` })}</span>
                             {settledByPlatformLabel(l)}
                           </td>
                           <td className="px-3 py-2">{l.paid_at ? formatDate(l.paid_at, locale) : '—'}</td>
@@ -493,7 +493,7 @@ export function CreatePayoutDialog({ open, onOpenChange, onCreated, bailleurInit
                     {retenues.map((p) => (
                       <li key={`${p.raison}-${p.kind}-${p.id}`} className="flex flex-wrap items-baseline justify-between gap-x-4">
                         <span>
-                          {t(LIGNE_EN_ATTENTE[p.kind], { reference: p.reference ?? `#${p.id}` })}
+                          {t(LIGNE_EN_ATTENTE[p.kind], { nature: ('payment_type' in p ? p.payment_type : null) ?? 'rent', reference: p.reference ?? `#${p.id}` })}
                           <span className="block text-xs text-muted-foreground">
                             {p.paid_at ? `${p.raison} · ${formatDate(p.paid_at, locale)}` : p.raison}
                           </span>
@@ -514,7 +514,7 @@ export function CreatePayoutDialog({ open, onOpenChange, onCreated, bailleurInit
                     {recusParLeBailleur.map((p) => (
                       <li key={`${p.kind}-${p.id}`} className="flex flex-wrap items-baseline justify-between gap-x-4">
                         <span>
-                          {t(LIGNE_EN_ATTENTE[p.kind], { reference: p.reference_number ?? `#${p.id}` })}
+                          {t(LIGNE_EN_ATTENTE[p.kind], { nature: p.payment_type ?? 'rent', reference: p.reference_number ?? `#${p.id}` })}
                           <span className="block text-xs text-muted-foreground">
                             {t('receivedByLandlordCommission', { amount: formatCurrency(p.commission, locale, { currency: p.currency }) })}
                             {p.paid_at ? ` · ${formatDate(p.paid_at, locale)}` : null}
