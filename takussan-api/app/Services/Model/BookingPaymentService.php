@@ -2,6 +2,7 @@
 
 namespace App\Services\Model;
 
+use App\Domain\Notifications\NotificationCode;
 use App\Events\Payments\BookingPaymentRefunded;
 use App\Jobs\Accounting\RematchAfterManualSettlementJob;
 use App\Models\Booking;
@@ -13,6 +14,7 @@ use App\Models\User;
 use App\Services\Billing\PlatformPayoutService;
 use App\Services\Booking\BookingRefundTaskService;
 use App\Services\Payments\PaymentGatewayService;
+use App\Services\Payout\AvisDEncaissementDuBailleur;
 use App\Services\Payout\EncaissementDuBailleur;
 use App\Services\Payout\ObservedRefundPayout;
 use App\Services\Payout\PayoutClawbacks;
@@ -26,6 +28,7 @@ class BookingPaymentService
         private readonly ObservedRefundPayout $observedRefunds,
         private readonly PayoutClawbacks $clawbacks,
         private readonly EncaissementDuBailleur $duBailleur,
+        private readonly AvisDEncaissementDuBailleur $avisALAgence,
     ) {}
 
     /**
@@ -174,6 +177,8 @@ class BookingPaymentService
         $payment->save();
         if ($payment->received_by_landlord) {
             $this->duBailleur->retenirLaCommission($payment);
+            // P351.04 (ADR-0159, point 6)
+            DB::afterCommit(fn () => $this->avisALAgence->surLaReservation($payment, NotificationCode::BookingPaymentReceivedByLandlord, (float) $payment->amount, $user->id));
         }
 
         // TCK-3463 (P281.07) — un relevé déjà importé porte peut-être sa ligne.

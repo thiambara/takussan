@@ -25327,6 +25327,10 @@
         "annulled_landlord": {
           "title": "Paiement annulé : {property}",
           "body": "Le paiement de {amount} de {tenant} enregistré au {paid_at} pour {property} était une erreur de saisie : il est annulé et ne compte plus dans vos encaissements."
+        },
+        "received_by_landlord": {
+          "title": "Somme reçue par le bailleur : {property}",
+          "body": "Le bailleur a noté avoir reçu lui-même {amount} pour {property}. L’agence ne détient pas cette somme : elle n’est pas à lui reverser."
         }
       },
       "payment": {
@@ -25402,6 +25406,15 @@
         "counter_offer_answered": {
           "title": "Réponse à votre contre-proposition",
           "body": "Offre {reference} ({property}) : le client a {answer, select, accepted {accepté} declined {décliné} other {répondu à}} votre contre-proposition à {amount}."
+        },
+        "confirmed_stakeholder": {
+          "title": "Réservation confirmée : {reference}",
+          "body": "La réservation {reference} pour {property} a été confirmée."
+        },
+        "rejected_stakeholder": {
+          "title": "Réservation refusée : {reference}",
+          "body": "La réservation {reference} pour {property} a été refusée. Motif : {reason_code, select, incomplete_file {Dossier incomplet} insufficient_income {Revenus insuffisants} property_allocated {Bien déjà attribué} offer_too_low {Offre trop basse} property_sold {Bien déjà vendu} dates_unavailable {Dates indisponibles} property_unavailable {Bien indisponible} other {Autre motif}}",
+          "body_unnamed": "La réservation {reference} pour {property} a été refusée."
         }
       },
       "account": {
@@ -25731,6 +25744,14 @@
         "schedule_dropped": {
           "title": "Passage non assuré : « {request} »",
           "body": "Le passage prévu le {scheduled_at} pour l’intervention « {request} » n’est plus assuré. Une nouvelle date vous sera communiquée."
+        },
+        "assigned_by_owner": {
+          "title": "Intervention confiée par le bailleur : {request}",
+          "body": "Le bailleur a confié l’intervention « {request} » à {provider}."
+        },
+        "unassigned_by_owner": {
+          "title": "Intervention retirée par le bailleur : {request}",
+          "body": "Le bailleur a retiré l’intervention « {request} » au prestataire."
         }
       },
       "maintenance_quote": {
@@ -25852,6 +25873,19 @@
           "title": "Bail renouvelé : {reference}",
           "body": "Votre bail pour {property} est renouvelé sous la référence {reference}, du {start_date} au {end_date}, pour un loyer de {rent}.",
           "body_unnamed": "Votre bail pour {property} est renouvelé sous la référence {reference} à partir du {start_date}, sans date de fin, pour un loyer de {rent}."
+        },
+        "rent_reviewed_agency": {
+          "title": "Loyer révisé : {reference}",
+          "body": "Le loyer du bail {reference} pour {property} passe de {old} à {new} à partir du {effective_date}."
+        },
+        "renewed_agency": {
+          "title": "Bail renouvelé : {reference}",
+          "body": "Le bail pour {property} est renouvelé sous la référence {reference}, du {start_date} au {end_date}. Loyer : {old} avant, {new} désormais.",
+          "body_unnamed": "Le bail pour {property} est renouvelé sous la référence {reference} à partir du {start_date}, sans date de fin. Loyer : {old} avant, {new} désormais."
+        },
+        "created_by_landlord": {
+          "title": "Bail créé par le bailleur : {reference}",
+          "body": "Le bailleur a créé le bail {reference} pour {property}. L’agent et la commission restent à saisir."
         }
       },
       "impersonation": {
@@ -26066,6 +26100,18 @@
         "refunded_landlord": {
           "title": "Réservation remboursée : {property}",
           "body": "{amount} du paiement de {customer} pour la réservation {reference} ({property}) ont été remboursés."
+        },
+        "received_by_landlord": {
+          "title": "Somme reçue par le bailleur : {property}",
+          "body": "Le bailleur a noté avoir reçu lui-même {amount} pour la réservation {reference} ({property}). L’agence ne détient pas cette somme : elle n’est pas à lui reverser."
+        },
+        "returned_by_landlord": {
+          "title": "Somme rendue par le bailleur : {property}",
+          "body": "Le bailleur a rendu lui-même {amount} au client de la réservation {reference} ({property}). L’agence n’a rien à rendre au client."
+        },
+        "annulled_landlord": {
+          "title": "Paiement annulé : {property}",
+          "body": "Le paiement de {amount} que vous aviez enregistré au {paid_at} pour la réservation {reference} ({property}) était une erreur de saisie : il est annulé."
         }
       },
       "invoice": {
@@ -26218,7 +26264,8 @@
       "lease": {
         "signature_requested": "Signer",
         "schedule_gap": "Vérifier",
-        "overlaps_confirmed_stays": "Résoudre"
+        "overlaps_confirmed_stays": "Résoudre",
+        "created_by_landlord": "Compléter"
       },
       "payout": {
         "awaiting_approval": "Approuver",

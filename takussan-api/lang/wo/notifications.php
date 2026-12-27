@@ -406,6 +406,12 @@ return [
             ],
         ],
         'lease_payment' => [
+            // P351 (TCK-4051) — ce que le bailleur fait lui-même, dit à l'agence.
+            'received_by_landlord' => [
+                'title' => 'Somme reçue par le bailleur : :property',
+                'body' => 'Le bailleur a noté avoir reçu lui-même :amount pour :property. L’agence ne détient pas cette somme : elle n’est pas à lui reverser.',
+                'sms' => 'Takussan : le bailleur a reçu lui-même :amount (:property).',
+            ],
             'due_soon' => [
                 'title' => 'Pey kër bi ngir :due_date',
                 'body' => 'Sa pey kër bu :amount ngir :property, war nga koo fey ci :due_date.',
@@ -566,6 +572,22 @@ return [
             ],
         ],
         'booking_payment' => [
+            // P351 (TCK-4051) — ce que le bailleur fait lui-même, dit à l'agence.
+            'received_by_landlord' => [
+                'title' => 'Somme reçue par le bailleur : :property',
+                'body' => 'Le bailleur a noté avoir reçu lui-même :amount pour la réservation :reference (:property). L’agence ne détient pas cette somme : elle n’est pas à lui reverser.',
+                'sms' => 'Takussan : le bailleur a reçu lui-même :amount pour la réservation :reference.',
+            ],
+            'returned_by_landlord' => [
+                'title' => 'Somme rendue par le bailleur : :property',
+                'body' => 'Le bailleur a rendu lui-même :amount au client de la réservation :reference (:property). L’agence n’a rien à rendre au client.',
+                'sms' => 'Takussan : le bailleur a rendu lui-même :amount pour la réservation :reference.',
+            ],
+            'annulled_landlord' => [
+                'title' => 'Paiement annulé : :property',
+                'body' => 'Le paiement de :amount que vous aviez enregistré au :paid_at pour la réservation :reference (:property) était une erreur de saisie : il est annulé.',
+                'sms' => 'Takussan : paiement de :amount annulé sur la réservation :reference.',
+            ],
             'received' => [
                 'title' => 'Paiement reçu : :property',
                 'body' => 'Votre paiement de :amount pour la réservation :reference (:property) a bien été reçu. Votre reçu est disponible sur la réservation.',
@@ -620,6 +642,18 @@ return [
             ],
         ],
         'booking' => [
+            // P351 (TCK-4051) — ce que le bailleur fait lui-même, dit à l'agence.
+            'confirmed_stakeholder' => [
+                'title' => 'Réservation confirmée : :reference',
+                'body' => 'La réservation :reference pour :property a été confirmée.',
+                'sms' => 'Takussan : réservation :reference confirmée (:property).',
+            ],
+            'rejected_stakeholder' => [
+                'title' => 'Réservation refusée : :reference',
+                'body' => 'La réservation :reference pour :property a été refusée. Motif : :reason_code',
+                'body_unnamed' => 'La réservation :reference pour :property a été refusée.',
+                'sms' => 'Takussan : réservation :reference refusée (:property).',
+            ],
             'created' => [
                 'title' => 'Réservation bu bees',
                 'body' => 'Ñu laaj na réservation :reference ngir :property, li dale :start_date ba :end_date.',
@@ -1008,6 +1042,17 @@ return [
             ],
         ],
         'maintenance' => [
+            // P351 (TCK-4051) — ce que le bailleur fait lui-même, dit à l'agence.
+            'assigned_by_owner' => [
+                'title' => 'Intervention confiée par le bailleur : :request',
+                'body' => 'Le bailleur a confié l’intervention « :request » à :provider.',
+                'sms' => 'Takussan : le bailleur a confié « :request » à :provider.',
+            ],
+            'unassigned_by_owner' => [
+                'title' => 'Intervention retirée par le bailleur : :request',
+                'body' => 'Le bailleur a retiré l’intervention « :request » au prestataire.',
+                'sms' => 'Takussan : le bailleur a retiré « :request » au prestataire.',
+            ],
             // TCK-4046 (P354.05) — `assigned`, quand un passage à venir est déjà fixé.
             'assigned_scheduled' => [
                 'title' => 'Nouvelle intervention : :request',
@@ -1204,6 +1249,23 @@ return [
         ],
         // TCK-596 (ADR-0042 §9) — signature du bail.
         'lease' => [
+            // P351 (TCK-4051) — ce que le bailleur fait lui-même, dit à l'agence.
+            'rent_reviewed_agency' => [
+                'title' => 'Loyer révisé : :reference',
+                'body' => 'Le loyer du bail :reference pour :property passe de :old à :new à partir du :effective_date.',
+                'sms' => 'Takussan : loyer du bail :reference révisé (:old -> :new) au :effective_date.',
+            ],
+            'renewed_agency' => [
+                'title' => 'Bail renouvelé : :reference',
+                'body' => 'Le bail pour :property est renouvelé sous la référence :reference, du :start_date au :end_date. Loyer : :old avant, :new désormais.',
+                'body_unnamed' => 'Le bail pour :property est renouvelé sous la référence :reference à partir du :start_date, sans date de fin. Loyer : :old avant, :new désormais.',
+                'sms' => 'Takussan : bail :reference renouvelé à partir du :start_date, loyer de :new.',
+            ],
+            'created_by_landlord' => [
+                'title' => 'Bail créé par le bailleur : :reference',
+                'body' => 'Le bailleur a créé le bail :reference pour :property. L’agent et la commission restent à saisir.',
+                'sms' => 'Takussan : le bailleur a créé le bail :reference (:property).',
+            ],
             // TCK-3753 (P321.07) — au bailleur, quand l'agence renouvelle sans signature à recueillir.
             'renewed_landlord' => [
                 'title' => 'Bail renouvelé : :reference',

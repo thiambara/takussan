@@ -17,6 +17,7 @@ use App\Services\Notifications\NotificationRenderer;
 use App\Services\Notifications\Sms\DeferredSmsGuard;
 use App\Services\Payments\LeasePaymentLinkService;
 use App\Services\Payments\PaymentGatewayService;
+use App\Services\Payout\AvisDEncaissementDuBailleur;
 use App\Services\Payout\EncaissementDuBailleur;
 use Closure;
 use Illuminate\Support\Facades\DB;
@@ -28,6 +29,7 @@ class LeasePaymentService
         protected NotificationService $notifications,
         private readonly LeasePaymentLinkService $links,
         private readonly EncaissementDuBailleur $duBailleur,
+        private readonly AvisDEncaissementDuBailleur $avisALAgence,
     ) {}
 
     /**
@@ -165,7 +167,12 @@ class LeasePaymentService
                     'lease_payment_id' => $payment->id,
                 ]);
             }
-            if ($landlord) {
+            // P351.04 (ADR-0159, point 6) — il l'a reçue lui-même : l'agence l'apprend.
+            if ($payment->received_by_landlord) {
+                $this->avisALAgence->surLeBail($lease, (float) $payment->amount, $by?->id);
+            }
+            // P351.09 (ADR-0158, amendement du 2026-12-26) — jamais l'avis de sa propre saisie.
+            if ($landlord && ! ($by !== null && $landlord->is($by))) {
                 $this->notifications->send($landlord, NotificationCode::encaissementDuBailleur($payment->payment_type), [
                     'amount' => $amount,
                     'property' => $lease->property?->title,

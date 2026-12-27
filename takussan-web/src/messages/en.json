@@ -25327,6 +25327,10 @@
         "annulled_landlord": {
           "title": "Payment cancelled: {property}",
           "body": "The {amount} payment from {tenant} recorded on {paid_at} for {property} was entered by mistake: it has been cancelled and no longer counts in your income."
+        },
+        "received_by_landlord": {
+          "title": "Sum received by the landlord: {property}",
+          "body": "The landlord recorded that they received {amount} themselves for {property}. The agency does not hold this sum: it is not to be paid out to them."
         }
       },
       "payment": {
@@ -25402,6 +25406,15 @@
         "counter_offer_answered": {
           "title": "Answer to your counter-offer",
           "body": "Offer {reference} ({property}): the customer {answer, select, accepted {has accepted} declined {has declined} other {has answered}} your counter-offer of {amount}."
+        },
+        "confirmed_stakeholder": {
+          "title": "Booking confirmed: {reference}",
+          "body": "Booking {reference} for {property} has been confirmed."
+        },
+        "rejected_stakeholder": {
+          "title": "Booking declined: {reference}",
+          "body": "Booking {reference} for {property} has been declined. Reason: {reason_code, select, incomplete_file {Incomplete file} insufficient_income {Insufficient income} property_allocated {Property already allocated} offer_too_low {Offer too low} property_sold {Property already sold} dates_unavailable {Dates unavailable} property_unavailable {Property unavailable} other {Other reason}}",
+          "body_unnamed": "Booking {reference} for {property} has been declined."
         }
       },
       "account": {
@@ -25731,6 +25744,14 @@
         "schedule_dropped": {
           "title": "Visit called off: \"{request}\"",
           "body": "The visit planned on {scheduled_at} for the maintenance request \"{request}\" is no longer going ahead. A new date will be given to you."
+        },
+        "assigned_by_owner": {
+          "title": "Job assigned by the landlord: {request}",
+          "body": "The landlord has assigned the job \"{request}\" to {provider}."
+        },
+        "unassigned_by_owner": {
+          "title": "Job withdrawn by the landlord: {request}",
+          "body": "The landlord has withdrawn the job \"{request}\" from the provider."
         }
       },
       "maintenance_quote": {
@@ -25852,6 +25873,19 @@
           "title": "Lease renewed: {reference}",
           "body": "Your lease for {property} has been renewed under reference {reference}, from {start_date} to {end_date}, at a rent of {rent}.",
           "body_unnamed": "Your lease for {property} has been renewed under reference {reference} from {start_date}, with no end date, at a rent of {rent}."
+        },
+        "rent_reviewed_agency": {
+          "title": "Rent reviewed: {reference}",
+          "body": "The rent of lease {reference} for {property} changes from {old} to {new} from {effective_date}."
+        },
+        "renewed_agency": {
+          "title": "Lease renewed: {reference}",
+          "body": "The lease for {property} has been renewed under reference {reference}, from {start_date} to {end_date}. Rent: {old} before, {new} now.",
+          "body_unnamed": "The lease for {property} has been renewed under reference {reference} from {start_date}, with no end date. Rent: {old} before, {new} now."
+        },
+        "created_by_landlord": {
+          "title": "Lease created by the landlord: {reference}",
+          "body": "The landlord has created lease {reference} for {property}. The agent and the commission are still to be entered."
         }
       },
       "impersonation": {
@@ -26066,6 +26100,18 @@
         "refunded_landlord": {
           "title": "Booking refunded: {property}",
           "body": "{amount} of {customer}'s payment for booking {reference} ({property}) have been refunded."
+        },
+        "received_by_landlord": {
+          "title": "Sum received by the landlord: {property}",
+          "body": "The landlord recorded that they received {amount} themselves for booking {reference} ({property}). The agency does not hold this sum: it is not to be paid out to them."
+        },
+        "returned_by_landlord": {
+          "title": "Sum returned by the landlord: {property}",
+          "body": "The landlord returned {amount} themselves to the client of booking {reference} ({property}). The agency has nothing to return to the client."
+        },
+        "annulled_landlord": {
+          "title": "Payment cancelled: {property}",
+          "body": "The payment of {amount} you recorded on {paid_at} for booking {reference} ({property}) was an entry error: it is cancelled."
         }
       },
       "invoice": {
@@ -26218,7 +26264,8 @@
       "lease": {
         "signature_requested": "Sign",
         "schedule_gap": "Check",
-        "overlaps_confirmed_stays": "Resolve"
+        "overlaps_confirmed_stays": "Resolve",
+        "created_by_landlord": "Complete"
       },
       "payout": {
         "awaiting_approval": "Approve",

@@ -35,6 +35,8 @@ class LeasePaymentResourceContractTest extends TestCase
         'late_fee_reminder_allowed', 'late_fee_link_allowed',
         // TCK-608 — un encaissement en double reste à rendre (« Doublon remboursé »).
         'duplicate_refund_pending',
+        // P351.01 (ADR-0159) — le bailleur l'a reçue lui-même.
+        'received_by_landlord', 'late_fee_received_by_landlord',
         // TCK-2958 (ADR-0128 § 4) — les gestes du lecteur sur l'échéance, que la carte du fil reprend.
         'abilities',
     ];

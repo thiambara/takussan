@@ -13,6 +13,7 @@ use App\Services\Maintenance\MaintenanceParticipants;
 use App\Services\Maintenance\ProviderEligibility;
 use App\Services\Model\NotificationService;
 use App\Services\Notifications\NotificationRenderer;
+use App\Services\Property\BailleurDuBien;
 use Illuminate\Contracts\Queue\ShouldQueue;
 
 /**
@@ -28,7 +29,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
  *    (`scheduled_at`), et ce passage quand il tombe avec le prestataire (TCK-3749) — **jamais** un
  *    montant ni une étape de devis ;
  *  - **donneurs d'ordre** (bailleur + équipe) : acceptation, refus avec son motif, devis soumis,
- *    décision du bailleur sur un devis qu'il devait trancher (TCK-3751), fin des travaux, issue de la clôture, annulation ;
+ *    intervention confiée ou retirée par le bailleur (P351.08), décision du bailleur sur un devis qu'il devait trancher (TCK-3751), fin des travaux, issue de la clôture, annulation ;
  *  - **toutes les parties** : le passage fixé ou déplacé (TCK-2012, {@see self::handleScheduleChanged()}).
  *
  * L'auteur du geste n'est jamais notifié de son propre geste ; un destinataire qui tient deux rôles
@@ -101,6 +102,8 @@ class NotifyMaintenanceParticipants implements ShouldQueue
         $provider = [$this->providerRecipient($mr)];
         $requester = [$mr->requester];
         $principals = fn () => $this->participants->principals($mr);
+        // P351.08 — le bailleur confie ou retire lui-même : l'équipe l'apprend. Faits par elle, rien de neuf.
+        $parLeBailleur = fn () => BailleurDuBien::faceALAgence($event->actor, $mr->property) ? $principals() : [];
         $previous = fn () => [User::query()->find($event->context['previous_assignee_id'] ?? null)];
         $step = fn (string $status) => [$requester, 'step', ['status_key' => $status]];
 
@@ -109,8 +112,13 @@ class NotifyMaintenanceParticipants implements ShouldQueue
                 $this->confie($mr, $provider),
                 [$previous(), 'unassigned', []],
                 $step('assigned'),
+                [$parLeBailleur(), 'assigned_by_owner', []],
             ],
-            MaintenanceStatusChanged::CAUSE_UNASSIGNED => [[$previous(), 'unassigned', []], ...$this->passageTombe($event, $requester)],
+            MaintenanceStatusChanged::CAUSE_UNASSIGNED => [
+                [$previous(), 'unassigned', []],
+                ...$this->passageTombe($event, $requester),
+                [$parLeBailleur(), 'unassigned_by_owner', []],
+            ],
             MaintenanceStatusChanged::CAUSE_ACCEPTED => [[$principals(), 'accepted', []]],
             MaintenanceStatusChanged::CAUSE_DECLINED => [
                 [$principals(), 'declined', ['reason' => (string) ($event->context['reason'] ?? '')]],
@@ -228,6 +236,8 @@ class NotifyMaintenanceParticipants implements ShouldQueue
             'assigned' => NotificationCode::MaintenanceAssigned,
             'assigned_scheduled' => NotificationCode::MaintenanceAssignedScheduled,
             'unassigned' => NotificationCode::MaintenanceUnassigned,
+            'assigned_by_owner' => NotificationCode::MaintenanceAssignedByOwner,
+            'unassigned_by_owner' => NotificationCode::MaintenanceUnassignedByOwner,
             'accepted' => NotificationCode::MaintenanceAccepted,
             'declined' => NotificationCode::MaintenanceDeclined,
             'quote_requested' => NotificationCode::MaintenanceQuoteRequested,

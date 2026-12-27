@@ -7,6 +7,7 @@ use App\Models\Enums\PaymentStatus;
 use App\Models\LeasePayment;
 use App\Models\User;
 use App\Services\Payments\PaymentGatewayService;
+use App\Services\Payout\AvisDEncaissementDuBailleur;
 use App\Services\Payout\EncaissementDuBailleur;
 use Illuminate\Support\Facades\DB;
 
@@ -19,14 +20,17 @@ use Illuminate\Support\Facades\DB;
  */
 class LateFeeSettlement
 {
-    public function __construct(private readonly EncaissementDuBailleur $duBailleur) {}
+    public function __construct(
+        private readonly EncaissementDuBailleur $duBailleur,
+        private readonly AvisDEncaissementDuBailleur $avisALAgence,
+    ) {}
 
     /**
      * @param  array{paid_at?: \DateTimeInterface|string|null, payment_method?: ?string, override_open_checkout?: bool, override_reason?: ?string}  $data
      */
     public function markPaid(LeasePayment $payment, User $by, array $data = []): LeasePayment
     {
-        return DB::transaction(function () use ($payment, $by, $data): LeasePayment {
+        $reglee = DB::transaction(function () use ($payment, $by, $data): LeasePayment {
             // Sérialisé sur la ligne : deux enregistrements simultanés ne posent pas deux règlements.
             $locked = LeasePayment::query()->whereKey($payment->getKey())->lockForUpdate()->firstOrFail();
 
@@ -92,5 +96,12 @@ class LateFeeSettlement
 
             return $locked;
         });
+
+        // P351.04 (ADR-0159, point 6)
+        if ($reglee->late_fee_received_by_landlord) {
+            $this->avisALAgence->surLeBail($reglee->lease, (float) $reglee->late_fee_amount, $by->id);
+        }
+
+        return $reglee;
     }
 }

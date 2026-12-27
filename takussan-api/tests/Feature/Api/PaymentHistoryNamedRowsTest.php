@@ -36,14 +36,14 @@ class PaymentHistoryNamedRowsTest extends ApiTestCase
     private const LEASE_ROW_KEYS = [
         'source', 'id', 'reference_number', 'amount', 'currency', 'payment_method', 'payment_type', 'status',
         'paid_amount', 'remaining_amount', 'late_fee_amount', 'late_fee_outstanding', 'late_fee_payable_online',
-        'amount_due', 'date', 'paid_at', 'period_start', 'period_end', 'due_date', 'booking_id', 'lease_id',
+        'amount_due', 'date', 'paid_at', 'received_by_landlord', 'period_start', 'period_end', 'due_date', 'booking_id', 'lease_id',
         'property_id', 'customer_id', 'created_at',
     ];
 
     /** Les clés d'une ligne de réservation avant TCK-2657, dans leur ordre. */
     private const BOOKING_ROW_KEYS = [
         'source', 'id', 'reference_number', 'amount', 'currency', 'payment_method', 'payment_type', 'status',
-        'paid_amount', 'remaining_amount', 'date', 'paid_at', 'booking_id', 'lease_id', 'property_id',
+        'paid_amount', 'remaining_amount', 'date', 'paid_at', 'received_by_landlord', 'booking_id', 'lease_id', 'property_id',
         'customer_id', 'created_at',
     ];
 

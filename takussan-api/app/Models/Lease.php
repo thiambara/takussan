@@ -112,6 +112,7 @@ class Lease extends AbstractModel implements HasMedia
         'deposit_refunded_amount' => 'decimal:2',
         // P351.02 (ADR-0159, point 4) — ce que garde le bailleur qui détenait la caution. Écrit par `DepositRefundService` seul.
         'deposit_retained_amount' => 'decimal:2',
+        'activated_by_landlord' => 'boolean',
         'deposit_refunded_at' => 'datetime',
         'commission_amount' => 'decimal:2',
         'commission_rate' => 'decimal:2',

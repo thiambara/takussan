@@ -12,7 +12,6 @@ use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\Property;
 use App\Models\User;
-use App\Services\Membership\MembershipCapabilityResolver;
 use App\Services\Property\BailleurDuBien;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
@@ -44,19 +43,9 @@ final class EncaissementDuBailleur
      */
     public static function recuPar(?User $auteur, Lease|Booking $dossier): bool
     {
-        if ($auteur === null) {
-            return false;
-        }
-        if ($dossier instanceof Lease) {
-            [$agencyId, $landlordId, $porteur] = [$dossier->agency_id, $dossier->landlord_id, $dossier];
-        } else {
-            $porteur = Property::withTrashed()->find($dossier->property_id);
-            [$agencyId, $landlordId] = [$dossier->agency_id ?? $porteur?->agency_id, $porteur?->user_id];
-        }
-
-        return $agencyId !== null
-            && BailleurDuBien::est($auteur, $landlordId, $agencyId, $porteur)
-            && ! app(MembershipCapabilityResolver::class)->isStaffAt($auteur, (int) $agencyId);
+        return $dossier instanceof Lease
+            ? BailleurDuBien::faceALAgence($auteur, $dossier)
+            : BailleurDuBien::faceALAgence($auteur, Property::withTrashed()->find($dossier->property_id), $dossier->agency_id);
     }
 
     /** Une caution ne porte pas de commission, et les frais sont à l'agence : seules les pièces reversables en portent. */

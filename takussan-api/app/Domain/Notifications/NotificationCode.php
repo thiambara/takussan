@@ -40,6 +40,8 @@ enum NotificationCode: string
     case LeasePaymentReceivedLandlord = 'lease_payment.received_landlord';
     /** P324.07 (TCK-3762) — une caution encaissée : détenue, elle n'est ni un loyer ni à reverser (ADR-0057). */
     case LeaseDepositReceivedLandlord = 'lease_payment.deposit_received_landlord';
+    /** P351.04 (ADR-0159, point 6) — à l'agence : le bailleur a noté reçue par lui une somme du bail. */
+    case LeasePaymentReceivedByLandlord = 'lease_payment.received_by_landlord';
     // TCK-602 (ADR-0051 §2) — la quittance d'un paiement en ligne, au locataire même sans compte.
     case LeasePaymentSettledOnline = 'lease_payment.settled_online';
     // TCK-2320 (P39.07) — un remboursement du fournisseur sur un loyer encaissé en ligne : le
@@ -97,6 +99,13 @@ enum NotificationCode: string
     /** TCK-3744 — au bailleur du bien : une somme de l'acompte ou du solde a été rendue au client. */
     case BookingPaymentRefundedLandlord = 'booking_payment.refunded_landlord';
 
+    /** P351.03, P351.04 (ADR-0159, points 5 et 6) — à l'agence : le bailleur a reçu, ou rendu, un paiement de réservation. */
+    case BookingPaymentReceivedByLandlord = 'booking_payment.received_by_landlord';
+    case BookingPaymentReturnedByLandlord = 'booking_payment.returned_by_landlord';
+
+    /** P351.09 (ADR-0158, amendement du 2026-12-26) — au bailleur auteur de la saisie, qu'un autre a annulée. */
+    case BookingPaymentAnnulledLandlord = 'booking_payment.annulled_landlord';
+
     /** TCK-3746 (P320.04) — à l'émetteur et aux administrateurs : le fournisseur a remboursé la facture. */
     case InvoiceRefunded = 'invoice.refunded';
 
@@ -107,6 +116,9 @@ enum NotificationCode: string
     case BookingRequestedUndated = 'booking.requested_undated';
     case BookingConfirmed = 'booking.confirmed';
     case BookingRejected = 'booking.rejected';
+    /** P351.05 — aux parties prenantes hors client et auteur du geste : la demande est tranchée. */
+    case BookingConfirmedStakeholder = 'booking.confirmed_stakeholder';
+    case BookingRejectedStakeholder = 'booking.rejected_stakeholder';
     case BookingCancelled = 'booking.cancelled';
     // TCK-2579 (ADR-0102 §2) — au CLIENT : le personnel de l'agence a enregistré une candidature ou
     // une offre en son nom ; il peut l'annuler. Son compte, sinon le téléphone de sa fiche.
@@ -218,6 +230,9 @@ enum NotificationCode: string
 
     // TCK-592 — le cycle de l'intervention, chacun à qui il regarde (NotifyMaintenanceParticipants).
     case MaintenanceAssigned = 'maintenance.assigned';
+    /** P351.08 — à l'équipe de l'agence : le bailleur a confié, ou retiré, l'intervention lui-même. */
+    case MaintenanceAssignedByOwner = 'maintenance.assigned_by_owner';
+    case MaintenanceUnassignedByOwner = 'maintenance.unassigned_by_owner';
 
     /** TCK-4046 (P354.05) — au prestataire, l'intervention confiée avec un passage à venir. */
     case MaintenanceAssignedScheduled = 'maintenance.assigned_scheduled';
@@ -300,6 +315,13 @@ enum NotificationCode: string
 
     /** TCK-3753 (P321.07) — l'agence a renouvelé le bail sans signature à recueillir : le bailleur en est prévenu. */
     case LeaseRenewedLandlord = 'lease.renewed_landlord';
+
+    /** P351.06 — les deux mêmes gestes, à l'agence : l'agent du bail, à défaut ses administrateurs. */
+    case LeaseRentReviewedAgency = 'lease.rent_reviewed_agency';
+    case LeaseRenewedAgency = 'lease.renewed_agency';
+
+    /** P351.07 (ADR-0049) — aux administrateurs : le bailleur a créé un bail, sans agent ni commission. */
+    case LeaseCreatedByLandlord = 'lease.created_by_landlord';
 
     /** TCK-3627 (P299.03) — des mois passés d'un bail sans fin n'ont aucun loyer : à l'agence, une fois. */
     case LeaseScheduleGap = 'lease.schedule_gap';
@@ -523,10 +545,12 @@ enum NotificationCode: string
             self::PaymentDuplicateBookingOverpaid,
             self::PaymentDuplicateInvoiceCancelled,
             self::BookingPaymentRefunded,
-            self::BookingPaymentRefundedLandlord,
+            self::BookingPaymentRefundedLandlord, self::LeasePaymentReceivedByLandlord,
+            self::BookingPaymentReceivedByLandlord, self::BookingPaymentReturnedByLandlord, self::BookingPaymentAnnulledLandlord,
             self::InvoiceRefunded,
             self::PlatformPayoutRefundedSincePaid, self::PlatformPayoutAwaitingApproval => NotificationType::Payment,
             self::BookingCreated, self::BookingRequestedUndated, self::BookingConfirmed, self::BookingRejected,
+            self::BookingConfirmedStakeholder, self::BookingRejectedStakeholder,
             self::BookingCancelled,
             self::BookingRecordedOnBehalf /* TCK-2579 */,
             self::BookingApplicationNotSelected /* TCK-2734 */,
@@ -548,6 +572,7 @@ enum NotificationCode: string
             self::BankStatementFinalized => NotificationType::BankStatementFinalized,
             self::MaintenanceCreated, self::MaintenanceQuoteRequested, self::MaintenanceQuoteSubmitted,
             self::MaintenanceQuoteApproved, self::MaintenanceQuoteRejected, self::MaintenanceQuoteReopened,
+            self::MaintenanceAssignedByOwner, self::MaintenanceUnassignedByOwner,
             self::MaintenanceQuoteApprovedByOwner, self::MaintenanceQuoteRejectedByOwner => NotificationType::Maintenance,
             self::MaintenanceAssigned, self::MaintenanceAssignedScheduled, self::MaintenanceUnassigned, self::MaintenanceAccepted, self::MaintenanceDeclined, self::MaintenanceCompleted, self::MaintenanceConfirmed, self::MaintenanceContested, self::MaintenanceAutoClosed, self::MaintenanceCancelled, self::MaintenanceStepAcknowledged, self::MaintenanceStepAssigned, self::MaintenanceStepInProgress, self::MaintenanceStepCompleted, self::MaintenanceStepClosed, self::MaintenanceStepCancelled, self::MaintenanceStepAcknowledgedScheduled, self::MaintenanceStepAssignedScheduled, self::MaintenanceStepInProgressScheduled, self::MaintenanceQuoteAwaitingOwner, self::MaintenanceScheduleChanged, self::MaintenanceScheduleDropped, self::MaintenanceOwnerReminder, self::MaintenanceCancelledWithReason, self::MaintenanceStepCancelledWithReason, self::MaintenanceRescheduleRequested => NotificationType::Maintenance,
             self::KycSubmitted, self::KycVerified, self::KycRejected, self::KycReopened, self::KycExpiringSoon,
@@ -574,6 +599,7 @@ enum NotificationCode: string
             self::PropertyCalendarConflict, self::PropertyCalendarFeedFailing => NotificationType::System,
             self::LeaseSignatureRequested, self::LeaseSignedByParty,
             self::LeaseSignatureCompleted, self::LeaseOverlapsConfirmedStays => NotificationType::Lease,
+            self::LeaseRenewedAgency, self::LeaseRentReviewedAgency, self::LeaseCreatedByLandlord,
             self::LeaseRenewedLandlord /* TCK-3753 */, self::LeaseRentReviewedLandlord /* TCK-2642 */, self::LeaseScheduleGap /* TCK-3627 */,
             self::LeaseEndedByPlatform /* P345.02 */ => NotificationType::Lease,
             self::InventorySignatureRequested, self::InventoryDisputed, self::InventorySignatureWithdrawn, self::InventorySignedPdfAvailable /* TCK-2913 */ => NotificationType::Lease,
@@ -606,11 +632,12 @@ enum NotificationCode: string
             self::LeasePaymentRecorded, self::LeasePaymentReceivedLandlord, self::LeaseDepositReceivedLandlord,
             self::LeasePaymentSettledOnline => 'lease_payment_received',
             // TCK-2642 — l'interrupteur de l'avis du locataire (`LeaseRentReviewedNotification`).
-            self::LeaseRentReviewedLandlord => 'lease_rent_reviewed',
+            self::LeaseRentReviewedLandlord, self::LeaseRentReviewedAgency => 'lease_rent_reviewed',
             // TCK-3753 — de même : l'interrupteur de `LeaseRenewedNotification`.
-            self::LeaseRenewedLandlord => 'lease_renewed',
+            self::LeaseRenewedLandlord, self::LeaseRenewedAgency => 'lease_renewed',
             self::BookingCreated, self::BookingRequestedUndated => 'booking_request',
             self::BookingConfirmed, self::BookingRejected, self::BookingCancelled,
+            self::BookingConfirmedStakeholder, self::BookingRejectedStakeholder,
             self::BookingRecordedOnBehalf /* TCK-2579 : côté client, comme la suite de sa demande */,
             self::BookingApplicationNotSelected /* TCK-2734 : la suite de sa demande */,
             self::BookingDossierPieceRequested /* TCK-2872 : la suite de sa demande */,
@@ -643,6 +670,7 @@ enum NotificationCode: string
             self::GovernanceIntegrationChanged, self::GovernanceApprovalThresholdChanged => null,
             self::MaintenanceCreated, self::MaintenanceQuoteRequested, self::MaintenanceQuoteSubmitted,
             self::MaintenanceQuoteApproved, self::MaintenanceQuoteRejected, self::MaintenanceQuoteReopened,
+            self::MaintenanceAssignedByOwner, self::MaintenanceUnassignedByOwner,
             self::MaintenanceQuoteApprovedByOwner, self::MaintenanceQuoteRejectedByOwner => 'maintenance_status_changed',
             self::MaintenanceAssigned, self::MaintenanceAssignedScheduled, self::MaintenanceUnassigned, self::MaintenanceAccepted, self::MaintenanceDeclined, self::MaintenanceCompleted, self::MaintenanceConfirmed, self::MaintenanceContested, self::MaintenanceAutoClosed, self::MaintenanceCancelled, self::MaintenanceStepAcknowledged, self::MaintenanceStepAssigned, self::MaintenanceStepInProgress, self::MaintenanceStepCompleted, self::MaintenanceStepClosed, self::MaintenanceStepCancelled, self::MaintenanceStepAcknowledgedScheduled, self::MaintenanceStepAssignedScheduled, self::MaintenanceStepInProgressScheduled, self::MaintenanceQuoteAwaitingOwner, self::MaintenanceScheduleChanged, self::MaintenanceScheduleDropped, self::MaintenanceOwnerReminder, self::MaintenanceCancelledWithReason, self::MaintenanceStepCancelledWithReason, self::MaintenanceRescheduleRequested => 'maintenance_status_changed',
             self::RoleDelegationActivated, self::RoleDelegationActivatedDelegator,
@@ -666,6 +694,11 @@ enum NotificationCode: string
             // Angle 320 — de l'argent reçu ou rendu : aucun interrupteur ne porte ce mot.
             self::InvoiceRefunded => null,
             self::BookingPaymentRefundedLandlord => null,
+            // P351.04, P351.09 — de même.
+            self::LeasePaymentReceivedByLandlord, self::BookingPaymentReceivedByLandlord,
+            self::BookingPaymentReturnedByLandlord, self::BookingPaymentAnnulledLandlord => null,
+            // P351.07 — dit une fois : après l'activation, la commission ne se complète qu'une fois.
+            self::LeaseCreatedByLandlord => null,
             self::BookingPaymentRefunded => null,
             self::PaymentDuplicateInvoiceCancelled => null,
             self::PaymentDuplicateBookingClosed => null,
@@ -750,6 +783,7 @@ enum NotificationCode: string
             self::LeasePaymentOverdueDigest => ['count' => self::PARAM_COUNT, 'total' => self::PARAM_MONEY],
             self::LeasePaymentRecorded => ['amount' => self::PARAM_MONEY, 'property' => self::PARAM_TEXT],
             self::LeasePaymentReceivedLandlord, self::LeaseDepositReceivedLandlord => ['amount' => self::PARAM_MONEY, 'property' => self::PARAM_TEXT, 'tenant' => self::PARAM_PERSON],
+            self::LeasePaymentReceivedByLandlord => ['amount' => self::PARAM_MONEY, 'property' => self::PARAM_TEXT],
             self::LeasePaymentSettledOnline => ['amount' => self::PARAM_MONEY, 'property' => self::PARAM_TEXT],
             self::PaymentDuplicate, self::PaymentDuplicateLateFee => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT],
             self::LeasePaymentRefunded => ['amount' => self::PARAM_MONEY, 'property' => self::PARAM_TEXT],
@@ -760,6 +794,9 @@ enum NotificationCode: string
             self::PlatformPayoutAwaitingApproval => ['count' => self::PARAM_COUNT],
             self::InvoiceRefunded => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT, 'customer' => self::PARAM_PERSON],
             self::BookingPaymentRefundedLandlord => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'customer' => self::PARAM_PERSON],
+            self::BookingPaymentReceivedByLandlord,
+            self::BookingPaymentReturnedByLandlord => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT],
+            self::BookingPaymentAnnulledLandlord => ['amount' => self::PARAM_MONEY, 'paid_at' => self::PARAM_DATE, 'reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT],
             self::BookingPaymentRefunded => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT],
             self::PaymentDuplicateInvoiceCancelled => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT],
             self::PaymentDuplicateBookingOverpaid => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT],
@@ -770,6 +807,8 @@ enum NotificationCode: string
             self::BookingPaymentReceived => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT],
             self::BookingCreated, self::BookingConfirmed, self::BookingRejected,
             self::BookingCancelled => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'start_date' => self::PARAM_DATE, 'end_date' => self::PARAM_DATE],
+            self::BookingConfirmedStakeholder => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT],
+            self::BookingRejectedStakeholder => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'reason_code' => self::PARAM_BOOKING_REJECTION_REASON],
             self::BookingRequestedUndated => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT],
             self::BookingRecordedOnBehalf /* TCK-2579 */,
             self::BookingApplicationNotSelected /* TCK-2734 */ => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT],
@@ -839,6 +878,8 @@ enum NotificationCode: string
             self::MaintenanceCancelledWithReason, self::MaintenanceStepCancelledWithReason => ['request' => self::PARAM_TEXT, 'reason' => self::PARAM_TEXT],
             self::MaintenanceRescheduleRequested => ['request' => self::PARAM_TEXT, 'slots' => self::PARAM_COUNT],
             self::MaintenanceQuoteSubmitted, self::MaintenanceQuoteAwaitingOwner, self::MaintenanceOwnerReminder => ['request' => self::PARAM_TEXT, 'amount' => self::PARAM_MONEY],
+            self::MaintenanceAssignedByOwner => ['request' => self::PARAM_TEXT, 'provider' => self::PARAM_PERSON],
+            self::MaintenanceUnassignedByOwner => ['request' => self::PARAM_TEXT],
             self::MaintenanceAssigned => ['request' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT],
             self::MaintenanceAssignedScheduled => ['request' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'scheduled_at' => self::PARAM_DATETIME],
             self::MaintenanceAccepted => ['request' => self::PARAM_TEXT, 'provider' => self::PARAM_TEXT],
@@ -861,8 +902,10 @@ enum NotificationCode: string
             // TCK-2913
             self::InventorySignatureRequested, self::InventoryDisputed, self::InventorySignatureWithdrawn, self::InventorySignedPdfAvailable => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT],
             // TCK-2642
-            self::LeaseRentReviewedLandlord => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'old' => self::PARAM_MONEY, 'new' => self::PARAM_MONEY, 'effective_date' => self::PARAM_DATE],
+            self::LeaseRentReviewedLandlord, self::LeaseRentReviewedAgency => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'old' => self::PARAM_MONEY, 'new' => self::PARAM_MONEY, 'effective_date' => self::PARAM_DATE],
             // TCK-3753 — `end_date` nul : un bail sans fin ({@see self::unnamedParams()}).
+            self::LeaseCreatedByLandlord => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT],
+            self::LeaseRenewedAgency => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'start_date' => self::PARAM_DATE, 'end_date' => self::PARAM_DATE, 'old' => self::PARAM_MONEY, 'new' => self::PARAM_MONEY],
             self::LeaseRenewedLandlord => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'start_date' => self::PARAM_DATE, 'end_date' => self::PARAM_DATE, 'rent' => self::PARAM_MONEY],
             // TCK-3627 — `from` et `to` : le premier et le dernier mois sans loyer.
             self::LeaseEndedByPlatform => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'effective_date' => self::PARAM_DATE],
@@ -984,7 +1027,9 @@ enum NotificationCode: string
             // visite est née avec une fiche (`VisitNotifier::params`) : la phrase sans lui, pas « — ».
             self::VisitRequested, self::VisitRequestedWindow => ['contact'],
             // TCK-3753 — un bail renouvelé sans date de fin.
-            self::LeaseRenewedLandlord => ['end_date'],
+            self::LeaseRenewedLandlord, self::LeaseRenewedAgency => ['end_date'],
+            // P351.05 — un refus sans motif codé.
+            self::BookingRejectedStakeholder => ['reason_code'],
             // TCK-3853 — une demande que rien ne fait expirer.
             self::BookingDossierPieceRequested => ['deadline'],
             // TCK-4020 — un retrait sans motif de la liste.

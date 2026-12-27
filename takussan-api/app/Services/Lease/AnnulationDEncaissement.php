@@ -87,12 +87,19 @@ class AnnulationDEncaissement
 
         // Après le COMMIT, et à ceux seulement qui avaient reçu l'avis de l'encaissement : `mark-paid` l'envoie, une ligne
         // saisie déjà payée n'en envoie aucun.
+        // P351.09 (ADR-0158, amendement du 2026-12-26) — le bailleur auteur de la saisie l'apprend quand un autre l'annule, même
+        // sans premier avis ; jamais de son propre geste.
+        $params = [
+            'amount' => NotificationRenderer::money($avant['amount'], $annulee->currency),
+            'paid_at' => $avant['paid_at'] !== null ? substr($avant['paid_at'], 0, 10) : null,
+            'due_date' => $annulee->due_date?->toDateString(),
+        ];
+        $bailleurId = (int) $annulee->loadMissing('lease')->lease?->landlord_id;
         if ($avant['announced']) {
-            rescue(fn () => $this->avis->envoyer($annulee, NotificationCode::LeasePaymentAnnulled, NotificationCode::LeasePaymentAnnulledLandlord, [
-                'amount' => NotificationRenderer::money($avant['amount'], $annulee->currency),
-                'paid_at' => $avant['paid_at'] !== null ? substr($avant['paid_at'], 0, 10) : null,
-                'due_date' => $annulee->due_date?->toDateString(),
-            ]));
+            $auBailleur = $bailleurId === $par->id && $avant['recorded_by_id'] === $bailleurId ? null : NotificationCode::LeasePaymentAnnulledLandlord;
+            rescue(fn () => $this->avis->envoyer($annulee, NotificationCode::LeasePaymentAnnulled, $auBailleur, $params));
+        } elseif ($avant['recorded_by_id'] === $bailleurId && $bailleurId !== $par->id) {
+            rescue(fn () => $this->avis->auBailleur($annulee, NotificationCode::LeasePaymentAnnulledLandlord, $params));
         }
 
         return $annulee->refresh();
