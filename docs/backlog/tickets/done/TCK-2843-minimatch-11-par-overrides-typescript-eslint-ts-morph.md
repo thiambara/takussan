@@ -1,7 +1,7 @@
 ---
 id: TCK-2843
 title: "minimatch 10 → 11 sous typescript-eslint et ts-morph (shadcn) : la dernière alerte « moyenne » du front, que seule une surcharge `overrides` d'une majeure transitive ferme"
-status: review
+status: done
 phase: P3
 family: technique
 estimate: S
@@ -75,7 +75,7 @@ Dependabot (relevé du 2026-11-14).
 ## Critères d'acceptation
 
 - [x] AC1 — `npm audit` du front ne rend plus `minimatch`. *2026-12-27 : `found 0 vulnerabilities`.*
-- [ ] AC2 — `npm run lint` (0 erreur), `npx tsc --noEmit` et `npx shadcn@<installé> --help` passent ; la CI du
+- [x] AC2 — `npm run lint` (0 erreur), `npx tsc --noEmit` et `npx shadcn@<installé> --help` passent ; la CI du
   front est verte.
 
 ## Hors périmètre
@@ -95,7 +95,7 @@ autres : `cross-spawn` (critique, Windows), `parse5` (haute), `semver` (moyenne)
 `package-lock.json` change : `minimatch` 11.0.19, `cross-spawn` 7.1.2, `parse5` 8.1.1, `entities` 9.0.0,
 `semver` 6.3.2 et 7.8.6, `@isaacs/nonrecursive-glob-match` 1.1.9. `npm audit` rend **0 avis**.
 
-## Reste sur dev
+## AC2 (2026-12-27)
 
-**AC2** : `npm run lint` (0 erreur), `npx tsc --noEmit` et `npx shadcn --help` passent en local avec ce verrou ;
-reste la CI du front, verte, sur la PR qui le porte. Le ticket passe alors à `done`.
+`npm run lint` (0 erreur), `npx tsc --noEmit` et `npx shadcn --help` passent avec ce verrou, et la CI du front est verte sur
+la PR 2385 (commit `809b78a4b`).
