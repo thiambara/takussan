@@ -413,18 +413,13 @@ class SendLeasePaymentReminders implements ShouldQueue
      */
     private static function parRelance(array $dues): array
     {
-        $terme = [];
-        $seules = [];
-        foreach ($dues as $due) {
-            $type = $due->payment_type?->value;
-            if (in_array($type, LeaseService::SCHEDULED_PERIOD_TYPES, true) && ! isset($terme[$type])) {
-                $terme[$type] = $due;
-            } else {
-                $seules[] = [$due];
-            }
-        }
+        // La première échéance de chaque type du terme (loyer, charges) ; toutes les autres partent seules.
+        $terme = collect($dues)
+            ->filter(fn (LeasePayment $due): bool => in_array($due->payment_type?->value, LeaseService::SCHEDULED_PERIOD_TYPES, true))
+            ->unique(fn (LeasePayment $due): string => $due->payment_type->value);
+        $seules = collect($dues)->diffKeys($terme)->map(fn (LeasePayment $due): array => [$due]);
 
-        return $terme === [] ? $seules : [array_values($terme), ...$seules];
+        return $seules->when($terme->isNotEmpty(), fn ($groupes) => $groupes->prepend($terme->values()->all()))->values()->all();
     }
 
     /**
