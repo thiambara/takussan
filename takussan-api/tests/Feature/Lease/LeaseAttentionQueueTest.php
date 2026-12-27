@@ -13,6 +13,7 @@ use App\Models\TenantOnboardingChecklist;
 use App\Models\User;
 use App\Services\Lease\LeaseAttention;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Tests\ApiTestCase;
 use Tests\Concerns\CreatesAgencyMembers;
@@ -138,6 +139,22 @@ class LeaseAttentionQueueTest extends ApiTestCase
         $this->assertSame(['ENT-SEPT'], $this->refs('&filter[motif]=onboarding_incomplete'));
         $lignes = $this->getJson('/api/leases?per_page=100&include=attention&filter[motif]=onboarding_incomplete')->assertOk()->json('data');
         $this->assertSame([['motif' => 'onboarding_incomplete', 'since' => '2026-11-04']], $lignes[0]['attention']);
+    }
+
+    /** TCK-4090 (ADR-0159, point 4) — « Caution à restituer » se disait à l'agence, qui se voyait ensuite refuser le geste. */
+    public function test_la_caution_recue_par_le_bailleur_n_est_a_rendre_que_par_lui(): void
+    {
+        $fini = ['status' => LeaseStatus::Expired, 'start_date' => '2024-11-01', 'end_date' => '2026-10-31'];
+        $chezLui = $this->lease('CHEZ-LUI', $fini);
+        $this->deposit($chezLui, 600_000)->forceFill(['received_by_landlord' => true])->save();
+        $partagee = $this->lease('PARTAGEE', $fini);
+        $this->deposit($partagee, 300_000)->forceFill(['received_by_landlord' => true])->save();
+        $this->deposit($partagee, 300_000);
+
+        $this->assertSame(['PARTAGEE'], $this->refs('&filter[motif]=deposit_to_refund'));
+        $this->assertSame([true, false], [$chezLui->cautionChezLeBailleur(), $partagee->cautionChezLeBailleur()]);
+        $sql = LeaseAttention::for($chezLui->landlord)->since('deposit_to_refund');
+        $this->assertNotNull(DB::table('leases')->where('id', $chezLui->id)->selectRaw("{$sql} AS depuis")->value('depuis'));
     }
 
     public function test_ac1_chaque_motif_met_son_cas_dans_la_file_et_pas_son_temoin(): void

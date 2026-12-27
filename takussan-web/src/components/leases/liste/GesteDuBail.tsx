@@ -42,7 +42,7 @@ const FeuilleDeRelance = dynamic(() => import('@/components/admin/finances/impay
  * | `late_fee_unpaid` | « Relancer » : la même feuille, pour la pénalité de retard SEULE de l'échéance payée (TCK-2778) |
  * | `rent_review_open` | « Réviser » : la feuille de révision, ouverte SUR la liste (TCK-2912) |
  * | `ending_soon` | « Proposer le renouvellement » : la fiche (`?geste=renouveler`) |
- * | `deposit_to_refund` | « Restituer la caution » : la fiche (`?geste=restituer`) |
+ * | `deposit_to_refund` | « Restituer la caution », d'une vente « Rendre à l'acheteur » : la fiche (`?geste=restituer`) |
  * | `onboarding_incomplete` | « Relancer la locataire » : WhatsApp, ce qui manque, sans lien |
  *
  * Les lignes de l'index ne portent pas de capacités : Renouveler et Restituer passent par la fiche, qui
@@ -76,7 +76,7 @@ function classesDuGeste(motif: MotifDAttention, forme: 'carte' | 'rangee', class
 
 export function GesteDuBail({ bail, entree, lecture, manquants, forme }: GesteDuBailProps) {
   const { motif } = entree;
-  const libelle = lecture.geste(motif, forme === 'rangee');
+  const libelle = lecture.geste(motif, forme === 'rangee', bail.type);
   const classes = classesDuGeste(motif, forme);
 
   if (motif === 'notice_received') {

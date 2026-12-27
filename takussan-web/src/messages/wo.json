@@ -5643,7 +5643,8 @@
         "deposit_to_refund": "Caution à restituer · sorti le {date}",
         "ending_soon": "Fin du bail le {date}",
         "onboarding_incomplete": "Entrée dans les lieux incomplète",
-        "onboarding_incomplete_n": "{n, plural, one {# étape d’entrée manquante} other {# étapes d’entrée manquantes}}"
+        "onboarding_incomplete_n": "{n, plural, one {# étape d’entrée manquante} other {# étapes d’entrée manquantes}}",
+        "venteARendre": "Somme à rendre à l’acheteur · annulée le {date}"
       },
       "ages": {
         "depuis": "depuis {n} j",
@@ -5659,7 +5660,8 @@
         "rent_review_open": "Réviser",
         "ending_soon": "Proposer le renouvellement",
         "deposit_to_refund": "Restituer la caution",
-        "onboarding_incomplete": "Relancer le locataire"
+        "onboarding_incomplete": "Relancer le locataire",
+        "rendreALAcheteur": "Rendre à l’acheteur"
       },
       "gestesCourts": {
         "signature_pending": "Relancer la signature",
