@@ -96,6 +96,8 @@ class LeaseAbilitiesTest extends ApiTestCase
             'issue_missing_rents' => false,
             'complete_commission' => false,
             'waive_exit_penalty' => false,
+            'relist_property' => false,
+            'record_sale_payment' => false,
         ], $this->abilitiesOfAgent([Capability::CrmViewAll]));
     }
 
@@ -133,6 +135,8 @@ class LeaseAbilitiesTest extends ApiTestCase
             'issue_missing_rents' => false,
             'complete_commission' => false,
             'waive_exit_penalty' => false,
+            'relist_property' => false,
+            'record_sale_payment' => false,
         ], $this->abilitiesOfAgent([Capability::LeasesRenew, Capability::PaymentsRecord]));
     }
 
@@ -177,6 +181,8 @@ class LeaseAbilitiesTest extends ApiTestCase
                 'issue_missing_rents' => false,
                 'complete_commission' => false,
                 'waive_exit_penalty' => false,
+                'relist_property' => false,
+                'record_sale_payment' => false,
             ]);
     }
 

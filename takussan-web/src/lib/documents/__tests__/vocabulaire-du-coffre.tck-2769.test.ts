@@ -49,6 +49,7 @@ const CATEGORIES_GENEREES = [
   'receipt_deposit',
   'receipt_deposit_refund',
   'receipt_regularization',
+  'receipt_sale_price',
   'receipt_penalty',
   'owner_statement',
   'annual_attestation',

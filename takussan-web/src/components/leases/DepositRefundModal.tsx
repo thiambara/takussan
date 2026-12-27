@@ -43,6 +43,8 @@ interface DepositRefundModalProps {
   readonly leaseId: number;
   readonly depositRemaining: number;
   readonly currency: string;
+  /** TCK-4061 — une vente annulée : on rend à l'acheteur ce qu'il a versé, pas une caution. */
+  readonly vente?: boolean;
 }
 
 /**
@@ -62,6 +64,7 @@ export function DepositRefundModal({
   leaseId,
   depositRemaining,
   currency,
+  vente = false,
 }: DepositRefundModalProps) {
   const t = useTranslations('lease.deposit');
   const fmt = useFormatteurs();
@@ -194,7 +197,7 @@ export function DepositRefundModal({
     >
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{t('modal.title')}</DialogTitle>
+          <DialogTitle>{t(vente ? 'vente.cta' : 'modal.title')}</DialogTitle>
           <DialogDescription>{t('modal.subtitle')}</DialogDescription>
         </DialogHeader>
         <form
@@ -221,7 +224,7 @@ export function DepositRefundModal({
               })}
             />
             <p className="text-xs text-muted-foreground">
-              {t('modal.remaining', {
+              {t(vente ? 'vente.remaining' : 'modal.remaining', {
                 amount: fmt.nombre(depositRemaining),
                 currency,
               })}

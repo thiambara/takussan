@@ -344,10 +344,20 @@ class Lease extends AbstractModel implements HasMedia
      */
     public function scopeSaufVentesConclues(Builder $query): Builder
     {
-        return $query->whereNot(fn (Builder $q) => $q
-            ->where($q->qualifyColumn('type'), LeaseType::Sale->value)
-            ->where($q->qualifyColumn('status'), LeaseStatus::Active->value)
-            ->whereIn($q->qualifyColumn('property_id'), Property::withTrashed()->where('status', PropertyStatus::Sold->value)->select('id')));
+        return $query->whereNot(fn (Builder $q) => $q->ventesConclues());
+    }
+
+    /**
+     * Les ventes conclues ({@see self::scopeSaufVentesConclues()}).
+     *
+     * @param  Builder<Lease>  $query
+     * @return Builder<Lease>
+     */
+    public function scopeVentesConclues(Builder $query): Builder
+    {
+        return $query->where($query->qualifyColumn('type'), LeaseType::Sale->value)
+            ->where($query->qualifyColumn('status'), LeaseStatus::Active->value)
+            ->whereIn($query->qualifyColumn('property_id'), Property::withTrashed()->where('status', PropertyStatus::Sold->value)->select('id'));
     }
 
     /**
@@ -698,7 +708,10 @@ class Lease extends AbstractModel implements HasMedia
      */
     public function getDepositRemainingAttribute(): float
     {
-        $total = min((float) ($this->deposit_amount ?? 0), $this->collectedDeposit());
+        // TCK-4062 (ADR-0174) — d'une vente annulée, tout ce que l'acheteur a versé se rend, pas le seul acompte écrit au contrat.
+        $total = $this->type === LeaseType::Sale
+            ? $this->collectedDeposit()
+            : min((float) ($this->deposit_amount ?? 0), $this->collectedDeposit());
         $refunded = (float) ($this->deposit_refunded_amount ?? 0) + (float) ($this->deposit_retained_amount ?? 0);
         foreach ($this->renewalAncestors() as $ancestor) {
             $refunded += (float) ($ancestor->deposit_refunded_amount ?? 0) + (float) ($ancestor->deposit_retained_amount ?? 0) + $ancestor->liveDepositRetention();
@@ -716,6 +729,7 @@ class Lease extends AbstractModel implements HasMedia
      * son échéance (TCK-681).
      *
      * ADR-0152 — la caution déclarée versée avant Takussan est détenue sans échéance ({@see self::scopeCautionReprise()}).
+     * ADR-0174 — d'une vente : l'acompte et les parts du prix.
      */
     public function collectedDeposit(): float
     {
@@ -728,7 +742,7 @@ class Lease extends AbstractModel implements HasMedia
         $encaissee = (float) LeasePayment::query()
             ->whereIn('lease_id', $leaseIds)
             ->paidDepositMovements()
-            ->where('payment_type', LeasePaymentType::Deposit->value)
+            ->where('payment_type', '!=', LeasePaymentType::DepositRefund->value)
             ->sum('amount');
 
         return round($encaissee + (float) self::query()->whereIn('id', $leaseIds)->cautionReprise()->sum('deposit_amount'), 2);

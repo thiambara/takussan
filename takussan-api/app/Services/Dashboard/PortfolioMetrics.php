@@ -414,11 +414,11 @@ class PortfolioMetrics
             ->join('leases', 'leases.id', '=', 'lease_payments.lease_id')
             ->whereNull('leases.deleted_at')
             ->where(fn (Builder $q) => $scope->leases($q))
-            ->paidDepositMovements()
+            ->heldDepositMovements()
             // P351.02 (ADR-0159, point 4) — la caution que le bailleur a reçue est détenue par lui.
             ->unless($scope->deBailleur(), fn (Builder $q) => CollectedPayments::recuesParLAgence($q))
             ->toBase()
-            ->selectRaw('lease_payments.currency, CASE WHEN lease_payments.payment_type = ? THEN lease_payments.amount ELSE -lease_payments.amount END AS held', [LeasePaymentType::Deposit->value])
+            ->selectRaw('lease_payments.currency, CASE WHEN lease_payments.payment_type = ? THEN -lease_payments.amount ELSE lease_payments.amount END AS held', [LeasePaymentType::DepositRefund->value])
             ->unionAll($reprises)
             // P355.04 — la part retenue, sa facture réglée, revient au bailleur : elle n'est plus détenue.
             ->unionAll(FacturesDuBailleur::reglees(FacturesDuBailleur::RETENUE)

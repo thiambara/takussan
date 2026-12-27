@@ -6,12 +6,14 @@ use App\Http\Controllers\Base\Controller;
 use App\Http\Requests\Api\MarkLateFeePaidRequest;
 use App\Http\Requests\Api\MarkPaidLeasePaymentRequest;
 use App\Http\Requests\Api\StoreLeasePaymentRequest;
+use App\Http\Requests\Api\StoreSalePaymentRequest;
 use App\Http\Resources\LeasePaymentResource;
 use App\Models\Enums\LeasePaymentType;
 use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Services\Lease\GestesDuBail;
 use App\Services\Lease\LateFeeSettlement;
+use App\Services\Lease\PrixDeVente;
 use App\Services\Model\LeasePaymentService;
 use App\Support\Http\ParametreUnique;
 use Illuminate\Http\JsonResponse;
@@ -82,6 +84,14 @@ class LeasePaymentController extends Controller
 
         return $this->json([
             'data' => LeasePaymentResource::make($payment)->resolve($request),
+        ], 201);
+    }
+
+    /** TCK-4062 (ADR-0174) — `POST /api/leases/{lease}/sale-payments` : une part du prix d'une vente, reçue. */
+    public function storeSalePayment(StoreSalePaymentRequest $request, Lease $lease, PrixDeVente $prix): JsonResponse
+    {
+        return $this->json([
+            'data' => LeasePaymentResource::make($prix->recevoir($lease, $request->user(), $request->validatedAvecInstants()))->resolve($request),
         ], 201);
     }
 

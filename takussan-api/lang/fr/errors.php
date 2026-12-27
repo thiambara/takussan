@@ -564,7 +564,7 @@ return [
         // TCK-3697 (P309.04)
         'tenant_unavailable' => 'Cette fiche client n\'appartient pas à l\'agence du bien, ou vous n\'y avez pas accès.',
         'tenant_not_booking_customer' => "Le locataire d'un bail tiré d'une réservation est le client de cette réservation.",
-        'booking_closed' => 'Cette candidature est close (annulée, refusée ou expirée) : le bail peut se créer sans elle.',
+        'booking_closed' => 'Cette demande est close (annulée, refusée ou expirée) : le contrat peut se créer sans elle.',
         // TCK-3783 (P327.09)
         'property_closed' => 'Ce bien est archivé ou vendu : ce contrat ne peut pas être conclu. Remettez d\'abord le bien en ligne.',
     ],
@@ -588,6 +588,8 @@ return [
         'tenant_without_name' => 'Le locataire de ce bail n\'a pas de nom : complétez sa fiche (prénom et nom), puis relancez la demande de signature.',
     ],
     'lease_payment' => [
+        'not_a_sale' => 'Seule une vente reçoit une part de son prix.', // TCK-4062
+        'exceeds_sale_price' => 'Ce montant dépasse ce qui reste à recevoir sur le prix de vente.',
         'cancelled' => 'Cette échéance a été annulée : elle n\'est plus due et ne s\'encaisse pas.',
         'cannot_mark_paid' => 'Seule une échéance en attente, en retard ou partiellement payée peut être marquée payée.',
         'cannot_write_off' => 'Seul un loyer ou des charges encore dus, dont rien n\'a été encaissé, s\'abandonnent.', // P345.04

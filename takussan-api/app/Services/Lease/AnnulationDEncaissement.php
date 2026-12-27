@@ -60,7 +60,12 @@ class AnnulationDEncaissement
             $locked->annulationDEncaissement = true;
             $locked->forceFill([
                 // `late` est l'état d'une échéance à qui une pénalité a été appliquée ; sinon son retard se lit de sa date.
-                'status' => $locked->late_fee_applied_at !== null ? PaymentStatus::Late : PaymentStatus::Pending,
+                // TCK-4062 — une part du prix d'une vente est née de sa saisie : rien ne l'attendait, elle s'annule.
+                'status' => match (true) {
+                    $locked->payment_type === LeasePaymentType::SalePrice => PaymentStatus::Cancelled,
+                    $locked->late_fee_applied_at !== null => PaymentStatus::Late,
+                    default => PaymentStatus::Pending,
+                },
                 'paid_at' => null,
                 'marked_paid_at' => null,
                 'payment_method' => null,
@@ -112,7 +117,7 @@ class AnnulationDEncaissement
         abort_code_unless(EncaissementSaisi::aLaMain($locked), 422, 'lease_payment.annul_settled_online');
         abort_code_if($locked->bank_reconciled_at !== null, 422, 'lease_payment.annul_reconciled');
         abort_code_if(
-            $locked->payment_type === LeasePaymentType::Deposit && ((float) $bail->deposit_refunded_amount > 0 || $bail->payments()
+            in_array($locked->payment_type, [LeasePaymentType::Deposit, LeasePaymentType::SalePrice], true) && ((float) $bail->deposit_refunded_amount > 0 || $bail->payments()
                 ->where('payment_type', LeasePaymentType::DepositRefund->value)
                 ->where('status', '!=', PaymentStatus::Cancelled->value)
                 ->exists()),

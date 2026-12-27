@@ -9,9 +9,11 @@ use App\Models\Enums\BookingKind;
 use App\Models\Enums\BookingPaymentType;
 use App\Models\Enums\BookingStatus;
 use App\Models\Enums\Capability;
+use App\Models\Enums\ContractType;
 use App\Models\Enums\CounterOfferStatus;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\PaymentStatus;
+use App\Models\Enums\PropertyStatus;
 use App\Models\Lease;
 use App\Models\Review;
 use App\Models\User;
@@ -145,6 +147,21 @@ class BookingGestesTest extends TestCase
         $booking = $this->bookingOfClient(['status' => BookingStatus::Confirmed, 'start_date' => '2026-11-19', 'end_date' => '2026-11-29']);
 
         $this->assertTrue($this->geste($this->client, $booking, 'cancel'));
+    }
+
+    /**
+     * TCK-4089 (P389.01) — la date d'une candidature ou d'une offre est une entrée souhaitée, pas un séjour commencé : acceptée
+     * et restée sans contrat, elle s'annule après cette date. Avant, elle ne se fermait plus jamais.
+     */
+    public function test_une_candidature_ou_une_offre_acceptee_s_annule_apres_la_date_souhaitee(): void
+    {
+        foreach ([BookingKind::Application, BookingKind::Offer] as $nature) {
+            $acceptee = $this->bookingOfClient(['kind' => $nature, 'status' => BookingStatus::Confirmed, 'start_date' => '2026-11-01', 'end_date' => null]);
+
+            $this->assertTrue($this->geste($this->client, $acceptee, 'cancel'), $nature->value);
+            $this->postJson("/api/bookings/{$acceptee->id}/cancel", ['reason' => 'Sans suite'])->assertOk();
+            $this->assertSame(BookingStatus::Cancelled, $acceptee->refresh()->status);
+        }
     }
 
     public function test_une_reservation_terminee_ne_s_annule_pas(): void
@@ -298,6 +315,23 @@ class BookingGestesTest extends TestCase
         // En attente : pas encore ; un séjour confirmé : jamais (TCK-2594).
         $this->assertFalse($this->geste($this->agent, $this->bookingOfClient(['kind' => BookingKind::Application]), 'create_lease'));
         $this->assertFalse($this->geste($this->agent, $this->bookingOfClient(['status' => BookingStatus::Confirmed]), 'create_lease'));
+    }
+
+    /** TCK-4089 (P389.03) — l'offre acceptée d'un bien à vendre mène au contrat de vente ; en attente, ou sur un bien vendu, non. */
+    public function test_creer_le_contrat_d_une_offre_acceptee_d_un_bien_a_vendre(): void
+    {
+        $offre = $this->bookingOfClient(['kind' => BookingKind::Offer, 'status' => BookingStatus::Confirmed]);
+        $this->assertFalse($this->geste($this->agent, $offre, 'create_lease'), 'un bien à louer ne se vend pas');
+
+        $offre->property->update(['contract_type' => ContractType::Sale]);
+        $this->assertTrue($this->geste($this->agent, $offre, 'create_lease'));
+        $this->assertFalse($this->geste($this->client, $offre, 'create_lease'));
+
+        $enAttente = $this->bookingOfClient(['kind' => BookingKind::Offer]);
+        $this->assertFalse($this->geste($this->agent, $enAttente, 'create_lease'));
+
+        $offre->property->forceFill(['status' => PropertyStatus::Sold])->save();
+        $this->assertFalse($this->geste($this->agent, $offre, 'create_lease'));
     }
 
     /* ─────────────────────────────────────── Payer (client) ─────────────────────────────────────── */

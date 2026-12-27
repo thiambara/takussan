@@ -564,7 +564,7 @@ return [
         // TCK-3697 (P309.04)
         'tenant_unavailable' => 'This customer record does not belong to the property\'s agency, or you do not have access to it.',
         'tenant_not_booking_customer' => 'The tenant of a lease created from a booking is the customer of that booking.',
-        'booking_closed' => 'This application is closed (cancelled, rejected or expired): the lease can be created without it.',
+        'booking_closed' => 'This request is closed (cancelled, rejected or expired): the contract can be created without it.',
         // TCK-3783 (P327.09)
         'property_closed' => 'This property is archived or sold: this contract cannot be concluded. Put the property back online first.',
     ],
@@ -588,6 +588,8 @@ return [
         'tenant_without_name' => 'The tenant of this lease has no name: complete their record (first and last name), then request the signature again.',
     ],
     'lease_payment' => [
+        'not_a_sale' => 'Only a sale can receive part of its price.', // TCK-4062
+        'exceeds_sale_price' => 'This amount is more than what remains to be received on the sale price.',
         'cancelled' => 'This instalment was cancelled: it is no longer due and cannot be collected.',
         'cannot_mark_paid' => 'Only a pending, late or partially paid instalment can be marked paid.',
         'cannot_write_off' => 'Only rent or charges still owed, with nothing collected, can be written off.', // P345.04

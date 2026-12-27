@@ -29,6 +29,8 @@ export type LeasePaymentType =
   | 'deposit'
   | 'deposit_refund'
   | 'regularization'
+  // TCK-4062 — une part du prix d'une vente.
+  | 'sale_price'
   | 'penalty';
 
 // TCK-593 — les valeurs de `PaymentStatus` côté API, à l'identique (`partial` n'y a jamais
@@ -159,6 +161,8 @@ export type Lease = {
   settlement?: SettlementDuBail | null;
   /** La question que l'envoi en signature et l'activation attendent ; `null` quand le bail ne commence pas dans le passé. */
   settlement_question?: QuestionDeReprise | null;
+  /** TCK-4062 (ADR-0174) — l'argent d'une vente : prix, versé (acompte compris), reste, et ce qu'une saisie peut encore porter ; `null` hors d'une vente. Détail seul. */
+  sale_settlement?: { readonly price: number; readonly received: number; readonly remaining: number; readonly recordable: number } | null;
   /** TCK-3758 (ADR-0152) — les mois signalés sans loyer (`AAAA-MM`), à qui peut les émettre. Détail seul. */
   missing_rent_months?: readonly string[];
   created_at: string;
@@ -231,6 +235,10 @@ export interface LeaseAbilities {
   readonly mark_property_rented?: boolean;
   /** TCK-3610 (P300.09) — la vente est signée, son bien n'est pas encore « Vendu », et le lecteur peut l'y passer. */
   readonly mark_property_sold?: boolean;
+  /** TCK-4061 — la vente est annulée, son bien est resté « Vendu », et le lecteur peut le remettre en vente. */
+  readonly relist_property?: boolean;
+  /** TCK-4062 — saisir une part du prix d'une vente signée. */
+  readonly record_sale_payment?: boolean;
   /** TCK-3578 (P304.03) — modifier les termes : un brouillon, par qui gère le bail. */
   readonly edit_terms?: boolean;
   /** TCK-3011 — poser une ligne (charges, régularisation, pénalité) sur un bail qui court. */

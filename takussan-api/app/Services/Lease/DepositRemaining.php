@@ -5,6 +5,7 @@ namespace App\Services\Lease;
 use App\Models\Enums\InvoiceKind;
 use App\Models\Enums\InvoiceStatus;
 use App\Models\Enums\LeasePaymentType;
+use App\Models\Enums\LeaseType;
 use App\Models\Enums\PayeeRole;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Lease;
@@ -21,7 +22,7 @@ use Illuminate\Support\Facades\DB;
  *   `MAX_CHAIN_DEPTH × 2` ancêtres, interrompue par un ancêtre supprimé (`find()` le perd aussi) ;
  * - la base : le plus petit du montant écrit au bail et de la caution ENCAISSÉE sur la chaîne
  *   (échéances `deposit` payées, `LeasePayment::scopePaidDepositMovements`, et caution déclarée versée avant Takussan,
- *   `Lease::scopeCautionReprise`) ;
+ *   `Lease::scopeCautionReprise`) ; d'une vente, tout ce que l'acheteur a versé, parts du prix comprises (ADR-0174) ;
  * - moins ce que la chaîne a rendu (`deposit_refunded_amount`) et retenu (factures de retenue
  *   vivantes, liées à un reversement au locataire hors constaté, {@see Lease::liveDepositRetention()}) ;
  * - moins ce que garde le bailleur qui la détenait (`deposit_retained_amount`, ADR-0159, point 4) ;
@@ -37,6 +38,8 @@ final class DepositRemaining
         $leaseClass = $pdo->quote(Lease::class);
         $paid = $pdo->quote(PaymentStatus::Paid->value);
         $deposit = $pdo->quote(LeasePaymentType::Deposit->value);
+        $salePrice = $pdo->quote(LeasePaymentType::SalePrice->value);
+        $sale = $pdo->quote(LeaseType::Sale->value);
         $tenant = $pdo->quote(PayeeRole::Tenant->value);
         $invoice = $pdo->quote(InvoiceKind::Invoice->value);
         $live = implode(', ', array_map(fn (InvoiceStatus $s) => $pdo->quote($s->value),
@@ -53,7 +56,7 @@ final class DepositRemaining
 
         $collected = "COALESCE((SELECT SUM(dp.amount) FROM lease_payments dp
                 WHERE dp.lease_id IN (SELECT id FROM dep_chain) AND dp.deleted_at IS NULL
-                AND dp.status = {$paid} AND dp.payment_type = {$deposit}), 0)
+                AND dp.status = {$paid} AND dp.payment_type IN ({$deposit}, {$salePrice})), 0)
                 + COALESCE((SELECT SUM(cr.deposit_amount) FROM leases cr
                 WHERE cr.id IN (SELECT id FROM dep_chain) AND cr.deleted_at IS NULL
                 AND cr.deposit_settled AND cr.signed_at IS NOT NULL), 0)";
@@ -69,6 +72,6 @@ final class DepositRemaining
                     AND po.payee_role = {$tenant} AND po.refunded_payment_id IS NULL
                     AND po.metadata->>'invoice_id' IS NOT NULL)), 0)";
 
-        return "({$chain} SELECT GREATEST(ROUND(LEAST(COALESCE({$table}.deposit_amount, 0), {$collected}) - {$refunded} - {$retained}, 2), 0))";
+        return "({$chain} SELECT GREATEST(ROUND(LEAST(CASE WHEN {$table}.type = {$sale} THEN NULL ELSE COALESCE({$table}.deposit_amount, 0) END, {$collected}) - {$refunded} - {$retained}, 2), 0))";
     }
 }

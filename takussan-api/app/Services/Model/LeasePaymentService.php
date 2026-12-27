@@ -197,7 +197,7 @@ class LeasePaymentService
             }
             // P351.09 (ADR-0158, amendement du 2026-12-26) — jamais l'avis de sa propre saisie.
             if ($landlord && ! ($by !== null && $landlord->is($by))) {
-                $this->notifications->send($landlord, NotificationCode::encaissementDuBailleur($payment->payment_type), [
+                $this->notifications->send($landlord, NotificationCode::encaissementDuBailleur($payment->payment_type, $lease->type), [
                     'amount' => $amount,
                     'property' => $lease->property?->title,
                     'tenant' => trim(($lease->tenant?->first_name ?? '').' '.($lease->tenant?->last_name ?? '')),

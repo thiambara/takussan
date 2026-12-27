@@ -69,9 +69,11 @@ import { EarlyTerminationBanner } from './EarlyTerminationBanner';
 import { EarlyTerminationDialog } from './EarlyTerminationDialog';
 import { LeaseChainTimeline } from './LeaseChainTimeline';
 import { LeasePaymentDialog } from './LeasePaymentDialog';
+import { PartDuPrixDialog } from './PartDuPrixDialog';
 import { LeaseRenewalDialog } from './LeaseRenewalDialog';
 import { LeaseSchedule, ordreDeLEcheancier } from './LeaseSchedule';
 import { BienDuBailALouer } from './BienDuBailALouer';
+import { BienResteVendu } from './BienResteVendu';
 import { LeaseSignaturePanel } from './LeaseSignaturePanel';
 import { AbandonnerLeBrouillon } from './fiche/AbandonnerLeBrouillon';
 import { CarteCaution, CarteDuree, CarteLoyer, totalDuDeLEcheance } from './fiche/CartesDuBail';
@@ -520,6 +522,7 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
               {statutAProposer && lease.property ? (
                 <BienDuBailALouer leaseId={lease.id} property={lease.property} statut={statutAProposer} ouvert={passerLeBien} onOuvrir={setPasserLeBien} />
               ) : null}
+              {a?.relist_property === true && lease.property ? <BienResteVendu propertyId={lease.property.id} /> : null}
               <EarlyTerminationBanner lease={lease} canCancel={a?.cancel_early_termination === true} locataire={locataire} />
               {lease.status === 'active' && estLAcheteur(lease) ? (
                 // TCK-3780 (P326.06) — l'acheteur n'annule pas la vente : il le demande à l'agence, à son agent s'il en a un.
@@ -686,6 +689,9 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
           onEncaisse={() => router.refresh()}
         />
       ) : null}
+      {ouvert === 'partDuPrix' && lease.sale_settlement ? (
+        <PartDuPrixDialog leaseId={lease.id} recevable={lease.sale_settlement.recordable} devise={lease.currency} onFermer={fermerLeGeste} />
+      ) : null}
       {a?.renew ? <LeaseRenewalDialog open={ouvert === 'renouveler'} onOpenChange={(o) => (o ? setGesteOuvert('renouveler') : fermerLeGeste())} parent={lease} /> : null}
       {a?.request_early_termination ? (
         <EarlyTerminationDialog
@@ -820,6 +826,7 @@ const ICONES: Record<GesteSecondaire, typeof Wallet> = {
   renouveler: RefreshCw,
   document: Plus,
   restituer: Banknote,
+  partDuPrix: Wallet,
   generer: CalendarPlus,
   loyersManquants: CalendarPlus,
   preavis: Send,
@@ -850,7 +857,7 @@ function ListeDesGestes({
   readonly abandonEmpeche: RaisonDAbandonEmpeche | null;
 }) {
   const t = useTranslations('lease.fiche.gestes');
-  const libelle = (g: GesteSecondaire) => (g === 'generer' && enCours ? t('generation') : t(g));
+  const libelle = (g: GesteSecondaire) => (g === 'generer' && enCours ? t('generation') : g === 'restituer' && lease.type === 'sale' ? t('rendreALAcheteur') : t(g));
   const estDeFin = (g: GesteSecondaire) => g === 'preavis' || g === 'resilier' || g === 'annulerLaVente' || g === 'abandonner';
   const courants = gestes.filter((g) => !estDeFin(g));
   const fin = gestes.find(estDeFin) ?? null;

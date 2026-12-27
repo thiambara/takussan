@@ -4,6 +4,7 @@ namespace App\Domain\Notifications;
 
 use App\Domain\Integrations\Providers\IntegrationProvider;
 use App\Models\Enums\LeasePaymentType;
+use App\Models\Enums\LeaseType;
 use App\Models\Enums\NotificationType;
 use App\Services\Model\NotificationService;
 use App\Services\Notifications\NotificationRenderer;
@@ -42,6 +43,9 @@ enum NotificationCode: string
     case LeaseDepositReceivedLandlord = 'lease_payment.deposit_received_landlord';
     /** P351.04 (ADR-0159, point 6) — à l'agence : le bailleur a noté reçue par lui une somme du bail. */
     case LeasePaymentReceivedByLandlord = 'lease_payment.received_by_landlord';
+
+    /** TCK-4062 (ADR-0174) — l'acompte ou une part du prix d'une vente : rien n'en est « détenu jusqu'à la fin du bail ». */
+    case LeaseSalePaymentReceivedLandlord = 'lease_payment.sale_received_landlord';
     // TCK-602 (ADR-0051 §2) — la quittance d'un paiement en ligne, au locataire même sans compte.
     case LeasePaymentSettledOnline = 'lease_payment.settled_online';
     // TCK-2320 (P39.07) — un remboursement du fournisseur sur un loyer encaissé en ligne : le
@@ -563,8 +567,12 @@ enum NotificationCode: string
     public const PARAM_BOOKING_REJECTION_REASON = 'booking_rejection_reason';
 
     /** P324.07 (TCK-3762) — l'avis au bailleur d'une échéance encaissée, à la main ou en ligne : la caution a le sien. */
-    public static function encaissementDuBailleur(?LeasePaymentType $type): self
+    public static function encaissementDuBailleur(?LeasePaymentType $type, ?LeaseType $contrat = null): self
     {
+        if ($type === LeasePaymentType::SalePrice || ($type === LeasePaymentType::Deposit && $contrat === LeaseType::Sale)) {
+            return self::LeaseSalePaymentReceivedLandlord;
+        }
+
         return $type === LeasePaymentType::Deposit ? self::LeaseDepositReceivedLandlord : self::LeasePaymentReceivedLandlord;
     }
 
@@ -573,7 +581,7 @@ enum NotificationCode: string
         return match ($this) {
             self::LeasePaymentDueSoon, self::LeasePaymentOverdue, self::LeasePaymentOverdueLandlord,
             self::LeasePaymentOverdueDigest, self::LeasePaymentRecorded,
-            self::LeasePaymentReceivedLandlord, self::LeaseDepositReceivedLandlord, self::LeasePaymentSettledOnline, self::PaymentDuplicate,
+            self::LeasePaymentReceivedLandlord, self::LeaseDepositReceivedLandlord, self::LeaseSalePaymentReceivedLandlord, self::LeasePaymentSettledOnline, self::PaymentDuplicate,
             self::PaymentDuplicateLateFee, self::PaymentDuplicatePlatform, self::PaymentDuplicateViaPlatform,
             self::PaymentDuplicateAgencyUnstaffed, self::PaymentDuplicateRefunded, self::LeasePaymentRefunded, self::LeasePaymentRefundedLandlord,
             self::LeasePaymentLateFeeRefunded, self::LeasePaymentLateFeeRefundedLandlord, self::LeasePaymentScheduleIssued,
@@ -676,7 +684,7 @@ enum NotificationCode: string
             self::LeasePaymentDueSoon => 'lease_payment_due',
             self::LeasePaymentOverdue, self::LeasePaymentOverdueLandlord,
             self::LeasePaymentOverdueDigest => 'lease_payment_overdue',
-            self::LeasePaymentRecorded, self::LeasePaymentReceivedLandlord, self::LeaseDepositReceivedLandlord,
+            self::LeasePaymentRecorded, self::LeasePaymentReceivedLandlord, self::LeaseDepositReceivedLandlord, self::LeaseSalePaymentReceivedLandlord,
             self::LeasePaymentSettledOnline,
             self::LeasePaymentLateFeeRecorded, self::LeasePaymentLateFeeReceivedLandlord => 'lease_payment_received',
             // TCK-2642 — l'interrupteur de l'avis du locataire (`LeaseRentReviewedNotification`).
@@ -840,7 +848,7 @@ enum NotificationCode: string
             self::LeasePaymentOverdueLandlord => ['amount' => self::PARAM_MONEY, 'days' => self::PARAM_COUNT, 'property' => self::PARAM_TEXT, 'tenant' => self::PARAM_PERSON],
             self::LeasePaymentOverdueDigest => ['count' => self::PARAM_COUNT, 'total' => self::PARAM_MONEY],
             self::LeasePaymentRecorded => ['amount' => self::PARAM_MONEY, 'property' => self::PARAM_TEXT],
-            self::LeasePaymentReceivedLandlord, self::LeaseDepositReceivedLandlord => ['amount' => self::PARAM_MONEY, 'property' => self::PARAM_TEXT, 'tenant' => self::PARAM_PERSON],
+            self::LeasePaymentReceivedLandlord, self::LeaseDepositReceivedLandlord, self::LeaseSalePaymentReceivedLandlord => ['amount' => self::PARAM_MONEY, 'property' => self::PARAM_TEXT, 'tenant' => self::PARAM_PERSON],
             self::LeasePaymentReceivedByLandlord => ['amount' => self::PARAM_MONEY, 'property' => self::PARAM_TEXT],
             self::LeasePaymentSettledOnline => ['amount' => self::PARAM_MONEY, 'property' => self::PARAM_TEXT],
             self::PaymentDuplicate, self::PaymentDuplicateLateFee, self::PaymentDuplicatePlatform, self::PaymentDuplicateViaPlatform,

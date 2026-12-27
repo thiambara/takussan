@@ -4448,7 +4448,8 @@
             "echec": "L’archive n’a pas pu être téléchargée. Réessayez.",
             "demande": "La préparation de l’archive n’a pas pu être demandée. Réessayez."
           }
-        }
+        },
+        "prix": "Part du prix"
       },
       "agence": {
         "titre": "Comment payer à l’agence",
@@ -4701,7 +4702,14 @@
         "total_too_large": "Ces pièces dépassent {max} Mo à elles toutes : retirez-en ou allégez-les.",
         "amount_placeholder": "Ex. : 150 000"
       },
-      "error_generic": "Delloo gi am na njuumte, jeemal ndax."
+      "error_generic": "Delloo gi am na njuumte, jeemal ndax.",
+      "vente": {
+        "none_title": "Somme à rendre à l’acheteur",
+        "partial_title": "Somme rendue en partie à l’acheteur",
+        "full_title": "Somme rendue à l’acheteur",
+        "cta": "Rendre la somme à l’acheteur",
+        "remaining": "Reste à rendre : {amount} {currency}"
+      }
     },
     "renewal": {
       "cta": "Yeesalaat luwé",
@@ -4958,8 +4966,8 @@
       "fromBookingHint": "Le bien et le locataire sont ceux de la réservation. À la création du bail, elle passe à « terminée » et libère ses dates.",
       "fromBookingError": "La réservation n'a pas pu être chargée.",
       "candidatureClose": {
-        "message": "La candidature {reference} est close (annulée, refusée ou expirée) : le bail peut se créer sans elle.",
-        "sansElle": "Créer un bail sans candidature"
+        "message": "La demande {reference} est close (annulée, refusée ou expirée) : le contrat peut se créer sans elle.",
+        "sansElle": "Créer un contrat sans elle"
       },
       "titre": "Nouveau bail",
       "etapes": {
@@ -5169,7 +5177,13 @@
         "deposit": "Caution",
         "deposit_refund": "Remboursement de caution",
         "regularization": "Régularisation",
-        "autre": "Paiement"
+        "autre": "Paiement",
+        "sale_price": "Part du prix"
+      },
+      "partDuPrix": {
+        "titre": "Encaisser une part du prix",
+        "reste": "Reste à encaisser : {montant}",
+        "montant": "Montant reçu"
       }
     },
     "guarantor": {
@@ -5281,7 +5295,8 @@
         "aVenir": "{mois} : à régler le {date}",
         "aRegler": "À régler auprès de votre agence",
         "echeancesEnRetard": "{n, plural, one {# échéance en retard} other {# échéances en retard}}",
-        "relancer": "Relancer"
+        "relancer": "Relancer",
+        "venteVersee": "Versé : {recu} · Reste : {reste}"
       },
       "duree": {
         "titre": "Durée",
@@ -5384,7 +5399,9 @@
         "ecrire": "Écrire",
         "messageA": "Message à {nom}",
         "loyersManquants": "Émettre des loyers manquants",
-        "commission": "Compléter la commission"
+        "commission": "Compléter la commission",
+        "partDuPrix": "Encaisser une part du prix",
+        "rendreALAcheteur": "Rendre la somme à l’acheteur"
       },
       "dossier": {
         "titre": "Le dossier",
@@ -9406,7 +9423,8 @@
           },
           "rentDuCourt": "Loyer {mois}",
           "chargesDuCourt": "Charges {mois}",
-          "penaltyDuCourt": "Pénalité {mois}"
+          "penaltyDuCourt": "Pénalité {mois}",
+          "sale_price": "Part du prix"
         },
         "encaissements": {
           "recherche": "Chercher un locataire, un bien, une référence",
@@ -12563,7 +12581,8 @@
         "facture": "Facture {reference}",
         "devis": "Devis",
         "rapport": "Rapport de fin d’intervention",
-        "document": "Document"
+        "document": "Document",
+        "prixDeVente": "Reçu du prix de vente"
       },
       "detail": {
         "genere": "{date} · PDF",
@@ -12911,7 +12930,8 @@
         "accept": "Nangu",
         "reject": "Bañ",
         "cancel": "Neenal réservasioŋ bi",
-        "createLease": "Créer le bail"
+        "createLease": "Créer le bail",
+        "createSale": "Créer le contrat de vente"
       },
       "toasts": {
         "accepted": {
@@ -24162,7 +24182,8 @@
       "noticePeriodInvalid": "Préavis invalide (1 à 365 jours).",
       "rentReviewCapInvalid": "Plafond de révision invalide (0 à 100 %).",
       "commissionRequired": "Saisissez la commission de l’agence, ou 0.",
-      "commissionNonNegative": "La commission doit être ≥ 0."
+      "commissionNonNegative": "La commission doit être ≥ 0.",
+      "exceedsSalePrice": "Le montant dépasse ce qui reste à encaisser."
     },
     "maintenance": {
       "propertyRequired": "Tànnal benn kër.",
@@ -25448,6 +25469,10 @@
         "late_fee_received_landlord": {
           "title": "Pénalité de retard reçue : {property}",
           "body": "{tenant} a réglé la pénalité de retard de {amount} pour {property}."
+        },
+        "sale_received_landlord": {
+          "title": "Paiement reçu sur la vente : {property}",
+          "body": "{tenant} a versé {amount} pour l’achat de {property}. Cette somme n’est pas un loyer : si la vente s’annule, elle se rend à l’acheteur."
         }
       },
       "payment": {
@@ -26347,7 +26372,8 @@
           "overdue_landlord": "Loyers impayés",
           "received_landlord": "Loyers reçus",
           "settled_online": "Paiements reçus",
-          "deposit_received_landlord": "Cautions reçues"
+          "deposit_received_landlord": "Cautions reçues",
+          "sale_received_landlord": "Paiements reçus sur une vente"
         },
         "message": {
           "received": "Nouveaux messages"
@@ -26854,13 +26880,15 @@
       "lease_terminated_before_move_in": "Bail résilié avant l'entrée dans les lieux",
       "wrong_beneficiary": "Erreur de bénéficiaire",
       "wrong_rate_or_base": "Erreur de taux ou de base",
-      "other": "Autre"
+      "other": "Autre",
+      "sale_cancelled": "Vente annulée"
     },
     "motifsCourts": {
       "lease_terminated_before_move_in": "bail résilié",
       "wrong_beneficiary": "erreur de bénéficiaire",
       "wrong_rate_or_base": "erreur de taux ou de base",
-      "other": "autre motif"
+      "other": "autre motif",
+      "sale_cancelled": "vente annulée"
     },
     "moyens": {
       "wave": "Wave",
@@ -28558,7 +28586,8 @@
               "advance": "Réservation · acompte",
               "fee": "Réservation · frais",
               "autre": "Réservation"
-            }
+            },
+            "sale_price": "Part du prix"
           }
         }
       },
@@ -28817,7 +28846,8 @@
         "quittance": "Quittance",
         "quittanceDe": "Quittance · {periode}",
         "caution": "Caution",
-        "reservation": "Réservation"
+        "reservation": "Réservation",
+        "prix": "Part du prix"
       },
       "interventions": {
         "titre": "Interventions en cours",
@@ -30758,6 +30788,11 @@
     "venteSignee": {
       "signalement": "Vendu par contrat signé, mais pas encore passé en « Vendu »",
       "explication": "La vente de ce bien est signée. Tant qu’il n’est pas « Vendu », les offres déjà reçues peuvent encore être acceptées, et son annonce reste visible si elle est en ligne."
+    },
+    "venteAnnulee": {
+      "signalement": "Vente annulée, mais bien toujours « Vendu »",
+      "explication": "Son annonce n’est plus visible sur le site. Pour chercher un nouvel acheteur, repassez-le « Disponible » depuis sa fiche.",
+      "ouvrir": "Ouvrir la fiche du bien"
     }
   },
   "demandesOuvertes": {

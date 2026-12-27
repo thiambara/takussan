@@ -16,6 +16,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Services\Admin\PlatformSettingService;
 use App\Services\Invoice\GestesDeLaFacture;
+use App\Services\Commission\CommissionLedgerService;
 use App\Services\Invoice\InvoiceNumberAllocator;
 use App\Services\Model\InvoiceService;
 use App\Services\Model\LeaseService;
@@ -248,6 +249,10 @@ class EarlyTerminationService
                 'terminated_by_id' => $lease->early_termination_requested_by ?? $actor?->id,
                 'termination_reason' => $lease->early_termination_reason,
             ])->save();
+
+            if ($lease->type === LeaseType::Sale) {
+                app(CommissionLedgerService::class)->cancelForCancelledSale($lease, $actor);
+            }
 
             activity('Lease')
                 ->performedOn($lease)

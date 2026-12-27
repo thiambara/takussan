@@ -7,6 +7,7 @@ use App\Models\Agency;
 use App\Models\Enums\Currency;
 use App\Models\Enums\InvoiceStatus;
 use App\Models\Enums\LeasePaymentType;
+use App\Models\Enums\LeaseType;
 use App\Models\Enums\PayeeRole;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Enums\PayoutStatus;
@@ -50,7 +51,8 @@ class DepositRefundService
         // change under contention so they're worth failing fast on.
         abort_code_unless(GestesDuBail::enFinDeBail($lease), 422, 'deposit_refund.lease_not_ended');
 
-        $deposit = (float) ($lease->deposit_amount ?? 0);
+        // ADR-0174 — une vente annulée rend tout ce que l'acheteur a versé, acompte prévu ou non.
+        $deposit = $lease->type === LeaseType::Sale ? $lease->collectedDeposit() : (float) ($lease->deposit_amount ?? 0);
         abort_code_if($deposit <= 0, 422, 'deposit_refund.no_deposit');
 
         // TCK-736 (P04.08) — rendu, retenu et cumul s'arrondissent à l'unité de la devise du bail.
@@ -249,7 +251,7 @@ class DepositRefundService
      */
     public function state(Lease $lease): array
     {
-        $deposit = (float) ($lease->deposit_amount ?? 0);
+        $deposit = $lease->type === LeaseType::Sale ? $lease->collectedDeposit() : (float) ($lease->deposit_amount ?? 0);
         $refunded = (float) ($lease->deposit_refunded_amount ?? 0);
         $remaining = (float) $lease->deposit_remaining;
 

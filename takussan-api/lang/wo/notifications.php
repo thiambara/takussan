@@ -486,6 +486,11 @@ return [
                 'body' => ':tenant a versé la caution de :amount pour :property. Elle est détenue jusqu\'à la fin du bail : elle n\'est pas un loyer et ne vous est pas reversée.',
                 'sms' => 'Takussan : caution de :amount reçue de :tenant (:property), détenue jusqu\'à la fin du bail.',
             ],
+            'sale_received_landlord' => [
+                'title' => 'Paiement reçu sur la vente : :property',
+                'body' => ':tenant a versé :amount pour l\'achat de :property. Cette somme n\'est pas un loyer : si la vente s\'annule, elle se rend à l\'acheteur.',
+                'sms' => 'Takussan : :amount reçus de :tenant pour l\'achat de :property.',
+            ],
             'settled_online' => [
                 'title' => 'Fey bi agsi na : :property',
                 'body' => 'Sa fey bu :amount ngir :property agsi na. Sa kitaas mi ngi ci sa bérab.',

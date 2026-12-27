@@ -129,12 +129,18 @@ function montantLu(v: unknown): number | null {
  * propose (le prix du bien à sa création, jamais le prix courant du bien), sa caution, son début et la
  * fin de son terme. Une clé absente (caution non dite, terme inconnu) ne se reprend pas : l'API la
  * reprendrait elle-même, ou le bail la demande.
+ *
+ * TCK-4089 — une OFFRE acceptée donne au contrat de vente son prix convenu, et rien d'autre.
  */
 export function termesDuBailRepris(
-  b: Pick<Booking, 'kind' | 'total_amount' | 'security_deposit_amount' | 'start_date' | 'end_date' | 'term_months'>,
-): { readonly monthly_rent?: number; readonly deposit_amount?: number; readonly start_date?: string; readonly end_date?: string } {
-  if (b.kind !== 'application') return {};
+  b: Pick<Booking, 'kind' | 'status' | 'total_amount' | 'security_deposit_amount' | 'start_date' | 'end_date' | 'term_months'>,
+): { readonly monthly_rent?: number; readonly sale_price?: number; readonly deposit_amount?: number; readonly start_date?: string; readonly end_date?: string } {
   const loyer = montantLu(b.total_amount);
+  if (b.kind === 'offer') {
+    const convenue = b.status === 'confirmed' || b.status === 'completed';
+    return convenue && loyer !== null && loyer > 0 ? { sale_price: loyer } : {};
+  }
+  if (b.kind !== 'application') return {};
   const caution = montantLu(b.security_deposit_amount);
   const debut = b.start_date?.slice(0, 10) || undefined;
   const fin = b.end_date?.slice(0, 10) || (debut && b.term_months ? finDuTerme(debut, b.term_months) : undefined);
@@ -147,11 +153,11 @@ export function termesDuBailRepris(
 }
 
 /**
- * TCK-3373 (P281.09) — une candidature close : `POST /api/leases` refuse son `booking_id` (422). La même
+ * TCK-3373 (P281.09) — une candidature close, ou une offre (TCK-4089) : `POST /api/leases` refuse son `booking_id` (422). La même
  * liste que `LeaseService::prepare()` : ni une candidature `completed`, ni un séjour, qui mènent au bail.
  */
 export function candidatureClose(b: Pick<Booking, 'kind' | 'status'>): boolean {
-  return b.kind === 'application' && (b.status === 'cancelled' || b.status === 'rejected' || b.status === 'expired');
+  return (b.kind === 'application' || b.kind === 'offer') && (b.status === 'cancelled' || b.status === 'rejected' || b.status === 'expired');
 }
 
 /**

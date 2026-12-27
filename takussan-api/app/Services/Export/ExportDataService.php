@@ -5,7 +5,6 @@ namespace App\Services\Export;
 use App\Models\CommissionEntry;
 use App\Models\Customer;
 use App\Models\Enums\LeasePaymentType;
-use App\Models\Enums\PaymentStatus;
 use App\Models\Invoice;
 use App\Models\Lease;
 use App\Models\LeasePayment;
@@ -373,9 +372,7 @@ class ExportDataService
      */
     protected function depositSums(User $actor): Collection
     {
-        $query = LeasePayment::query()
-            ->where('status', PaymentStatus::Paid->value)
-            ->whereIn('payment_type', [LeasePaymentType::Deposit->value, LeasePaymentType::DepositRefund->value]);
+        $query = LeasePayment::query()->heldDepositMovements();
 
         $this->scopeToActor($query, $actor, 'lease_payment');
         // P351.02 (ADR-0159, point 4) — l'agence n'y lit pas la caution que le bailleur détient.
@@ -383,8 +380,8 @@ class ExportDataService
 
         $sums = $query->toBase()
             ->selectRaw(
-                'lease_id, SUM(CASE WHEN payment_type = ? THEN amount ELSE 0 END) AS collected, SUM(CASE WHEN payment_type = ? THEN amount ELSE 0 END) AS refunded',
-                [LeasePaymentType::Deposit->value, LeasePaymentType::DepositRefund->value],
+                'lease_id, SUM(CASE WHEN payment_type = ? THEN 0 ELSE amount END) AS collected, SUM(CASE WHEN payment_type = ? THEN amount ELSE 0 END) AS refunded',
+                [LeasePaymentType::DepositRefund->value, LeasePaymentType::DepositRefund->value],
             )
             ->groupBy('lease_id')
             ->get()

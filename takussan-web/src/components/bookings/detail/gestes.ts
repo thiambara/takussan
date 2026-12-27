@@ -21,7 +21,7 @@ export interface GestesDeLaFiche {
   /** « Contre-proposer » : une offre en attente, au personnel (TCK-2876). */
   readonly contreProposer: boolean;
   readonly annuler: boolean;
-  /** Le bail repris d'une candidature acceptée (P48.03, TCK-2878). */
+  /** Le bail repris d'une candidature acceptée (P48.03, TCK-2878), ou le contrat de vente d'une offre acceptée (TCK-4089). */
   readonly creerLeBail: boolean;
   /**
    * « Enregistrer un paiement » : le geste principal d'un séjour confirmé (maquette e5), un geste

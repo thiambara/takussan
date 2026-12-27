@@ -462,12 +462,23 @@ class LeasePayment extends AbstractModel implements HasAuditAgency
      * TCK-2375 (P04.10) — les mouvements de caution réellement passés : les lignes `deposit` et
      * `deposit_refund` PAYÉES. Une seule définition, que lisent les cautions détenues des rapports
      * (`PortfolioMetrics::depositsHeld`, `AgingBalanceService::depositsHeld`) et la caution encaissée
-     * qui borne la restitution (`Lease::collectedDeposit`).
+     * qui borne la restitution (`Lease::collectedDeposit`). TCK-4062 (ADR-0174) — les parts du prix d'une vente, rendues
+     * à l'acheteur si elle s'annule, en sont.
      */
     public function scopePaidDepositMovements(Builder $query): Builder
     {
         return $query
             ->where($query->qualifyColumn('status'), PaymentStatus::Paid->value)
-            ->whereIn($query->qualifyColumn('payment_type'), [LeasePaymentType::Deposit->value, LeasePaymentType::DepositRefund->value]);
+            ->whereIn($query->qualifyColumn('payment_type'), [LeasePaymentType::Deposit->value, LeasePaymentType::SalePrice->value, LeasePaymentType::DepositRefund->value]);
+    }
+
+    /**
+     * TCK-4062 (ADR-0174) — les mouvements de caution encore DÉTENUS : hors ceux d'une vente conclue (bien « Vendu »), dont
+     * l'argent est au vendeur. Ce que comptent les cautions détenues des tableaux et des exports.
+     */
+    public function scopeHeldDepositMovements(Builder $query): Builder
+    {
+        return $query->paidDepositMovements()
+            ->whereNotIn($query->qualifyColumn('lease_id'), Lease::withTrashed()->ventesConclues()->select('id'));
     }
 }
