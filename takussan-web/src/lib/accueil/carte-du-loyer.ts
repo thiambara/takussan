@@ -1,4 +1,5 @@
-import { joursJusquA } from '@/components/payments/locataire/resume';
+import { joursJusquA, montantsDuResume } from '@/components/payments/locataire/resume';
+import type { MontantEnDevise } from '@/lib/format/par-devise';
 import type { LigneDuDu, ProchainLoyer, ResumeDuLoyer } from '@/types/invoice';
 
 /**
@@ -19,7 +20,8 @@ import type { LigneDuDu, ProchainLoyer, ResumeDuLoyer } from '@/types/invoice';
 export type CarteDuLoyer =
   | {
       readonly genre: 'du';
-      readonly total: number;
+      /** Le total dû, devise par devise (TCK-4065). */
+      readonly total: readonly MontantEnDevise[];
       readonly devise: string | null;
       /** Le plus grand `days_late` servi, `null` quand aucune ligne n'en porte (pénalités seules). */
       readonly joursDeRetard: number | null;
@@ -27,7 +29,7 @@ export type CarteDuLoyer =
       readonly aPayer: LigneDuDu | null;
       /** Le nombre de lignes du dû : au-delà d'une, « Voir le détail ». */
       readonly lignes: number;
-      readonly aLAgence: number;
+      readonly aLAgence: readonly MontantEnDevise[];
     }
   | {
       readonly genre: 'aJour';
@@ -35,7 +37,7 @@ export type CarteDuLoyer =
       readonly prochain: ProchainLoyer | null;
       /** Les jours jusqu'au prochain loyer, `null` sans prochain loyer. */
       readonly dans: number | null;
-      readonly aLAgence: number;
+      readonly aLAgence: readonly MontantEnDevise[];
     }
   | { readonly genre: 'sansEcheance' };
 
@@ -52,12 +54,12 @@ export function carteDuLoyer(resume: ResumeDuLoyer | null | undefined, aujourdHu
           .sort((a, b) => (a.due_date ?? '').localeCompare(b.due_date ?? '') || a.lease_payment_id - b.lease_payment_id)[0] ?? null;
       return {
         genre: 'du',
-        total: resume.total_due,
+        total: montantsDuResume(resume, 'total_due'),
         devise: resume.currency,
         joursDeRetard: retards.length > 0 ? Math.max(...retards) : null,
         aPayer,
         lignes: resume.items.length,
-        aLAgence: resume.parts.payable_at_agency,
+        aLAgence: montantsDuResume(resume, 'payable_at_agency'),
       };
     }
     case 'up_to_date': {
@@ -67,7 +69,7 @@ export function carteDuLoyer(resume: ResumeDuLoyer | null | undefined, aujourdHu
         devise: prochain?.currency ?? resume.currency,
         prochain,
         dans: prochain ? joursJusquA(prochain.due_date, aujourdHui) : null,
-        aLAgence: resume.parts.payable_at_agency,
+        aLAgence: montantsDuResume(resume, 'payable_at_agency'),
       };
     }
     case 'none':

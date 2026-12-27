@@ -605,6 +605,8 @@ export interface ResumeDuLoyer {
   readonly currency: string | null;
   readonly total_due: number;
   readonly parts: { readonly payable_online: number; readonly payable_at_agency: number };
+  /** TCK-4065 — ce qui est dû dans une autre devise que `currency`, jamais additionné ; absent sans autre devise. */
+  readonly other_currencies?: readonly { readonly currency: string; readonly total_due: number; readonly payable_online: number; readonly payable_at_agency: number }[];
   readonly items: readonly LigneDuDu[];
   readonly next_rent: ProchainLoyer | null;
   /** `null` : aucun bail (un client de réservation). */
@@ -656,6 +658,9 @@ export interface AgenceDuDu {
   /** Un bail en cours chez elle. */
   readonly ongoing: boolean;
   readonly payable_at_agency: number;
+  /** TCK-4065 — la devise de `payable_at_agency` ; absente d'une API d'avant : celle du résumé. */
+  readonly currency?: string | null;
+  readonly other_currencies?: readonly { readonly currency: string; readonly payable_at_agency: number }[];
   readonly offline_payment: MoyensHorsLigne | null;
 }
 

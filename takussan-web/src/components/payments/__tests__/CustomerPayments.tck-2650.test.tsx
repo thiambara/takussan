@@ -471,6 +471,22 @@ describe('TCK-4077 — des baux chez deux agences', () => {
     expect(within(tete).getByText('Studio Thiès')).toBeInTheDocument();
   });
 
+  it('TCK-4065 — deux devises : la tête et la feuille disent chacune à part, sans les additionner', () => {
+    recherche = 'moyen=agence';
+    const [francs, euros] = DEUX.agencies!;
+    poser({
+      ...DEUX,
+      total_due: 67_750,
+      parts: { payable_online: 0, payable_at_agency: 67_750 },
+      other_currencies: [{ currency: 'EUR', total_due: 900, payable_online: 0, payable_at_agency: 900 }],
+      agencies: [{ ...francs!, currency: 'XOF' }, { ...euros!, currency: 'EUR', payable_at_agency: 900 }],
+    });
+    rendre();
+    expect(texte(screen.getByTestId('total-du').textContent)).toBe('67 750 F + 900,00 €');
+    const blocs = [...document.querySelectorAll('[data-slot="moyens-d-une-agence"]')].map((b) => texte(b.textContent));
+    expect(blocs[1]).toContain('À régler à l’agence Thiès Habitat : 900,00 €.');
+  });
+
   it('« Mon bail » ne prend ni le jour ni la caution d’un autre bail', () => {
     poser(
       { ...A_JOUR, next_rent: { ...A_JOUR.next_rent!, lease_id: 12 } },

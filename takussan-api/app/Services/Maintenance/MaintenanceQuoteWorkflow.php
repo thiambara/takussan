@@ -126,7 +126,7 @@ class MaintenanceQuoteWorkflow
             );
             $from = $this->assertTransition($fresh, MaintenanceStatus::QuoteSubmitted);
 
-            $currency = $this->resolveCurrency($fresh);
+            $currency = CurrencyUnit::sansDevis($fresh)->value;
             [$lines, $amount] = $this->priceLines($data['lines'] ?? [], $currency);
 
             $fresh->status = MaintenanceStatus::QuoteSubmitted;
@@ -373,18 +373,5 @@ class MaintenanceQuoteWorkflow
             ->log('Maintenance started');
 
         return $mr;
-    }
-
-    protected function resolveCurrency(MaintenanceRequest $mr): string
-    {
-        if ($mr->lease?->currency) {
-            return $mr->lease->currency->value;
-        }
-
-        if ($mr->bienSuivi()?->agency?->currency) {
-            return $mr->property->agency->currency->value;
-        }
-
-        return 'XOF';
     }
 }

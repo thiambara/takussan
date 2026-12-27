@@ -10,6 +10,7 @@ import { aujourdHuiADakar, commenceParUneVoyelle } from '@/components/payments/l
 import { buttonVariants } from '@/components/ui/button';
 import { useMesPaiements } from '@/lib/navigation/mes-paiements';
 import { carteDuLoyer } from '@/lib/accueil/carte-du-loyer';
+import { direLesMontants, type MontantEnDevise } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { useDusDuLocataire } from '@/lib/queries/dus-du-locataire';
 import { useResumeDuLoyer } from '@/lib/queries/payments';
@@ -113,7 +114,7 @@ function BoutonPayer({
   readonly periodStart: string | null;
   readonly montantAffiche: number;
   readonly devise: string | null;
-  readonly aLAgence: number;
+  readonly aLAgence: readonly MontantEnDevise[];
   readonly dus: readonly PaymentHistoryRow[];
   readonly className?: string;
 }) {
@@ -179,7 +180,7 @@ function CarteDu({
       <div className="md:flex md:items-end md:gap-6">
         <div className="min-w-0 flex-1">
           <p className="mt-1 font-display text-affiche-28 font-semibold tabular-nums tracking-titre md:text-affiche-32" data-testid="montant-du-loyer">
-            {f.montantCourt(carte.total, carte.devise)}
+            {direLesMontants(carte.total, f.montantCourt)}
           </p>
           {enRetard ? (
             <p className="text-sm font-medium text-destructive">{t('enRetard', { n: carte.joursDeRetard ?? 0 })}</p>
@@ -229,7 +230,7 @@ function CarteAJour({
   readonly prochain: ProchainLoyer | null;
   readonly dans: number | null;
   readonly devise: string | null;
-  readonly aLAgence: number;
+  readonly aLAgence: readonly MontantEnDevise[];
   readonly dus: readonly PaymentHistoryRow[];
   readonly moyens: readonly string[];
   readonly className?: string;

@@ -34,7 +34,7 @@ const resume = (surcharge: Partial<ResumeDuLoyer> = {}): ResumeDuLoyer => ({
 describe('carteDuLoyer — TCK-2625', () => {
   it('AC1 — un loyer de 250 000 F dont 100 000 F payés : la carte dit le RESTANT servi par l’API, et « Payer » vise cette échéance', () => {
     const c = carteDuLoyer(resume(), '2026-11-09');
-    expect(c).toMatchObject({ genre: 'du', total: 150_000, lignes: 1 });
+    expect(c).toMatchObject({ genre: 'du', total: [{ currency: 'XOF', montant: 150_000 }], lignes: 1 });
     expect(c?.genre === 'du' && c.aPayer?.lease_payment_id).toBe(501);
   });
 
@@ -46,7 +46,7 @@ describe('carteDuLoyer — TCK-2625', () => {
   it('la forme de la démo — des pénalités seules, sans retard servi ni paiement en ligne : ni retard ni « Payer »', () => {
     const penalite = ligne({ kind: 'late_fee', payment_type: 'rent', amount: 30_750, days_late: null, payable_online: false });
     const c = carteDuLoyer(resume({ items: [penalite, { ...penalite, lease_payment_id: 502 }], total_due: 61_500, parts: { payable_online: 0, payable_at_agency: 61_500 } }), '2026-11-13');
-    expect(c).toMatchObject({ genre: 'du', total: 61_500, joursDeRetard: null, aPayer: null, aLAgence: 61_500 });
+    expect(c).toMatchObject({ genre: 'du', total: [{ currency: 'XOF', montant: 61_500 }], joursDeRetard: null, aPayer: null, aLAgence: [{ currency: 'XOF', montant: 61_500 }] });
   });
 
   it('« Payer » vise le loyer ou les charges payables en ligne les plus anciens, jamais une pénalité', () => {
@@ -62,7 +62,7 @@ describe('carteDuLoyer — TCK-2625', () => {
 
   it('AC3 — seule une restitution de caution à venir (aucun loyer émis après) : à jour, aucun montant à payer', () => {
     const c = carteDuLoyer(resume({ schedule_state: 'up_to_date', total_due: 0, items: [], next_rent: null }), '2026-11-09');
-    expect(c).toEqual({ genre: 'aJour', devise: 'XOF', prochain: null, dans: null, aLAgence: 0 });
+    expect(c).toEqual({ genre: 'aJour', devise: 'XOF', prochain: null, dans: null, aLAgence: [{ currency: 'XOF', montant: 0 }] });
   });
 
   it('à jour : le prochain loyer et les jours jusqu’à lui', () => {

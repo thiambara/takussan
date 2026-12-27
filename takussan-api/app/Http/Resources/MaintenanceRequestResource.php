@@ -150,7 +150,9 @@ class MaintenanceRequestResource extends BaseResource
             // son agence), jamais au locataire, au prestataire, à un autre bailleur ni à une autre
             // agence — clé ABSENTE. Au détail seulement : une lecture par demande.
             if ($isPrincipal) {
-                $threshold = app(OwnerApprovalThreshold::class)->of($this->resource);
+                // TCK-4065 — dans une autre devise que le devis, le plafond ne se compare pas : il ne se montre pas à côté.
+                $plafond = app(OwnerApprovalThreshold::class);
+                $threshold = $plafond->comparable($this->resource) ? $plafond->of($this->resource) : null;
                 $data['owner_approval_threshold'] = $threshold !== null ? (float) $threshold : null;
             }
             // TCK-2911 (ADR-0120 § 3) — la mise en concurrence : aux seuls donneurs d'ordre (bailleur du

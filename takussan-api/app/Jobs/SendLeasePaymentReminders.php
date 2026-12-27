@@ -132,7 +132,7 @@ class SendLeasePaymentReminders implements ShouldQueue
          * agences en reçoit deux, chacun avec le compte, le total et l'agence de sa page `/app/payments`
          * (qui filtre sur `leases.agency_id`). Indexé par agent seul, il mêlait les deux agences.
          *
-         * @var array<string, array{agent: User, agency: int, count: int, total: float, currency: ?Currency}> $digests
+         * @var array<string, array{agent: User, agency: int, count: int, totals: array<string, float>}> $digests
          */
         $digests = [];
         foreach ([...self::OVERDUE_DAYS, null] as $offset) {
@@ -175,7 +175,7 @@ class SendLeasePaymentReminders implements ShouldQueue
         foreach ($digests as $digest) {
             $this->isoler([], fn () => $notifications->send($digest['agent'], NotificationCode::LeasePaymentOverdueDigest, [
                 'count' => $digest['count'],
-                'total' => NotificationRenderer::money($digest['total'], $digest['currency']),
+                'total' => NotificationRenderer::moneyByCurrency($digest['totals'], isset($digest['totals'][Currency::default()->value]) ? Currency::default()->value : (string) array_key_first($digest['totals'])),
             ], NotificationTarget::of('payments')->forAgency($digest['agency'])));
         }
 
@@ -189,7 +189,7 @@ class SendLeasePaymentReminders implements ShouldQueue
      * sans agence (bailleur direct) n'a pas de page de section d'agence où mener : pas de récapitulatif.
      *
      * @param  non-empty-list<LeasePayment>  $dues
-     * @param  array<string, array{agent: User, agency: int, count: int, total: float, currency: ?Currency}>  $digests
+     * @param  array<string, array{agent: User, agency: int, count: int, totals: array<string, float>}>  $digests
      */
     private function compterAuRecapitulatif(array $dues, float $amount, array &$digests): void
     {
@@ -201,10 +201,12 @@ class SendLeasePaymentReminders implements ShouldQueue
         }
 
         $cle = $agent->id.'|'.$agence;
-        $digests[$cle] ??= ['agent' => $agent, 'agency' => $agence, 'count' => 0, 'total' => 0.0, 'currency' => $dues[0]->currency];
+        $digests[$cle] ??= ['agent' => $agent, 'agency' => $agence, 'count' => 0, 'totals' => []];
         // Le récapitulatif compte des ÉCHÉANCES : une relance fusionnée (TCK-2679) en porte plusieurs.
         $digests[$cle]['count'] += count($dues);
-        $digests[$cle]['total'] += $amount;
+        // TCK-4065 — chaque devise à part : 900 € et 300 000 F faisaient « 300 900 ».
+        $devise = ($dues[0]->currency ?? Currency::default())->value;
+        $digests[$cle]['totals'][$devise] = ($digests[$cle]['totals'][$devise] ?? 0.0) + $amount;
     }
 
     /**
