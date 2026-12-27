@@ -22,6 +22,8 @@
  * mémoire pour les tests et pour le repli.
  */
 
+import { CLE_DU_BIEN_CREE } from './bien-du-brouillon';
+
 /** Les clés de l'annonce qu'un brouillon anonyme garde — et AUCUNE autre (ADR-0093 § 6, § 9). */
 export const CLES_DE_L_ANNONCE = [
   'type',
@@ -61,7 +63,8 @@ export const CLES_DE_L_ANNONCE = [
   'virtual_tour_url',
 ] as const;
 
-const CLES = new Set<string>(CLES_DE_L_ANNONCE);
+/** Les clés de l'annonce, et le numéro du bien qu'elle a déjà créé (TCK-4054) : il ne dit rien d'une personne. */
+const CLES = new Set<string>([...CLES_DE_L_ANNONCE, CLE_DU_BIEN_CREE]);
 
 /** Trente jours sans geste, décidés par le porteur le 2026-11-10 (ADR-0093 § 5). */
 export const DUREE_DE_GARDE_MS = 30 * 24 * 60 * 60 * 1000;

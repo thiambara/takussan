@@ -1836,6 +1836,14 @@
         "precedent": "Champ précédent",
         "suivant": "Champ suivant",
         "position": "{partie} · {current}/{total}"
+      },
+      "dejaCreee": {
+        "titre": "Cette annonce est déjà créée",
+        "texte": "Le bien est enregistré. Ouvrez sa fiche pour ajouter ce qui manque, comme les photos, ou pour le publier.",
+        "ouvrir": "Ouvrir sa fiche",
+        "recommencer": "Commencer une autre annonce",
+        "echec": "Impossible de commencer une autre annonce pour le moment. Réessayez.",
+        "supprimee": "Le bien créé avec ce brouillon a été supprimé. Vous pouvez le publier de nouveau à partir d’ici."
       }
     },
     "titleTypes": {
