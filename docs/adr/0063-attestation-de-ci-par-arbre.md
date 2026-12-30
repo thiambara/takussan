@@ -278,6 +278,9 @@ seul. La carte réunie relance donc un sur-ensemble (mesuré en local sur 8 clas
 
 Un `workflow_dispatch` hors de `dev` joue désormais tout le bloc, sauf le push : la forme de nuit s'éprouve sur une branche.
 
+**Mesure** (run 52776340286, sur la branche) : `cov.php` de 0,50 à 0,51 Go sur les trois parts relevées (2, 4 et 6) ; 22 min pour le bloc entier, au lieu de
+60 à 100 min les nuits précédentes ; carte réunie de 2 294 classes et 2 449 fichiers couverts sur 2 618.
+
 ### 5. Le front : Vitest en shards, un agrégateur qui juge et atteste
 
 #### Amendement du 2026-11-16 (TCK-2950) — quatre shards et un job statique en parallèle, le check requis devient l'agrégateur

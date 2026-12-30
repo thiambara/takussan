@@ -29,4 +29,4 @@ Décision et mesures : [ADR-0063](../../../adr/0063-attestation-de-ci-par-arbre.
 - [x] AC2 — la carte réunie ne perd aucune classe de test par rapport à une exécution d'une traite.
 - [x] AC3 — une part manquante, vide, ou d'un autre arbre fait échouer la réunion, avant tout push.
 - [x] AC4 — `check-ci-attestation.mjs` rougit sur un compte de parts qui diverge et sur un verdict non lu (ablations).
-- [ ] AC5 — le bloc entier est vert en CI, lancé à la demande sur la branche.
+- [x] AC5 — le bloc entier est vert en CI, lancé à la demande sur la branche (run 52776340286).
