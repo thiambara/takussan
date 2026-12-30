@@ -832,8 +832,8 @@ fonctionne encore, mais en un seul processus il n'y a aucune raison de passer pa
 **La forme parallèle est équivalente en local** : ParaTest fusionne les couvertures de ses workers et
 écrit `cov.php` depuis l'objet fusionné. ⚠ **La CI ne l'emploie PAS pour `cov.php`** (ADR-0063 §4,
 amendement du 2026-11-18) : sur la suite entière, cette écriture dépasse 8 Go et meurt après une suite
-verte. La nuit, `cov.php` sort
-du job séquentiel `carte-d-impact` (`php artisan test --coverage-php=…`) ; le clover du cliquet, lui, se réunit depuis
+verte. Le séquentiel d'une traite y est mort à son tour (3,04 Go le 2026-12-29). La nuit, six parts (`carte-d-impact-parts`,
+TCK-4100) écrivent chacune leur `cov.php` et leur carte partielle, que `bin/merge-impact-maps.php` réunit ; le clover du cliquet, lui, se réunit depuis
 les relevés bruts des six parts (TCK-3096).
 
 ```bash

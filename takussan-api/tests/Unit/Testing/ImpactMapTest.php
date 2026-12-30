@@ -93,4 +93,48 @@ class ImpactMapTest extends TestCase
         $this->assertSame(['app/Http/Controllers/PropertyController.php'], $map->scannedByBasename('PropertyController'));
         $this->assertSame([], $map->scannedByBasename('Inexistant'));
     }
+
+    /** @param array<string,list<string>> $files fichier → classes de test */
+    private function partial(array $files, string $commit = 'abc1234', array $scanned = ['app/A.php', 'app/B.php', 'app/C.php']): array
+    {
+        $coverage = [];
+        foreach ($files as $file => $classes) {
+            $coverage[self::ROOT.'/'.$file] = [1 => array_map(fn (string $c): string => $c.'::test_x', $classes)];
+        }
+
+        return ImpactMap::fromCoverage($coverage, self::ROOT, $scanned, $commit, '2026-12-30T00:00:00+00:00');
+    }
+
+    public function test_the_merged_parts_say_what_the_whole_suite_would_have_said(): void
+    {
+        // Les deux parts numérotent leurs classes depuis 0 : l'indice 0 y désigne deux classes différentes.
+        $merged = ImpactMap::merge([
+            $this->partial(['app/A.php' => ['Tests\Unit\UnTest'], 'app/B.php' => ['Tests\Unit\UnTest']]),
+            $this->partial(['app/A.php' => ['Tests\Unit\DeuxTest', 'Tests\Unit\TroisTest']]),
+        ]);
+        $map = ImpactMap::fromJson(json_encode($merged));
+
+        $this->assertSame(['Tests\Unit\UnTest', 'Tests\Unit\DeuxTest', 'Tests\Unit\TroisTest'], $map->classesFor('app/A.php'));
+        $this->assertSame(['Tests\Unit\UnTest'], $map->classesFor('app/B.php'));
+        $this->assertSame([], $map->classesFor('app/C.php'), 'scanné, couvert par aucune part');
+        $this->assertSame('abc1234', $map->commit());
+    }
+
+    public function test_it_refuses_parts_that_do_not_come_from_the_same_tree(): void
+    {
+        $this->expectExceptionObject(new \RuntimeException('part 2 : engendrée par def5678, les autres par abc1234.'));
+        ImpactMap::merge([$this->partial(['app/A.php' => ['Tests\Unit\UnTest']]), $this->partial(['app/A.php' => ['Tests\Unit\UnTest']], 'def5678')]);
+    }
+
+    public function test_it_refuses_parts_that_did_not_scan_the_same_files(): void
+    {
+        $this->expectExceptionObject(new \RuntimeException("part 2 : elle n'a pas scanné les mêmes fichiers que la première."));
+        ImpactMap::merge([$this->partial(['app/A.php' => ['Tests\Unit\UnTest']]), $this->partial(['app/A.php' => ['Tests\Unit\UnTest']], scanned: ['app/A.php'])]);
+    }
+
+    public function test_it_refuses_a_part_that_covers_nothing(): void
+    {
+        $this->expectExceptionObject(new \RuntimeException('part 2 : aucun fichier couvert.'));
+        ImpactMap::merge([$this->partial(['app/A.php' => ['Tests\Unit\UnTest']]), $this->partial([])]);
+    }
 }

@@ -4,7 +4,7 @@ type: verification
 tickets: [TCK-3592]
 cles: []
 creee: 2026-12-25
-preview: a-faire
+preview: fait
 production: a-faire
 ---
 
@@ -26,3 +26,4 @@ Un compte non nul se traite à la main, compte par compte, avant le déploiement
 - La requête rend 0 et 0.
 
 ## Historique
+- 2026-12-30 · preview · fait · Claude (session, pour le porteur) · la requête rend 0 et 0, avant la promotion.

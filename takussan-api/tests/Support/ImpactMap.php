@@ -104,6 +104,57 @@ final class ImpactMap
         ];
     }
 
+    /**
+     * Réunit les cartes des parts de la suite (TCK-4100). Chaque part numérote ses classes depuis 0 : les
+     * indices se traduisent, ils ne se concatènent pas.
+     *
+     * Une carte incomplète sélectionnerait MOINS de tests, en silence : tout ce qui trahit une part d'un autre
+     * arbre, ou une part vide, est refusé.
+     *
+     * @param  list<array<string,mixed>>  $parts  telles que rendues par `fromCoverage()`
+     * @return array<string,mixed>
+     */
+    public static function merge(array $parts): array
+    {
+        $first = $parts[0] ?? throw new RuntimeException('aucune part à réunir.');
+        $classIndex = [];
+        $files = [];
+
+        foreach ($parts as $i => $part) {
+            $name = 'part '.($i + 1);
+            if (($part['version'] ?? null) !== self::VERSION) {
+                throw new RuntimeException("{$name} : version inattendue.");
+            }
+            if ($part['commit'] !== $first['commit']) {
+                throw new RuntimeException("{$name} : engendrée par {$part['commit']}, les autres par {$first['commit']}.");
+            }
+            if ($part['scanned'] !== $first['scanned']) {
+                throw new RuntimeException("{$name} : elle n'a pas scanné les mêmes fichiers que la première.");
+            }
+            if ($part['files'] === []) {
+                throw new RuntimeException("{$name} : aucun fichier couvert.");
+            }
+
+            foreach ($part['files'] as $file => $ids) {
+                foreach ($ids as $id) {
+                    $class = $part['classes'][$id];
+                    $classIndex[$class] ??= count($classIndex);
+                    $files[$file][$classIndex[$class]] = true;
+                }
+            }
+        }
+
+        ksort($files);
+        $files = array_map(static function (array $ids): array {
+            $ids = array_keys($ids);
+            sort($ids);
+
+            return $ids;
+        }, $files);
+
+        return [...$first, 'classes' => array_keys($classIndex), 'files' => $files];
+    }
+
     public static function fromJson(string $json): self
     {
         $data = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
