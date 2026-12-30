@@ -292,7 +292,7 @@ du front, n'est **jamais** sauté : il tourne sous `!cancelled()`, constate le s
 échoue si un seul job lourd n'est pas vert. Côté API, `lint-and-test` et `couverture` lisent de même le
 résultat de `tests` : une part rouge les rend rouges, jamais sautés. Toute incertitude rejoue. Images, rollback des migrations et gardes tournent toujours.
 
-⚠ **`dev` n'est PAS protégée, et c'est voulu** : le step « Régénérer la carte d'impact »
+⚠ **`dev` n'est PAS protégée, et c'est voulu** : le step « Pousser la carte sur dev »
 d'`api-ci.yml` (TCK-479), qui tourne **la nuit** depuis ADR-0063, y pousse un commit avec le `GITHUB_TOKEN`, ce qu'une protection avec
 `enforce_admins` refuserait. La protéger demande d'abord une autre voie pour ce step (jeton
 d'application, ou exception) — ticket à part si on la veut.

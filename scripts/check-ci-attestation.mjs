@@ -251,7 +251,20 @@ function verifierMatrice(lignes, fichier, job, cleMatrice, commande) {
   if (!attendues.length || attendues.some((x) => x !== n)) {
     erreurs.push(`${fichier} : « couverture » attend [${attendues.join(', ')}] parts, la matrice de « tests » en a ${n}`);
   }
-  if (REPORT) notes.push(`${fichier} : « tests » en ${n} parts, jugé par « lint-and-test » et « couverture »`);
+
+  // La carte d'impact (TCK-4100) : mêmes pièges. Il y manquerait une part que la carte sélectionnerait moins de tests, en vert.
+  const parts = js['carte-d-impact-parts'] ?? [];
+  const nCarte = verifierMatrice(parts, fichier, 'carte-d-impact-parts', 'part', /php bin\/shard-tests\.php (.*?)\s*$/m);
+  const carte = js['carte-d-impact'] ?? [];
+  const premierCarte = steps(carte)[0] ?? '';
+  if (!premierCarte.includes('needs.carte-d-impact-parts.result') || !/exit 1/.test(premierCarte)) {
+    erreurs.push(`${fichier} : le premier step de « carte-d-impact » ne juge pas \`needs.carte-d-impact-parts.result\` — il pousserait une carte incomplète`);
+  }
+  const attenduesCarte = Number(carte.join('\n').match(/^\s+PARTS: (\d+)/m)?.[1]);
+  if (attenduesCarte !== nCarte) {
+    erreurs.push(`${fichier} : « carte-d-impact » attend ${attenduesCarte} parts, la matrice de « carte-d-impact-parts » en a ${nCarte}`);
+  }
+  if (REPORT) notes.push(`${fichier} : « tests » en ${n} parts, jugé par « lint-and-test » et « couverture » ; carte d'impact en ${nCarte} parts`);
 }
 
 // ── Le front : des jobs lourds en parallèle, un agrégateur qui juge et atteste (TCK-2950) ────

@@ -261,6 +261,23 @@ selon que sa classe est déjà chargée ; une ne se joue que hors des heures cal
 heure ; une dépend de l'ordre, lu sur le disque, de deux écouteurs du même événement. L'ancien harnais, joué à la même
 heure sur les mêmes classes, rend les mêmes comptes que le nouveau.
 
+#### Amendement du 2026-12-30 (TCK-4100) — la carte d'impact se produit en six parts, elle aussi
+
+**Ce qui est tombé.** `carte-d-impact` jouait la suite d'une traite et écrivait un seul `cov.php`. Il pesait 2,19 Go le 2026-12-23
+(18 539 tests) et 3,04 Go le 2026-12-29 (21 338 tests). `include` tient ce texte deux fois avant même de le désérialiser :
+les nuits des 29 et 30, `build-impact-map.php` a dépassé ses 8 Go après une suite verte (runs 52494838157 et 52723326020). PHPUnit, qui
+l'écrit sous le même plafond, aurait suivi. Relever le plafond reportait la panne : le fichier grossit avec la suite.
+
+**Ce qui le remplace.** `carte-d-impact-parts` joue la suite en six parts (`bin/shard-tests.php`, le partage de `tests`), PHPUnit
+invoqué directement ; chacune réduit son `cov.php` en carte partielle. `carte-d-impact` les réunit (`bin/merge-impact-maps.php`), valide et
+pousse. Une part absente, rouge, vide ou d'un autre arbre fait échouer la réunion : une carte incomplète sélectionnerait moins de
+tests, en silence. `check-ci-attestation.mjs` compare le nombre de parts des deux côtés.
+
+**Ce que ça change à la carte** : le code joué une fois par processus est attribué au premier test de chaque part, au lieu d'un
+seul. La carte réunie relance donc un sur-ensemble (mesuré en local sur 8 classes : aucune classe perdue).
+
+Un `workflow_dispatch` hors de `dev` joue désormais tout le bloc, sauf le push : la forme de nuit s'éprouve sur une branche.
+
 ### 5. Le front : Vitest en shards, un agrégateur qui juge et atteste
 
 #### Amendement du 2026-11-16 (TCK-2950) — quatre shards et un job statique en parallèle, le check requis devient l'agrégateur
