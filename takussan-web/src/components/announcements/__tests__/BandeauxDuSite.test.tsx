@@ -73,7 +73,7 @@ describe('<BandeauxDuSite> — un seul emplacement, jamais sous la barre fixe (T
     const bandeaux = container.querySelectorAll('[data-bandeau="maintenance"]');
     expect(bandeaux).toHaveLength(1);
     const bandeau = bandeaux[0]!;
-    const cale = container.querySelector('[aria-hidden="true"].h-\\[69px\\]');
+    const cale = container.querySelector('[data-cale-navbar]');
     expect(cale).not.toBeNull();
     expect(precede(screen.getByTestId('barre-fixe'), bandeau)).toBe(true);
     expect(precede(cale!, bandeau)).toBe(true);

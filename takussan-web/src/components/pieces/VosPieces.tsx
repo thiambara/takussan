@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type ComponentType, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useQueryClient } from '@tanstack/react-query';
 import { Camera, Check, ChevronRight, FileText, Hash, IdCard, Info, Landmark, Paperclip, ShieldCheck, UserRound } from 'lucide-react';
@@ -17,6 +18,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/context/AuthContext';
 import { useMyProfiles } from '@/hooks/useProfiles';
 import { ApiError, messageCorpsErreurBff, messageErreurApi } from '@/lib/api';
+import { marquerUneEcriture } from '@/lib/marque-d-ecriture';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { jourRelatif } from '@/lib/maintenance/mes-demandes';
 import {
@@ -81,6 +83,7 @@ export function VosPieces() {
   const { data: profils } = useMyProfiles();
   const profil = profilDesPieces(activeProfileId ?? profils?.meta.active_profile_id ?? null);
   const client = useQueryClient();
+  const router = useRouter();
   const lue = useMesPieces();
 
   const [preparees, setPreparees] = useState<Record<string, PiecePreparee | undefined>>({});
@@ -160,8 +163,10 @@ export function VosPieces() {
       try {
         if ('fichier' in prepare) {
           await envoyerLaPiece(profil, code, prepare.fichier);
+          marquerUneEcriture();
         } else if (token) {
           await enregistrerLeNinea(token, profil.id, prepare.numero);
+          marquerUneEcriture();
           setNinea('');
         }
         reussies += 1;
@@ -188,6 +193,8 @@ export function VosPieces() {
       client.invalidateQueries({ queryKey: [...CLE_PIECES] }),
       client.invalidateQueries({ queryKey: [...CLE_DEMARRAGE] }),
     ]);
+    // P322.07 — le profil, gardé par Next, réclamerait encore ces pièces au retour.
+    if (reussies > 0) router.refresh();
   };
 
   const restent = pieces.filter((p) => p.required && aDonner(p)).map((p) => t(`noms.${p.code}`));

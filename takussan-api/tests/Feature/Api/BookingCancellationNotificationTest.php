@@ -56,6 +56,23 @@ class BookingCancellationNotificationTest extends TestCase
         $this->assertSame($this->ids($this->landlord, $this->agent), $this->cancelledRecipients());
     }
 
+    /** P374.01 — trois parties peuvent annuler : l'avis dit laquelle. */
+    public function test_l_avis_d_annulation_dit_qui_a_annule(): void
+    {
+        foreach ([
+            [$this->client, $this->landlord, 'a été annulée par le client.'],
+            [$this->agent, $this->client, 'a été annulée par l\'agence.'],
+            [$this->landlord, $this->client, 'a été annulée par le bailleur.'],
+        ] as [$auteur, $lecteur, $attendu]) {
+            $booking = $this->bookingOfClient();
+            Sanctum::actingAs($auteur);
+            $this->postJson("/api/bookings/{$booking->id}/cancel")->assertOk();
+
+            $avis = AppNotification::query()->where('user_id', $lecteur->id)->where('code', 'booking.cancelled')->latest('id')->firstOrFail();
+            $this->assertStringEndsWith($attendu, (string) $avis->body);
+        }
+    }
+
     public function test_cancelled_by_the_agent_notifies_client_and_landlord_not_the_agent(): void
     {
         $booking = $this->bookingOfClient();
@@ -85,7 +102,7 @@ class BookingCancellationNotificationTest extends TestCase
         $booking = $this->bookingOfClient();
         Sanctum::actingAs($this->landlord);
 
-        $this->postJson("/api/bookings/{$booking->id}/reject")->assertOk();
+        $this->postJson("/api/bookings/{$booking->id}/reject", ['reason_code' => 'property_unavailable'])->assertOk();
 
         $this->assertSame([], $this->cancelledRecipients());
         $this->assertSame([$this->client->id], AppNotification::query()->where('code', 'booking.rejected')->pluck('user_id')->map(fn ($id) => (int) $id)->all());

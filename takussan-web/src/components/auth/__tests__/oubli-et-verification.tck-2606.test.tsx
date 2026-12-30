@@ -15,6 +15,7 @@ import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CoqueDEntree, type LibellesDeLaCoque } from '@/components/entree/CoqueDEntree';
+import { ApiError } from '@/lib/api';
 import { withIntl } from '@/test/intl';
 import type { User } from '@/types/user';
 
@@ -218,6 +219,22 @@ describe('/auth/verify-email — la page serveur', () => {
     await expect(page({ redirect: RESERVATION, intention: 'reservation' })).rejects.toThrow(
       `NEXT_REDIRECT /auth/login?redirect=${encodeURIComponent(RESERVATION)}&intention=reservation&voie=email`,
     );
+  });
+
+  it('TCK-3510 — un 401 : la connexion par e-mail, comme sans session', async () => {
+    utilisateur.mockRejectedValue(new ApiError(401, 'Unauthenticated.'));
+    await expect(page({ redirect: RESERVATION })).rejects.toThrow(
+      `NEXT_REDIRECT /auth/login?redirect=${encodeURIComponent(RESERVATION)}&voie=email`,
+    );
+  });
+
+  it.each([
+    ['un 500', new ApiError(500, 'Server Error')],
+    ['une panne réseau', new TypeError('fetch failed')],
+  ])('TCK-3510 — %s n’est pas « personne de connecté » : la page d’erreur, sans renvoi', async (_cas, panne) => {
+    utilisateur.mockRejectedValue(panne);
+    await expect(page({ redirect: RESERVATION })).rejects.toBe(panne);
+    expect(redirectMock).not.toHaveBeenCalled();
   });
 
   it('AC3 — un compte non vérifié : son adresse en clair, et « Continuer » vers l’intention', async () => {

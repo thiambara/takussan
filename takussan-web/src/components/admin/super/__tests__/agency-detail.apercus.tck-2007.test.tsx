@@ -42,7 +42,7 @@ describe('TCK-2007 — aperçus de la fiche d’agence', () => {
   // TCK-3084 — l'équipe en table dit « N membres · n affichés » et mène à la liste entière, filtrée sur l'agence.
   it('« Équipe » dit le total et mène aux comptes de l’agence', () => {
     const agence = { id: 7, primary_admin: null } as unknown as AdminAgencyDetail;
-    render(withIntl(avecGestes(<OngletEquipe agency={agence} membres={membres} total={37} chargement={false} erreur={null} onRetry={() => {}} />)));
+    render(withIntl(avecGestes(<OngletEquipe agency={agence} membres={membres} total={37} chargement={false} erreur={null} donnee={null} onRetry={() => {}} />)));
     expect(screen.getByText('37 membres · 10 affichés')).toBeInTheDocument();
     const lien = screen.getByRole('link', { name: 'Voir les 37 dans Utilisateurs' });
     const url = new URL(lien.getAttribute('href') ?? '', 'http://site.test');

@@ -178,10 +178,10 @@ For each bullet in **Critères d'acceptation**, explicitly confirm green/red. If
 - Backend: `php artisan test tests/Path/To/YourTest.php` (file paths are exact; `--filter=<TestClass>`
   over-matches whenever one class name is a substring of another)
 - Backend, when you are not sure what your change touches: `php bin/impacted-tests.php --run`
-- Frontend: `npm test -- --include='**/<spec>.spec.ts'`
+- Frontend: `npx vitest run src/path/to/__tests__/Your.test.tsx`
 
-⚠ **Do NOT run `php artisan test` or `npm run test` in full.** The session that delegated to you runs
-it once, at the end. Three measured reasons, in `CLAUDE.md` § *« Qui lance quoi »*: the suite occupies
+⚠ **Do NOT run `php artisan test` or `npm run test` in full.** Nobody plays it locally: the PR's CI
+does. Three measured reasons, in `CLAUDE.md` § *« Qui lance quoi »*: the suite occupies
 0.73 core of 8 so concurrent runs saturate rather than share (×11 measured between idle and
 saturated); a duration measured under load describes the machine, not the repo; and a red under load
 accuses innocent code — that is the whole story of debt D-44, where 14 search tests failed on a

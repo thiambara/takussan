@@ -35,4 +35,14 @@ class BookingPaymentFactory extends Factory
             'paid_at' => now(),
         ]);
     }
+
+    /** ADR-0160, point 1 — l'essai en ligne a échoué ; la ligne reste à payer. */
+    public function essaiEchoue(?\DateTimeInterface $le = null): static
+    {
+        return $this->state(fn (): array => [
+            'status' => PaymentStatus::Pending,
+            'paid_at' => null,
+            'metadata' => ['gateway' => ['provider' => 'wave', 'transaction_id' => 'cs_echec', 'last_failed_at' => ($le ?? now())->format(DATE_ATOM)]],
+        ]);
+    }
 }

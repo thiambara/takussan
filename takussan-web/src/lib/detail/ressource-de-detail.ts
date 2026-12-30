@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 
 import { ApiError, apiRequest } from '@/lib/api';
 import { getToken } from '@/lib/session';
-import { cheminApi } from '@/lib/chemin-api';
+import { cheminApi, requete } from '@/lib/chemin-api';
 import { fetchFicheDuClient } from '@/lib/queries/customers';
 import { lireBailleurDuRendu } from '@/lib/owners/fiche-du-rendu';
 import { fetchDashboardProperty } from '@/lib/queries/properties-server';
@@ -61,7 +61,8 @@ import { fetchDashboardProperty } from '@/lib/queries/properties-server';
  *  · `properties` et `customers`, dont la page lit la fiche AU SERVEUR, sont sondés par la lecture
  *    même de la page (`LECTURES_DE_PAGE` : `lireBienDuRendu`, `lireClientDuRendu`) : une requête,
  *    partagée, et le même 404 ;
- *  · les six autres, dont la page lit au navigateur, coûtent une lecture du `show` au serveur, en
+ *  · les six autres, dont la page lit au navigateur, coûtent une lecture du `show` au serveur (que le
+ *    titre d'onglet partage, TCK-4005), en
  *    plus de celle du navigateur. Sans `fields[...]` : un `show` l'ignore (P60.03), et la garde
  *    `show-sans-fields.garde.test.ts` le refuse.
  */
@@ -84,12 +85,13 @@ export const RESSOURCES_DE_DETAIL = {
   documents: { api: 'documents' },
   inventories: { api: 'inventories' },
   leases: { api: 'leases' },
-  maintenance: { api: 'maintenance-requests' },
+  // TCK-4005 — le `show` ne sert le bien, qui nomme la fiche dans l'onglet, que sur `include`.
+  maintenance: { api: 'maintenance-requests', include: 'property' },
   // TCK-2641 — la fiche d'un bailleur, lue au serveur par sa page (`LECTURES_DE_PAGE`).
   owners: { api: 'owners' },
   properties: { api: 'properties' },
   visits: { api: 'property-visits' },
-} as const satisfies Record<string, { readonly api: string }>;
+} as const satisfies Record<string, { readonly api: string; readonly include?: string }>;
 
 export type SegmentDeDetail = keyof typeof RESSOURCES_DE_DETAIL;
 
@@ -126,8 +128,25 @@ export const lireClientDuRendu = cache((token: string, id: number) => fetchFiche
 const LECTURES_DE_PAGE: Partial<Record<SegmentDeDetail, (token: string, id: number) => Promise<unknown>>> = {
   properties: lireBienDuRendu,
   customers: lireClientDuRendu,
-  owners: (token: string, id: number) => lireBailleurDuRendu(token, id),
+  owners: async (token: string, id: number) => (await lireBailleurDuRendu(token, id))?.data,
 };
+
+/** Le `show` des autres segments, dont la page lit au navigateur : une lecture par rendu, sonde et titre compris. */
+const lireShowDuRendu = cache(async (segment: SegmentDeDetail, token: string, id: number): Promise<unknown> => {
+  const ressource: { readonly api: string; readonly include?: string } = RESSOURCES_DE_DETAIL[segment];
+  const requeteDuShow = ressource.include ? `include=${ressource.include}` : '';
+  const reponse = await apiRequest<{ data?: unknown } | null>(
+    cheminApi`/api/${ressource.api}/${id}${requete(requeteDuShow)}`,
+    { token },
+  );
+  return reponse?.data;
+});
+
+/** La fiche elle-même, par la lecture que la sonde et la page partagent. Lève l'erreur de l'API telle quelle. */
+export function lireLaFiche(segment: SegmentDeDetail, token: string, id: number): Promise<unknown> {
+  const lecture = LECTURES_DE_PAGE[segment];
+  return lecture ? lecture(token, id) : lireShowDuRendu(segment, token, id);
+}
 
 /**
  * La ressource existe-t-elle ? Une lecture mémoïsée pour la durée de la requête.
@@ -141,14 +160,8 @@ export const sonderExistence = cache(
     // Sans jeton, la question n'a pas de réponse : le proxy aura déjà renvoyé vers la connexion.
     if (!token) return 'indecidable';
 
-    const lecture = LECTURES_DE_PAGE[segment];
     try {
-      if (lecture) {
-        await lecture(token, id);
-      } else {
-        const { api } = RESSOURCES_DE_DETAIL[segment];
-        await apiRequest<unknown>(cheminApi`/api/${api}/${id}`, { token });
-      }
+      await lireLaFiche(segment, token, id);
       return 'existe';
     } catch (erreur) {
       if (erreur instanceof ApiError && erreur.status === 404) return 'introuvable';

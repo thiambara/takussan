@@ -98,20 +98,25 @@ class ScheduledTaskInspector
         $snapshot = Cache::get(self::SNAPSHOT_KEY);
         $events = is_array($snapshot) && is_array($snapshot['events'] ?? null) ? $snapshot['events'] : [];
         $catalogueAt = is_array($snapshot) ? ($snapshot['at'] ?? null) : null;
+        $releveLe = $catalogueAt === null ? null : CarbonImmutable::parse($catalogueAt);
+        $perime = $releveLe === null || $releveLe->lt($now->subMinutes(self::SNAPSHOT_STALE_AFTER_MINUTES));
 
         $rows = [];
         foreach ($events as $event) {
             $rows[$event['task']] = $this->ligne($event['task'], $event, $runs[$event['task']] ?? null, $recents[$event['task']] ?? [], $now);
         }
-        // Une ligne sans événement planifié (tâche retirée) reste rendue, sans échéance.
+        // Une ligne sans événement planifié reste rendue, sans échéance. TCK-3446 (P292.04) — `retired` seulement si
+        // l'instantané le prouve : frais, et relevé APRÈS le dernier passage. Une tâche neuve, déjà passée mais pas
+        // encore relevée, garde l'état de son dernier statut.
         foreach ($runs as $task => $run) {
-            $rows[$task] ??= $this->ligne($task, null, $run, $recents[$task] ?? [], $now);
+            $rows[$task] ??= $this->ligne($task, null, $run, $recents[$task] ?? [], $now, $perime ? null : $releveLe);
         }
         ksort($rows, SORT_STRING);
         $rows = array_values($rows);
 
         // Une tâche éteinte par son filtre (`enabled: false`, `ai:eval --all` par défaut) garde son état, mais ne
-        // compte pas dans `meta` : sinon « jamais exécutée » ne redescendrait jamais à zéro en production.
+        // compte pas dans `meta` : sinon « jamais exécutée » ne redescendrait jamais à zéro en production. Une tâche
+        // retirée (`state: retired`) n'a pas de compte : elle n'est que dans `total`.
         $states = array_count_values(array_column(array_filter($rows, fn (array $row): bool => $row['enabled'] !== false), 'state'));
 
         return [
@@ -124,8 +129,7 @@ class ScheduledTaskInspector
                 'never_run' => $states['never_run'] ?? 0,
                 'running' => $states['running'] ?? 0,
                 'catalogue_at' => $catalogueAt,
-                'catalogue_stale' => $catalogueAt === null
-                    || CarbonImmutable::parse($catalogueAt)->lt($now->subMinutes(self::SNAPSHOT_STALE_AFTER_MINUTES)),
+                'catalogue_stale' => $perime,
             ],
         ];
     }
@@ -134,9 +138,10 @@ class ScheduledTaskInspector
      * @param  array{task: string, expression: string, timezone: string, enabled?: bool}|null  $event
      * @param  object|null  $run
      * @param  list<array{status: string, started_at: string, duration_ms: ?int}>  $recents
+     * @param  CarbonImmutable|null  $releveLe  l'heure de l'instantané frais où la tâche manque, `null` sinon
      * @return array<string, mixed>
      */
-    private function ligne(string $task, ?array $event, $run, array $recents, CarbonImmutable $now): array
+    private function ligne(string $task, ?array $event, $run, array $recents, CarbonImmutable $now, ?CarbonImmutable $releveLe = null): array
     {
         $entree = CatalogueDesTaches::entree($task);
         $lastRunAt = $run?->last_run_at === null ? null : CarbonImmutable::parse($run->last_run_at)->utc();
@@ -153,6 +158,7 @@ class ScheduledTaskInspector
 
         $state = match (true) {
             $run === null => 'never_run',
+            $releveLe !== null && $lastRunAt?->lt($releveLe) === true => 'retired',
             $lastStatus === 'running' => 'running',
             $lateSince !== null => 'late',
             $lastStatus === 'failed' => 'failed',

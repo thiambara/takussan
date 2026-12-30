@@ -19,7 +19,7 @@ vi.mock('@/components/visits/client/MesVisites', () => ({
   MesVisites: ({ titre }: { titre: string }) => <div data-testid="mes-visites">{titre}</div>,
 }));
 
-import Page from '../page';
+import Page, { generateMetadata } from '../page';
 
 async function rendre(roles: string[]) {
   getMeAction.mockResolvedValue({ id: 1, roles, agency_id: 3 });
@@ -49,5 +49,14 @@ describe('/app/visits — la vue selon le profil', () => {
     await rendre([role]);
     expect(screen.getByTestId('par-le-temps')).toBeInTheDocument();
     expect(screen.queryByTestId('mes-visites')).toBeNull();
+  });
+});
+
+// P337.06 — l'onglet disait « Mes visites » à tout le monde.
+describe('/app/visits — l’onglet dit le mot du H1', () => {
+  it.each([['customer'], ['service_provider'], ['owner'], ['agent'], ['agency_admin']])('profil « %s »', async (role) => {
+    await rendre([role]);
+    const h1 = (screen.queryByTestId('par-le-temps') ?? screen.getByTestId('mes-visites')).textContent;
+    expect((await generateMetadata()).title).toBe(h1);
   });
 });

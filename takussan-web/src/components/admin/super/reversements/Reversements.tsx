@@ -16,11 +16,12 @@ import { EmptyState } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
 import { LigneDeListe, MontantDeLigne } from '@/components/ui/ligne-de-liste';
 import { TableCell, TableRow } from '@/components/ui/table';
-import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { pageDeLUrl, requeteAvec, useVueDansLUrl, valeurBornee } from '@/hooks/useVueDansLUrl';
 import { useFormatteurs, VALEUR_ABSENTE } from '@/lib/format/useFormatteurs';
 import { GESTE_SUPER_ADMIN } from '@/lib/navigation/inventaire-console';
 import { fetchAdminPlatformPayouts, fetchAdminPlatformPayoutsSummary } from '@/lib/queries/super-admin';
+import { REQUETE_SOUS_MD } from '@/lib/seuils-d-ecran';
 import { cn } from '@/lib/utils';
 import type { PlatformPayout } from '@/types/super-admin';
 
@@ -50,7 +51,7 @@ export function Reversements() {
   const tPage = useTranslations('superAdmin.pages.payouts');
   const fmt = useFormatteurs();
   const { params, remplacer } = useVueDansLUrl();
-  const telephone = useMatchesMaxWidth(767);
+  const telephone = useMatchesMedia(REQUETE_SOUS_MD);
   const [clotureOuverte, setClotureOuverte] = useState(false);
   // Le mois que la prochaine clôture concernera : le mois en cours (maquette `console-f10-reversements`, « Rien à approuver »).
   const [moisEnCours] = useState(() => new Date());
@@ -193,6 +194,7 @@ export function Reversements() {
               <EtatDeLecture
                 chargement={!etapeConnue || liste.isPending}
                 erreur={liste.error}
+                donnee={liste.data}
                 onRetry={() => void liste.refetch()}
                 quoi="liste"
                 lignesDeSquelette={5}
@@ -378,6 +380,7 @@ function TableDesReversements({ lignes, etape, etroite, selection, ouvrir, total
       })}
       density="compact"
       pied={pied}
+      colonneLibre={11}
       className="[&_table]:table-fixed [&_thead_tr]:h-[2.25rem] [&_thead]:bg-transparent [&_th]:text-[0.6875rem] [&_th]:font-semibold [&_th]:tracking-[0.05em] [&_th]:uppercase [&_th]:leading-normal [&_tbody_td]:text-ui [&_td]:leading-normal [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:last-child]:pr-4"
       data-testid="reversements-table"
     />

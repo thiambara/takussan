@@ -10,6 +10,7 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { withIntl } from '@/test/intl';
+import { ApiError } from '@/lib/api';
 import type { CalendarFeedState } from '@/types/agent-crm';
 import { CalendarSubscription } from '../CalendarSubscription';
 
@@ -34,6 +35,7 @@ function monte() {
 beforeEach(() => {
   api.fetchCalendarFeed.mockReset();
   api.revokeCalendarFeed.mockClear();
+  api.issueCalendarFeed.mockClear();
 });
 
 describe('CalendarSubscription rouverte (TCK-2888)', () => {
@@ -66,6 +68,21 @@ describe('CalendarSubscription rouverte (TCK-2888)', () => {
     expect(await screen.findByRole('button', { name: 'Générer un nouveau lien' })).toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: 'Votre lien privé' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Ajouter à Google Agenda' })).not.toBeInTheDocument();
+  });
+
+  // P269.07 (TCK-3277) — créer un lien éteint l'ancien : sans l'état lu, le geste n'est pas offert.
+  it('état non lu : l’échec, aucun « Créer mon lien » ; « Réessayer » rend le lien actif', async () => {
+    api.fetchCalendarFeed.mockRejectedValueOnce(new ApiError(500, {}));
+    api.fetchCalendarFeed.mockResolvedValue({ active: true, url: LIEN });
+    monte();
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Créer mon lien' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Réessayer' }));
+    expect(await screen.findByRole('textbox', { name: 'Votre lien privé' })).toHaveValue(LIEN);
+    expect(api.issueCalendarFeed).not.toHaveBeenCalled();
   });
 
   it('révoqué, le lien relu disparaît sans attendre la relecture', async () => {

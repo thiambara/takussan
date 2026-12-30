@@ -15,7 +15,7 @@ import { DATE_COURTE, useFormatteurs } from '@/lib/format/useFormatteurs';
 import { montantDUneLigne, plafondARappeler, sousLeSeuil, STATUTS_EN_COURS_DU_BAILLEUR, type FicheDuBailleur } from '@/lib/maintenance/devis-du-bailleur';
 import { dureeDepuis, type InterventionEnFile } from '@/lib/maintenance/files';
 import { jourRelatif } from '@/lib/maintenance/mes-demandes';
-import { useMaintenanceRequest } from '@/lib/queries/maintenance';
+import { useFicheDUneCarte, useMaintenanceRequest } from '@/lib/queries/maintenance';
 import { EN_COURS_DU_BAILLEUR_PAR_PAGE, useBilanDuBailleur, useDevisAttendantLeBailleur, useEnCoursDuBailleur } from '@/lib/queries/maintenance-signalement';
 
 /** « Tout voir » : la liste complète sur les mêmes statuts, avec sa recherche et ses filtres. */
@@ -127,9 +127,7 @@ export function InterventionsDuBailleur() {
 
 function CarteDuDevis({ ligne }: { readonly ligne: InterventionEnFile }) {
   const t = useTranslations('maintenance.bailleur.devis');
-  const lue = useMaintenanceRequest(ligne.id);
-
-  const fiche = lue.data?.data?.id === ligne.id ? (lue.data.data as FicheDuBailleur) : undefined;
+  const fiche = useFicheDUneCarte(ligne.id) as FicheDuBailleur | undefined;
   const demande = { ...ligne, ...(fiche ?? {}) } as FicheDuBailleur & InterventionEnFile;
   const attente = dureeDepuis(ligne.waiting_since ?? ligne.quote_submitted_at, new Date());
   const demandeur = demande.requester?.name ?? null;
@@ -183,7 +181,7 @@ function LigneEnCours({ ligne }: { readonly ligne: InterventionEnFile }) {
       </span>
       {montant !== null || ligne.quote_decision_at || sansAccord ? (
         <span className="flex-none text-right leading-tight">
-          {montant !== null ? <span className="block text-corps font-semibold tabular-nums">{f.montant(montant, ligne.quote_currency ?? undefined)}</span> : null}
+          {montant !== null ? <span className="block text-corps font-semibold tabular-nums">{f.montant(montant, (ligne.actual_cost ?? null) !== null ? ligne.property?.agency?.currency : ligne.quote_currency)}</span> : null}
           {ligne.quote_decision_at ? (
             <span className="mt-0.5 block text-xs text-muted-foreground">{t('approuve', { date: f.jourMois(ligne.quote_decision_at) })}</span>
           ) : null}

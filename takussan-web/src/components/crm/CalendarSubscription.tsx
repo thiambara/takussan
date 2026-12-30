@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Copy, Link2Off } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
+import { EchecDeLecture } from '@/components/feedback';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -12,6 +13,7 @@ import { useAuth } from '@/context/AuthContext';
 import type { Locale } from '@/i18n/config';
 import { ApiError } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
+import { lectureManquante } from '@/lib/nature-de-l-erreur';
 import {
   AGENT_CRM_QUERY_KEY,
   fetchCalendarFeed,
@@ -143,6 +145,9 @@ export function CalendarSubscription() {
             </div>
           )}
         </>
+      ) : lectureManquante(state) ? (
+        // P269.07 (TCK-3277) — un lien est peut-être déjà actif : « Créer mon lien » l'éteindrait sans prévenir.
+        <EchecDeLecture lectures={[state]} />
       ) : (
         <Button type="button" disabled={issue.isPending || state.isPending} onClick={() => issue.mutate()}>
           {t('create')}

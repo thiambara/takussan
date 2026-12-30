@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * TCK-2899 — le moteur d'OCR du coffre : servi par NOTRE origine, chargé à la demande, jamais pour une
  * autre image qu'une photo.

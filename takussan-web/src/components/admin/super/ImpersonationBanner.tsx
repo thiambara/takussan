@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { Eye } from 'lucide-react';
 
@@ -18,30 +18,54 @@ function ficheDeLaCible(id: number | null | undefined): string {
  * la cible). Non masquable : cible, « lecture seule », heure de fin, « Quitter ».
  *
  * À l'échéance, la session se termine d'elle-même : les cookies tombent et l'opérateur revient à
- * la console. La session est lue sur `GET /api/impersonation/current` — jamais dans un stockage du
+ * la console. TCK-3174 (P254.02) — il y revient aussi quand la session finit ailleurs (cible bloquée,
+ * sessions révoquées, témoin échu) : la lecture courante passe d'une session à `null`, et rester
+ * laisserait ses données à l'écran sans la bannière. Le retour est un chargement complet : il vide le
+ * cache de requêtes. La session est lue sur `GET /api/impersonation/current` — jamais dans un stockage du
  * navigateur.
  */
 export function ImpersonationBanner() {
   const t = useTranslations('impersonation.banner');
   const fmt = useFormatteurs();
-  const { data: session } = useImpersonationCourante();
+  const { data: session, dataUpdatedAt: lueA } = useImpersonationCourante();
   const quitter = useQuitterImpersonation();
 
   const fin = session ? new Date(session.expires_at).getTime() : Number.NaN;
-  const cible = session?.target.id;
+  const restant = session?.remaining_seconds;
+
+  // La session vue ouverte par cette page, tant que l'opérateur n'en est pas revenu.
+  const suivie = useRef<{ readonly cible: number | null } | null>(null);
+  const revenir = () => {
+    if (!suivie.current) return;
+    const { cible: id } = suivie.current;
+    suivie.current = null;
+    window.location.assign(ficheDeLaCible(id));
+  };
+  // Une relecture arrivée pendant la fermeture relance la minuterie : elle ne ferme pas deux fois.
+  const fermetureLancee = useRef(false);
+  const terminer = () => {
+    if (fermetureLancee.current) return;
+    fermetureLancee.current = true;
+    quitter.mutate(undefined, { onSettled: revenir });
+  };
 
   useEffect(() => {
-    if (!Number.isFinite(fin)) return;
+    if (session) suivie.current = { cible: session.target.id };
+    else if (session === null) revenir();
+  }, [session]);
+
+  useEffect(() => {
+    if (restant === undefined) return;
+    // TCK-3178 (P254.06) — la durée du serveur, moins l'âge de la lecture. `Date.now()` ne sert qu'à une
+    // différence sur le même poste : son avance ou son retard ne compte pas.
     const minuterie = window.setTimeout(
-      () => {
-        quitter.mutate(undefined, { onSettled: () => window.location.assign(ficheDeLaCible(cible)) });
-      },
-      Math.max(0, fin - Date.now()),
+      terminer,
+      Math.max(0, restant * 1000 - (Date.now() - lueA)),
     );
     return () => window.clearTimeout(minuterie);
-    // `quitter` change d'identité à chaque rendu : la minuterie ne dépend que de l'échéance.
+    // `terminer` change d'identité à chaque rendu : la minuterie ne dépend que de la dernière lecture.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fin, cible]);
+  }, [restant, lueA]);
 
   if (!session) return null;
 
@@ -62,9 +86,7 @@ export function ImpersonationBanner() {
       </div>
       <button
         type="button"
-        onClick={() =>
-          quitter.mutate(undefined, { onSettled: () => window.location.assign(ficheDeLaCible(cible)) })
-        }
+        onClick={terminer}
         disabled={quitter.isPending}
         // Pastille PLEINE et inversée : l'encre du bandeau posée en fond, l'ocre en texte (5,95:1,
         // mesuré le 2026-08-27 ; le voile `warning-foreground/15` mesurait 4,32:1).

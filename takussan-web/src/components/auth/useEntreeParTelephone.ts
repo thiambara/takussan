@@ -5,12 +5,13 @@ import { useTranslations } from 'next-intl';
 
 import { useAuth } from '@/context/AuthContext';
 import { useCurrentLocale } from '@/i18n/hooks';
-import { ApiError } from '@/lib/api';
+import { ApiError, messageErreurApi, refusDitQuandReessayer } from '@/lib/api';
 import type { AuthResponse } from '@/lib/auth';
 import {
   demanderCodeTelephone,
   exigeConditions,
   exigeDoubleFacteur,
+  secondFacteurRefuse,
   verifierCodeTelephone,
 } from '@/lib/connexion-telephone';
 
@@ -38,6 +39,7 @@ interface Options {
 
 export function useEntreeParTelephone({ onConnecte, onEmail, auSixiemeChiffre = true }: Options) {
   const t = useTranslations('auth.phoneLogin');
+  const tRacine = useTranslations();
   const t2fa = useTranslations('auth.twoFactorChallenge');
   const locale = useCurrentLocale();
   const { openSession } = useAuth();
@@ -69,14 +71,19 @@ export function useEntreeParTelephone({ onConnecte, onEmail, auSixiemeChiffre = 
   }, [attente]);
 
   function messageDemande(err: unknown): string {
+    // TCK-3526, TCK-3787 — la fin d'une maintenance, le délai d'une borne : dits, plutôt que « un instant ».
+    if (refusDitQuandReessayer(err)) return messageErreurApi(err, tRacine, t('failed'));
     if (err instanceof ApiError) {
       if (err.status === 429) return t('tooMany');
+      // TCK-3789 — un numéro juste dont l'indicatif n'est pas servi : le dire, et l'autre voie des deux écrans.
+      if (err.codeMetier === 'phone_country_not_allowed') return t('countryNotServed');
       if (err.status === 422) return t('invalidPhone');
     }
     return t('failed');
   }
 
   function messageVerification(err: unknown): string {
+    if (refusDitQuandReessayer(err)) return messageErreurApi(err, tRacine, t('failed'));
     if (err instanceof ApiError) {
       const codeErreur = err.codeMetier;
       if (err.status === 423 || codeErreur === 'account_locked') return t('locked');
@@ -96,6 +103,7 @@ export function useEntreeParTelephone({ onConnecte, onEmail, auSixiemeChiffre = 
       setApercu(demande.codeApercu);
       setCode('');
       setCodeRefuse(false);
+      setSecondFacteur('');
       setEtape('code');
     } catch (err) {
       // Drapeau éteint entre l'affichage et l'envoi : la voie e-mail reste la seule.
@@ -140,16 +148,20 @@ export function useEntreeParTelephone({ onConnecte, onEmail, auSixiemeChiffre = 
         return;
       }
       if (exigeDoubleFacteur(reponse)) {
-        if (avecSecondFacteur) setErreur(t2fa('invalidCode'));
         setEtape('double-facteur');
         return;
       }
       await openSession(reponse.token, reponse.user, reponse.expires_at);
       await onConnecte(reponse.is_new_account === true, reponse.user);
     } catch (err) {
-      // TCK-2404 (vérification adverse I2) — un code expiré pendant la lecture des conditions : retour à l'étape du code,
-      // vidée, où se trouve le renvoi. La version acceptée reste, et accompagnera le code suivant.
-      if (etape === 'conditions' && err instanceof ApiError && err.status === 422) {
+      if (secondFacteurRefuse(err)) {
+        setErreur(t2fa('invalidCode'));
+        return;
+      }
+      // TCK-2404 (vérification adverse I2) — un code expiré pendant la lecture des conditions, ou mort au second facteur
+      // (TCK-3630 : cinq facteurs faux l'invalident) : retour à l'étape du code, vidée, où se trouve le renvoi. La version
+      // acceptée reste, et accompagnera le code suivant.
+      if ((etape === 'conditions' || etape === 'double-facteur') && err instanceof ApiError && err.status === 422) {
         setCode('');
         setEtape('code');
       } else if (etape === 'code' && err instanceof ApiError && err.status === 422) {
@@ -177,6 +189,7 @@ export function useEntreeParTelephone({ onConnecte, onEmail, auSixiemeChiffre = 
     setEtape('numero');
     setCode('');
     setCodeRefuse(false);
+    setSecondFacteur('');
     setErreur(null);
     setVersionAcceptee(null);
   }

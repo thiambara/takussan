@@ -498,10 +498,10 @@ function CeQuiRepond({ demande, ecrit, fiche, exporter, messageErreur, fmt }: Ce
           </div>
         ) : null}
         <ul className="space-y-1.5 text-ui" data-testid="obligations">
-          <Obligation ok={o.open_leases === 0}>{o.open_leases === 0 ? t('effacement.aucunBail') : t('effacement.baux', { n: o.open_leases })}</Obligation>
-          <Obligation ok={o.pending_payments === 0}>
-            {o.pending_payments === 0 ? t('effacement.aucunPaiement') : t('effacement.paiements', { n: o.pending_payments })}
-          </Obligation>
+          {/* P345.07 (TCK-3985) — une ligne par famille non vide : une réservation ne se lit plus « paiement en attente ». */}
+          {FAMILLES_D_OBLIGATIONS.filter((famille) => o[famille] > 0).map((famille) => (
+            <Obligation key={famille} ok={false}>{t(`effacement.${famille}`, { n: o[famille] })}</Obligation>
+          ))}
           <Obligation ok>{t('effacement.pieces')}</Obligation>
         </ul>
       </section>
@@ -519,6 +519,8 @@ function CeQuiRepond({ demande, ecrit, fiche, exporter, messageErreur, fmt }: Ce
     </section>
   );
 }
+
+const FAMILLES_D_OBLIGATIONS = ['open_leases', 'payments_due', 'payouts_due', 'open_bookings'] as const;
 
 function Obligation({ ok, children }: { readonly ok: boolean; readonly children: ReactNode }) {
   const Icone = ok ? CircleCheck : CircleX;

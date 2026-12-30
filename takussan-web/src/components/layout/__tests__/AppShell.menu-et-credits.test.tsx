@@ -27,9 +27,12 @@ vi.mock('next/navigation', () => ({
 
 // P152.03 — les rôles système portent `properties.create` : l'action « Publier un bien » de
 // l'admin d'agence se juge par elle (sans lecture, le personnel n'a aucune entrée de création).
+// TCK-3441 — « Crédits » se juge par `boost.spend`, que porte le rôle système d'admin et pas celui d'agent.
+const droits = vi.hoisted(() => ({ liste: [] as string[] }));
 vi.mock('@/hooks/useCan', () => ({
-  useMyCapabilities: () => ({ data: { data: { agency_id: 1, capabilities: ['properties.create'] } } }),
+  useMyCapabilities: () => ({ data: { data: { agency_id: 1, capabilities: droits.liste } } }),
 }));
+const droitsDuRole = (roles: readonly string[]) => ['properties.create', ...(roles.includes('agency_admin') ? ['boost.spend'] : [])];
 
 // Les compteurs et le solde sondent le réseau : ce fichier éprouve leur RENDU.
 // TCK-2479 — le compte des non-lus est réglable : la bande « À traiter » doit paraître dans le tiroir.
@@ -61,7 +64,8 @@ function utilisateur(roles: UserRole[]): User {
   return { id: 1, first_name: 'Awa', last_name: 'Diop', full_name: 'Awa Diop', email: 'awa@example.test', roles } as unknown as User;
 }
 
-function monter(roles: UserRole[], acces?: AccesAdmin) {
+function monter(roles: UserRole[], acces?: AccesAdmin, capacites = droitsDuRole(roles)) {
+  droits.liste = capacites;
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const coque = (
     <AppShell user={utilisateur(roles)} agencyIsStandard>
@@ -210,14 +214,33 @@ describe('TCK-642, repris par TCK-2491 — le solde dans la colonne et le menu d
     monter(['agency_admin']);
     const entree = within(colonne()).getByRole('link', { name: nomNormalise('Crédits : 1 250 crédits') });
     expect(entree).toHaveAttribute('href', '/app/credits');
-    // TCK-2742 — l'entrée du menu prend la carte des maquettes ; la ligne du compte garde ses pièces (AC3).
-    expect(entree.querySelector('svg.lucide-credit-card')).not.toBeNull();
+    // P288.06 (TCK-3506) — l'entrée du menu porte les pièces, comme la ligne du compte : la carte est à « Paiements ».
+    expect(entree.querySelector('svg.lucide-coins')).not.toBeNull();
     const menu = await ouvrirLeMenuDuCompte();
     const ligne = menu.querySelector('[data-slot="solde-du-compte"]')!;
     expect(ligne.textContent?.replace(/\s/g, ' ')).toBe('Crédits1 250');
     // TCK-2795 (AC1) — au caractère près : le solde groupe par U+00A0, comme les montants ; U+202F échoue.
     expect(ligne.querySelector('.tabular-nums')?.textContent).toBe('1 250');
     expect(ligne.querySelector('svg.lucide-coins')).not.toBeNull();
+  });
+
+  // TCK-3441 (P291.06) — la capacité, pas le rôle : l'agent qui la tient a l'entrée et le solde.
+  it('agent qui tient `boost.spend` : l’entrée « Crédits » et le solde du menu du compte', async () => {
+    soldeMock.mockReturnValue(1250);
+    monter(['agent'], undefined, ['properties.create', 'boost.spend']);
+    // Sous « Plus », replié : la disposition de l'agent ne place pas cette page.
+    expect(within(colonne()).getByRole('link', { name: nomNormalise('Crédits : 1 250 crédits'), hidden: true })).toHaveAttribute('href', '/app/credits');
+    const menu = await ouvrirLeMenuDuCompte();
+    expect(menu.querySelector('[data-slot="solde-du-compte"]')).not.toBeNull();
+  });
+
+  it('admin dont le rôle retire `boost.spend` : ni entrée, ni solde, ni lecture', async () => {
+    soldeMock.mockReturnValue(1250);
+    monter(['agency_admin'], undefined, ['properties.create']);
+    for (const [options] of soldeMock.mock.calls) expect(options.enabled).toBe(false);
+    expect(colonne().querySelector('a[href="/app/credits"]')).toBeNull();
+    const menu = await ouvrirLeMenuDuCompte();
+    expect(menu.querySelector('[data-slot="solde-du-compte"]')).toBeNull();
   });
 
   it('sans droit sur le portefeuille : ni ligne de solde, ni lecture du solde (AC2)', async () => {
@@ -245,7 +268,7 @@ describe('TCK-642, repris par TCK-2491 — le solde dans la colonne et le menu d
     const entree = within(tiroir).getByRole('link', { name: 'Crédits : 12 crédits' });
     expect(entree).toHaveAttribute('href', '/app/credits');
     expect(entree).toHaveTextContent('12');
-    expect(entree.querySelector('svg.lucide-credit-card')).not.toBeNull(); // TCK-2742
+    expect(entree.querySelector('svg.lucide-coins')).not.toBeNull(); // P288.06 (TCK-3506)
   });
 });
 

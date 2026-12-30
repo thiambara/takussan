@@ -119,6 +119,31 @@ describe('/app/properties/new — le quota avant l’assistant (TCK-627)', () =>
     });
   });
 
+  // TCK-3678 (P316.03) — publier fait relire la page par le serveur : le refus démontait l'assistant avant sa sortie.
+  it('la limite atteinte PAR l’annonce en cours laisse l’assistant ouvert ; à l’entrée suivante, le refus', async () => {
+    mockQuota.mockResolvedValue({ limit: 5, used: 4, can_create: true });
+    const { rerender, unmount } = render(withIntl(await Page()));
+    const assistant = screen.getByTestId('assistant');
+
+    mockQuota.mockResolvedValue({ limit: 5, used: 5, can_create: false });
+    rerender(withIntl(await Page()));
+    expect(screen.getByTestId('assistant')).toBe(assistant);
+    expect(screen.queryByTestId('quota-atteint')).not.toBeInTheDocument();
+
+    unmount();
+    render(withIntl(await Page()));
+    expect(screen.getByTestId('quota-atteint')).toBeInTheDocument();
+    expect(screen.queryByTestId('assistant')).not.toBeInTheDocument();
+  });
+
+  it('la limite relevée pendant que le refus est affiché ouvre l’assistant', async () => {
+    mockQuota.mockResolvedValue({ limit: 5, used: 5, can_create: false });
+    const { rerender } = render(withIntl(await Page()));
+    mockQuota.mockResolvedValue({ limit: 50, used: 5, can_create: true });
+    rerender(withIntl(await Page()));
+    expect(screen.getByTestId('assistant')).toBeInTheDocument();
+  });
+
   it('une proposition ne lit pas le quota', async () => {
     mockGetMe.mockResolvedValue({ id: 1, roles: ['owner'] });
 

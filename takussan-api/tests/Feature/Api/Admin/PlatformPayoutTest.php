@@ -390,7 +390,11 @@ class PlatformPayoutTest extends TestCase
         }
         $nets = array_sum(array_map(fn (array $p) => (float) $p['net'], $data['payments']));
         $this->assertSame((float) $payout->net_amount, $nets);
-        $this->assertEquals(['booking' => ['count' => 2, 'gross' => 140000.0, 'fees' => 7000.0], 'lease' => ['count' => 2, 'gross' => 70000.0, 'fees' => 3500.0]], $data['breakdown']);
+        $this->assertEquals([
+            'booking' => ['count' => 2, 'gross' => 140000.0, 'fees' => 7000.0],
+            'lease' => ['count' => 2, 'gross' => 70000.0, 'fees' => 3500.0],
+            'invoice' => ['count' => 0, 'gross' => 0.0, 'fees' => 0.0],
+        ], $data['breakdown']);
     }
 
     /** TCK-3043 — la même ressource sert l'agence : ni le nom des opérateurs ni les lignes n'y sortent. */
@@ -487,5 +491,39 @@ class PlatformPayoutTest extends TestCase
         ])->assertOk();
 
         $this->assertSame('2026-05-15 10:00:00', $payout->refresh()->getRawOriginal('processed_at'));
+    }
+
+    /** TCK-4095 (P395.01) — un virement fait ne se date pas dans l'avenir. */
+    public function test_un_virement_ne_se_date_pas_dans_le_futur(): void
+    {
+        $this->travelTo('2026-12-10 09:00:00');
+        $this->actingAsRole('super_admin');
+        $payout = PlatformPayout::factory()->create([
+            'agency_id' => Agency::factory()->create()->id,
+            'status' => PlatformPayoutStatus::Approved,
+            'approved_by' => User::factory()->create()->id,
+        ]);
+        $url = "/api/admin/payouts/{$payout->id}/mark-paid";
+
+        $this->postJson($url, ['processed_at' => '2026-12-11T00:00:00Z', 'payment_reference' => 'VIR-9'])
+            ->assertStatus(422)->assertJsonValidationErrors(['processed_at']);
+        $this->assertSame(PlatformPayoutStatus::Approved, $payout->refresh()->status);
+
+        // Le jour même, tel que l'écran l'envoie.
+        $this->postJson($url, ['processed_at' => '2026-12-10T00:00:00.000Z', 'payment_reference' => 'VIR-9'])->assertOk();
+    }
+
+    /** TCK-4095 (P395.02) — une période qui n'est pas finie ne se clôt pas, ni ne se prévisualise. */
+    public function test_une_periode_a_venir_ne_se_clot_pas(): void
+    {
+        $this->travelTo('2026-12-10 09:00:00');
+        $this->actingAsRole('super_admin');
+
+        foreach (['/api/admin/payouts/close-period/preview', '/api/admin/payouts/close-period'] as $url) {
+            $this->postJson($url, ['period_end' => '2026-12-31'])
+                ->assertStatus(422)->assertJsonValidationErrors(['period_end']);
+        }
+
+        $this->postJson('/api/admin/payouts/close-period/preview', ['period_end' => '2026-12-10'])->assertOk();
     }
 }

@@ -2,10 +2,10 @@
 
 namespace Tests\Feature\Lease;
 
-use App\Models\Activity;
 use App\Models\Agency;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Lease;
+use App\Models\LeaseRentReview;
 use App\Models\Property;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -70,8 +70,9 @@ class LeaseNextRevisionDateTest extends ApiTestCase
 
     private function revise(Lease $lease, string $le): void
     {
-        $log = activity('Lease')->performedOn($lease)->event('lease_rent_reviewed')->log('lease_rent_reviewed');
-        Activity::query()->whereKey($log->id)->update(['created_at' => $le]);
+        LeaseRentReview::query()->forceCreate([
+            'lease_id' => $lease->id, 'old_rent' => 100_000, 'new_rent' => 105_000, 'effective_date' => substr($le, 0, 10), 'created_at' => $le,
+        ]);
     }
 
     public function test_ac2_un_bail_commence_le_1er_juillet_2026_se_revise_le_1er_juillet_2027(): void

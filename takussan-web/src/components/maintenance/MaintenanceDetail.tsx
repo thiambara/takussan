@@ -1,6 +1,8 @@
 'use client';
 
+import { AvisDAgenceSuspendue } from '@/components/agency/AvisDAgenceSuspendue';
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 
@@ -18,6 +20,8 @@ import {
   MaintenancePriorityBadge,
   MaintenanceStatusBadge,
 } from './MaintenanceStatusBadge';
+import { LeLocatairePropose } from './LeLocatairePropose';
+import { ConsignesDAcces } from '@/components/maintenance/ConsignesDAcces';
 import { MaintenanceAccessKit } from './MaintenanceAccessKit';
 import { MaintenanceAssignmentBlock } from './MaintenanceAssignmentBlock';
 import { MaintenanceCompleteForm } from './MaintenanceCompleteForm';
@@ -113,18 +117,20 @@ function MaintenanceDetailBody({ request }: { readonly request: MaintenanceReque
             <dt className="font-semibold uppercase tracking-wide">{t('actual_cost')}</dt>
             <dd className="mt-0.5 whitespace-nowrap text-foreground">
               {request.actual_cost !== null
-                ? formatCurrency(request.actual_cost, locale)
+                ? formatCurrency(request.actual_cost, locale, { currency: request.property?.agency?.currency ?? 'XOF' })
                 : '—'}
             </dd>
           </div>
         </dl>
       </header>
 
+      <LeLocatairePropose request={request} />
       {/* Le prestataire : « J'accepte / Je refuse » d'abord, puis son kit de terrain. */}
       <MaintenanceProviderResponse request={request} />
       <MaintenanceAccessKit request={request} />
 
       {abilities?.can_assign ? <MaintenanceAssignmentBlock request={request} /> : null}
+      <ConsignesDAcces request={request} />
 
       <MaintenanceStepper request={request} />
       <QuoteCard request={request} />
@@ -133,6 +139,7 @@ function MaintenanceDetailBody({ request }: { readonly request: MaintenanceReque
 
       <MaintenanceResolutionResponse request={request} />
 
+      <AvisDAgenceSuspendue suspension={request.agency_suspension} />
       <StatusActions request={request} onComplete={() => setCompleteOpen(true)} />
 
       {completeOpen && abilities?.can_complete ? (
@@ -215,7 +222,10 @@ function StatusActions({
   const t = useTranslations('maintenance.detail');
   const tStatus = useTranslations('maintenance.status');
   const tAnnulation = useTranslations('maintenance.annulation');
+  const router = useRouter();
   const transition = useTransitionMaintenanceStatus(request.id);
+  // P322.07 — la fiche du bien, gardée par Next, compterait encore cette intervention au retour.
+  const relireLaPage = () => router.refresh();
   // TCK-2918 — « Annulée » ouvre la saisie du motif : l'API le refuse sans (ADR-0118 § 1).
   const [annulation, setAnnulation] = useState(false);
 
@@ -255,7 +265,7 @@ function StatusActions({
             type="button"
             variant={next === 'cancelled' ? 'outline' : 'default'}
             disabled={transition.isPending}
-            onClick={() => (next === 'cancelled' ? setAnnulation(true) : transition.mutate({ status: next }))}
+            onClick={() => (next === 'cancelled' ? setAnnulation(true) : transition.mutate({ status: next }, { onSuccess: relireLaPage }))}
             className="h-11 sm:h-9"
           >
             {tStatus(next)}
@@ -267,7 +277,17 @@ function StatusActions({
         onOpenChange={setAnnulation}
         titre={request.title}
         enCours={transition.isPending}
-        onConfirmer={(reason) => transition.mutate({ status: 'cancelled', reason }, { onSuccess: () => setAnnulation(false) })}
+        onConfirmer={(reason) =>
+          transition.mutate(
+            { status: 'cancelled', reason },
+            {
+              onSuccess: () => {
+                setAnnulation(false);
+                relireLaPage();
+              },
+            },
+          )
+        }
         erreur={annulation && transition.isError ? t('transition_error') : null}
       />
       {transition.isError ? (

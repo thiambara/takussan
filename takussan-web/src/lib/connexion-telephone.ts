@@ -1,4 +1,4 @@
-import { apiRequest } from './api';
+import { ApiError, apiRequest } from './api';
 import type { AuthResponse } from './auth';
 import type { Locale } from '@/i18n/config';
 import { codeApercu } from './otp-preview';
@@ -87,4 +87,12 @@ export function exigeDoubleFacteur(
 export function exigeConditions(res: VerificationTelephoneReponse): res is ConditionsAAccepter {
   const conditions = res as { requires_terms?: unknown; terms_version?: unknown };
   return conditions.requires_terms === true && typeof conditions.terms_version === 'string';
+}
+
+/**
+ * TCK-3630 — le second facteur FAUX : l'API le rend en 401 (`requires_2fa: true`), donc par une erreur, jamais par une
+ * réponse. Le code SMS sert encore : seul le facteur est à ressaisir.
+ */
+export function secondFacteurRefuse(err: unknown): boolean {
+  return err instanceof ApiError && err.status === 401 && (err.data as { requires_2fa?: unknown } | null)?.requires_2fa === true;
 }

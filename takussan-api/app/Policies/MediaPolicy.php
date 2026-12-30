@@ -15,8 +15,9 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
  * `super_admin` bypass is already wired globally via Gate::before, so it
  * silently overrides every check here.
  *
- * Delete authorization: the owner of the underlying morph target (a user,
- * a property, etc.) can delete its own media. For targets that expose a
+ * TCK-3696 (P310.06) — no route deletes a media row any more: `delete` is the ownership
+ * rule `sign` delegates to. The owner of the underlying morph target (a user,
+ * a property, etc.) owns its media. For targets that expose a
  * `user_id` column we match by that. Users' own avatars match by the
  * target's primary key.
  */

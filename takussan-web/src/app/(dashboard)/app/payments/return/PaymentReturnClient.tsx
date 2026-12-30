@@ -9,6 +9,7 @@ import { FilDAriane } from '@/components/console/PageHeader';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { PaymentProviderPicker } from '@/components/payments/PaymentProviderPicker';
 import { CarteDuRetour } from '@/components/payments/retour/CarteDuRetour';
+import { telephoneDuBail } from '@/components/payments/locataire/resume';
 import { issueDuRetour, lireLeLien } from '@/components/payments/retour/issue-du-retour';
 import { useVerifyPayment, type GatewayPaymentType, type VerifyPaymentResult } from '@/hooks/useInitiatePayment';
 import { ApiError } from '@/lib/api';
@@ -74,7 +75,7 @@ function PaymentReturnInner() {
 
   // Le téléphone de l'agence, pour « Contacter l'agence » au remboursement (locataire seulement).
   const resume = useResumeDuLoyer({
-    enabled: (decision.issue === 'rembourse' || decision.issue === 'annulee') && lien?.type === 'lease-payments',
+    enabled: (decision.issue === 'rembourse' || decision.issue === 'dejaRembourse' || decision.issue === 'annulee') && lien?.type === 'lease-payments',
   });
 
   const enVerification = chargementMinimal || (lien !== null && serveur === null && erreur === null);
@@ -108,7 +109,9 @@ function PaymentReturnInner() {
                 void verify.refetch();
               }}
               onReessayer={() => setReessai(true)}
-              telephoneDeLAgence={resume.data?.data?.lease?.agency?.phone ?? resume.data?.data?.offline_payment?.agency_phone ?? null}
+              telephoneDeLAgence={telephoneDuBail(resume.data?.data, serveur?.payment?.lease_id)}
+              partEnTropARembourser={serveur?.excess_refund_pending === true}
+              dejaRegle={serveur?.already_settled === true}
               partPenaliteARembourser={serveur?.late_fee_refund_pending === true}
             />
           )}

@@ -100,8 +100,8 @@ const api = doublerLApi();
 /** Le texte, espaces insécables du format des nombres ramenés à des espaces. */
 const texte = (el: Element) => (el.textContent ?? '').replace(/[  ]/g, ' ');
 
-function monterLeJournal() {
-  api.sur('GET', '/api/admin/audit', PAGE);
+function monterLeJournal(data: readonly ActiviteNommee[] = JEU) {
+  api.sur('GET', '/api/admin/audit', { ...PAGE, data });
   api.sur('GET', '/api/admin/super-admins', { data: { super_admins: [{ id: 5, level: 'super_admin', first_name: 'Mariama', last_name: 'Diallo', email: 'm@takussan.sn' }], pending_invitations: [] } });
   return rendre(<JournalDAudit />, { compte: COMPTE, gestes: SUPER });
 }
@@ -129,6 +129,24 @@ describe('AC4 — les phrases de la maquette, mot pour mot', () => {
     expect(derniereLecture().has('include')).toBe(false);
   });
 
+  // TCK-4028 (P348.06) — le motif se lit en clair ; la phrase de bas de panneau dit ce que fait la purge.
+  it.each([
+    ['écrit en mots', { reason: 'Bloquée par erreur' }, 'Bloquée par erreur'],
+    ['choisi et précisé', { reason: 'Insulte.', reason_code: 'offensive' }, 'Propos injurieux — Insulte.'],
+    ['d’un refus de bien', { rejection_reason: 'Photos floues.', rejection_reason_code: 'other' }, 'Photos floues.'],
+    ['absent', { amount: 5 }, null],
+    ['une cause technique, sans libellé', { reason: 'property_deleted' }, null, 'maintenance.cancelled_property_deleted'],
+  ])('le panneau : un motif %s', async (_cas, properties, attendu, event = 'super_admin_account_unlocked') => {
+    monterLeJournal([{ ...DEBLOCAGE, event, properties }]);
+    await userEvent.click(within(await screen.findByTestId('entree-1')).getByRole('button'));
+    const panneau = await screen.findByTestId('panneau-entree');
+    const motif = within(panneau).queryByText('Motif', { selector: 'dt' });
+    if (attendu === null) expect(motif).toBeNull();
+    else expect(motif?.nextElementSibling).toHaveTextContent(attendu);
+    expect(panneau.querySelector('details pre')).toHaveTextContent(Object.keys(properties)[0]);
+    expect(panneau).toHaveTextContent('Une entrée du journal ne se modifie pas à la main ; elle s’efface au terme de sa durée de conservation.');
+  });
+
   it('le panneau : la phrase entière, l’avant → après, « Fait en consultant le compte de … » avec l’opérateur', async () => {
     const user = userEvent.setup();
     monterLeJournal();
@@ -143,6 +161,29 @@ describe('AC4 — les phrases de la maquette, mot pour mot', () => {
     const consultation = await screen.findByTestId('fait-en-consultation');
     expect(texte(consultation)).toBe('Fait en consultant le compte de Fatou Sow, par Ibrahima Fall');
     expect(document.body.textContent).not.toMatch(/[Ii]mpersonation/);
+  });
+});
+
+describe('TCK-3379 — un réglage qu’une agence change pour elle-même', () => {
+  it('la phrase porte le libellé et l’agence ; le panneau nomme le réglage, avant → après, jamais sa clé', async () => {
+    const user = userEvent.setup();
+    const activite: ActiviteNommee = {
+      ...REGLAGE,
+      id: 5,
+      event: 'agency_setting_updated',
+      log_name: 'Agency',
+      subject: { type: 'agency', id: 7, label: 'Dakar Immo' },
+    };
+    api.sur('GET', '/api/admin/audit', { ...PAGE, data: [activite] });
+    api.sur('GET', '/api/admin/super-admins', { data: { super_admins: [], pending_invitations: [] } });
+    rendre(<JournalDAudit />, { compte: COMPTE, gestes: SUPER });
+
+    const entree = await screen.findByTestId('entree-5');
+    expect(texte(within(entree).getByTestId('phrase-d-action'))).toBe("Mariama Diallo — Réglage de l'agence modifié · Dakar Immo");
+    await user.click(within(entree).getByRole('button'));
+    const change = within(await screen.findByTestId('panneau-entree')).getByTestId('avant-apres');
+    expect(change).toHaveTextContent(/Pénalité de retard d’un bail neuf\s*:\s*avant\s*5\s%\s*après\s*3\s%/);
+    expect(change).not.toHaveTextContent('lease.late_fee_percent');
   });
 });
 

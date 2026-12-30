@@ -17,6 +17,7 @@ import {
   phoneSendOtpAction,
   phoneVerifyOtpAction,
 } from '@/app/actions/security';
+import { numeroDejaVerifie } from '@/lib/numero-deja-verifie';
 import { isE164, normalizePhoneInput } from '@/lib/phone';
 import { useAuth } from '@/context/AuthContext';
 import { CaseWhatsApp } from '@/components/profile/security/CaseWhatsApp';
@@ -54,7 +55,7 @@ const ADRESSE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export function ProfileContactSection({ user }: ProfileContactSectionProps) {
   const t = useTranslations('profile.contact');
   const tCommon = useTranslations('common.actions');
-  const { setUser, user: contextUser } = useAuth();
+  const { setUser, refreshUser, user: contextUser } = useAuth();
   const idFormulaire = useId();
   const [bio, setBio] = useState(user.bio ?? '');
   const [phone, setPhone] = useState(user.phone ?? '');
@@ -135,10 +136,11 @@ export function ProfileContactSection({ user }: ProfileContactSectionProps) {
       return;
     }
     setSavedPhone(result.user.phone ?? '');
-    setPhone(result.user.phone ?? '');
+    // P378.08 (TCK-4078) — un numéro ou une adresse retapés pendant l'envoi restent à enregistrer.
+    setPhone((courant) => (courant === phone ? (result.user.phone ?? '') : courant));
     setPhoneVerified(Boolean(result.user.phone_verified_at));
     setSavedEmail(result.user.email ?? '');
-    setEmail(result.user.email ?? '');
+    setEmail((courante) => (courante === email ? (result.user.email ?? '') : courante));
     setEmailVerified(Boolean(result.user.email_verified_at));
     setEmailFeedback(null);
     setOtpSent(false);
@@ -184,11 +186,23 @@ export function ProfileContactSection({ user }: ProfileContactSectionProps) {
     });
   }
 
+  /**
+   * P340.04 (TCK-3942) — déjà vérifié (réponse perdue, autre onglet) : le compte relu le dit, et le bloc du code
+   * disparaît avec le refus. Illisible, il ne prouve rien : le refus reste affiché.
+   */
+  async function relireDejaVerifie(message: string) {
+    await refreshUser();
+    setOtpSent(false);
+    setOtpCode('');
+    setOtpFeedback({ ok: false, message });
+  }
+
   function handleSendOtp() {
     setOtpFeedback(null);
     startOtpTransition(async () => {
       const result = await phoneSendOtpAction();
       if (!result.ok) {
+        if (numeroDejaVerifie(result)) return relireDejaVerifie(result.message);
         setOtpFeedback({ ok: false, message: result.message });
         return;
       }
@@ -207,6 +221,7 @@ export function ProfileContactSection({ user }: ProfileContactSectionProps) {
     startOtpTransition(async () => {
       const result = await phoneVerifyOtpAction(otpCode);
       if (!result.ok) {
+        if (numeroDejaVerifie(result)) return relireDejaVerifie(result.message);
         setOtpFeedback({ ok: false, message: result.message });
         return;
       }
@@ -277,7 +292,7 @@ export function ProfileContactSection({ user }: ProfileContactSectionProps) {
             </p>
           ) : (
             <p id="phone-hint" className="mt-1.5 text-xs text-muted-foreground">
-              {t('phoneAide')}
+              {t('phoneAide')} {t('phonePublie')}
             </p>
           )}
           {/* TCK-633 (lot C) — la case WhatsApp vaut pour le numéro ENREGISTRÉ et vérifié. */}

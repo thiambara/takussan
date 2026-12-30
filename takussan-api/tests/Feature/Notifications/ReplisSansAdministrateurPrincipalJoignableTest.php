@@ -60,6 +60,7 @@ class ReplisSansAdministrateurPrincipalJoignableTest extends TestCase
         $lease = Lease::factory()->active()->create([
             'tenant_id' => Customer::factory()->create(['user_id' => $locataire->id])->id,
             'agency_id' => $this->agency->id,
+            'start_date' => now()->subMonth(),
         ]);
         TenantOnboardingChecklist::create(['lease_id' => $lease->id, 'user_id' => $locataire->id])
             ->forceFill(['created_at' => now()->subDays(8)])->save();

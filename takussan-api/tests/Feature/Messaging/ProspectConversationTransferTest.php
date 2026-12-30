@@ -4,6 +4,7 @@ namespace Tests\Feature\Messaging;
 
 use App\Models\Conversation;
 use App\Models\Enums\CollaboratorRole;
+use App\Models\Profiles\AgentProfile;
 use App\Models\Property;
 use App\Models\PropertyCollaborator;
 use App\Models\User;
@@ -43,6 +44,7 @@ class ProspectConversationTransferTest extends TestCase
         $this->agent = User::factory()->create();
         $this->prospect = User::factory()->create();
         $this->property = Property::factory()->published()->create(['user_id' => $this->owner->id]);
+        AgentProfile::factory()->create(['user_id' => $this->agent->id, 'agency_id' => $this->property->agency_id]);
         $this->collaboration = PropertyCollaborator::create([
             'property_id' => $this->property->id,
             'user_id' => $this->agent->id,

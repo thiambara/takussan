@@ -32,7 +32,8 @@ import { cn } from '@/lib/utils';
  */
 export interface AgencyAdminOnboardingWizardProps {
   readonly firstName: string;
-  readonly agencyName: string;
+  /** `null` : l'agence n'a pas pu être lue. */
+  readonly agencyName: string | null;
 }
 
 type Step = 'welcome' | 'two-factor';
@@ -99,7 +100,7 @@ export function AgencyAdminOnboardingWizard({
               {firstName.trim() ? t('welcome.title', { firstName: firstName.trim() }) : t('welcome.titleNoName')}
             </h1>
             <p className="mx-auto max-w-[52ch] text-sm leading-relaxed text-pretty text-muted-foreground">
-              {t('welcome.body', { agencyName })}
+              {agencyName ? t('welcome.body', { agencyName }) : t('welcome.bodyNoName')}
             </p>
           </div>
           <Button size="lg" className="h-11 w-full px-6 sm:w-auto" onClick={() => setStep('two-factor')}>

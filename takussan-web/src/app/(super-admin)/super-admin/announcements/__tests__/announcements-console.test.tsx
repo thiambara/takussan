@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AnnouncementsConsole } from '@/components/admin/super/announcements';
 import { SuperAdminShell } from '@/components/layout/SuperAdminShell';
@@ -106,7 +106,17 @@ const EN_DIFFUSION = annonce(1, {
   dismissals_count: 312,
 });
 
+/**
+ * L'heure est figée : la fin proposée se calcule à l'ouverture, tronquée à la minute, et le début part à l'instant de
+ * l'envoi. Sous l'horloge réelle, l'écart à 7 jours dépassait la minute dès que la saisie franchissait un changement
+ * de minute (run 51384771930 : 60 571 ms). Les secondes non nulles gardent la troncature visible.
+ */
+const MAINTENANT = new Date('2026-12-03T10:00:42.000Z');
+
+afterEach(() => vi.useRealTimers());
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(MAINTENANT);
   base = [EN_DIFFUSION, annonce(2, { title: { fr: 'Formation agents', en: 'Agent training', wo: null }, severity: 'warning' })];
   prochainId = 100;
   audience = { count: 3412, public_count: 3412, exact: true, computed_at: '2026-12-03T10:00:00Z' };
@@ -215,8 +225,7 @@ describe('AC8 — arrêter, relancer, dupliquer', () => {
     await u.click(within(tiroir).getByRole('button', { name: 'Enregistrer le brouillon' }));
     await waitFor(() => expect(corpsDe('POST', '/api/admin/announcements')).toHaveLength(1));
     const [corps] = corpsDe('POST', '/api/admin/announcements');
-    expect(corps).toMatchObject({ is_active: false, ends_at: null, segment: EN_DIFFUSION.segment });
-    expect(Math.abs(new Date(corps!.starts_at as string).getTime() - Date.now())).toBeLessThan(60_000);
+    expect(corps).toMatchObject({ is_active: false, starts_at: MAINTENANT.toISOString(), ends_at: null, segment: EN_DIFFUSION.segment });
   });
 });
 
@@ -246,8 +255,7 @@ describe('Le composeur', () => {
     const confirmation = await screen.findByTestId('confirmation-de-publication');
     const [brouillon] = corpsDe('POST', '/api/admin/announcements');
     expect(brouillon).toMatchObject({ is_active: false, segment: { audiences: ['tenants'] } });
-    const semaine = new Date(brouillon!.ends_at as string).getTime() - new Date(brouillon!.starts_at as string).getTime();
-    expect(Math.abs(semaine - 7 * 24 * 3600 * 1000)).toBeLessThan(60_000);
+    expect(brouillon).toMatchObject({ starts_at: MAINTENANT.toISOString(), ends_at: '2026-12-10T10:00:00.000Z' });
     // L'audience de la confirmation est celle de l'annonce ENREGISTRÉE (`announcement_id`).
     await waitFor(() => expect(corpsDe('POST', '/api/admin/announcements/audience').some((c) => c.announcement_id === 100)).toBe(true));
     expect(confirmation).toHaveTextContent('Locataires (bail actif) · toutes les agences · 100 %');
@@ -312,6 +320,44 @@ describe('Le composeur', () => {
     await u.click(within(tiroir).getByRole('button', { name: 'Enregistrer la correction' }));
     await waitFor(() => expect(corpsDe('PATCH', '/api/admin/announcements/1')).toHaveLength(1));
     expect(corpsDe('PATCH', '/api/admin/announcements/1')[0]).toMatchObject({ is_active: true, segment: EN_DIFFUSION.segment });
+  });
+
+  // P331.07 (TCK-3805, ADR-0154) — arrêter une annonce fausse pour la corriger est l'usage attendu.
+  describe('« Arrêter la diffusion » depuis le tiroir', () => {
+    async function ouvrirLaCorrection(titre?: string) {
+      const u = userEvent.setup();
+      monter();
+      await trouver('Nouveau : payez votre loyer par Wave');
+      await u.click(within(table()).getByRole('button', { name: 'Modifier « Nouveau : payez votre loyer par Wave »' }));
+      const tiroir = await screen.findByTestId('composeur-d-annonce');
+      if (titre) await u.type(within(tiroir).getByLabelText('Titre · français'), titre);
+      return { u, tiroir };
+    }
+
+    it('corrigée : le tiroir garde la saisie et dit « Arrêtée » ; « Enregistrer » ne relance pas l’annonce', async () => {
+      const { u, tiroir } = await ouvrirLaCorrection(' ou Orange Money');
+      await u.click(within(tiroir).getByRole('button', { name: 'Arrêter la diffusion' }));
+
+      expect(await within(tiroir).findByText('Arrêtée')).toBeInTheDocument();
+      expect(within(tiroir).getByLabelText('Titre · français')).toHaveValue('Nouveau : payez votre loyer par Wave ou Orange Money');
+      expect(tiroir).not.toHaveTextContent(/la correction s’applique immédiatement/);
+      expect(within(tiroir).queryByRole('button', { name: 'Arrêter la diffusion' })).toBeNull();
+      const enregistrer = within(tiroir).getByRole('button', { name: 'Enregistrer les modifications' });
+      await waitFor(() => expect(enregistrer).toHaveFocus());
+
+      await u.click(enregistrer);
+      await waitFor(() => expect(screen.queryByTestId('composeur-d-annonce')).toBeNull());
+      const [corps] = corpsDe('PATCH', '/api/admin/announcements/1');
+      expect(corps).toMatchObject({ is_active: false, title: { fr: 'Nouveau : payez votre loyer par Wave ou Orange Money' } });
+      expect(ligne('Nouveau : payez votre loyer par Wave ou Orange Money')).toHaveTextContent('Arrêtée');
+    });
+
+    it('rien de modifié : le tiroir se ferme', async () => {
+      const { u, tiroir } = await ouvrirLaCorrection();
+      await u.click(within(tiroir).getByRole('button', { name: 'Arrêter la diffusion' }));
+      await waitFor(() => expect(screen.queryByTestId('composeur-d-annonce')).toBeNull());
+      expect(corpsDe('PATCH', '/api/admin/announcements/1')).toHaveLength(0);
+    });
   });
 
   it('retirer tout le public d’une annonce ciblée le DIT à l’API (`segment: {}`)', async () => {

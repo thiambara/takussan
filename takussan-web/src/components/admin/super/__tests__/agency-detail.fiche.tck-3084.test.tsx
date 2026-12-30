@@ -1,15 +1,17 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { FournisseurDEnTete, useDeclarationDEnTete, type DeclarationDEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { ToastProvider } from '@/components/ui/toast';
 import type { PlatformAbilities } from '@/lib/platform-abilities';
 import { doublerLApi } from '@/test/api-simulee';
+import { simulerLaFenetre } from '@/test/fenetre-simulee';
 import { SUPER_ADMIN } from '@/test/habilitations';
 import { navigationDeTest } from '@/test/navigation-url';
 import { rendre } from '@/test/rendu';
-import { AgencyDetailPage } from '../agency-detail';
+import type { AdminAgencyDetail } from '@/types/super-admin';
+import { AgencyDetailHeader, AgencyDetailPage } from '../agency-detail';
 
 /**
  * TCK-3084 (audit 09, chantier E ; décisions 1a et 2a) — la fiche d'agence, par niveau. Absorbe les cas de TCK-3082
@@ -282,13 +284,13 @@ describe('AC6 — l’équipe en table', () => {
 });
 
 describe('AC7 — téléphone : la bande et son bouton, aucun geste d’abonnement', () => {
-  it('ni dans le menu « ⋯ », ni dans l’onglet Abonnement', async () => {
-    vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: query.includes('max-width: 767px'),
-      media: query,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-    }));
+  // P338.04 (TCK-3930) — « sous `md` » se lit en rem : à police agrandie, une fenêtre moyenne y est encore.
+  it.each([
+    [390, 16],
+    [800, 20],
+    [1000, 24],
+  ])('%i px, police %i : ni dans le menu « ⋯ », ni dans l’onglet Abonnement', async (largeur, police) => {
+    onTestFinished(simulerLaFenetre(largeur, { police }));
     const user = userEvent.setup();
     monterAvecLaBarre(SUPER_ADMIN, 'onglet=abonnement');
     expect(await screen.findByTestId('bande-a-decider')).toBeInTheDocument();
@@ -309,12 +311,7 @@ describe('AC7 — téléphone : la bande et son bouton, aucun geste d’abonneme
 
 describe('Fidélité — téléphone : la carte d’identité compacte de la maquette', () => {
   const auTelephone = () =>
-    vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: query.includes('max-width: 767px'),
-      media: query,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-    }));
+    onTestFinished(simulerLaFenetre(390));
 
   it('monogramme, « Dakar · Pro · 3 % », pastilles, puis la carte « Admin » — sans l’en-tête du bureau', async () => {
     auTelephone();
@@ -457,5 +454,94 @@ describe('Fiche d’agence — le titre de la page (generateMetadata)', () => {
     api.sur('GET', '/api/admin/me/abilities', { data: SUPER_ADMIN });
     api.refuser('GET', '/api/admin/agencies/1', 500, { message: 'Server Error' });
     expect((await pageServeur.generateMetadata({ params })).title).toBe('Agence · Console Takussan');
+  });
+});
+
+/** TCK-3738 (P318.06) — l'agence fermée se rouvre, puis reçoit un administrateur. */
+describe('agence fermée : la rouvrir, puis lui nommer un administrateur', () => {
+  const ouvrirLeMenu = async (agence: object, gestes = SUPER_ADMIN) => {
+    api.sur('GET', '/api/admin/agencies/1', { data: { ...AGENCE, ...agence } });
+    const user = userEvent.setup();
+    monter(gestes);
+    await user.click(await screen.findByTestId('menu-de-l-agence'));
+    return user;
+  };
+
+  it('fermée et vérifiée : « Rouvrir l’agence » demande la phrase et un motif', async () => {
+    api.sur('POST', '/api/admin/agencies/1/reopen', { data: null });
+    const user = await ouvrirLeMenu({ status: 'inactive', is_verified: true, without_administrator: true });
+    expect(screen.queryByRole('menuitem', { name: /Nommer/ })).toBeNull();
+    await user.click(await screen.findByRole('menuitem', { name: /Rouvrir l’agence/ }));
+    await user.type(screen.getByTestId('confirm-action-input'), 'ROUVRIR');
+    await user.type(screen.getByLabelText('Motif (gardé au journal)'), 'Reprise.');
+    await user.click(screen.getByTestId('confirm-action-submit'));
+    await waitFor(() => expect(api.appels('/api/admin/agencies/1/reopen')).toHaveLength(1));
+    expect(api.appels('/api/admin/agencies/1/reopen')[0].corps).toEqual({ reason: 'Reprise.' });
+  });
+
+  it('fermée et non vérifiée : aucun « Rouvrir »', async () => {
+    await ouvrirLeMenu({ status: 'inactive', is_verified: false });
+    await screen.findByRole('menuitem', { name: /Suspendre/ });
+    expect(screen.queryByRole('menuitem', { name: /Rouvrir/ })).toBeNull();
+  });
+
+  it('active, avec un administrateur : aucun « Nommer »', async () => {
+    await ouvrirLeMenu({ without_administrator: false });
+    await screen.findByRole('menuitem', { name: /Suspendre/ });
+    expect(screen.queryByRole('menuitem', { name: /Nommer/ })).toBeNull();
+  });
+
+  it('sans administrateur : nommer un membre', async () => {
+    api.sur('POST', '/api/admin/agencies/1/administrator', { data: { outcome: 'named', user_id: 5 } });
+    const user = await ouvrirLeMenu({ without_administrator: true });
+    await user.click(await screen.findByRole('menuitem', { name: /Nommer un administrateur/ }));
+    await user.type(screen.getByTestId('confirm-action-reason'), 'Reprise.');
+    expect(screen.getByTestId('confirm-action-submit')).toBeDisabled();
+    await user.click(screen.getByTestId('nommer-qui'));
+    await user.click(await screen.findByRole('option', { name: 'Awa Ndiaye' }));
+    await user.click(screen.getByTestId('confirm-action-submit'));
+    await waitFor(() => expect(screen.queryByTestId('confirm-action-submit')).toBeNull());
+    expect(api.appels('/api/admin/agencies/1/administrator')).toHaveLength(1);
+    expect(api.appels('/api/admin/agencies/1/administrator')[0].corps).toEqual({ reason: 'Reprise.', user_id: 5 });
+  });
+
+  it('sans administrateur : inviter une personne du dehors', async () => {
+    api.sur('POST', '/api/admin/agencies/1/administrator', { data: { outcome: 'invited', user_id: null } });
+    const user = await ouvrirLeMenu({ without_administrator: true });
+    await user.click(await screen.findByRole('menuitem', { name: /Nommer un administrateur/ }));
+    await user.click(screen.getByTestId('nommer-qui'));
+    await user.click(await screen.findByRole('option', { name: 'Une autre personne, par e-mail' }));
+    await user.type(screen.getByLabelText('Prénom'), 'Fatou');
+    await user.type(screen.getByLabelText('Nom'), 'Sarr');
+    await user.type(screen.getByTestId('confirm-action-reason'), 'Reprise.');
+    expect(screen.getByTestId('confirm-action-submit')).toBeDisabled();
+    await user.type(screen.getByLabelText('E-mail'), 'fatou@example.test');
+    await user.click(screen.getByTestId('confirm-action-submit'));
+    await waitFor(() => expect(screen.queryByTestId('confirm-action-submit')).toBeNull());
+    expect(api.appels('/api/admin/agencies/1/administrator')).toHaveLength(1);
+    expect(api.appels('/api/admin/agencies/1/administrator')[0].corps).toEqual({
+      reason: 'Reprise.', first_name: 'Fatou', last_name: 'Sarr', email: 'fatou@example.test',
+    });
+  });
+});
+
+describe('TCK-3871 — l’essai dit aussi la commission de la plateforme', () => {
+  const ESSAI = { ...AGENCE.plan, status: 'trialing', trial_ends_at: '2099-01-12T10:00:00+00:00', current_period_end: null };
+  const detail = (plan: object) => ({ ...AGENCE, plan }) as unknown as AdminAgencyDetail;
+  afterEach(() => api.sur('GET', '/api/admin/agencies/1', { data: AGENCE }));
+
+  it.each([
+    ['3.00', /^Essai · finit le 12 janv\. 2099 · 3\s?%$/],
+    [null, /^Essai · finit le 12 janv\. 2099$/],
+  ])('au bureau, commission %s', (fee_pct_effective, ligne) => {
+    rendre(<AgencyDetailHeader agency={detail({ ...ESSAI, fee_pct_effective })} />, { gestes: SUPPORT });
+    expect(screen.getByText(ligne)).toBeInTheDocument();
+  });
+
+  it.each([['3.00', /^Dakar · Essai · 3\s?%$/], [null, /^Dakar · Essai$/]])('au téléphone, commission %s', async (fee_pct_effective, ligne) => {
+    onTestFinished(simulerLaFenetre(390));
+    api.sur('GET', '/api/admin/agencies/1', { data: detail({ ...ESSAI, fee_pct_effective }) });
+    monter(SUPPORT);
+    expect(await screen.findByTestId('ligne-de-l-agence')).toHaveTextContent(ligne);
   });
 });

@@ -5,7 +5,10 @@ namespace App\Services\Billing;
 use App\Models\Agency;
 use App\Models\AgencySubscription;
 use App\Models\Enums\AgentProfileStatus;
+use App\Models\Enums\Currency;
+use App\Models\Enums\InvitationStatus;
 use App\Models\Enums\PropertyStatus;
+use App\Models\Invitation;
 use App\Models\Profiles\AgentProfile;
 use App\Models\Property;
 
@@ -46,6 +49,31 @@ class QuotaResolver
         $subscription = $this->currentSubscription($agency);
 
         return $subscription ? $this->effectivePlatformFeePct($subscription) : 0.0;
+    }
+
+    /** TCK-4098 — le plafond de la commission par paiement, en FCFA : la dérogation, à défaut le plan ; `null`, sans plafond. */
+    public function effectivePlatformFeeCap(AgencySubscription $subscription): ?float
+    {
+        $cap = $subscription->platform_fee_cap_xof_override ?? $subscription->plan?->platform_fee_cap_xof;
+
+        return $cap === null ? null : (float) $cap;
+    }
+
+    /**
+     * TCK-4098 — le taux et le plafond à figer sur un paiement de cette devise. Le plafond est en FCFA de l'Afrique de
+     * l'Ouest : aucune conversion n'existe, un paiement d'une autre devise n'en porte pas.
+     *
+     * @return array{pct: float, cap: float|null}
+     */
+    public function platformFeeTermsForAgency(int $agencyId, Currency|string|null $currency): array
+    {
+        $subscription = $this->currentSubscription($agencyId);
+        $code = $currency instanceof Currency ? $currency->value : ($currency ?? Currency::default()->value);
+
+        return [
+            'pct' => $subscription ? $this->effectivePlatformFeePct($subscription) : 0.0,
+            'cap' => $subscription && $code === Currency::XOF->value ? $this->effectivePlatformFeeCap($subscription) : null,
+        ];
     }
 
     public function effectiveLimits(AgencySubscription $subscription): array
@@ -95,6 +123,17 @@ class QuotaResolver
         ];
     }
 
+    /**
+     * TCK-3295 — les annonces que l'espace peut encore recevoir, pour le DIRE avant un geste qui en crée plusieurs ; `null` :
+     * rien ne le borne. Le même compte que {@see self::assertCanCreateActiveListing()}, qui les refuse une à une.
+     */
+    public function remainingListings(Agency|int $agency): ?int
+    {
+        ['limit' => $limit, 'used' => $used] = $this->listingUsage($agency);
+
+        return $limit === null ? null : max(0, $limit - $used);
+    }
+
     public function assertCanCreateActiveListing(Agency|int|null $agency): void
     {
         if (! $this->listingUsage($agency)['can_create']) {
@@ -105,7 +144,7 @@ class QuotaResolver
     /**
      * TCK-2669 (AC6) — l'usage du quota d'agents, dit à côté de celui des biens. Un agent compte
      * quand son profil est ACTIF : un brouillon (invitation en attente), un profil désactivé ou
-     * suspendu n'occupe pas de place. `assertCanAddAgent()` lit le même compte — une seule
+     * suspendu n'occupe pas de place. {@see self::assertCanAddAgent()} lit le même compte — une seule
      * définition, pour que l'affiché et le contrôlé ne divergent pas.
      *
      * @return array{limit: ?int, used: int}
@@ -123,12 +162,43 @@ class QuotaResolver
         return ['limit' => $limit === null ? null : (int) $limit, 'used' => $used];
     }
 
-    public function assertCanAddAgent(Agency $agency): void
+    /**
+     * P382.01 (TCK-4082) — un agent de plus prend une place : acceptation d'une invitation, réactivation, rôle d'agent
+     * donné. Refuse l'AJOUT, jamais ce qui existe : une agence déjà au-delà de son offre garde tous ses agents. À appeler
+     * dans la transaction qui ajoute : la ligne de l'agence est verrouillée, deux ajouts simultanés se comptent l'un l'autre.
+     */
+    public function assertCanAddAgent(Agency|int $agency, bool $parLInvite = false): void
     {
+        if ($this->agentUsage($agency)['limit'] === null) {
+            return;
+        }
+        Agency::query()->whereKey($agency instanceof Agency ? $agency->id : $agency)->lock('for no key update')->first(['id']);
         ['limit' => $limit, 'used' => $used] = $this->agentUsage($agency);
 
         if ($limit !== null && $used >= $limit) {
-            abort_code(422, 'quota.agents_exceeded');
+            // L'invité n'y peut rien : 409, et une phrase qui le renvoie vers l'agence.
+            $parLInvite ? abort_code(409, 'invitation.agency_team_full') : abort_code(422, 'quota.agents_exceeded');
         }
+    }
+
+    /**
+     * P382.01 (TCK-4082) — inviter un agent : les invitations encore ouvertes comptent aussi, pour qu'aucun invité ne
+     * trouve l'équipe complète en ouvrant son lien. `agentUsage()` ne les compte pas : elles n'occupent pas de place.
+     */
+    public function assertCanInviteAgent(Agency|int $agency): void
+    {
+        $this->assertCanAddAgent($agency);
+        ['limit' => $limit, 'used' => $used] = $this->agentUsage($agency);
+        if ($limit === null) {
+            return;
+        }
+
+        $ouvertes = Invitation::query()
+            ->where('agency_id', $agency instanceof Agency ? $agency->id : $agency)
+            ->where('invitable_type', (new AgentProfile)->getMorphClass())
+            ->where('status', InvitationStatus::Sent)
+            ->where('expires_at', '>', now())
+            ->count();
+        abort_code_if($used + $ouvertes >= $limit, 422, 'quota.agents_and_invitations_exceeded');
     }
 }

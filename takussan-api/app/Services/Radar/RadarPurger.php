@@ -10,6 +10,7 @@ use App\Models\Enums\RadarListingStage;
 use App\Models\Enums\RadarVerificationStatus;
 use App\Models\Property;
 use App\Models\RadarAdvertiser;
+use App\Models\RadarClaimReminder;
 use App\Models\RadarConsent;
 use App\Models\RadarListing;
 use App\Models\RadarListingSnapshot;
@@ -32,7 +33,8 @@ use Illuminate\Support\Facades\DB;
  *    (`proposal`, `input_snapshot`, `final_value`, `correction_diff`), pas leur ligne : le taux d'acceptation lit
  *    `usage_key`, `decision` et `decided_at`. Ses instantanés de collecte (TCK-2392, ADR-0080) sont supprimés, quelle que soit la
  *    raison de la purge ; la fiche oublie le passage qui l'a trouvée (`discovered_by_run_id`).
- * 2. **Un message** dont toutes les annonces sont purgées perd sa salutation, son résumé et son texte ; **une réponse non
+ * 2. **Un message** dont toutes les annonces sont purgées perd sa salutation, son résumé et son texte, et ses relances de
+ *    réclamation le leur avec lui (TCK-3189 : il porte le lien personnel) ; **une réponse non
  *    confirmée**, ses captures, sa transcription et son verdict. Une réponse CONFIRMÉE est la preuve de l'accord : elle reste
  *    avec le message qu'elle prouve (3).
  * 3. **La preuve d'un accord confirmé** vit tant qu'une annonce qu'elle couvre attend sa publication ou est en ligne, puis
@@ -62,7 +64,7 @@ final class RadarPurger
     private const COUNTERS = [
         'listings', 'media', 'suggestions', 'outreaches', 'replies', 'proofs', 'advertisers_cleared', 'advertisers_deleted',
         'retention_started', 'retention_reset', 'orphan_dirs', 'orphan_copies', 'published_listings',
-        'snapshots_deleted', 'embeddings_deleted',
+        'snapshots_deleted', 'embeddings_deleted', 'claim_reminders',
     ];
 
     public function __construct(
@@ -109,6 +111,7 @@ final class RadarPurger
         }
         $this->purgeUnconfirmedReplies($advertiserId, $counts);
         $this->purgeOutreaches($advertiserId, $counts);
+        $this->eraseClaimReminders($advertiserId, $counts);
         $this->clearAdvertisers($advertiserId, $counts);
 
         if (array_sum($counts) > 0) {
@@ -260,6 +263,21 @@ final class RadarPurger
                 $counts['outreaches']++;
             });
         }
+    }
+
+    /**
+     * TCK-3189 — les relances de réclamation d'un message vidé perdent leur texte au même passage. Jugé sur le message, le geste
+     * rattrape aussi celles d'un message vidé plus tôt.
+     *
+     * @param  array<string, int>  $counts
+     */
+    private function eraseClaimReminders(?int $advertiserId, array &$counts): void
+    {
+        $counts['claim_reminders'] += RadarClaimReminder::query()
+            ->where('message', '!=', '')
+            ->whereIn('radar_outreach_id', RadarOutreach::query()->where('message', '')->select('id'))
+            ->when($advertiserId !== null, fn ($query) => $query->where('radar_advertiser_id', $advertiserId))
+            ->update(['message' => '']);
     }
 
     /** Une sous-requête : les annonces non purgées que ce message couvre (`$outreachColumn`, colonne de la requête englobante). */

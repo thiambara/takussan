@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 
 import { TAB_VALUES } from '@/lib/finances/vue-argent';
@@ -18,6 +19,8 @@ const AGENCE = {
   overdue_count: 16,
   overdue_amount: 33_715_000,
   occupancy_rate_percent: 73,
+  occupancy_occupied_count: 65,
+  occupancy_eligible_count: 89,
 };
 
 describe('admin d’agence', () => {
@@ -29,7 +32,14 @@ describe('admin d’agence', () => {
     // AC2 — vers la liste des impayés : l'onglet « Impayés » d'« Argent », qu'« Argent » sait lire.
     expect(impayes.href).toBe('/app/agency/finances?tab=impayes');
     expect(TAB_VALUES).toContain(new URL(impayes.href, 'http://x').searchParams.get('tab'));
-    expect(c.find((x) => x.cle === 'occupation')).toMatchObject({ valeur: 73, forme: 'pourcent', contexte: { cle: 'biensLoues', n: 60 } });
+    expect(c.find((x) => x.cle === 'occupation')).toMatchObject({ valeur: 73, forme: 'pourcent', contexte: { cle: 'loues', occupes: 65, eligibles: 89 } });
+  });
+
+  it('TCK-3528 — sans la base servie, le taux n’a pas de contexte : jamais le compte des biens au statut « Loué »', () => {
+    const { occupancy_eligible_count, ...sans } = AGENCE;
+    void occupancy_eligible_count;
+    const c = chiffresDuMois({ persona: 'admin-agence', role: 'agency_admin', metrics: sans, agenceStandard: true });
+    expect(c.find((x) => x.cle === 'occupation')).not.toHaveProperty('contexte');
   });
 
   it('l’hôte (agence individuelle) : l’argent reste sous /app/payments', () => {

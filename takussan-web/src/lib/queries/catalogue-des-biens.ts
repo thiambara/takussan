@@ -176,7 +176,9 @@ export function requeteDuCatalogue(f: FiltresDuCatalogue): URLSearchParams {
 
 /** Sous `['super-admin', 'properties']`, que le retrait et l'archivage invalident. */
 export const CLE_DU_CATALOGUE = ['super-admin', 'properties'] as const;
-export const cleDuCatalogue = (f: FiltresDuCatalogue) => [...CLE_DU_CATALOGUE, 'liste', f] as const;
+/** Toutes les pages lues du catalogue, sans les fiches. */
+export const LISTES_DU_CATALOGUE = [...CLE_DU_CATALOGUE, 'liste'] as const;
+export const cleDuCatalogue = (f: FiltresDuCatalogue) => [...LISTES_DU_CATALOGUE, f] as const;
 export const cleDeLaFiche = (id: number) => [...CLE_DU_CATALOGUE, 'fiche', id] as const;
 
 export async function fetchCatalogueDesBiens(f: FiltresDuCatalogue): Promise<CatalogueDesBiens> {

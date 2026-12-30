@@ -15,6 +15,8 @@ return [
         'already_executed' => 'Suufeel bi ëpp na, jaarewul.',
         'grace_expired' => 'Waxtu wu nga manon a baña la, jeexna.',
         'has_obligations' => 'Kont bii am na ay liggéey yu des (bay, fey, faktiir walla resërwaasiyon) : war nañu leen jeexal balaa ñu koy far.',
+        'no_channel' => 'Ajoutez d\'abord une adresse e-mail ou un numéro à votre profil : nous y enverrons le code.',
+        'step_up_obligations' => 'Votre compte a encore des engagements en cours : terminez-les, puis redemandez un code.',
     ],
     'activity_log' => [
         'export_too_large' => 'Bari na lool ngir génne ko : wàññil seetu yi.',
@@ -33,33 +35,40 @@ return [
         'admin_email_taken' => 'Am na compte bu am e-mail administrateur bii ba noppi.',
         'admin_phone_taken' => 'Un compte existe déjà avec ce numéro vérifié du gérant.',
         'context_missing' => 'Amul benn agence bu dox.',
+        'currency_locked' => 'La devise de l\'agence ne peut pas être changée.',
         'id_required' => 'War nga wax agence bi.',
         'individual_no_custom_roles' => 'Ajance ind amul rol yu ñu defar ci boppam.',
         'individual_no_owner_invites' => 'Ajance ind doxoo mën inviter borom kër.',
         'individual_no_team' => 'Ajance ind amul kuréel mu mën a toppatoo.',
-        'kyc_not_verified' => 'KYC agence bi war nañu ko dëggal balaa ñuy dëggal agence bi.',
+        // TCK-3738 (P318.06) — rouvrir une agence fermée, puis lui nommer un administrateur.
+        'not_closed' => 'Cette agence n\'est pas fermée.',
+        'reopen_kyc_not_verified' => 'Le dossier de vérification de l\'agence n\'est plus valide : elle rouvre par une nouvelle décision sur ce dossier.',
+        'not_active' => 'Cette agence n\'est pas active : rouvrez-la d\'abord.',
+        'has_administrator' => 'Cette agence a déjà un administrateur : c\'est à lui de nommer les autres.',
         'not_suspended' => 'Ajaans bii taxawaluñu ko.',
-        'reinstate_first' => 'Ajaans bii dañu ko taxawal : neddi taxawal bi ci kanam, ak ab lay.',
         'staff_only' => 'Xibaar yii, liggéeykati ajaans bi rekk ñoo ko moom.',
         'standard_only' => 'Fonctionnalité bii, agence standard yi rekk ñoo ko am.',
         'suspended' => 'Ajaans bii dañu ko taxawal : sa bataaxal yi mën nañu leen jàng ak génne, waaye dara mënul soppiku.',
+        // TCK-3617 (P295.05) — le même refus, dit à qui n'est pas de l'agence.
+        'suspended_tiers' => "L'agence qui gère ce dossier est suspendue : ce geste n'est pas possible tant que la suspension dure. Vous pouvez toujours consulter le dossier, payer en ligne ce qui est dû, annuler votre visite ou votre réservation et donner votre préavis.",
     ],
     'agency_member' => [
-        'already_in_other_agency' => 'Jàngalekat bi nekk na ci beneen agence.',
         'cannot_remove_last_admin' => 'Du ñu mën digal mujj admin bi ci agence bi.',
         'cannot_remove_primary_admin' => 'Mën nañu digal admin bu njëkk bi.',
         'not_in_agency' => 'Jàngalekat bi nekkul ci agence bi.',
         'not_staff' => 'Ajaŋ walla njiitu ajaans bi rekk lañu mën a génne ci ekip bi ; boroom kër bokkul ci.',
         'portfolio_not_empty' => 'Ki nga bëgg a génne am na liggéey yu mu yor : jox ko keneen, walla nangu génne ko te kenn du ko jël.',
         'handover_conflict' => 'Liggéey yi mu yor soppiku nañu bi ñuy jox : dara jaxasul, def ko ba ñaareel.',
-        'user_not_found_by_email' => 'Ngemb bu email bi, jàngalekat amul.',
     ],
     'agency_role' => [
+        'capability_not_held' => 'Vous ne pouvez accorder que les droits que vous tenez vous-même.',
         'clone_type_mismatch' => 'Rôle bi ñu jële jubluwul ci benn xeetu profil.',
         'in_use' => 'Rôle bii dañu koy jëfandikoo: jox profil yi beneen rôle balaa ngay ko far.',
         'last_administrator' => 'Mujj administrateur agence bi la: rôle bii dina ko jële toppatoo rôle yi, te kenn du ko ko mën a delloo.',
         'not_clonable' => 'Rôle bii mënuñu ko duppi.',
         'other_agency' => 'Rôle bii ci beneen agence la bokk.',
+        'own_assignment' => 'Vous ne pouvez pas changer votre propre rôle dans l\'agence.',
+        'own_role' => 'Vous ne pouvez pas changer le rôle que vous portez.',
         'platform_capability' => 'Capacité bu plateforme bi rekk: :capabilities. Benn rôle agence mënu ko yor.',
         'profile_type_mismatch' => 'Rôle bii jubluwul ci benn xeetu profil.',
     ],
@@ -93,9 +102,12 @@ return [
             'suite_already_running' => 'Une évaluation complète est déjà en cours.',
         ],
         'evaluation_below_baseline' => "Ce modèle a été évalué sous la référence : indiquez un motif pour l'affecter quand même.",
+        'evaluation_usage_disabled' => 'Cet usage est coupé : rétablissez-le pour évaluer un modèle.',
         'model_in_use' => 'Ce modèle est encore employé. Chaînes en base : :roles. Modèles forcés : :usages. Chaînes de repli de la configuration : :fallback_roles.',
+        'model_kind_mismatch' => 'Ce modèle ne fait pas ce que ce rôle demande : choisissez-en un autre, ou corrigez sa nature dans le catalogue.',
         'model_not_in_config' => "Ce modèle n'a pas d'entrée dans la configuration : il se retire, il ne s'efface pas.",
         'model_unpriced' => "Ce modèle n'a pas de tarif : il ne peut pas être affecté.",
+        'no_text_model' => 'Ajoutez un modèle de texte pour tester cette connexion.',
         'provider_host_not_allowed' => "L'adresse de ce fournisseur n'est pas sur un hôte accepté.",
         'provider_key_missing' => "Aucune clé n'est configurée pour ce fournisseur.",
         'provider_redirected' => "Ce fournisseur a répondu par une redirection : la demande n'a pas été renvoyée.",
@@ -105,6 +117,10 @@ return [
         'role_unknown' => 'Rôle IA inconnu.',
         'usage_unknown' => 'Usage IA inconnu.',
     ],
+    'alert_rule' => [
+        'no_recipient' => 'Cette règle ne préviendrait personne : ajoutez un destinataire qui reçoit encore les alertes.',
+        'event_unknown' => 'Événement retiré : cette règle ne sonnera plus, son test est refusé.',
+    ],
     // TCK-3054 — la relance d'une annonce.
     'announcement' => [
         'not_stopped' => 'Seule une annonce arrêtée peut être relancée.',
@@ -112,7 +128,7 @@ return [
     'auth' => [
         'account_blocked' => 'Kont bii dañu ko tëj.',
         'insufficient_privileges' => 'Sañ-sañ yi doyuñu.',
-        'oauth_email_taken' => 'Am na compte bu am adrees e-mail bii ba noppi. Duggal ak sa baatu jàll, te nga takk sa compte ci sa paramètre yi.',
+        'oauth_email_taken' => 'Un compte existe déjà avec cette adresse e-mail. Entrez avec votre e-mail, ou réinitialisez votre mot de passe.',
         'oauth_not_configured' => 'Connexion bii configurerouñu ko.',
         'oauth_state_invalid' => 'Connexion bi jeex na walla baaxul. Tàmbaliwaatal.',
         'super_admin_required' => 'Super-administrateur yi rekk ñoo mën a dugg fii.',
@@ -126,6 +142,7 @@ return [
         // TCK-2873 (ADR-0110 § 5)
         'counter_offer_expired' => 'Cette contre-proposition a expiré : elle ne peut plus être acceptée ni déclinée.',
         'counter_offer_not_allowed' => 'Seule une offre d\'achat en attente peut recevoir une contre-proposition.',
+        'counter_offer_customer_without_account' => 'Ce client n\'a pas de compte : il ne pourrait pas répondre à une contre-offre.',
         'counter_offer_not_open' => 'Cette contre-proposition n\'attend plus de réponse : elle a été remplacée, déjà traitée, ou l\'offre n\'est plus en attente.',
         // TCK-2579
         'customer_required' => 'Une réservation saisie par l\'agence doit désigner un client.',
@@ -148,18 +165,34 @@ return [
         'kind_mismatch' => 'Cette nature de demande ne correspond pas au bien : une candidature vise une location au mois, une offre un bien à vendre.',
         // TCK-2893 (ADR-0110 § 3)
         'max_guarantors' => 'Une demande ne peut pas avoir plus de 3 garants.',
-        'not_found' => 'Wootu bi gisuñu ko.',
         'not_in_active_agency' => 'Wootu bii bokkul ci sa agence bu dox bi.',
         'not_pending_confirm' => 'Wootu buy xaar rekk lañu mën a dëggal.',
         'not_pending_reject' => 'Wootu buy xaar rekk lañu mën a bañ.',
+        // TCK-3697 (P309.04)
+        'customer_unavailable' => 'Cette fiche client n\'appartient pas à l\'agence du bien, ou vous n\'y avez pas accès.',
         'own_property' => 'Mënuloo woote sa kër boppam.',
         // TCK-2747 (décision 6 du porteur, 2026-11-12)
         'property_already_leased' => 'Ce logement est loué, ou un bail est en préparation, pour la date d\'entrée demandée : la candidature ne peut être acceptée que pour une entrée après la fin du bail.',
+        // TCK-3245 (P267.06, décision du porteur)
+        'property_deleted' => 'Ce bien a été supprimé : la demande ne peut plus être acceptée. Refusez-la pour prévenir le client.',
         'property_unavailable' => 'Kër gii nekkul ci woote.',
+        // TCK-3761 (P325.04, décision du porteur)
+        'stay_ended' => 'Ce séjour est terminé : la demande ne peut plus être acceptée. Refusez-la pour prévenir le client.',
     ],
     'booking_payment' => [
+        // TCK-3732 (P318.04)
+        'agency_closed' => "L'agence de ce séjour a fermé : il ne se paie plus. Vous pouvez annuler votre réservation.",
+        // P349.06 — « Saisi par erreur » : chaque refus dit quoi défaire.
+        'annul_in_payout' => 'Cet acompte est dans le reversement :reference, pas encore versé : annulez d\'abord ce reversement.',
+        'annul_not_paid' => 'Seul un paiement encaissé s\'annule.',
+        'annul_reconciled' => 'Cet acompte est rapproché de la banque : annulez d\'abord le rapprochement.',
+        'annul_refunded' => 'Cet acompte a déjà été remboursé, en tout ou en partie : il ne s\'annule plus.',
+        'annul_settled_online' => 'Ce paiement a été réglé en ligne : il passe par le fournisseur, il ne s\'annule pas ici.',
+        'booking_not_confirmed' => 'Cette demande n\'est pas encore acceptée : l\'acompte se paie une fois la réservation confirmée.',
         'booking_not_payable' => 'Cette réservation n\'est plus en attente ni confirmée : elle ne se paie plus.',
         'exceeds_remaining' => 'Ce montant dépasse le reste dû de la réservation (:remaining).',
+        'no_duplicate_to_refund' => 'Aucun encaissement ne reste à rembourser sur ce paiement.',
+        'duplicate_refund_by_platform' => 'Takussan a encaissé cette somme : son remboursement passe par Takussan.',
         'not_a_stay' => 'Seul un séjour se paie sur la réservation : une candidature ou une offre ne se règle pas ici.',
         'nothing_due' => 'Cette réservation est soldée : il ne reste rien à payer.',
         'receipt_unpaid' => 'Quittance bi, fay bu ñu fay ba noppi rekk la.',
@@ -178,10 +211,6 @@ return [
         'property_not_public' => 'Kër gu ñu siiwal te ñu koy gis rekk lañu mën a yokk gis-gis.',
         'stats_window_too_wide' => 'Diir bi mënul ëpp 92 fan.',
     ],
-    'business_enum' => [
-        'value_in_use' => 'Valeur bii dañu koy jëfandikoo, mënuñu ko far.',
-        'value_not_found' => 'Valeur bi gisuñu ko.',
-    ],
     'calendar' => [
         'feed_agency_required' => "Choisissez l'agence de votre lien d'agenda : vous travaillez pour plusieurs agences.",
         'feed_not_staff' => 'Lëkkalekaayu ajandaa bi, liggéeykatu ajaans ak prestataire yi rekk la.',
@@ -194,9 +223,13 @@ return [
         'unsafe_url' => 'Lien calendrier bii mënuñu koo jële : dafa wara nekk HTTPS te jëm ci benn service bu ubbeeku.',
     ],
     'commission' => [
+        // TCK-3710 (P314.08) — remettre à payer une ligne déjà due.
+        'already_due' => 'Cette commission est déjà à payer.',
         'not_due' => 'Komisiyoŋ bu ñu war a fey rekk lañu mën a bind ne fey nañu ko walla neenal ko.',
         // TCK-2661 — le solde groupé et la date du paiement.
         'settle_mismatch' => 'Ces commissions ne peuvent pas être soldées ensemble : elles doivent toutes appartenir au même bénéficiaire, dans votre agence.',
+        // P268.07 — un solde groupé est dans une seule devise.
+        'mixed_currencies' => 'Ces commissions sont dans des devises différentes : payez-les séparément.',
         'paid_before_earned' => 'La date de paiement précède la date à laquelle une commission a été acquise.',
     ],
     'credits' => [
@@ -212,6 +245,9 @@ return [
         'spotlight_key_reused' => 'Cette demande d’achat a déjà servi pour une autre ville : rouvrez le formulaire.',
     ],
     // TCK-3051 — une décision sur un fil signalé ne se prend qu'une fois.
+    'common' => [
+        'changed_since_read' => 'Le contenu a changé depuis que vous l\'avez lu. Relisez-le, puis recommencez.',
+    ],
     'conversation_report' => [
         'already_handled' => 'Les signalements de ce fil ont déjà été traités.',
     ],
@@ -247,6 +283,7 @@ return [
         'already_refunded' => 'Kaution bi delloo nañu ko ba noppi.',
         'amount_required' => 'Mbënd mi war a am, bu nu war a delloo.',
         'exceeds_remaining' => 'Mbënd mi gënal kaution bi des.',
+        'held_by_landlord' => 'Le bailleur a reçu cette caution : lui seul peut la rendre au locataire.',
         'lease_not_ended' => 'Luwé bi war a jeex walla mujj bala ñu delloo kaution.',
         'no_deposit' => 'Amul kaution bu ñuy delloo.',
         'not_collected' => 'Aucune caution n\'a été encaissée pour ce bail : rien n\'est à rembourser.',
@@ -255,6 +292,7 @@ return [
     'document' => [
         // TCK-2770 — l'archive d'un dossier du coffre
         'archive_empty' => 'Ce dossier ne contient aucun document à archiver.',
+        'archive_no_readable_file' => 'Aucune pièce de ce dossier n\'a pu être jointe. Déposez-les à nouveau.',
         'archive_too_large' => 'Ce dossier dépasse ce qu\'une archive peut réunir (:max_files documents, :max_mb Mo) : téléchargez ses documents un par un.',
         'archive_unavailable' => 'Les documents de ce dossier ne se téléchargent pas en archive.',
         'archive_render_busy' => 'Le service qui produit les documents est saturé : réessayez dans une minute.',
@@ -276,6 +314,8 @@ return [
         'pdf_uploader_missing' => 'Document bi mënuñu ko defar te amul ki ko def.',
         'unsupported_type' => 'Xeetu mbir mii mënul am document.',
         'verify_forbidden' => 'Administrateur yi rekk ñoo mën a dëggal document yi.',
+        // TCK-3429 (P289.05)
+        'version_file_missing' => 'Le fichier de cette version est introuvable : elle ne peut pas être restaurée.',
         'version_mismatch' => 'Version bii bokkul ci document bii.',
         'version_not_found' => 'Version bi gisuñu ko.',
     ],
@@ -364,6 +404,7 @@ return [
     'integration' => [
         'not_payment' => 'Intégration fay rekk moo am adrees notification.',
         'other_agency_forbidden' => 'Intégration yu sa agence rekk nga mën a toppatoo.',
+        'provider_retired' => 'Fournisseur retiré : cette intégration ne se teste plus, et ses identifiants ne se remplacent plus.',
     ],
     'inventory' => [
         'already_signed_landlord' => 'Boroom kër gi signer na état des lieux bii ba noppi.',
@@ -379,6 +420,11 @@ return [
         'entry_inventory_invalid' => 'Seule une entrée signée de ce bail, ou d\'un bail qu\'il renouvelle, peut être reprise par la sortie.',
         // TCK-2647 — un brouillon garde des éléments sans état ; la soumission les refuse.
         'unqualified_elements' => 'Chaque élément doit avoir un état avant la soumission à signature.',
+        // TCK-3553 (ADR-0098) — le retour en brouillon, et les photos lues avant chaque signature.
+        'cannot_return_to_draft' => 'Cet état des lieux ne peut plus revenir en brouillon : les deux parties l\'ont signé, ou il n\'attend pas de signature.',
+        'photo_missing' => 'Une photo est introuvable (pièce : :rooms). L\'agence doit la remplacer avant toute signature.',
+        'photo_missing_unnamed' => 'Une photo de cet état des lieux est introuvable. L\'agence doit la remplacer avant toute signature.',
+        'photos_unavailable' => 'Les photos de cet état des lieux ne peuvent pas être lues pour le moment. Réessayez dans quelques minutes.',
     ],
     // TCK-2646 (ADR-0098) — la signature du locataire sur le téléphone de l'agent, par code SMS.
     'inventory_signature' => [
@@ -387,11 +433,22 @@ return [
         'invalid_code' => 'Code invalide ou expiré.',
         'resend_too_soon' => 'Un code vient d\'être envoyé : patientez une minute avant d\'en demander un autre.',
         'sms_not_sent' => 'Le code n\'a pas pu partir par SMS : réessayez dans une minute, ou faites signer le locataire depuis son compte.',
+        'sms_limit_reached' => 'Trop de codes demandés par SMS en une heure : redemandez-en un dans :minutes min, ou faites signer depuis son propre compte.',
         'tenant_without_phone' => 'Le locataire n\'a pas de compte avec un numéro vérifié : il signe depuis son compte.',
+        'tenant_without_account' => 'Le locataire n\'a pas encore de compte : invitez-le depuis sa fiche, il pourra ensuite signer.',
         // TCK-2913 (ADR-0098, amendement A) — le code du bailleur part au numéro vérifié de son compte.
         'landlord_without_phone' => 'Le bailleur n\'a pas de compte avec un numéro vérifié : il signe depuis son compte, ou vous signez pour son compte.',
+        'signatory_unavailable' => 'Cette personne ne peut pas signer pour le moment.',
     ],
     'invitation' => [
+        // P382.01 (TCK-4082) — lu par l'invité.
+        'agency_team_full' => "L'agence a atteint le nombre d'agents de son offre. Demandez-lui de faire de la place, puis rouvrez ce lien.",
+        // TCK-3857 (ADR-0123, amendement du 2026-12-26) — un lien partagé que le code ne peut pas ouvrir.
+        'share_country_not_allowed' => 'Les codes par SMS ne sont pas envoyés vers cet indicatif : ce lien ne pourrait pas être ouvert. Invitez cette personne par e-mail.',
+        // TCK-3859 (ADR-0033, amendement du 2026-12-26) — un compte ne naît pas sans voie d'entrée.
+        'email_required_for_country' => "Les codes par SMS ne sont pas envoyés vers cet indicatif. Ajoutez l'adresse e-mail de cette personne : l'invitation partira par e-mail.",
+        'email_required' => 'Les codes de connexion ne sont pas envoyés vers ce numéro. Donnez une adresse e-mail pour créer votre compte.',
+        'email_taken' => "Cette adresse a déjà un compte. Demandez à l'agence de vous y inviter, ou donnez une autre adresse.",
         'already_member' => 'Ce compte est déjà membre de l\'agence sous ce profil : l\'invitation n\'a rien à ajouter.',
         'sms_daily_cap_reached' => 'Limu woote yi ci SMS ci bés bi jot na ci agence bi. Jéemaatal ëllëg, walla woo ko ci e-mail.',
         // TCK-2927 (ADR-0123 § 4) — invitation partagée : le lien ne prouve pas le numéro.
@@ -400,11 +457,16 @@ return [
         'profile_unavailable' => 'Le profil visé par cette invitation n\'est plus disponible (suspendu ou inactif). Demandez une nouvelle invitation à l\'agence.',
         'service_provider_profile_exists' => 'Ce compte a déjà un profil de prestataire. Demandez à l\'agence de vous inviter à l\'adresse ou au numéro de ce compte : l\'invitation rejoindra alors ce profil.',
         'email_mismatch' => 'Email bu nga dugg ci compte bi du jaadu ak email bu invitation bi.',
+        // TCK-3223 (P263.03) — le compte du destinataire est bloqué : le refus ne le nomme pas.
+        'recipient_unreachable' => 'Cette personne ne peut pas être jointe pour le moment.',
         'requires_login' => 'Email bii dafa am ab compte. Dugg al ngir nangu invitation bi.',
         'token_accepted' => 'Lëkkalekaay bi nanguwoon nañu ko.',
         'token_expired' => 'Lëkkalekaay bi jeex na.',
         'token_not_found' => 'Lëkkalekaay bi gisuñu ko.',
         'token_revoked' => 'Lëkkalekaay bi indi nañu ko ci suuf.',
+        // TCK-3225 (P263.04) — l'émetteur est bloqué : `suspended` à qui la relance, `token_suspended` à l'invité.
+        'suspended' => 'Cette invitation est suspendue. Annulez-la, puis envoyez-en une nouvelle.',
+        'token_suspended' => 'Cette invitation ne peut pas être acceptée pour le moment. Demandez-en une nouvelle à l\'agence.',
         'token_sent' => 'Lëkkalekaay bi ngir xaar la.',
         // P15.01 (TCK-2351) — la fiche visée a reçu un autre compte depuis l'envoi.
         'tenant_already_linked' => "Cette fiche a été rattachée à un autre compte depuis l'envoi de l'invitation. Demandez une nouvelle invitation à l'agence.",
@@ -412,18 +474,29 @@ return [
     'invoice' => [
         'amount_too_large' => 'Le montant total de la facture dépasse le maximum enregistrable.',
         'cannot_cancel' => 'Facture bii mënuñu ko neenal ni mu nekke léegi.',
+        'cannot_credit' => 'Seule une facture payée puis entièrement remboursée, sans avoir, reçoit un avoir.',
         'cannot_mark_paid' => 'Facture bii mënuñu ko màndargaal ni lu ñu fay ni mu nekke léegi.',
+        'cannot_reopen' => 'Seule une facture marquée payée, sans avoir, se remet à payer.',
+        'due_date_passed' => 'L\'échéance de la facture est passée. Choisissez-en une nouvelle pour l\'envoyer.',
         'foreign_target' => 'Bii bail walla bii réservation bokkul ci agence bu facture bi.',
+        'no_duplicate_to_refund' => 'Aucun encaissement ne reste à rembourser sur cette facture.',
+        'duplicate_refund_by_platform' => 'Takussan a encaissé cette somme : son remboursement passe par Takussan.',
         'not_draft_send' => 'Facture bu nekk brouillon rekk lañu mën a yónni.',
         'recipient_mismatch' => 'Le destinataire de la facture doit être le client de la réservation ou le locataire du bail.',
+        'reopen_paid_out' => 'Cette somme est déjà dans un reversement au bailleur : annulez d\'abord ce reversement.',
+        'exit_penalty_in_notice' => 'L\'indemnité de ce départ est encore attendue : renoncez-y depuis la fiche du bail, « Renoncer à l\'indemnité ».',
+        'reopen_reconciled' => 'Ce règlement est rapproché de la banque : annulez d\'abord le rapprochement.',
+        'reopen_settled_online' => 'Cette facture a été réglée en ligne : son paiement passe par le fournisseur, elle ne se remet pas à payer ici.',
         'status_transition_invalid' => 'Soppi statut facture bii nangouñu ko.',
         'target_not_billable' => 'Une réservation annulée, refusée ou expirée, ou un bail non signé, ne se facture pas.',
         'target_not_found' => 'Mbir mi ñuy facturer gisuñu ko.',
         'unsupported_target' => 'Xeetu mbir mii mënuñu ko facturer.',
     ],
     'kyc' => [
+        'document_file_missing' => 'Le fichier de cette pièce est introuvable.',
         'documents_missing' => 'Kayitu KYC yu des: :missing.',
         'locked' => 'Dossier KYC bu ñu dëggal, dañu koy tëj.',
+        'not_reopenable' => 'Seul un dossier KYC vérifié peut être rouvert.',
         'not_transitionable' => 'Dossier KYC bu ñu yónni rekk lañu mën a saytu.',
         'unknown_document_type' => 'Xeetu kayitu KYC bii xamuñu ko.',
         // TCK-3080 — « Prévenir l'agence » d'une échéance KYC, à la main.
@@ -439,9 +512,12 @@ return [
         'without_agency' => 'Laaj bii amul benn ajaans : du mën a nekk fiche kiliyaan.',
     ],
     'lease' => [
-        'cannot_terminate' => 'Luwé yi jàpp walla yi ñu baaxal rekk la ñu mën tas.',
+        'exit_penalty_not_due' => 'Aucune indemnité de départ n\'est à payer sur ce bail.',
+        'exit_penalty_paid' => 'L\'indemnité de départ est déjà réglée : on ne peut plus y renoncer.',
         'commission_forbidden' => 'Personelu ajaans bi rekk ñoo mën a tëral komisioŋ bi ak ki ko jëflante, su ñu leen may ubbi ay kontaraa.',
         'commission_locked' => 'Komisioŋ bi ak ki ko jëflante dañuy tëru ci kontaraa bu nekkagul ci jëfandikoo : bu ñu ko taalee, komisioŋ bi séddalees na ko ba noppi.',
+        'console_end_not_open' => 'La console ne met fin qu\'au bail en cours d\'un hôte particulier bloqué, quand personne d\'autre ne peut agir du côté du bailleur.', // P345.02
+        'currency_mismatch' => 'Le bail doit être dans la devise de l\'agence.',
         'guarantor_already_attached' => 'Garant bii takk nañu ko ci bail bi ba noppi.',
         // TCK-607 (n3) — ADR-0042, amendement du 2026-11-16.
         'guarantors_frozen' => 'Les garants d\'un bail signé sont figés : seul un bail renouvelé qui n\'a encore aucun garant peut en recevoir un.',
@@ -454,47 +530,92 @@ return [
         'abandon_has_payments' => 'Une échéance de ce brouillon est saisie : de l\'argent saisi ne disparaît pas avec un brouillon. Annulez-la, puis abandonnez le brouillon.',
         // TCK-2764 4a — seul un état des lieux engagé retient le brouillon ; un brouillon d'état des lieux part avec lui.
         'abandon_has_inventory' => 'Un état des lieux engagé — envoyé en signature, signé ou contesté — est établi sur ce brouillon : il ne disparaît pas avec lui. Ce brouillon ne peut donc pas être abandonné.',
-        'not_found' => 'Bail bi gisuñu ko.',
+        // ADR-0148 (TCK-3479)
+        'own_tenant' => 'Vous êtes le locataire de ce bail : un autre membre de l\'agence doit l\'établir.',
+        'property_already_leased' => 'Un autre bail est en cours sur ce bien à ces dates : celui-ci ne peut pas prendre effet. Changez ses dates, ou attendez la fin de l\'autre bail.',
+        // ADR-0148, amendement du 2026-12-25 (TCK-3610)
+        'property_already_sold' => 'Une vente de ce bien est déjà signée : celle-ci ne peut pas prendre effet. Annulez d\'abord l\'autre vente si elle n\'aboutit pas.',
+        // TCK-3774 (P326.03) — annuler une rupture quand un autre contrat a pris la place.
+        'notice_cancel_property_leased' => 'Un nouveau bail a été signé sur ce bien depuis le préavis : le départ ne s\'annule plus.',
+        'notice_cancel_property_sold' => 'Une autre vente de ce bien a été signée depuis : cette annulation ne se reprend plus.',
         'rent_review_above_contract_cap' => 'Kontra bi ñu xaatim dafa tëj soppi lowe bi ci :max % : mënuñu ko forcer. Jaaral ci yeesal bayle bi walla ab yokk bu ñu xaatim.',
-        'renewal_overlaps_paid_schedule' => 'Ab fey ci bayle bi am, ci jamono ji yeesal bi di jël, fey nañu ko ba noppi walla ñu ngi koy fey : yeesal bi du ko far. Delloo ko, walla nga tàmbali yeesal bi ginnaaw ko ; yeesal buy xaar xaatim, dañu koy dakkal, ba noppi defar beneen.',
+        'renewal_overlaps_paid_schedule' => 'Une échéance du bail en cours, dans la période que le renouvellement reprend, est déjà réglée ou en cours de règlement : le renouvellement ne l\'annule pas. Faites commencer le renouvellement après elle ; si elle a été marquée payée par erreur, annulez d\'abord cet encaissement. Un renouvellement déjà en attente de signature se résilie, puis s\'en crée un autre.',
         'termination_overlaps_paid_schedule' => 'Une échéance de loyer postérieure à la date de sortie est déjà réglée ou en cours de règlement : la résiliation ne l\'annule pas. Remboursez-la, puis résiliez.',
         'renewal_parent_not_renewable' => 'Bayle bi ñuy yeesal du dox ba tey (yégle walla dakkal) : yeesal bii mënul a am doole. Dakkal ko, ba noppi defar beneen su soxlawee.',
         // TCK-2753 (r0) — un bail échu ne se renouvelle ni sur un bien supprimé, ni au nom d'un bailleur parti.
         'renewal_property_deleted' => 'Le bien de ce bail a été supprimé : le bail ne se renouvelle plus. Créez un nouveau bail sur un bien de l\'agence.',
         'renewal_owner_departed' => 'Le propriétaire de ce bail a quitté l\'agence, ou son accès est suspendu : le bail ne se renouvelle plus à son nom.',
+        // TCK-3778 (P326.05, ADR-0151).
+        'sale_not_renewable' => 'Une vente ne se renouvelle pas. Pour la corriger, annulez-la, puis refaites un contrat.',
+        // ADR-0152 § 5 (TCK-3758)
+        'month_not_missing' => 'L\'un de ces mois n\'est pas signalé sans loyer, ou son loyer vient d\'être émis : relisez le bail.',
         'schedule_exists' => 'Échéancier bi defar nañu ko ba noppi.',
+        // ADR-0152 (TCK-3756)
+        'settled_month_out_of_range' => 'Le dernier mois réglé doit être compris entre :from et :to, au format AAAA-MM, ou « none » si aucun ne l\'est.',
         'terms_locked' => 'Sarti bayle bu ñu xaatim mënuñu leen soppi : defal ab yokk walla bayle bu bees.',
+        // TCK-3622 (P304.07)
+        'rent_required' => 'Indiquez un loyer mensuel supérieur à 0.',
+        'sale_price_required' => 'Indiquez un prix de vente supérieur à 0.',
+        // TCK-3772 (P326.02, ADR-0151 § 2)
+        // TCK-4092 (P392.01, P392.03)
+        'seasonal_end_required' => 'Indiquez la date de fin : une location saisonnière en a toujours une.',
+        'tenant_is_landlord' => 'Le locataire et le bailleur de ce bail sont la même personne.',
+        'guarantor_is_tenant' => 'Le locataire ne peut pas être son propre garant.',
+        'sale_without_end_date' => 'Une vente n\'a pas de date de fin.',
         // P48.03 (TCK-2352) — le bail tiré d'une réservation.
+        // TCK-3697 (P309.04)
+        'tenant_unavailable' => 'Cette fiche client n\'appartient pas à l\'agence du bien, ou vous n\'y avez pas accès.',
         'tenant_not_booking_customer' => "Le locataire d'un bail tiré d'une réservation est le client de cette réservation.",
+        'booking_closed' => 'Cette demande est close (annulée, refusée ou expirée) : le contrat peut se créer sans elle.',
+        // TCK-3783 (P327.09)
+        'property_closed' => 'Ce bien est archivé ou vendu : ce contrat ne peut pas être conclu. Remettez d\'abord le bien en ligne.',
     ],
     'lease_signature' => [
         'already_signed' => 'Xaatim nga kontraa bii ba noppi.',
         'code_locked' => 'Kood yu baaxul bari nañu : xaatim bi tëju na diirub 15 simili.',
         'contract_missing' => 'Kontraa bu taxaw bu bayle bii gisuñu ko : xaatim bi taxaw na. Jokkooal ak ndimbal.',
+        // TCK-3431 (P289.06)
+        'contract_unavailable' => 'Le contrat ne peut pas être lu pour le moment. Réessayez dans quelques minutes.',
         'invalid_code' => 'Kood bi baaxul walla jeex na.',
         'not_requestable' => 'Bayle bu nekk ci brouillon walla buñuy xaar xaatim rekk lañu mën a yónne ngir xaatim.',
         'not_requested' => 'Amul kontraa buñuy xaar xaatim : laaj bi lañu wara jëkk a yónne.',
+        // TCK-3255 (P267.05, décision du porteur)
+        'property_deleted' => 'Le bien de ce bail a été supprimé : le bail ne peut plus être envoyé en signature. Créez un nouveau bail sur un bien de l\'agence.',
         'resend_too_soon' => 'Yónne nañu kood leegi : xaaral benn simili balaa ngay laaj beneen.',
+        'seasonal_without_end' => "Ce bail saisonnier n'a pas de date de fin : ajoutez-la avant de l'envoyer en signature.",
         'terms_changed' => 'Bayle bi soppiku na bi ñuy waajal kontra bi : dara fëjjul. Laajaatal xaatim bi.',
+        'term_over' => 'La date de fin de ce bail est passée : il ne se signe plus ici. Corrigez ses dates, ou enregistrez le contrat déjà signé sur papier.', // P359.03
         'sms_not_sent' => 'Le code n\'a pas pu partir par SMS : réessayez dans une minute, ou contactez le support.',
+        'sms_limit_reached' => 'Trop de codes demandés par SMS en une heure : redemandez-en un dans :minutes min.',
         'no_destination' => 'Aucun moyen de vous envoyer le code : vérifiez votre numéro de téléphone depuis votre profil, puis réessayez.',
         'tenant_without_account' => 'Kiy luye bayle bii amul kont : xaatimal ci kayit te boole ci kontraa bi ñu scanné.',
         'tenant_without_name' => 'Le locataire de ce bail n\'a pas de nom : complétez sa fiche (prénom et nom), puis relancez la demande de signature.',
     ],
     'lease_payment' => [
+        'not_a_sale' => 'Seule une vente reçoit une part de son prix.', // TCK-4062
+        'exceeds_sale_price' => 'Ce montant dépasse ce qui reste à recevoir sur le prix de vente.',
         'cancelled' => 'Fey bii, yeesal bi moo ko far : warul ñu koy fey te duñu ko jël.',
         'cannot_mark_paid' => 'Seule une échéance en attente, en retard ou partiellement payée peut être marquée payée.',
+        'cannot_write_off' => 'Seul un loyer ou des charges encore dus, dont rien n\'a été encaissé, s\'abandonnent.', // P345.04
+        // P349.01 — annuler un encaissement : chaque refus dit quoi défaire.
+        'annul_not_paid' => 'Seul un encaissement enregistré sur une échéance payée s\'annule.',
+        'annul_settled_online' => 'Cette échéance a été réglée en ligne : son paiement passe par le fournisseur, il ne s\'annule pas ici.',
+        'annul_reconciled' => 'Cet encaissement est rapproché de la banque : annulez d\'abord le rapprochement.',
+        'annul_deposit_refunded' => 'Cette caution a déjà été restituée, en tout ou en partie : son encaissement ne s\'annule plus.',
+        'annul_in_payout' => 'Cet encaissement est dans le reversement :reference, pas encore versé : annulez d\'abord ce reversement.',
+        'annul_late_fee_not_paid' => 'Seule une pénalité enregistrée comme réglée s\'annule.',
+        'annul_late_fee_settled_online' => 'Cette pénalité a été réglée en ligne : son paiement passe par le fournisseur, il ne s\'annule pas ici.',
         'deposit_refund_paid_by_payout' => 'Kaution bu ñu delloo, ci reversement bi lañu koy fey, du ak loxo.',
         'late_fee_not_due' => 'Amul penalité bu des ci fey bii.',
         'lease_not_active' => 'Seul un bail actif ou en préavis reçoit une ligne de paiement.',
         'no_duplicate_to_refund' => 'Aucun doublon d\'encaissement ne reste à rembourser sur cette échéance.',
+        'duplicate_refund_by_platform' => 'Takussan a encaissé cette somme : son remboursement passe par Takussan.',
         'not_overdue' => 'Seule une échéance due, non soldée et échue se relance.',
         'receipt_not_a_payment' => 'Kaution bu ñu delloo du fey bu luwékat bi : amul kitaas.',
         'receipt_unpaid' => 'Kitaas bi, ñu ngi koy jox rekk su luyer bi feyoo.',
         'type_from_schedule' => 'Un loyer ou une caution naît de l\'échéancier du bail : cette saisie ne prend que les charges, régularisations et pénalités.',
     ],
     'mail' => [
-        'invitation_not_sent' => 'E-mail invitation bi mënuñu ko yónni.',
         'password_reset_not_sent' => 'E-mail soppi baatu jàll bi mënuñu ko yónni.',
     ],
     'maintenance' => [
@@ -504,6 +625,7 @@ return [
         'already_accepted' => 'Liggéey bi nangu nañu ko ba noppi.',
         'amount_too_large' => 'Lim bii, bu ñu ko yokk ba unité devise bi, ëpp na li ñu mëna bind.',
         'before_photos_requires_acceptance' => 'Nataal yu « laata » yi, prestataire bi nangu liggéey bi rekk moo leen mën a yónnee.',
+        'collaboration_ended_by_provider' => 'Ce prestataire a mis fin à la collaboration : envoyez-lui une invitation, qu\'il devra accepter.',
         'collaboration_transition' => 'Soppi statut collaboration bii sañuñu ko.',
         'cost_ambiguous' => 'Joxeel coût bi walla coût bu dëgg bi, du ñaar yépp.',
         'decline_after_accept' => 'Liggéey bi nangu nañu ko walla tàmbali nañu ko ba noppi : mënatul a bañ.',
@@ -516,16 +638,20 @@ return [
         'quote_amount_too_large' => 'Limu devis bi yépp ëpp na li ñu mëna bind.',
         'quote_expired' => 'Devis bii amatul solo : bisu jeexitalam wees na.',
         'reassign_after_completion' => 'Liggéey bi jeex na : liggéey bi kenn du ko jotaat.',
+        // TCK-4044
+        'schedule_changed_since_read' => 'La date du passage a changé. Relisez-la avant d\'accepter.',
+        'slot_passed' => 'Le passage prévu est passé. Proposez un nouveau créneau pour accepter.', // P359.01
         'status_transition_invalid' => 'Soppi statut intervention bii nangouñu ko.',
         'terminal_request' => 'Laaj bu ñu tëj walla bu ñu neenal, kenn mënatu koo soppi.',
         // TCK-2786
         'not_awaiting_owner' => 'Cette intervention n\'attend pas la décision du bailleur : il n\'y a rien à lui rappeler.',
         'owner_reminder_too_soon' => 'Le bailleur a été relancé il y a moins de 24 heures. Vous pourrez le relancer à partir de :available_at.',
         'owner_unavailable' => 'Le bailleur de ce bien est parti, suspendu ou injoignable : il ne peut pas être relancé.',
+        'works_started' => 'Les travaux ont commencé : la décision sur le devis ne se reprend plus.',
     ],
     'media' => [
-        'evidence_locked' => 'Fichier bii seede la : kenn mënu koo far.',
         'file_rejected' => 'Ce fichier ne peut pas être ajouté : vérifiez sa taille et son format.',
+        'photo_storage_failed' => 'Cette photo n\'a pas pu être enregistrée. Réessayez dans un moment.',
         'photo_unprocessable' => 'Nataal bii mënuñu ko liggéeyal. Seetal fichier bi te jéemaat.',
         'unsupported_target' => 'Mbir mii mënul am média.',
     ],
@@ -581,28 +707,25 @@ return [
         'invalid_link' => 'Ce lien de réinitialisation est invalide ou a expiré. Demandez-en un nouveau.',
     ],
     'payment' => [
-        'amount_not_positive' => 'Xaalis bi ñuy fay war na ëpp tus.',
         'amount_short' => 'Xaalis bi ñu jot moo gën a tuuti xaalis bi ñu xaaroon.',
         'amount_unresolved' => 'Xaalis bi ñuy fay, mënuñu ko xam.',
         'checkout_in_progress' => 'Fey ci internet mungi dox ci bii échéance : jéemaatal ci ay simili.',
         'currency_mismatch' => 'La devise du paiement reçu ne correspond pas à celle du paiement demandé.',
         'currency_unsupported' => 'Prestataire :provider nanguwul xaalisu :currency.',
+        'failed_checkout_still_open' => 'Votre premier paiement n\'a pas abouti, mais il est peut-être encore en cours. Reprenez-le avec le même moyen de paiement, ou réessayez dans quelques minutes.',
         'xof_requires_local_provider' => 'Lemon Squeezy nanguwul XOF : jëfandikoo Wave walla Orange Money ngir fey ci XOF.',
         'filter_days_late_invalid' => 'Filtre de jours de retard invalide : un entier positif ou nul est attendu.',
         'filter_entity_invalid' => 'Filtre xeetu mbir bi baaxul.',
+        'agency_forbidden' => 'Vous ne pouvez pas lire les paiements de cette agence.',
         'filter_id_invalid' => 'Filtre d\'identifiant invalide.',
         'filter_payment_method_invalid' => 'Filtre de moyen de paiement invalide.',
         'filter_status_invalid' => 'Filtre statut bi baaxul.',
         'integration_agency_missing' => 'Intégration fay bi méngoowul ak benn agence.',
-        'integration_credential_missing' => 'Intégration fay bi matul: benn identifiant amul.',
-        'integration_missing' => 'Amul benn intégration fay buy dox ci prestataire bii.',
         // TCK-2778 — le lien de la pénalité seule, pour une agence qui ne l'encaisse pas en ligne.
         'late_fee_not_collected_online' => 'Votre agence n\'encaisse pas ses pénalités de retard en ligne : relancez sans lien, la pénalité se règle à l\'agence.',
         'not_payable' => 'Fey bii mënatul a fey ci internet : fey nañ ko ba noppi, delloo nañ ko, walla amul dara lu ñu war a fey.',
         'paid_amount_invalid' => 'Xaalis bi ñu fay mënul a nekk ci suufu tus.',
-        'provider_failed' => 'Prestataire fay :provider mënul def laaj bi.',
         'provider_invalid_response' => 'Prestataire fay bi delloo na tontu bu baaxul.',
-        'provider_unknown' => 'Prestataire fay bii xamuñu ko.',
         'provider_unsupported' => 'Prestataire fay bii nangouñu ko.',
         'refund_amount_invalid' => 'Xaalis bi ñuy delloo war na nekk diggante 0 ak xaalisu fay bi.',
         'status_transition_invalid' => 'Soppi statut fay bii nangouñu ko.',
@@ -628,15 +751,19 @@ return [
         'threshold_request_expired' => 'Laaj bi ngir yolomal seuil bi jeex na : war nañu ko defaat.',
         'threshold_request_changed' => 'Laaj bi soppiku na ginaaw bi nga ko jàngee : jàngaatal ko bala nga koy dëggal.',
         'awaiting_approval' => 'Bii reversement mi ngi xaar ñu nangu ko.',
+        // TCK-4012
+        'clawback_held' => 'Un reversement pas encore versé porte une part de cette reprise : attendez son versement, ou annulez-le.',
+        'clawback_not_due' => 'Cette reprise n\'est plus due.',
         'cannot_cancel' => 'Reversement bii mënuñu ko neenal ni mu nekke léegi.',
         'cannot_fail' => 'Reversement bii mënuñu ko màndargaal ni lu daanu ni mu nekke léegi.',
         'cannot_process' => 'Reversement bii mënuñu ko màndargaal ni lu ñu def ni mu nekke léegi.',
         'failure_reason_required' => 'Waxal lu tax mu daanu.',
         'items_changed' => 'Une pièce de ce reversement n\'est plus payée depuis sa préparation : annulez-le, puis préparez-le à nouveau.',
-        'issuer_forbidden' => 'Way agence walla administrateur yi rekk ñoo mën a génne reversement.',
         'landlord_not_in_agency' => 'Boroom kër gii bokkul ci sa agence.',
         'individual_third_party' => 'Agence bu benn nit du fey kenn ku dul boroom bi : platform bi mooy fey ñeneen ñi.',
         'mixed_currencies' => 'Reversement du boole ñaari devise.',
+        // P283.03 (TCK-3481)
+        'net_changed' => 'Le montant a changé depuis votre lecture : relisez le calcul avant de créer le reversement.',
         'net_negative' => 'Xaalis net bi mënul a nekk ci suufu tus.',
         'not_awaiting_approval' => 'Bii reversement du xaar ñu nangu ko.',
         'payment_method_required' => 'Wax naka lañuy feyee.',
@@ -644,6 +771,16 @@ return [
         'status_transition_invalid' => 'Soppi statut reversement bii nangouñu ko.',
         'threshold_needs_two_approvers' => 'Seuil d\'approbation bi dafay laaj ñaari membre yu am sañ-sañ nangu.',
         'unverified_destination' => 'Bii reversement mën na dem rekk ci destination bu ñu vérifier bu ki ñuy fey.',
+    ],
+    // TCK-3602 (P296.06) — « Comptes connectés ».
+    'linked_accounts' => [
+        'proof_invalid' => 'Mot de passe ou code incorrect. Rien n\'a changé.',
+        'two_factor_invalid' => 'Saisissez le code de votre application de double authentification.',
+        'password_expected' => 'Confirmez avec votre mot de passe.',
+        'no_channel' => 'Ajoutez d\'abord une adresse e-mail ou un numéro à votre profil : nous y enverrons le code.',
+        'taken' => 'Ce compte est déjà lié à un autre compte Takussan.',
+        'already_linked' => 'Un compte de ce fournisseur est déjà lié. Détachez-le d\'abord.',
+        'last_way_in' => 'C\'est votre seule façon d\'entrer. Vérifiez d\'abord un numéro, ou choisissez un mot de passe.',
     ],
     'phone' => [
         'taken' => 'Nimero bii, beneen kont la ko wóor.',
@@ -692,6 +829,8 @@ return [
     ],
     'platform_payout' => [
         'agency_frozen' => 'Bii agence du active : reversement yi dañu leen taxawal.',
+        // TCK-3471 (P293.09) — le super-admin membre de l'agence payée, même suspendu.
+        'agency_member' => 'Vous êtes membre de cette agence : une autre personne doit le faire.',
         'agency_unverified' => 'Agence bu ñu vérifierul mënuñu ko fey.',
         'already_exists' => 'Am na reversement ci période bii ba noppi.',
         'items_changed' => 'Une ligne de ce reversement n\'est plus payée depuis la clôture : annulez-le, puis clôturez à nouveau la période.',
@@ -710,16 +849,20 @@ return [
         'not_linkable' => 'Cette demande ne peut pas recevoir cet export : elle doit être ouverte, du même compte, d\'accès ou de portabilité.',
     ],
     'profile' => [
+        'no_longer_active' => 'Votre accès à cet espace a pris fin. Rien n\'a été enregistré.',
         'not_accessible' => 'Profil bii, sañuloo ko jëfandikoo.',
     ],
     'property' => [
+        'advertiser_opted_out' => 'Cet annonceur a demandé le retrait de ses annonces.',
         'cannot_publish' => 'Mbaar yi ñu jaay walla ñu luwé du ñu mën a siiwal.',
         'cannot_unpublish' => 'Mbaar yi ñu mën a jël rekk la ñu mën a xëccu.',
         'collaborator_exists' => 'Jàngalekat bi ci mbaar mi nekk na.',
         'commission_share_forbidden' => 'Seul le personnel de l\'agence autorisé à ouvrir des baux fixe la part de commission d\'un collaborateur.',
         'collaborator_not_found' => 'Jàngalekat bii bokkul ci kër gii.',
+        'has_open_lease' => 'Ce bien porte un bail en cours ou en signature : il ne peut pas être supprimé, ni archivé s\'il s\'agit d\'une location.',
         'has_confirmed_booking' => 'Ce bien porte une réservation confirmée : annulez-la avant de supprimer le bien.',
         'has_upcoming_visit' => 'Ce bien porte une visite à venir : annulez-la avant de supprimer le bien.',
+        'mandate_not_duplicable' => 'Ce bien est publié sous mandat : il ne peut pas être copié.',
         'not_found' => 'Kër gi gisuñu ko.',
         'not_pending_moderation' => 'Kër gi nekkul ci xaar modération.',
         'owner_designation_forbidden' => 'Le bailleur ne se désigne pas ici : seul le personnel d\'une agence standard saisit un bien au nom d\'un de ses bailleurs.',
@@ -733,8 +876,14 @@ return [
         'responsible_agent_co_owner' => 'Ku bokk moom kër gi mënul a nekk ajaa bi ko yor.',
         'resubmit_not_rejected' => 'Kër gu ñu bañ rekk lañu mën a yónniwaat.',
     ],
+    // TCK-3328 (P278.06) — remplacer l'ancien numéro d'un contact sur place.
+    'property_contact' => [
+        'phone_unverified' => 'Vérifiez d\'abord votre nouveau numéro : il prendra ensuite la place de l\'ancien.',
+    ],
     'quota' => [
-        'agents_exceeded' => 'Quota agent yi ci sa offre yegg na.',
+        'agents_exceeded' => "Votre offre n'a plus de place pour un agent de plus. Suspendez ou retirez un agent, ou demandez une offre plus grande.",
+        // P382.01 (TCK-4082)
+        'agents_and_invitations_exceeded' => 'Vos agents et vos invitations en attente remplissent déjà votre offre. Annulez une invitation, ou demandez une offre plus grande.',
         'listings_exceeded' => 'Quota annonce yuy dox ci sa offre yegg na.',
     ],
     'reconciliation' => [
@@ -757,6 +906,10 @@ return [
         'range_too_wide' => 'Diggante bi nga laaj ëpp na :max intervalle « :granularity ». Wàññil diggante bi walla yokk granularité bi.',
         'report_unknown' => 'Rapport bii xamuñu ko.',
     ],
+    // TCK-3655 — un corps annoncé en JSON qui ne se décode pas.
+    'request' => [
+        'body_unreadable' => 'La demande reçue est illisible : envoyez-la de nouveau.',
+    ],
     'review' => [
         // TCK-2672 — un lot dont un avis est inconnu, n'est plus en attente, ou hors du périmètre de l'appelant.
         'batch_not_moderatable' => 'Un des avis du lot ne peut pas être publié par vous : rien n\'a été publié.',
@@ -764,14 +917,10 @@ return [
         'moderation_decision_invalid' => 'Dogal modération bi baaxul.',
         'no_reply' => 'Xalaat bii amul tontu buñu mën a far.',
         'property_already_reviewed' => 'Joxe nga xalaat ci kër gii ba noppi.',
-        'reason_required' => 'War nga wax lu tax.',
         'reply_rejected' => 'Mënuñu tontu xalaat bu ñu bañ.',
         'status_transition_invalid' => 'Soppi statut xalaat bii nangouñu ko.',
         'agent_already_reviewed' => 'Joxe nga xalaat ci agent bii ba noppi.',
         'intervention_already_reviewed' => 'Joxe nga xalaat ci prestataire bii ci liggéey bii ba noppi.',
-    ],
-    'role' => [
-        'super_admin_grant_forbidden' => 'Super admin rekk mën na jox super_admin.',
     ],
     // TCK-2666 — une délégation liée à une absence ne se révoque que par elle.
     'role_delegation' => [
@@ -790,7 +939,7 @@ return [
     'secondary_phone' => [
         'capacity_reached' => 'Yónnee kood yi taxaw na ci kanam. Jéemaatal ci kanam.',
         'code_invalid' => 'Code dëggal bi baaxul walla jeex na.',
-        'country_not_allowed' => 'Mënuñu yónne benn kood ci réew mii.',
+        'country_not_allowed' => 'Les codes par SMS ne partent pas vers cet indicatif. Mettez un numéro en :indicatifs où vous êtes joignable.',
         'same_as_primary' => 'Nimero bii mooy sa nimero bu njëkk.',
         'taken' => 'Nimero bii, beneen kont la ko wóor.',
     ],
@@ -800,11 +949,17 @@ return [
         'prepare' => 'Ki ñuy fey reversement bi warul ko waajal.',
     ],
     'service_provider_bill' => [
+        // TCK-3704 (P314.03).
+        'already_imputed' => 'Cette facture est déjà retenue sur un reversement au bailleur : sa refacturation ne change plus.',
         'already_in_payout' => 'Bii facture d\'intervention mi ngi ci reversement bu ñu nekk di def.',
+        // TCK-3706 (P314.01) — renvoyer une facture rejetée.
+        'already_settled' => 'Cette facture est déjà payée ou retenue sur un reversement au bailleur : elle ne se renvoie pas.',
         // TCK-2911 (ADR-0120 § 1) — « Facturer » depuis le brouillon seulement.
         'not_draft' => 'Cette facture d\'intervention a déjà été envoyée.',
         'not_payable' => 'Facture d\'intervention bu ñu valider rekk lañuy fey.',
         'not_pending' => 'Bii facture d\'intervention du xaar validation.',
+        'recharge_not_validated' => 'La refacturation au bailleur se choisit à la validation, puis se corrige sur une facture validée ou payée.',
+        'replaced' => 'Une autre facture est née pour cette intervention : celle-ci ne se renvoie plus.',
         'request_not_completed' => 'Le travail de cette intervention n\'est pas rendu (contestée, reprise ou annulée) : sa facture ne se valide, ne se paie ni ne se refacture.',
     ],
     'session' => [
@@ -814,6 +969,8 @@ return [
     'setting' => [
         'global_forbidden' => 'Administrateur plateforme yi rekk ñoo yor paramètre global yi.',
         'global_not_writable' => 'Yoon wu yépp wi du bindati paramètre global yi : soppil leen ci paramètre platform bi.',
+        // TCK-3295 — à la saisie du réglage `radar.mandate_agency_id`.
+        'mandate_space_unusable' => 'Cet espace ne peut pas être celui des mandats : il n\'existe pas, ou il n\'est pas actif, pas encore vérifié, soumis à validation ou sans administrateur principal en mesure de se connecter.',
         'other_agency_forbidden' => 'Paramètre yu sa agence rekk nga mën a toppatoo.',
     ],
     'share_link' => [
@@ -848,13 +1005,16 @@ return [
     ],
     'task' => [
         'assignee_not_staff' => 'Ki nga jox liggéey bi war na doon yaw walla kenn ci liggéeykat yu ajaans bi.',
-        'assignee_other_agency' => 'Ki ñu dénk liggéey bi war na bokk ci sa agence.',
+        // TCK-3697 (P309.04)
+        'parent_unavailable' => 'Ce bien ou cette fiche client n\'existe pas, ou vous n\'y avez pas accès.',
     ],
     'team' => [
         // TCK-2926 (ADR-0124 § 6) — le rappel de la double authentification.
         'two_factor_already_enabled' => 'Ce membre a déjà activé la double authentification : il n\'y a rien à rappeler.',
         'two_factor_reminder_throttled' => 'Un rappel a déjà été envoyé à ce membre il y a moins de 24 heures.',
+        'last_role_manager' => 'Ce membre est le dernier à pouvoir gérer les rôles de l\'agence. Confiez d\'abord cette gestion à un autre membre.',
         'member_not_found' => 'Cette personne n\'est pas membre de l\'équipe de cette agence.',
+        'admin_departure_reserved' => 'Seul un administrateur actif de l\'agence peut retirer un administrateur ou changer son rôle.',
         'admin_suspension_reserved' => 'Administraateur bu dox ci ajaas bi rekk mën a taxawal walla delloo administraateur.',
         'nothing_to_reactivate' => 'Bokk bii amul benn profil bu ñu taxawal buñu mën a delloo ci ajaas bii. Woote buñu xaar dañuy nangu, duñu ko delloo.',
         'nothing_to_suspend' => 'Bokk bii amul benn profil buy dox buñu mën a taxawal ci ajaas bii.',
@@ -862,7 +1022,6 @@ return [
         'suspension_self' => 'Mënoo taxawal sa bopp.',
     ],
     'two_factor' => [
-        'already_enabled' => 'Double authentification bi doxal nañu ko ba noppi.',
         'code_invalid' => 'Code bi baaxul.',
         'enable_first' => 'Njëkkal doxal double authentification bi.',
         'not_enabled' => 'Double authentification bi doxaluñu ko.',
@@ -874,9 +1033,9 @@ return [
         'overlaps_booking' => 'Réservation bu ñu dëggal jël na bis yii ba noppi.',
     ],
     'user' => [
+        'already_blocked' => 'Ce compte est déjà bloqué.',
         'cannot_block_self' => 'Mën nga téqale sa bopp.',
         'cannot_erase_self' => 'Mënoo far sa kont ci konsol bi : jaaral ci sa bopp.',
-        'no_active_agency' => 'Jàngalekat bi tànn nga ñoom amul agence. Tàllal ko walla wax agence bi laaj nga jox-ko ndimo.',
         'not_blocked' => 'Kont bii tëjuñu ko.',
         'not_in_active_agency' => 'Jàngalekat bi tànn nga ñoom du ci sa agence bi nga di liggéeyal.',
         'role_change_self' => 'Mënoo soppi sa rol ci sa bopp.',
@@ -885,6 +1044,7 @@ return [
         'role_primary_admin' => 'Mënuñu jële rolu njiitu agence bi.',
     ],
     'visit' => [
+        'schedule_changed_since_read' => 'L\'heure de la visite a changé. Relisez-la avant de confirmer.',
         'active_limit_reached' => 'Am nga ba noppi :max seeti yuy dox ci kër gii. Neenalal benn balaa ngay laaj beneen.',
         'already_assigned' => 'Seetaan bii, keneen ci ajaans bi moo ko jël.',
         // TCK-2585 — attribution en lot : l'agent désigné n'est pas du personnel de l'agence du bien.
@@ -904,6 +1064,8 @@ return [
         'feedback_visitor_only' => 'Ki seeti rekk moo mën a joxe xalaatu kiliyaan bi.',
         'feedback_window_closed' => 'Jamono joxe xalaat ci seeti bii wees na.',
         'not_scheduled_confirm' => 'Seeti bu ñu planifier rekk lañu mën a dëggal.',
+        'own_property' => 'Ce bien est le vôtre : vous n\'avez pas à en demander la visite.',
+        'property_closed' => 'Ce bien n\'est plus disponible : la visite ne change plus de créneau.',
         'property_unavailable' => 'Kër gii, seeti mënuñu ko.',
         'reassign_forbidden' => 'Soppi ajaanu seetaan bu ñu joxe ba noppi, laaj na sañ-sañu joxe.',
         'report_exists' => 'Cette visite a déjà son compte rendu : modifiez-le.',
@@ -912,10 +1074,13 @@ return [
         'reschedule_inactive' => 'Seetaan bu ngi xaar walla bu ñu dëggal rekk moo mën a soppi waxtu.',
         'slot_overlap' => 'Beneen seeti bu ñu dëggal am na ba noppi ci waxtu wii ci kër gii.',
         'staff_only' => 'Liggéeykatu ajaans bu kër gi rekk mën a dëggal, jeexal, neenal walla toxal seetaan bii.',
+        // TCK-3763 (P325.05) — l'heure fixée est passée, la visite n'a pas été confirmée.
+        'time_passed' => 'Cette visite n\'a pas été confirmée et son heure est passée : fixez une nouvelle heure pour la confirmer.',
         // TCK-2502 — confirmer une visite demandée par tranche, c'est en fixer l'heure.
         'time_required' => 'Cette visite a été demandée pour une tranche de la journée : fixez l\'heure pour la confirmer.',
     ],
     'webhook' => [
+        'body_unreadable' => 'Le corps de la notification est illisible : renvoyez-la.',
         'endpoint_gone' => 'Adrees bii dootul liggéey : intégration bu nekk am na sa adrees.',
         'endpoint_unknown' => 'Adrees bii xamuñu ko.',
         'ip_allowlist_not_configured' => 'Liste adrees yu ñu nangu configurerouñu ko.',
@@ -984,6 +1149,10 @@ return [
         'consent' => [
             'reply_required' => 'Aucune réponse n\'est déposée sur ce message : déposez les captures de l\'annonceur avant de confirmer l\'accord.',
             'reason_required' => 'Le verdict de l\'IA ne va pas dans le sens d\'un accord (:discordances) : écrivez le motif de la confirmation.',
+            // TCK-3191 (ADR-0143 amendé) — trancher une réponse reçue après l'issue.
+            'already_settled' => 'Cette réponse est déjà tranchée.',
+            'outcome_required' => 'Ce message n\'a pas encore d\'issue finale : posez-la pour trancher la réponse.',
+            'refusal_reason_required' => 'L\'IA a lu un refus dans cette réponse : tranchez-la en STOP, ou écrivez pourquoi elle reste sans suite.',
         ],
         'message' => [
             'generation_incomplete' => 'Le modèle n\'a pas rédigé la salutation et le résumé : écrivez-les vous-même.',
@@ -1024,6 +1193,7 @@ return [
             'invalid' => 'Ce lien n\'existe pas.',
             'expired' => 'Ce lien a expiré. Répondez au message reçu pour en demander un nouveau.',
             'revoked' => 'Ce lien n\'est plus valable.',
+            'purged' => 'Ce lien n\'est plus valable : il ne sert plus qu\'à ne plus être contacté.',
             'unavailable' => 'Cette page n\'est pas disponible pour le moment. Réessayez plus tard.',
             'account_unavailable' => 'Le compte lié à ce numéro ne peut pas être ouvert ici. Écrivez-nous pour le retrouver.',
             'terms_outdated' => 'Les conditions d\'utilisation ont changé depuis l\'ouverture de cette page : rechargez-la pour lire la version en vigueur.',
@@ -1040,6 +1210,10 @@ return [
             'mandate_support_required' => 'Vos annonces diffusées par Takussan ne peuvent pas être reprises depuis cette page : écrivez-nous, nous les déplacerons dans votre espace.',
             // TCK-2421 — l'espace de l'annonceur n'est pas actif (suspendu ou inactif) : ses biens restent sous mandat, en ligne.
             'space_suspended' => 'Votre espace Takussan n\'est pas actif : vos annonces restent diffusées par Takussan pour votre compte, et vous pourrez les reprendre une fois votre espace rétabli.',
+            // TCK-3193 — son agence attend sa première vérification : ses biens restent sous mandat, en ligne.
+            'space_unverified' => 'Votre agence n\'est pas encore vérifiée : vos annonces restent diffusées par Takussan pour votre compte, et vous pourrez les reprendre une fois votre agence vérifiée.',
+            // TCK-3195 — hors mandat, son agence attend sa première vérification : rien ne s'y publie encore.
+            'agency_unverified' => 'Votre agence n\'est pas encore vérifiée : vos annonces ne peuvent pas y être publiées pour l\'instant.',
             // TCK-2446 — hors mandat, l'espace du compte n'est pas actif : rien ne s'y publie, la réclamation est refusée.
             'space_unavailable' => 'Votre espace Takussan n\'est pas actif : vos annonces ne peuvent pas y être publiées pour l\'instant. Écrivez-nous pour le réactiver.',
         ],
@@ -1086,7 +1260,7 @@ return [
         // TCK-3063 (ADR-0143) — « Relancer la réclamation ».
         'claim_reminder' => [
             'revoked' => 'Un accord de cet annonceur est retiré, ou son numéro est effacé : aucune relance ne lui est envoyée.',
-            'nothing_to_claim' => 'Cet annonceur n\'a pas d\'accord confirmé avec une annonce qui attend sa publication : il n\'y a rien à réclamer.',
+            'nothing_to_claim' => 'Cet annonceur n\'a rien à réclamer : aucune annonce sous accord confirmé n\'attend sa publication, ou il les a déjà réclamées et elles sont en cours de publication.',
             'expired' => 'Le lien de réclamation a expiré : une relance ne le prolonge pas, il faut un nouvel accord.',
             'reply_pending' => 'Une réponse de cet annonceur attend d\'être tranchée : rien ne lui est envoyé avant.',
             'limit_reached' => 'Les relances de réclamation sont épuisées : un super-administrateur peut publier pour lui.',
@@ -1095,7 +1269,7 @@ return [
         ],
         'mandate' => [
             'disabled' => 'La publication sous mandat est éteinte (ADR-0079 proposé) : rien ne se publie sous mandat.',
-            'space_missing' => 'Aucun espace des mandats n\'est désigné, ou il est suspendu : désignez-en un dans les paramètres de la plateforme.',
+            'space_missing' => 'Aucun espace des mandats n\'est désigné, ou il n\'est pas actif, pas encore vérifié, soumis à validation ou sans administrateur principal en mesure de se connecter : désignez-en un dans les paramètres de la plateforme.',
             'account_exists' => 'Un compte est déjà rattaché à cet annonceur : publiez pour lui dans son espace, pas sous mandat.',
         ],
     ],
@@ -1130,6 +1304,7 @@ return [
         'coupe' => 'L\'assistant est désactivé pour le moment.',
         'budget_epuise' => 'L\'assistant a atteint sa limite du jour. Réessayez demain.',
         'echec' => 'L\'assistant n\'a pas pu répondre. Réessayez dans un instant.',
+        'question_en_cours' => 'Une question est déjà en cours.', // TCK-3165
         // TCK-2975 — la décision sur une proposition.
         'suggestion_introuvable' => 'Cette proposition est introuvable.',
         'suggestion_purgee' => 'Cette proposition a expiré et ne peut plus être décidée.',
@@ -1145,6 +1320,13 @@ return [
         'already_joined' => 'Cette personne est déjà jointe dans cette conversation.',
         'customer_not_in_room' => "Cette fiche n'appartient pas au bail de cette conversation.",
         'numero_deja_a_un_compte' => 'Ce numéro est déjà porté par un autre compte.',
+        'invitation_refused' => "L'invitation n'a pas pu partir. Réessayez.",
+        'invitation_uncertain' => "Nous ne savons pas si l'invitation est partie. Attendez quelques minutes avant de la renvoyer.",
+        'invitation_unavailable' => 'Les invitations WhatsApp ne sont pas encore disponibles.',
+        'unreachable' => 'Cette personne ne peut pas être jointe pour le moment.',
+        'link_not_resendable' => "Ce lien n'est plus à renvoyer : il est arrivé, ou le geste n'est plus attendu.",
+        'link_not_sent' => "Le lien n'a pas pu partir. Réessayez.",
+        'link_uncertain' => 'Nous ne savons pas si le lien est parti. Attendez quelques minutes avant de le renvoyer.',
     ],
     // TCK-2982 (ADR-0132 § 5) — le lien d'action signé.
     'action_link' => [
@@ -1157,6 +1339,7 @@ return [
         'resend_too_soon' => 'Patientez avant de demander un nouveau code.',
         'no_phone' => 'Aucun numéro ne peut recevoir le code.',
         'sms_not_sent' => "Le code n'a pas pu être envoyé. Réessayez.",
+        'sms_limit_reached' => 'Trop de codes demandés par SMS en une heure : redemandez-en un dans :minutes min.',
         'nothing_to_sign' => 'Il ne vous reste rien à signer.',
     ],
 ];

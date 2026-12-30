@@ -13,6 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\ApiTestCase;
 use Tests\Support\SceneDuPont;
 
@@ -63,6 +64,43 @@ class ConsentementDuPontTest extends ApiTestCase
         $this->recevoir([$this->texte('wamid.S3', self::TEL_BAILLEUR, 'Arrêt.')])->assertOk();
 
         $this->assertTrue($this->contact()?->isOptedOut());
+    }
+
+    /** @return array<string, array{string, string}> */
+    public static function motsAMarquesInvisibles(): array
+    {
+        return [
+            'STOP et un sélecteur de variante' => ["STOP\u{FE0F}", 'pont_stop'],
+            'STOP entre deux marques de sens' => ["\u{2068}STOP\u{2069}", 'pont_stop'],
+            'STOP, espace sans largeur et ponctuation' => ["STOP\u{200B} !\u{200E}", 'pont_stop'],
+            'STOP et un caractère de contrôle' => ["\u{1}STOP", 'pont_stop'],
+            'ARRÊT et un sélecteur de variante' => ["ARRÊT\u{FE0F}", 'pont_stop'],
+            'START entre deux marques de sens' => ["\u{2068}START\u{2069}", 'pont_start'],
+        ];
+    }
+
+    /** TCK-3653 (ADR-0132, amendement du 2026-12-25) — la personne voit le mot seul : il vaut. */
+    #[DataProvider('motsAMarquesInvisibles')]
+    public function test_une_marque_invisible_n_empeche_pas_le_mot(string $texte, string $source): void
+    {
+        $this->recevoir([$this->texte('wamid.I1', self::TEL_BAILLEUR, $source === 'pont_start' ? 'STOP' : 'START')])->assertOk();
+
+        $this->recevoir([$this->texte('wamid.I2', self::TEL_BAILLEUR, $texte)])->assertOk();
+
+        $this->assertSame([$source, $source === 'pont_stop'], [$this->contact()?->opt_in_source, $this->contact()?->isOptedOut()]);
+        $this->assertSame(0, Message::query()->where('sender_id', $this->bailleur->id)->count());
+        $this->assertSame(0, PropertyContactLead::query()->count());
+    }
+
+    /** Un émoji se voit, un retour à la ligne sépare : ce n'est plus le mot seul. */
+    public function test_un_emoji_ou_une_autre_ligne_reste_un_message(): void
+    {
+        foreach (['STOP 🛑', "STOP 🛑\u{FE0F}", "\u{2068}stop\u{2069} svp", "ST\nOP"] as $i => $texte) {
+            $this->recevoir([$this->texte("wamid.V{$i}", self::TEL_BAILLEUR, $texte)])->assertOk();
+        }
+
+        $this->assertFalse((bool) $this->contact()?->isOptedOut());
+        $this->assertSame(4, Message::query()->where('sender_id', $this->bailleur->id)->count());
     }
 
     /** AC4 — un refus qui n'est pas exact est un message ordinaire, versé au fil. */

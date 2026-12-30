@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * TCK-2594 — la liste lit une nature (`filter[kind]`), une recherche, un bien, un client, et le
  * client inclus (nom, téléphone) ; les compteurs viennent d'UNE lecture de `counts`, sous les mêmes

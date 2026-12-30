@@ -8,7 +8,9 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PropertyList } from '@/components/property-dashboard/PropertyList';
+import { TOUS_LES_GESTES_DU_BIEN } from '@/test/gestes-du-bien';
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 import type { PaginatedResponse } from '@/types/api';
 import type { OccupationDuBien, PropertyListItem } from '@/types/property';
 
@@ -70,6 +72,7 @@ function bien(id: number, plus: Partial<PropertyListItem> = {}): PropertyListIte
     rent_period: 'monthly',
     status: 'published',
     visibility: 'public',
+    abilities: TOUS_LES_GESTES_DU_BIEN,
     views_count: 4,
     favorites_count: 1,
     location: { quarter: 'Mermoz', city: 'Dakar', region: null, country: 'SN', latitude: null, longitude: null },
@@ -95,6 +98,7 @@ const VACANT_HORS_LIGNE = bien(2, {
   is_online: false,
   status: 'draft',
   visibility: 'private',
+  abilities: TOUS_LES_GESTES_DU_BIEN,
   occupancy: { ...OCCUPE, state: 'vacant', vacant_since: null, lease: null, tenant: null, rent: null, current_month: null },
 });
 const TRIMESTRIEL = bien(3, {
@@ -112,7 +116,7 @@ function page(biens: readonly PropertyListItem[]): PaginatedResponse<PropertyLis
 }
 
 const rendre = (biens: readonly PropertyListItem[]) =>
-  render(withIntl(<PropertyList page={page(biens)} currentUserId={1} agentOptions={[{ id: 9, name: 'Sokhna Sène' }]} presentation="gestion" />));
+  render(avecRequetes(withIntl(<PropertyList page={page(biens)} currentUserId={1} agentOptions={[{ id: 9, name: 'Sokhna Sène' }]} presentation="gestion" />)));
 
 const cartes = () => within(screen.getByRole('list', { name: 'Biens en gestion' }));
 const tableau = () => within(screen.getByRole('table'));
@@ -157,7 +161,7 @@ describe('PropertyList — carte du mode Gestion (téléphone)', () => {
     expect(carte.getByText('Sans locataire · Mouhamed Sène')).toBeInTheDocument();
     expect(carte.getByTestId('etat-du-mois').textContent).toBe('Vacant');
     await userEvent.click(carte.getByRole('button', { name: 'Publier l’annonce — Studio' }));
-    await waitFor(() => expect(m.publier).toHaveBeenCalledWith(2, { acceptTerms: false }));
+    await waitFor(() => expect(m.publier).toHaveBeenCalledWith(2, { acceptTerms: false }, null));
   });
 
   it('« Publier l’annonce » ne se propose ni pour un bien en ligne, ni pour un bien occupé', () => {
@@ -198,7 +202,8 @@ describe('PropertyList — carte du mode Gestion (téléphone)', () => {
     const barre = within(screen.getByRole('region', { name: /actions groupées/i }));
     expect(barre.getByText(/2/)).toBeInTheDocument();
     await userEvent.click(barre.getByRole('button', { name: /Archiver/ }));
-    await waitFor(() => expect(m.bulkArchive).toHaveBeenCalledWith([1, 6]));
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Archiver' }));
+    await waitFor(() => expect(m.bulkArchive).toHaveBeenCalledWith([1, 6], null));
   });
 });
 
@@ -208,17 +213,18 @@ describe('PropertyList — tableau du mode Gestion (bureau)', () => {
     const entetes = tableau()
       .getAllByRole('columnheader')
       .map((th) => th.textContent?.trim());
-    expect(entetes).toEqual(['', 'Bien', 'Bailleur', 'Locataire et fin de bail', 'Loyer / mois', 'Ce mois', 'Agent', 'Actions']);
+    expect(entetes).toEqual(['', 'Bien', 'Réf.', 'Bailleur', 'Locataire', 'Fin de bail', 'Loyer / mois', 'Ce mois', 'Agent', 'Actions']);
   });
 
-  it('une ligne : bien (quartier · référence), bailleur, locataire et fin, loyer, état court, agent', () => {
+  it('une ligne : bien · quartier, référence, bailleur, locataire, fin de bail, loyer, état court, agent', () => {
     rendre([bien(1)]);
     const ligne = within(tableau().getAllByRole('row')[1]);
 
-    expect(ligne.getByText('Mermoz · TK-1')).toBeInTheDocument();
+    expect(ligne.getByRole('link')).toHaveTextContent('Appartement 1 · Mermoz');
+    expect(ligne.getByText('TK-1')).toBeInTheDocument();
     expect(ligne.getByText('Mouhamed Sène')).toBeInTheDocument();
     expect(ligne.getByText('Aminata Diop')).toBeInTheDocument();
-    expect(ligne.getByText('jusqu’au 30 juin 2027')).toBeInTheDocument();
+    expect(ligne.getByText('30 juin 2027')).toBeInTheDocument();
     // La colonne dit « / mois » : la cellule ne le répète pas.
     expect(ligne.getByText(/670\s000\sF/).textContent).not.toMatch(/\//);
     expect(ligne.getByTestId('etat-du-mois').textContent).toBe('Retard 7 j');

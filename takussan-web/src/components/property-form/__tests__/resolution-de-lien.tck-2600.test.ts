@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * TCK-2600 — la position collée se résout par la route PUBLIQUE sans compte (TCK-2599) : la route
  * sous session rendrait 401 au visiteur de `/publish`. Connecté, la route d'aujourd'hui.

@@ -66,6 +66,18 @@ class OwnerWorksThresholdUpdateTest extends ApiTestCase
         $this->assertNull($profile->refresh()->works_approval_threshold);
     }
 
+    /** P328.07 (TCK-3856) — le plafond est dans la devise de l'agence, dite même sans chiffres du mois. */
+    public function test_la_fiche_dit_la_devise_du_plafond(): void
+    {
+        $agency = Agency::factory()->create(['currency' => 'EUR']);
+        $profile = $this->ownerIn($agency);
+        $this->apiActingAsRole('agency_admin', ['agency' => $agency]);
+
+        $this->apiPatch("/api/owners/{$profile->id}", ['works_approval_threshold' => 150])
+            ->assertOk()->assertJsonPath('data.currency', 'EUR');
+        $this->apiGet("/api/owners/{$profile->id}")->assertOk()->assertJsonPath('data.currency', 'EUR');
+    }
+
     public function test_le_corps_est_valide_et_le_profil_d_une_autre_agence_rend_404(): void
     {
         $agency = Agency::factory()->create();

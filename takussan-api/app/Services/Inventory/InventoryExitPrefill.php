@@ -8,7 +8,6 @@ use App\Models\Inventory;
 use App\Models\Lease;
 use App\Services\Lease\LeaseRenewalService;
 use Illuminate\Validation\ValidationException;
-use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 /**
  * TCK-2646 — la sortie reprend l'entrée signée du même bail, élément par élément.
@@ -26,6 +25,8 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
  *                        de pièce, même libellé). Appelé à CHAQUE écriture des pièces d'une sortie :
  *                        le client ne les écrit jamais (la validation les retire), un `PATCH` ne
  *                        peut donc pas les changer.
+ *
+ * TCK-3812 — l'entrée et la sortie se rapprochent par identifiant ({@see IdentiteDesPieces}), à défaut par nom.
  *
  * `entry_photo_id` désigne une photo de l'entrée : celle de l'élément (`element_label`) d'abord,
  * sinon la première de sa pièce. La ressource la résout en URL signée à la lecture : aucune URL
@@ -88,17 +89,18 @@ class InventoryExitPrefill
     public function roomsFrom(Inventory $entry): array
     {
         $rooms = [];
-        foreach ($entry->rooms ?? [] as $room) {
+        foreach (IdentiteDesPieces::completer($entry->rooms) as $room) {
             if (! is_array($room) || ! is_string($room['name'] ?? null)) {
                 continue;
             }
             $elements = [];
             foreach (is_array($room['elements'] ?? null) ? $room['elements'] : [] as $element) {
                 if (is_array($element) && is_string($element['label'] ?? null)) {
-                    $elements[] = ['label' => $element['label'], 'state' => $element['state'] ?? null, 'notes' => null];
+                    $elements[] = ['id' => $element['id'], 'label' => $element['label'], 'state' => $element['state'] ?? null, 'notes' => null];
                 }
             }
             $rooms[] = [
+                'id' => $room['id'],
                 'name' => $room['name'],
                 'condition' => $room['condition'] ?? null,
                 'notes' => null,
@@ -115,12 +117,13 @@ class InventoryExitPrefill
      */
     public function attach(array $rooms, ?Inventory $entry): array
     {
-        $index = $entry === null ? [] : $this->index($entry);
+        $piecesDEntree = $entry === null ? [] : $this->piecesDEntree($entry);
 
         foreach ($rooms as $r => $room) {
             if (! is_array($room) || ! is_array($room['elements'] ?? null)) {
                 continue;
             }
+            $entree = IdentiteDesPieces::trouver($piecesDEntree, $room['id'] ?? null, (string) ($room['name'] ?? ''));
             foreach ($room['elements'] as $e => $element) {
                 if (! is_array($element)) {
                     continue;
@@ -128,9 +131,9 @@ class InventoryExitPrefill
                 foreach (self::ENTRY_KEYS as $key) {
                     unset($element[$key]);
                 }
-                $match = $index[(string) ($room['name'] ?? '')][(string) ($element['label'] ?? '')] ?? null;
+                $match = IdentiteDesPieces::trouver($entree['elements'] ?? [], $element['id'] ?? null, (string) ($element['label'] ?? ''), 'label');
                 if ($match !== null) {
-                    $element += $match;
+                    $element += $match['entree'];
                 }
                 $rooms[$r]['elements'][$e] = $element;
             }
@@ -140,57 +143,51 @@ class InventoryExitPrefill
     }
 
     /**
-     * Pièce → libellé → états d'entrée. Une pièce ou un libellé en double : le premier fait foi.
+     * Les pièces de l'entrée, chaque élément avec ce que la sortie en reprend (`entree`). Une pièce ou un libellé
+     * en double : le premier fait foi, quand c'est le nom qui rapproche.
      *
-     * @return array<string, array<string, array{entry_state: mixed, entry_notes: mixed, entry_photo_id: int|null}>>
+     * @return array<int, mixed>
      */
-    private function index(Inventory $entry): array
+    private function piecesDEntree(Inventory $entry): array
     {
-        $photos = $entry->media()->where('collection_name', 'room_photos')->orderBy('id')->get();
-        $index = [];
-        foreach ($entry->rooms ?? [] as $room) {
-            if (! is_array($room) || ! is_string($room['name'] ?? null) || isset($index[$room['name']])) {
-                continue;
-            }
-            $index[$room['name']] = [];
-            foreach (is_array($room['elements'] ?? null) ? $room['elements'] : [] as $element) {
-                if (! is_array($element) || ! is_string($element['label'] ?? null) || isset($index[$room['name']][$element['label']])) {
-                    continue;
-                }
-                $index[$room['name']][$element['label']] = [
-                    'entry_state' => $element['state'] ?? null,
-                    'entry_notes' => $element['notes'] ?? null,
-                    'entry_photo_id' => $this->photoFor($photos, $room['name'], $element['label']),
+        $rooms = IdentiteDesPieces::completer($entry->rooms);
+        $photos = [];
+        foreach ($entry->media()->where('collection_name', 'room_photos')->orderBy('id')->get() as $photo) {
+            [$room, $element] = IdentiteDesPieces::deLaPhoto($rooms, $photo);
+            if ($room !== null) {
+                $photos[$room['id']][] = [
+                    'id' => (int) $photo->id,
+                    'element' => $element['id'] ?? null,
+                    'vue' => $photo->getCustomProperty('element_label') === null,
                 ];
             }
         }
 
-        return $index;
-    }
-
-    /**
-     * @param  iterable<Media>  $photos
-     */
-    private function photoFor(iterable $photos, string $room, string $label): ?int
-    {
-        $roomPhoto = null;
-        $otherElementPhoto = null;
-        foreach ($photos as $photo) {
-            if ($photo->getCustomProperty('room_name') !== $room) {
-                continue;
-            }
-            $photoLabel = $photo->getCustomProperty('element_label');
-            if ($photoLabel === $label) {
-                return (int) $photo->id;
-            }
-            // La vue de la pièce d'abord ; à défaut, la photo d'un autre élément de la pièce.
-            if ($photoLabel === null) {
-                $roomPhoto ??= (int) $photo->id;
-            } else {
-                $otherElementPhoto ??= (int) $photo->id;
+        foreach ($rooms as $r => $room) {
+            foreach (is_array($room) && is_array($room['elements'] ?? null) ? $room['elements'] : [] as $e => $element) {
+                if (is_array($element)) {
+                    $rooms[$r]['elements'][$e]['entree'] = [
+                        'entry_state' => $element['state'] ?? null,
+                        'entry_notes' => $element['notes'] ?? null,
+                        'entry_photo_id' => $this->photoFor($photos[$room['id']] ?? [], $element['id']),
+                    ];
+                }
             }
         }
 
-        return $roomPhoto ?? $otherElementPhoto;
+        return $rooms;
+    }
+
+    /**
+     * La photo de l'élément ; à défaut la vue de la pièce, puis la photo d'un autre élément de la pièce.
+     *
+     * @param  list<array{id: int, element: ?string, vue: bool}>  $photos
+     */
+    private function photoFor(array $photos, string $elementId): ?int
+    {
+        return array_find($photos, fn (array $p): bool => $p['element'] === $elementId)['id']
+            ?? array_find($photos, fn (array $p): bool => $p['vue'])['id']
+            ?? $photos[0]['id']
+            ?? null;
     }
 }

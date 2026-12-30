@@ -50,11 +50,11 @@ class BookingPolicy extends BasePolicy
             return false;
         }
 
-        $property = $model->property;
+        $property = ReservationsLisibles::bien($model);
 
         return $user->agitEnConsole()
             || $this->ownerOfProperty($user, $property)
-            || $this->isStaffOf($user, $model->agency_id);
+            || $this->agitPourLAgence($user, $model->agency_id, $model->customer);
     }
 
     /**
@@ -68,7 +68,7 @@ class BookingPolicy extends BasePolicy
             return true;
         }
 
-        return $this->isStaffOf($user, $booking->agency_id)
+        return $this->agitPourLAgence($user, $booking->agency_id, $booking->customer)
             && $user->can(Capability::BookingsValidate->value, $booking);
     }
 
@@ -85,7 +85,7 @@ class BookingPolicy extends BasePolicy
             return true;
         }
 
-        return $this->isStaffOf($user, $booking->agency_id)
+        return $this->agitPourLAgence($user, $booking->agency_id, $booking->customer)
             && $user->can(Capability::BookingsCancel->value, $booking);
     }
 
@@ -101,7 +101,7 @@ class BookingPolicy extends BasePolicy
             return true;
         }
 
-        return $this->isStaffOf($user, $booking->agency_id)
+        return $this->agitPourLAgence($user, $booking->agency_id, $booking->customer)
             && $user->can(Capability::BookingsCancel->value, $booking);
     }
 
@@ -121,7 +121,7 @@ class BookingPolicy extends BasePolicy
     /** TCK-2872 (ADR-0110 § 2) — « Demander » une pièce : le personnel de l'agence du bien seul. */
     public function requestDossierPiece(User $user, Booking $booking): bool
     {
-        return $user->agitEnConsole() || $this->isStaffOf($user, $booking->agency_id);
+        return $user->agitEnConsole() || $this->agitPourLAgence($user, $booking->agency_id, $booking->customer);
     }
 
     /**
@@ -146,7 +146,7 @@ class BookingPolicy extends BasePolicy
             return true;
         }
 
-        return $this->isStaffOf($user, $booking->agency_id)
+        return $this->agitPourLAgence($user, $booking->agency_id, $booking->customer)
             && $user->can(Capability::BookingsValidate->value, $booking);
     }
 
@@ -164,7 +164,8 @@ class BookingPolicy extends BasePolicy
      */
     public function viewSensitive(User $user, Booking $booking): bool
     {
-        return $booking->agency_id !== null && $user->isAgencyAdminAt((int) $booking->agency_id);
+        // TCK-3327 (P273.05) — depuis l'espace de cette agence.
+        return self::dansLEspaceDe($user, $booking->agency_id) && $user->isAgencyAdminAt((int) $booking->agency_id);
     }
 
     /**
@@ -174,13 +175,15 @@ class BookingPolicy extends BasePolicy
      *
      * TCK-1722 (P160.03) — « propriétaire » au sens de `bailleurEcrit` : l'agent qui a saisi le bien
      * confirme et annule au titre du personnel, sous `bookings.validate` et `bookings.cancel`.
+     *
+     * TCK-3243 — bien supprimé compris : sans agence, personne d'autre ne refuserait la demande.
      */
     private function landlordOf(User $user, Booking $booking): bool
     {
-        $property = $booking->property;
+        $property = ReservationsLisibles::bien($booking);
 
         return $property !== null
-            && $this->bailleurEcrit($user, $property->user_id, $booking->agency_id ?? $property->agency_id);
+            && $this->bailleurEcrit($user, $property->user_id, $booking->agency_id ?? $property->agency_id, $property);
     }
 
     /**
@@ -192,6 +195,6 @@ class BookingPolicy extends BasePolicy
     private function ownerOfProperty(User $user, ?Property $property): bool
     {
         return $property !== null
-            && BailleurDuBien::est($user, $property->user_id, $property->agency_id);
+            && BailleurDuBien::est($user, $property->user_id, $property->agency_id, $property);
     }
 }

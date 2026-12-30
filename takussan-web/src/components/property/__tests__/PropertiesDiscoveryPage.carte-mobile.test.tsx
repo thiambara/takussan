@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { simulerLaFenetre } from '@/test/fenetre-simulee';
 import { withIntl } from '@/test/intl';
 
 /**
@@ -57,7 +58,6 @@ import { PropertiesDiscoveryPage } from '../PropertiesDiscoveryPage';
 const matchMediaOriginal = window.matchMedia;
 // jsdom n'implémente pas `scrollIntoView` : un test le pose, `afterEach` le retire.
 const scrollIntoViewOriginal = Element.prototype.scrollIntoView;
-let mobile = true;
 
 beforeEach(() => {
   mockApiFetch.mockReset();
@@ -67,17 +67,7 @@ beforeEach(() => {
   });
   parametres = new URLSearchParams('contract_type=rent');
   propsDeLaCarte.length = 0;
-  mobile = true;
-  window.matchMedia = ((query: string) => ({
-    matches: query.includes('max-width: 1023px') ? mobile : false,
-    media: query,
-    onchange: null,
-    addListener: () => {},
-    removeListener: () => {},
-    addEventListener: () => {},
-    removeEventListener: () => {},
-    dispatchEvent: () => false,
-  })) as unknown as typeof window.matchMedia;
+  simulerLaFenetre(390);
 });
 
 afterEach(() => {
@@ -112,6 +102,22 @@ describe('TCK-553 — la vue carte occupe l’écran sous lg (M2, AC3)', () => {
     expect(classes(vue)).toContain('max-lg:z-0');
     await waitFor(() => expect(vue.style.getPropertyValue('--haut-de-la-carte')).toBe(`${BAS_DE_LA_NAV}px`));
     expect(propsDeLaCarte.at(-1)).toMatchObject({ pleinEcranSousLg: true });
+  });
+
+  /**
+   * TCK-3416 (P288.02) — police par défaut de 20 px, 1180 de large : `lg` (`64rem`) ne commence qu'à 1280 px, le CSS met la
+   * carte en plein écran. Mesuré en pixels, le seuil ôtait la pastille : ni « Liste » ni « Filtres », et la carte se calait
+   * sur la hauteur de repli de la `nav`.
+   */
+  it('police agrandie : la pastille ramène à la liste, et la carte se cale sous la `nav` mesurée', async () => {
+    simulerLaFenetre(1180, { police: 20 });
+    await monteEtPasseEnCarte();
+    const vue = document.querySelector('[data-vue-carte]') as HTMLElement;
+    await waitFor(() => expect(vue.style.getPropertyValue('--haut-de-la-carte')).toBe(`${BAS_DE_LA_NAV}px`));
+    const pastille = screen.getByRole('group', { name: 'Outils de recherche' });
+    expect(within(pastille).getByRole('button', { name: /filtres/i })).toBeInTheDocument();
+    await userEvent.click(within(pastille).getByRole('button', { name: /^liste$/i }));
+    await waitFor(() => expect(document.querySelector('[data-vue-carte]')).toBeNull());
   });
 
   it('ni pied de page, ni titre, ni rangée d’outils sous lg : rien ne fait défiler la page derrière la carte', async () => {
@@ -225,7 +231,7 @@ describe('TCK-553 — le retour à la liste passe par la pastille flottante (AC5
   });
 
   it('à partir de lg, la pastille n’apparaît pas en vue carte : le bureau garde ses onglets', async () => {
-    mobile = false;
+    simulerLaFenetre(1280);
     render(withIntl(<PropertiesDiscoveryPage />));
     await screen.findByText(/^12 biens trouvés$/);
     await userEvent.click(screen.getByRole('tab', { name: /carte/i }));

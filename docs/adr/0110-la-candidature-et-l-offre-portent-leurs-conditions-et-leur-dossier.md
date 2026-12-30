@@ -1,6 +1,11 @@
 # ADR-0110 — La candidature et l'offre portent leurs conditions et leur dossier : pièces, garant, revenus, contre-offre, origine, dans des tables filles de `bookings`
 
 - **Statut** : Accepté le 2026-11-15 (décision du porteur sur l'audit des maquettes de `/app` du 2026-11-15 : « écris les tickets pour tous les manques », la candidature comprise — « le porteur veut tout ») — modalités : décisions de la session, à revoir
+- **Amendé le 2026-12-24** : une contre-offre ouverte suspend l'expiration de l'offre (cf. l'amendement)
+- **Amendé aussi le 2026-12-25** : la caution, le jour de paiement et la date de fin d'un brouillon se modifient (point 10) (cf. l'amendement)
+- **Amendé enfin le 2026-12-25** : une pièce demandée tient la demande trois jours (cf. le dernier amendement)
+- **Amendé encore le 2026-12-25** : la date choisie par l'acheteur l'emporte sur le seuil de l'agence (cf. le dernier amendement)
+- **Amendé aussi le 2026-12-26** : un seul total à l'entrée, charges comprises (point 1) (cf. le dernier amendement)
 - **Date** : 2026-11-15
 - **Tickets** : TCK-2870 (conditions de la candidature et de l'offre), TCK-2892 (séjour : voyageurs, heures, types de paiement), TCK-2872 (dossier : pièces), TCK-2893 (garants, revenus), TCK-2873 (contre-offre), TCK-2874 (origine, refus transmis, acceptation et étape), TCK-2894 (fil, bail repris) ; les lisent : TCK-2875, TCK-2876, TCK-2877, TCK-2878, TCK-2879
 - **Complète** : [ADR-0102](0102-une-reservation-porte-sa-nature.md) § Conséquences (« ce qui reste hors modèle : la contre-offre, les pièces du dossier et le garant […] se décidera par un nouvel ADR ») — **sans remettre en cause la colonne `kind`** ni l'option « une page, un sélecteur de nature »
@@ -144,3 +149,60 @@ retenue.**
     d'origine ; expirée ; remplacée) ;
   - un test « acceptation → Négociation, puis retour arrière » et « fiche en Gagné ne bouge pas » ;
   - un test « `booking.rejected` porte la précision ».
+
+## Amendement du 2026-12-24 — une contre-offre ouverte suspend l'expiration de l'offre
+
+Piste P299.02, validée par la session sur la délégation du porteur du 2026-12-23. Le § 5 disait quand la
+contre-offre expire, pas ce que devient l'offre pendant ce temps : avec les réglages par défaut, l'offre
+expirait 48 h après son dépôt, avant les trois jours promis au client.
+
+1. Tant qu'une contre-offre est `pending` et dans sa validité, aucune expiration automatique ne ferme
+   l'offre : ni le seuil de l'agence, ni l'échéance propre de l'offre. L'échéance annoncée est la fin de
+   validité de la contre-offre.
+2. Après un refus du client ou l'échéance de la contre-offre, le seuil de l'agence repart de cet instant.
+   La date choisie par le client (`offer_expires_at`) reste un plafond. Une échéance par défaut, que
+   personne n'a choisie, ne coupe pas avant ce délai (48 h si le seuil de l'agence est à 0).
+   Depuis P304.08 (même jour), une demande saisie pour une agence au seuil 0 ne reçoit plus d'échéance par
+   défaut : ces 48 h ne valent que pour une demande qui en portait déjà une.
+3. L'expiration demandée à la main (`expire-now`) ne change pas.
+
+## Amendement du 2026-12-25 — les trois termes qui manquaient au brouillon
+
+*Décisions du porteur du 2026-12-25 (« Ok, je valide tout »), piste P304.09.*
+
+« Tout reste modifiable avant l'envoi en signature » vaut aussi pour la caution, le jour de paiement et la date de fin, que l'API
+ignorait en répondant 200. Dès l'envoi en signature, le refus est codé.
+
+## Amendement du 2026-12-25 — une pièce demandée tient la demande trois jours
+
+Piste P325.03, validée par la session sur la délégation du porteur du 2026-12-23. « Demander » une pièce ne touchait pas
+l'échéance : la demande expirait pendant que l'agence attendait le client, et le dépôt était refusé.
+
+1. La première demande d'une pièce tient la demande trois jours, sans jamais raccourcir une échéance plus lointaine. L'avis au
+   client dit la date limite. Redemander la même pièce ne prolonge pas.
+2. Au dépôt de la dernière pièce demandée, ou à la fin des trois jours, le seuil de l'agence repart de cet instant. La date
+   choisie par le client (`offer_expires_at`) reste un plafond.
+3. `response_deadline` et les tâches d'expiration suivent cette même règle. L'expiration demandée à la main ne change pas.
+
+## Amendement du 2026-12-25 — la date choisie par l'acheteur l'emporte
+
+*Décisions du porteur du 2026-12-25 (« je valide tes recommandations sur les piste »), piste P325.01.*
+
+L'écran disait l'offre valable jusqu'à la date choisie, et le seuil de l'agence la fermait avant. La date de validité de l'offre
+(`offer_expires_at`) est désormais sa seule échéance, sans durée maximale, y compris après une contre-offre refusée ou échue. Une offre sans
+date garde le seuil de l'agence. L'agence peut toujours refuser à la main. L'amendement sur la pièce demandée ne change pas : la date
+choisie y reste un plafond.
+
+## Amendement du 2026-12-26 — un seul total à l'entrée
+
+*Décision du porteur du 2026-12-26 (« ok pour tout »), piste P333.01.*
+
+L'annonce et la candidature donnaient deux totaux pour le même bien : la première comptait zéro mois quand l'avance n'était pas renseignée,
+la seconde oubliait les charges. Le point 1 ci-dessus est remplacé sur ce calcul.
+
+1. Total à l'entrée = (loyer + charges) × max(1, mois d'avance) + loyer × mois de caution + loyer × mois de frais. La caution et les frais se
+   comptent sur le loyer seul. Une seule règle sert l'annonce, le comparateur, l'assistant, le bail et la candidature.
+2. Le bloc de l'annonce reste absent quand aucun des quatre champs du bien n'est renseigné. Une avance vide se lit « premier mois ».
+3. La candidature garde les charges du bien dans son instantané, par une colonne neuve et nullable. Une candidature d'avant garde le total
+   qu'elle a montré.
+4. Le revenu du candidat (point 4) se demande dans la saisie de l'agence, facultatif. Rien ne change à qui le lit (P332.05).

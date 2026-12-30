@@ -5,7 +5,7 @@
 - **Tickets** : [TCK-636](../backlog/tickets/done/TCK-636-ci-attestation-par-arbre.md) ·
   amendement §1 : [TCK-638](../backlog/tickets/done/TCK-638-ci-api-ignore-markdown.md) ·
   amendement §4 : [TCK-637](../backlog/tickets/done/TCK-637-ci-parallele-couverture-decouplee.md) ·
-  amendement §5 : [TCK-2950](../backlog/tickets/doing/TCK-2950-ci-front-vitest-en-shards.md)
+  amendement §5 : [TCK-2950](../backlog/tickets/done/TCK-2950-ci-front-vitest-en-shards.md)
 
 ## Contexte
 
@@ -228,6 +228,59 @@ ni `--coverage` (la forme que `check-ci-attestation.mjs` laisse passer). Prix : 
 de la suite, la nuit seulement. Écartés : 12 Go (repousse une limite qui grandit avec la suite), et
 laisser la carte vieillir.
 
+#### Amendement du 2026-12-23 (TCK-3096) — une seule exécution, en six parts, et deux verdicts
+
+**Contexte.** Au 2026-12-23, `lint-and-test` dure 23 min et `couverture` 39 min 43 (run 49877605709) : la même suite
+de 18 527 tests, jouée deux fois, chacune sur un runner. Deux coûts dominaient sans rien éprouver : PHPUnit relève et
+range PCOV après **chaque test**, alors que le cliquet ne lit qu'un total ; et chaque processus rejouait ~400 migrations.
+
+- **`tests`** joue la suite **une fois**, en matrice `part: [1..6]`. `bin/shard-tests.php` répartit les fichiers, chaque
+  runner les joue en `--parallel`. Il tourne dès que l'**un** des deux volets manque d'attestation.
+- **La couverture se relève une fois par processus** (`Tests\Support\RawCoverage`, variable `COUVERTURE_BRUTE`) et se
+  réunit dans `couverture` par `bin/merge-coverage.php`, qui sort en 1 si une part manque ou est vide. Les lignes
+  exécutables viennent de l'analyse statique de PHPUnit : le dénominateur est le même, à l'ordre de chargement des classes près (mesure plus bas).
+- **`lint-and-test`** devient l'agrégateur de `tests` et de `style` (Pint, garde Spatie) ; **`couverture`** ne joue plus de
+  test. Les deux gardent leur nom, requis par la protection, et leur attestation. Les deux tournent sous
+  `!cancelled()` et lisent `needs.tests.result` : une part rouge les rend rouges, jamais *skipped*.
+- **`carte-d-impact`** reprend l'exécution séquentielle de la nuit, seule à savoir quel test joue quelle ligne.
+
+**Ce que ça remplace plus haut.** « `couverture` rejoue la suite » (amendements TCK-637 et TCK-2951) n'est plus vrai. Le
+prix : une suite rouge ne rend plus de couverture, et le cliquet attend les tests.
+
+**Mesure** (PR #1757) : run 51218027432, runners à 4 cœurs, contre 49877605709.
+
+| | Avant | Après |
+|---|---|---|
+| `lint-and-test` rendu après | 23 min | 7 min |
+| `couverture` rendue après | 40 min | 8 min |
+| Tests joués | 18 527 | 18 540 (les 13 ajoutés par le ticket) |
+| Couverture | 97,0 % (83 962 / 86 592) | 97,0 % (83 958 / 86 590) |
+
+Les quatre lignes couvertes d'écart, comparées clover à clover : deux sont une constante de classe que PHP replie ou non
+selon que sa classe est déjà chargée ; une ne se joue que hors des heures calmes, et les deux runs n'avaient pas la même
+heure ; une dépend de l'ordre, lu sur le disque, de deux écouteurs du même événement. L'ancien harnais, joué à la même
+heure sur les mêmes classes, rend les mêmes comptes que le nouveau.
+
+#### Amendement du 2026-12-30 (TCK-4100) — la carte d'impact se produit en six parts, elle aussi
+
+**Ce qui est tombé.** `carte-d-impact` jouait la suite d'une traite et écrivait un seul `cov.php`. Il pesait 2,19 Go le 2026-12-23
+(18 539 tests) et 3,04 Go le 2026-12-29 (21 338 tests). `include` tient ce texte deux fois avant même de le désérialiser :
+les nuits des 29 et 30, `build-impact-map.php` a dépassé ses 8 Go après une suite verte (runs 52494838157 et 52723326020). PHPUnit, qui
+l'écrit sous le même plafond, aurait suivi. Relever le plafond reportait la panne : le fichier grossit avec la suite.
+
+**Ce qui le remplace.** `carte-d-impact-parts` joue la suite en six parts (`bin/shard-tests.php`, le partage de `tests`), PHPUnit
+invoqué directement ; chacune réduit son `cov.php` en carte partielle. `carte-d-impact` les réunit (`bin/merge-impact-maps.php`), valide et
+pousse. Une part absente, rouge, vide ou d'un autre arbre fait échouer la réunion : une carte incomplète sélectionnerait moins de
+tests, en silence. `check-ci-attestation.mjs` compare le nombre de parts des deux côtés.
+
+**Ce que ça change à la carte** : le code joué une fois par processus est attribué au premier test de chaque part, au lieu d'un
+seul. La carte réunie relance donc un sur-ensemble (mesuré en local sur 8 classes : aucune classe perdue).
+
+Un `workflow_dispatch` hors de `dev` joue désormais tout le bloc, sauf le push : la forme de nuit s'éprouve sur une branche.
+
+**Mesure** (run 52776340286, sur la branche) : `cov.php` de 0,50 à 0,51 Go sur les trois parts relevées (2, 4 et 6) ; 22 min pour le bloc entier, au lieu de
+60 à 100 min les nuits précédentes ; carte réunie de 2 294 classes et 2 449 fichiers couverts sur 2 618.
+
 ### 5. Le front : Vitest en shards, un agrégateur qui juge et atteste
 
 #### Amendement du 2026-11-16 (TCK-2950) — quatre shards et un job statique en parallèle, le check requis devient l'agrégateur
@@ -285,6 +338,17 @@ parts égales : 480/480/480/479 fichiers au 2026-11-16 ; rapporté aux durées p
 43921607586, le temps de tests par shard va de 284 à 335 s (écart max/moyenne ≈ 6 %). La mise en place,
 qui domine, suit le nombre de fichiers. Le chemin critique attendu est `statique` (~8-9 min), non un
 shard. **À mesurer en CI (TCK-2950, AC1)**, et cette mesure tranche, pas ce paragraphe.
+
+#### Amendement du 2026-12-23 (TCK-3096) — `statique` se sépare en trois
+
+`statique` durait 12 min (run 50056181773), dont ESLint 325 s, le build 238 s et `tsc` 120 s, l'un après l'autre : il était
+le chemin critique, pas les shards. **`lint`** (ESLint, `--concurrency=auto`) et **`construction`** (build, poids des routes)
+en sortent, en parallèle ; `statique` garde `tsc` et les gardes. L'agrégateur `quality` juge les quatre. Lire « `statique` et
+`tests` », plus haut, comme « les quatre jobs lourds ».
+
+**Mesure** (PR #1757) : run 51218027537 contre 50056181773. Verdict du front en 8 min 30 au lieu de 12 min 35 ; ESLint 3 min 44, build
+4 min 11, `tsc` et gardes 2 min 07, installation comprise. 18 919 tests avant et après, part pour part. Les shards Vitest
+(5 min 20 à 7 min 45) étant devenus le chemin critique, la matrice passe de quatre à **six**.
 
 ## Conséquences
 

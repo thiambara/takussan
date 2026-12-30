@@ -48,6 +48,8 @@ class CustomerPolicy extends BasePolicy
      * TCK-587 — supprimer un client : son auteur s'il est PERSONNEL de l'agence, ou le personnel
      * tenant `crm.view_all`. `CustomerController::destroy` autorisait par `view` : tout membre de
      * l'agence, bailleur compris, supprimait un client qu'il n'avait pas ajouté.
+     *
+     * TCK-3325 (P273.08) — jamais le sujet de la fiche : l'agence y écrit sur lui, et elle ne se lit déjà pas par lui.
      */
     public function delete(User $user, Model $model): bool
     {
@@ -57,6 +59,10 @@ class CustomerPolicy extends BasePolicy
 
         if ($user->agitEnConsole()) {
             return true;
+        }
+
+        if ($model->user_id !== null && (int) $model->user_id === $user->id) {
+            return false;
         }
 
         // Un client hors de toute agence n'a que son auteur : aucun rôle ne peut porter de
@@ -145,11 +151,11 @@ class CustomerPolicy extends BasePolicy
     /**
      * TCK-955 (ADR-0070 § 5) — le numéro de pièce EN CLAIR : un profil d'admin dans l'agence du
      * client, et lui seul. Pas une capacité : un rôle personnalisé la déléguerait à un agent. Un
-     * client sans agence n'a pas d'admin pour lecteur. Le super-admin passe par `Gate::before`
-     * (amendement d'ADR-0070 du 2026-10-19).
+     * client sans agence n'a pas d'admin pour lecteur. TCK-3327 : depuis l'espace de cette agence. Le
+     * super-admin passe par `Gate::before` (amendement d'ADR-0070 du 2026-10-19).
      */
     public function viewSensitive(User $user, Customer $customer): bool
     {
-        return $customer->agency_id !== null && $user->isAgencyAdminAt((int) $customer->agency_id);
+        return self::dansLEspaceDe($user, $customer->agency_id) && $user->isAgencyAdminAt((int) $customer->agency_id);
     }
 }

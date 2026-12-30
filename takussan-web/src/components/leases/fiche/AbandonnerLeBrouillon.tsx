@@ -45,15 +45,19 @@ export function AbandonnerLeBrouillon({
   const abandonner = useAbandonLeaseDraft(lease.id);
   const fermer = useFermerLaCandidatureDOrigine();
   const [motif, setMotif] = useState('');
+  const [motifDeFermeture, setMotifDeFermeture] = useState('');
   const [fermerAussi, setFermerAussi] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
 
   const origine = lease.origin_booking ?? null;
   const ouverte = origine !== null && (origine.status === 'pending' || origine.status === 'confirmed') ? origine : null;
+  /** TCK-4091 (P391.04) — fermer une candidature demande son motif, ici comme sur sa fiche. */
+  const motifManquant = fermerAussi && ouverte !== null && motifDeFermeture.trim() === '';
   const enCours = abandonner.isPending || fermer.isPending;
 
   const reinitialiser = () => {
     setMotif('');
+    setMotifDeFermeture('');
     setFermerAussi(false);
     setErreur(null);
   };
@@ -73,7 +77,7 @@ export function AbandonnerLeBrouillon({
     let titre = t('abandonne');
     if (fermerAussi && ouverte !== null && restee !== null && geste !== null) {
       try {
-        await fermer.mutateAsync({ id: restee.id, geste });
+        await fermer.mutateAsync({ id: restee.id, geste, motif: motifDeFermeture.trim() });
         titre = t('abandonneEtFerme');
       } catch (e) {
         toast.add({ title: t('fermetureEchouee'), description: messageErreur(e), type: 'error' });
@@ -113,9 +117,20 @@ export function AbandonnerLeBrouillon({
                 <Checkbox className="mt-0.5" checked={fermerAussi} onCheckedChange={(c) => setFermerAussi(c === true)} disabled={enCours} />
                 <span className="text-sm">
                   {t('fermer')}
-                  <span className="block text-ui text-muted-foreground">{t(`fermerAide.${ouverte.status}`)}</span>
+                  <span className="block text-ui text-muted-foreground">{t(`${ouverte.customer_reach === 'none' ? 'fermerAideSansAvis' : 'fermerAide'}.${ouverte.status}`)}</span>
                 </span>
               </label>
+              {fermerAussi ? (
+                <div>
+                  <label className="text-xs font-medium text-muted-foreground" htmlFor="fermeture-motif">
+                    {t('motifDeFermeture')}
+                  </label>
+                  <Textarea profil="texte-long" id="fermeture-motif" placeholder={t('motifDeFermetureExemple')} rows={2} maxLength={MOTIF_MAX} required value={motifDeFermeture} onChange={(e) => setMotifDeFermeture(e.target.value)} disabled={enCours} aria-describedby="fermeture-motif-aide" />
+                  <p id="fermeture-motif-aide" className="mt-1 text-ui text-muted-foreground">
+                    {t(ouverte.customer_reach === 'none' || ouverte.customer_reach === 'sms' ? 'motifDeFermetureAideSansCompte' : 'motifDeFermetureAide')}
+                  </p>
+                </div>
+              ) : null}
             </div>
           ) : null}
 
@@ -131,7 +146,7 @@ export function AbandonnerLeBrouillon({
           <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={enCours}>
             {t('annuler')}
           </Button>
-          <Button type="button" variant="destructive" onClick={() => void valider()} disabled={enCours}>
+          <Button type="button" variant="destructive" onClick={() => void valider()} disabled={enCours || motifManquant}>
             {enCours ? t('enCours') : t('confirmer')}
           </Button>
         </div>

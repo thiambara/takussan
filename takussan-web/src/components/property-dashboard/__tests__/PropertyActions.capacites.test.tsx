@@ -1,100 +1,95 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
+import type { AptitudesDuBien } from '@/lib/biens/gestes-du-bien';
 import fr from '@/messages/fr.json';
-import { useCan } from '@/hooks/useCan';
-import { withIntl } from '@/test/intl';
+import { doublerLApi } from '@/test/api-simulee';
+import { TOUS_LES_GESTES_DU_BIEN } from '@/test/gestes-du-bien';
+import { rendre } from '@/test/rendu';
 import type { PropertyDetail, PropertyListItem } from '@/types/property';
 import { PropertyHeaderActions } from '../PropertyHeaderActions';
 import { PropertyRowActions } from '../PropertyRowActions';
 
 /**
- * TCK-587 (ADR-0031 §3, AC14 volet bien) — les menus d'un bien ne proposent que ce que le
- * serveur accorde.
- *
- * Le bailleur dont le bien vient d'être PROPOSÉ à l'agence (brouillon privé) se voyait offrir
- * « Publier », « Disponible » et « Supprimer » : trois 403 depuis ce ticket
- * (`properties.publish`, `properties.delete`). Le personnel qui les tient les garde.
+ * TCK-587 (ADR-0031 §3), TCK-3129 (P257.03, ADR-0139) — les menus d'un bien n'offrent que ce que l'API accorde,
+ * lu dans `abilities`. Ils lisaient deux capacités du profil : l'agent sans `properties.update_any` se voyait offrir
+ * « Modifier », « Dupliquer », les statuts et « Archiver » sur le bien d'un collègue, autant de 403.
  */
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
-}));
+vi.mock('next/navigation', async () => (await import('@/test/navigation-url')).moduleNavigation);
 vi.mock('@/app/actions/dashboard-properties', () => ({
   deletePropertyAction: vi.fn(),
   duplicatePropertyAction: vi.fn(),
   updatePropertyStatusAction: vi.fn(),
   updatePropertyVisibilityAction: vi.fn(),
 }));
-// Réserve de verif-patrimoine (2026-11-12) — l'en-tête de la fiche dit l'issue d'un geste par un
-// toast ; la ligne de liste, à côté d'elle.
-const toast = vi.hoisted(() => ({ add: vi.fn() }));
 vi.mock('@/components/ui/toast', async (original) => ({
   ...(await original<typeof import('@/components/ui/toast')>()),
-  useToast: () => toast,
+  useToast: () => ({ add: vi.fn() }),
 }));
-vi.mock('@/components/documents/AddDocumentButton', () => ({ AddDocumentButton: () => null }));
-vi.mock('@/hooks/useCan', () => ({ useCan: vi.fn() }));
+
+const api = doublerLApi();
+api.sur('GET', '/api/me/capabilities', { data: { agency_id: 1, capabilities: [] } });
 
 const A = fr.propertyDashboard.actions;
 const STATUT = fr.property.status;
+const BIEN = { id: 47, title: 'Studio à Ouakam', slug: 'studio-ouakam', status: 'draft', visibility: 'private' };
+const NOM_DU_MENU = (nom: string) => nom === A.more || nom === A.moreFor.replace('{title}', BIEN.title);
 
-const BIEN = {
-  id: 47,
-  title: 'Studio à Ouakam',
-  slug: 'studio-ouakam',
-  status: 'draft',
-  visibility: 'private',
-} as const;
+type Champs = { readonly abilities?: AptitudesDuBien; readonly status?: string; readonly visibility?: string };
+const MENUS = {
+  'ligne de la liste': (plus: Champs) => <PropertyRowActions property={{ ...BIEN, ...plus } as unknown as PropertyListItem} layout="menu" />,
+  'en-tête de la fiche': (plus: Champs) => <PropertyHeaderActions property={{ ...BIEN, ...plus } as unknown as PropertyDetail} />,
+};
 
-function tenant(capacites: readonly string[]) {
-  vi.mocked(useCan).mockImplementation((capability) => ({
-    can: capacites.includes(capability),
-    isLoading: false,
-  }));
-}
-
-async function entrees(user: ReturnType<typeof userEvent.setup>): Promise<string[]> {
-  // L'en-tête dit « Plus d'actions » ; la ligne de liste y ajoute le bien (TCK-1035).
-  await user.click(screen.getByRole('button', {
-    name: (nom) => nom === A.more || nom === A.moreFor.replace('{title}', BIEN.title),
-  }));
+async function entrees(): Promise<string[]> {
+  await userEvent.setup().click(screen.getByRole('button', { name: NOM_DU_MENU }));
   return (await screen.findAllByRole('menuitem')).map((el) => el.textContent ?? '');
 }
 
-const MENUS = {
-  'ligne de la liste': () => <PropertyRowActions property={BIEN as unknown as PropertyListItem} />,
-  'en-tête de la fiche': () => <PropertyHeaderActions property={BIEN as unknown as PropertyDetail} />,
-};
+describe.each(Object.entries(MENUS))('menu « %s »', (nom, menu) => {
+  const modifier = nom === 'ligne de la liste' ? [A.edit] : [];
 
-describe.each(Object.entries(MENUS))('menu « %s » (TCK-587)', (_nom, menu) => {
-  beforeEach(() => {
-    vi.mocked(useCan).mockReset();
+  it('l’agent sur le bien d’un collègue : « Publier » seul, sans titre de section vide', async () => {
+    rendre(menu({ abilities: { publish: true } }));
+
+    expect(await entrees()).toEqual([A.publish]);
+    expect(screen.queryByText(A.statusHeading)).toBeNull();
+    expect(screen.queryByRole('separator')).toBeNull();
   });
 
-  it('le bailleur sans properties.publish ni properties.delete ne se voit offrir ni publication ni suppression', async () => {
-    tenant(['properties.update_own']);
-    const user = userEvent.setup();
-    render(withIntl(menu()));
+  it('le bailleur sur son bien : il modifie, sans mettre au catalogue ni supprimer', async () => {
+    rendre(menu({ abilities: { update: true, duplicate: true, change_status: true, archive: true } }));
 
-    const items = await entrees(user);
+    const items = await entrees();
+    expect(items).toEqual(expect.arrayContaining([...modifier, A.duplicate, STATUT.rented, A.archive]));
+    for (const absent of [A.publish, A.unpublish, STATUT.available, STATUT.published, A.delete]) expect(items).not.toContain(absent);
+  });
+
+  it('tous les gestes accordés : tous offerts, « Dépublier » seulement sur un bien public', async () => {
+    const { unmount } = rendre(menu({ abilities: TOUS_LES_GESTES_DU_BIEN }));
+    const prive = await entrees();
+    expect(prive).toEqual(expect.arrayContaining([...modifier, A.publish, A.duplicate, STATUT.available, A.archive, A.delete]));
+    expect(prive).not.toContain(A.unpublish);
+    unmount();
+
+    rendre(menu({ abilities: TOUS_LES_GESTES_DU_BIEN, visibility: 'public' }));
+    const enLigne = await entrees();
+    expect(enLigne).toContain(A.unpublish);
+    expect(enLigne).not.toContain(A.publish);
+  });
+
+  it('P257.04 — un bien loué : ni « Publier » ni « Dépublier », et « Disponible » le remet au catalogue', async () => {
+    rendre(menu({ abilities: { ...TOUS_LES_GESTES_DU_BIEN, publish: false, unpublish: false }, status: 'rented' }));
+
+    const items = await entrees();
     expect(items).not.toContain(A.publish);
     expect(items).not.toContain(A.unpublish);
-    expect(items).not.toContain(STATUT.available);
-    expect(items).not.toContain(STATUT.published);
-    expect(items.some((i) => i.includes(A.delete))).toBe(false);
-    // Ce qui relève de `update` reste offert.
-    expect(items).toContain(STATUT.rented);
+    expect(items).toContain(STATUT.available);
   });
 
-  it('le personnel qui tient les deux capacités les garde', async () => {
-    tenant(['properties.publish', 'properties.delete', 'properties.update_any']);
-    const user = userEvent.setup();
-    render(withIntl(menu()));
-
-    const items = await entrees(user);
-    expect(items).toContain(A.publish);
-    expect(items).toContain(STATUT.available);
-    expect(items.some((i) => i.includes(A.delete))).toBe(true);
+  it.each([['aucun geste accordé', {}], ['aptitudes non servies', undefined]])('%s : pas de menu', (_cas, abilities) => {
+    rendre(menu({ abilities }));
+    expect(screen.queryByRole('button', { name: NOM_DU_MENU })).toBeNull();
   });
 });

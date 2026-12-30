@@ -9,20 +9,29 @@ use App\Models\Enums\BookingKind;
 use App\Models\Enums\BookingStatus;
 use App\Models\Enums\Capability;
 use App\Models\Enums\ContractType;
+use App\Models\Enums\LeaseStatus;
+use App\Models\Enums\LeaseType;
 use App\Models\Enums\OwnerProfileStatus;
 use App\Models\Enums\PropertyType;
 use App\Models\Enums\RentPeriod;
 use App\Models\Enums\SettingScope;
+use App\Models\Enums\VisitStatus;
+use App\Models\Lease;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
+use App\Models\PropertyVisit;
 use App\Models\Setting;
 use App\Models\User;
+use App\Notifications\CodedNotification;
 use App\Services\Admin\PlatformSettingService;
 use App\Services\Lease\EarlyTerminationService;
+use App\Services\Lease\LeaseDefaults;
 use App\Services\Lease\RentReviewService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Spatie\LaravelPdf\Facades\Pdf;
 use Tests\ApiTestCase;
 use Tests\Concerns\CreatesAgencyMembers;
 
@@ -102,10 +111,13 @@ class LeaseDefaultsTest extends ApiTestCase
             ->assertJsonPath('data.currency', 'XOF');
     }
 
-    public function test_le_total_a_l_entree_est_celui_du_cout_d_entree_du_bien(): void
+    /**
+     * P281.10 (TCK-3477) — le total à l'entrée se calcule sur les valeurs SAISIES du bail (TCK-2643) : `entry_cost`,
+     * lu sur le bien et dans sa devise, contredisait les montants tus d'un bien affiché dans une autre devise.
+     */
+    public function test_le_cout_d_entree_du_bien_n_est_pas_un_defaut_du_bail(): void
     {
-        // (670 000 + 25 000) × 1 + 670 000 × 2 = 2 035 000 — le chiffre de la maquette.
-        $this->defaults()->assertOk()->assertJsonPath('data.entry_cost.total', 2035000);
+        $this->assertArrayNotHasKey('entry_cost', $this->defaults()->assertOk()->json('data'));
     }
 
     public function test_la_penalite_de_retard_vient_de_l_agence_puis_du_catalogue(): void
@@ -203,6 +215,133 @@ class LeaseDefaultsTest extends ApiTestCase
             ->assertJsonPath('data.early_termination_penalty_months', ['value' => 12, 'source' => 'agency']);
     }
 
+    /** Le corps d'une création qui tait tous ses termes. @return array<string, mixed> */
+    private function bailMuet(string $type = 'residential_rent'): array
+    {
+        return [
+            'property_id' => $this->bien->id,
+            'tenant_id' => Customer::factory()->create(['agency_id' => $this->agence->id])->id,
+            'type' => $type,
+            'start_date' => now()->addDays(5)->toDateString(),
+        ];
+    }
+
+    /** @param  array<string, mixed>  $corps */
+    private function creer(array $corps): Lease
+    {
+        return Lease::query()->findOrFail($this->actingAsApi($this->agent)->postJson('/api/leases', $corps)->assertCreated()->json('data.id'));
+    }
+
+    private function reglagesDeLAgence(): void
+    {
+        foreach (['lease.late_fee_percent' => 5, 'lease.late_fee_grace_days' => 6, EarlyTerminationService::SETTING_KEY => 4, RentReviewService::SETTING_KEY => 8] as $cle => $valeur) {
+            $this->reglageDAgence($cle, $valeur);
+        }
+    }
+
+    /** P304.02 (TCK-3620) — terme par terme, ce que la lecture propose est ce que la création écrit quand la demande se tait. */
+    public function test_chaque_terme_tu_par_la_demande_est_celui_que_la_lecture_propose(): void
+    {
+        $this->reglagesDeLAgence();
+        $lus = $this->defaults()->assertOk()->json('data');
+
+        $bail = $this->creer($this->bailMuet());
+
+        foreach (LeaseDefaults::TERMES_D_UNE_LOCATION as $terme) {
+            $this->assertNotNull($lus[$terme]['value'], $terme);
+            $this->assertEquals($lus[$terme]['value'], $bail->{$terme}, $terme);
+        }
+        $this->assertEquals([670_000, 25_000, 1_340_000, 5, 6, 4], [
+            $bail->monthly_rent, $bail->monthly_charges, $bail->deposit_amount, $bail->late_fee_percent, $bail->late_fee_grace_days, $bail->early_termination_penalty_months,
+        ]);
+        $this->assertNull($bail->sale_price);
+    }
+
+    public function test_une_valeur_envoyee_gagne_zero_et_null_compris(): void
+    {
+        $this->reglagesDeLAgence();
+
+        $bail = $this->creer(['monthly_charges' => null, 'deposit_amount' => 0, 'payment_day' => null, 'late_fee_percent' => 0,
+            'late_fee_grace_days' => null, 'early_termination_penalty_months' => 0, 'rent_review_max_pct' => null, 'notice_period_days' => 90] + $this->bailMuet());
+
+        $this->assertSame([null, 0, null, 0, null, 0, null, 90], [
+            $bail->monthly_charges, (int) $bail->deposit_amount, $bail->payment_day, (int) $bail->late_fee_percent,
+            $bail->late_fee_grace_days, $bail->early_termination_penalty_months, $bail->rent_review_max_pct, $bail->notice_period_days,
+        ]);
+    }
+
+    /** La caution se dit en mois de loyer : celle d'un loyer négocié suit ce loyer, comme au formulaire. */
+    public function test_la_caution_tue_vaut_les_mois_du_bien_au_loyer_du_bail(): void
+    {
+        $this->assertEquals(1_200_000, $this->creer(['monthly_rent' => 600_000] + $this->bailMuet())->deposit_amount);
+    }
+
+    public function test_une_vente_ne_reprend_que_son_prix_et_son_jour_de_paiement(): void
+    {
+        $this->reglagesDeLAgence();
+        $this->bien = $this->bien(['contract_type' => ContractType::Sale, 'rent_period' => null, 'price' => 45_000_000]);
+
+        $bail = $this->creer($this->bailMuet('sale'));
+
+        $this->assertEquals(45_000_000, $bail->sale_price);
+        $this->assertSame(1, $bail->payment_day);
+        foreach (array_diff(LeaseDefaults::TERMES_D_UNE_LOCATION, ['payment_day']) as $terme) {
+            $this->assertNull($bail->{$terme}, $terme);
+        }
+    }
+
+    /** ADR-0110 § 10 — loyer et caution viennent de la candidature, jamais du bien ; le reste vient du bien et de l'agence. */
+    public function test_les_termes_de_la_candidature_gardent_leur_priorite(): void
+    {
+        $this->reglagesDeLAgence();
+        $corps = $this->bailMuet();
+        $candidature = Booking::factory()->create([
+            'property_id' => $this->bien->id, 'agency_id' => $this->agence->id, 'customer_id' => $corps['tenant_id'],
+            'kind' => BookingKind::Application, 'status' => BookingStatus::Confirmed, 'currency' => 'XOF',
+            'total_amount' => 600_000, 'security_deposit_amount' => 600_000,
+            'start_date' => now()->addDays(5)->toDateString(), 'end_date' => now()->addYear()->toDateString(),
+        ]);
+
+        $bail = $this->creer(['booking_id' => $candidature->id] + $corps);
+        $this->assertEquals([600_000, 600_000, 25_000, 5, 6], [
+            $bail->monthly_rent, $bail->deposit_amount, $bail->monthly_charges, $bail->late_fee_percent, $bail->late_fee_grace_days,
+        ]);
+
+        // Une caution que la candidature ne dit pas ne se devine pas sur le bien.
+        $candidature->forceFill(['security_deposit_amount' => null])->save();
+        $this->assertNull($this->creer(['booking_id' => $candidature->id] + $corps)->deposit_amount);
+    }
+
+    public function test_l_apercu_du_contrat_imprime_les_termes_que_la_creation_ecrirait(): void
+    {
+        $this->reglagesDeLAgence();
+        $pdf = Pdf::fake();
+
+        $this->actingAsApi($this->agent)->post('/api/leases/contract-preview', $this->bailMuet())->assertOk();
+
+        $html = (string) $pdf->html;
+        $this->assertStringContainsString('après un délai de grâce de 6 jour(s)', $html);
+        $this->assertMatchesRegularExpression('/1\D{1,3}340\D{1,3}000/u', $html, 'la caution');
+        $this->assertSame(0, Lease::query()->count());
+    }
+
+    /** TCK-3867 (P333.04) — sans taux, la clé reste (0 % s'applique) ; le réglage ne s'ouvre qu'à l'admin. */
+    public function test_un_taux_d_agence_non_regle_se_lit_nul_et_dit_qui_le_regle(): void
+    {
+        $this->agence->update(['commission_rate' => null]);
+
+        $this->defaults()->assertOk()
+            ->assertJsonPath('data.agency_commission_rate', null)
+            ->assertJsonPath('data.can_edit_commission_rate', false);
+        $this->defaults($this->agencyAdmin($this->agence))->assertOk()
+            ->assertJsonPath('data.agency_commission_rate', null)
+            ->assertJsonPath('data.can_edit_commission_rate', true);
+        $this->assertArrayNotHasKey('can_edit_commission_rate', $this->defaults($this->bailleur)->assertOk()->json('data'));
+
+        $this->agence->update(['commission_rate' => 0]);
+        $this->defaults()->assertOk()->assertJsonPath('data.agency_commission_rate', ['value' => 0, 'source' => 'agency']);
+    }
+
     public function test_le_taux_de_l_agence_est_dit_au_personnel_et_tu_au_bailleur(): void
     {
         $this->defaults()->assertOk()
@@ -259,8 +398,7 @@ class LeaseDefaultsTest extends ApiTestCase
         $this->defaults()->assertOk()
             ->assertJsonPath('data.monthly_rent', null)
             ->assertJsonPath('data.deposit_amount', null)
-            ->assertJsonPath('data.property_price', ['amount' => 6000000, 'period' => 'yearly', 'contract_type' => 'rent'])
-            ->assertJsonPath('data.entry_cost', null);
+            ->assertJsonPath('data.property_price', ['amount' => 6000000, 'period' => 'yearly', 'contract_type' => 'rent']);
     }
 
     public function test_un_bien_a_vendre_preremplit_une_vente(): void
@@ -312,5 +450,67 @@ class LeaseDefaultsTest extends ApiTestCase
         ]);
 
         $this->assertSame($ouvertes->all(), $this->defaults()->assertOk()->json('data.open_applications'));
+    }
+
+    /**
+     * TCK-3540 (P300.07, validé sur délégation) — les visites à venir du bien, que CET agent peut annuler : l'écran les
+     * montre avant la signature. Rien n'est annulé par la lecture ; une visite cochée s'annule par son geste, et son
+     * visiteur est prévenu une fois.
+     */
+    public function test_les_visites_a_venir_se_lisent_avant_la_signature_et_s_annulent_une_par_une(): void
+    {
+        Notification::fake();
+        $visiteur = User::factory()->create(['first_name' => 'Awa', 'last_name' => 'Ndiaye']);
+        $visite = fn (array $a) => PropertyVisit::factory()->create($a + [
+            'property_id' => $this->bien->id, 'agent_id' => $this->agent->id, 'visitor_id' => $visiteur->id, 'customer_id' => null,
+            'visitor_name' => 'Awa Ndiaye', 'status' => VisitStatus::Confirmed, 'scheduled_at' => now()->addDays(3), 'preferred_window' => null,
+        ]);
+        $cochee = $visite([]);
+        $client = Customer::factory()->create(['agency_id' => $this->agence->id, 'first_name' => 'Ibou', 'last_name' => 'Sarr']);
+        $gardee = $visite(['status' => VisitStatus::Scheduled, 'scheduled_at' => now()->addDays(5), 'customer_id' => $client->id, 'visitor_id' => null, 'visitor_name' => null]);
+        $visite(['scheduled_at' => now()->subDay()]);
+        $visite(['status' => VisitStatus::Cancelled]);
+        $visite(['property_id' => $this->bien()->id]);
+
+        $lues = $this->defaults()->assertOk()->json('data.upcoming_visits');
+        $this->assertSame([[$cochee->id, 'Awa Ndiaye', 'confirmed'], [$gardee->id, 'Ibou Sarr', 'scheduled']],
+            array_map(fn (array $v) => [$v['id'], $v['name'], $v['status']], $lues));
+        $this->assertSame(['id', 'name', 'status', 'scheduled_at', 'preferred_window'], array_keys($lues[0]));
+
+        $this->postJson("/api/property-visits/{$cochee->id}/cancel")->assertOk();
+        $this->assertSame([$gardee->id], array_column($this->defaults()->json('data.upcoming_visits'), 'id'));
+        $this->assertSame(VisitStatus::Scheduled, $gardee->refresh()->status);
+        Notification::assertSentToTimes($visiteur, CodedNotification::class, 1);
+
+        // Le bailleur crée un bail sur son bien d'agence ; il n'annule pas les visites de l'agence.
+        $this->assertSame([], $this->defaults($this->bailleur)->assertOk()->json('data.upcoming_visits'));
+    }
+
+    /** TCK-3540 — le locataire d'un renouvellement est déjà dans les lieux, et une vente ne loue rien : liste vide. */
+    public function test_ni_un_renouvellement_ni_une_vente_ne_proposent_d_annuler_des_visites(): void
+    {
+        $visite = fn (Property $bien) => PropertyVisit::factory()->create([
+            'property_id' => $bien->id, 'agent_id' => $this->agent->id, 'status' => VisitStatus::Confirmed, 'scheduled_at' => now()->addDays(3),
+        ]);
+        $visite($this->bien);
+        $aVendre = $this->bien(['contract_type' => ContractType::Sale, 'rent_period' => null]);
+        $visite($aVendre);
+        $bail = fn (array $a = []) => Lease::factory()->create($a + [
+            'property_id' => $this->bien->id, 'agency_id' => $this->agence->id, 'landlord_id' => $this->bailleur->id,
+            'type' => LeaseType::ResidentialRent, 'status' => LeaseStatus::Draft,
+        ]);
+        $neuf = $bail();
+        $renouvele = $bail(['renewed_from_lease_id' => $neuf->id]);
+        $vente = $bail(['type' => LeaseType::Sale]);
+        $ailleurs = $bail(['property_id' => $aVendre->id, 'renewed_from_lease_id' => $neuf->id]);
+
+        $compte = fn (int $bienId, string $suite = '') => count($this->defaults(null, $bienId.$suite)->assertOk()->json('data.upcoming_visits'));
+        $this->assertSame(1, $compte($this->bien->id));
+        $this->assertSame(1, $compte($this->bien->id, '&lease_id='.$neuf->id));
+        $this->assertSame(0, $compte($this->bien->id, '&lease_id='.$renouvele->id));
+        $this->assertSame(0, $compte($this->bien->id, '&lease_id='.$vente->id));
+        $this->assertSame(0, $compte($aVendre->id));
+        // Le bail d'un autre bien ne dit rien de celui-ci.
+        $this->assertSame(1, $compte($this->bien->id, '&lease_id='.$ailleurs->id));
     }
 }

@@ -7,13 +7,17 @@ use App\Models\Bases\AbstractModel;
 use App\Models\Enums\Currency;
 use App\Models\Enums\MaintenanceStatus;
 use App\Models\Enums\ServiceProviderBillStatus;
+use App\Services\Maintenance\GestesDeLaFactureDIntervention;
 use App\Services\Payout\PayoutCalculator;
+use App\Support\Query\InclusionLueParLeControleur;
+use App\Support\VersionLue;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
+use Spatie\QueryBuilder\AllowedInclude;
 
 /**
  * TCK-594 (ADR-0039 §8) — la facture d'intervention : pièce REÇUE d'un prestataire, quand `Invoice`
@@ -68,6 +72,17 @@ class ServiceProviderBill extends AbstractModel implements HasMedia
 
     protected static array $requestLoadable = ['maintenanceRequest', 'property', 'provider', 'payouts'];
 
+    /**
+     * P257.12 (TCK-3135, ADR-0139 § 5) — `include=abilities` : les gestes du lecteur sur chaque ligne, jugés
+     * par le contrôleur pour toute la page ({@see GestesDeLaFactureDIntervention::pourLaPage()}).
+     *
+     * @return array<int, AllowedInclude>
+     */
+    protected static function getAllowedQueryIncludes(): array
+    {
+        return [...parent::getAllowedQueryIncludes(), AllowedInclude::custom('abilities', new InclusionLueParLeControleur)];
+    }
+
     protected static array $queryFields = [
         'id', 'maintenance_request_id', 'agency_id', 'property_id', 'provider_id',
         'reference_number', 'provider_reference', 'amount', 'currency', 'exceeds_quote', 'status',
@@ -114,6 +129,23 @@ class ServiceProviderBill extends AbstractModel implements HasMedia
             ->whereIn('maintenance_requests.status', array_map(fn (MaintenanceStatus $s) => $s->value, self::BILLABLE_REQUEST_STATUSES)));
     }
 
+    /**
+     * TCK-3706 (P314.01) — une autre facture ouverte est née pour la même demande : l'index
+     * `sp_bills_one_open_per_request` n'en admet qu'une, une facture rejetée ne se renvoie donc plus.
+     *
+     * @param  Builder<ServiceProviderBill>  $query
+     * @return Builder<ServiceProviderBill>
+     */
+    public function scopeWhereReplaced(Builder $query): Builder
+    {
+        $table = $this->getTable();
+
+        return $query->whereExists(fn ($q) => $q->selectRaw('1')->from("{$table} as autre")
+            ->whereColumn('autre.maintenance_request_id', "{$table}.maintenance_request_id")
+            ->whereColumn('autre.id', '!=', "{$table}.id")
+            ->whereNotIn('autre.status', [ServiceProviderBillStatus::Rejected->value, ServiceProviderBillStatus::Cancelled->value]));
+    }
+
     public function maintenanceRequest(): BelongsTo
     {
         return $this->belongsTo(MaintenanceRequest::class);
@@ -149,5 +181,18 @@ class ServiceProviderBill extends AbstractModel implements HasMedia
     public function payouts(): HasMany
     {
         return $this->hasMany(Payout::class);
+    }
+
+    /** P367.03 — l'empreinte de la facture telle que l'agence la lit, renvoyée avec sa décision (`expected_version`). */
+    public function versionLue(): ?string
+    {
+        $colonnes = ['amount', 'currency', 'provider_reference', 'submitted_at'];
+
+        return array_diff_key(array_flip($colonnes), $this->getAttributes()) !== [] ? null : VersionLue::empreinte([
+            'amount' => (string) $this->amount,
+            'currency' => $this->currency?->value,
+            'provider_reference' => $this->provider_reference,
+            'submitted_at' => $this->submitted_at?->getTimestamp(),
+        ]);
     }
 }

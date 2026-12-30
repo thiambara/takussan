@@ -63,9 +63,9 @@ describe('TCK-2629 — le réglage des chiffres', () => {
     expect(updateKpiConfigAction).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: R.enregistrer }));
     await waitFor(() => expect(updateKpiConfigAction).toHaveBeenCalledTimes(3));
-    expect(updateKpiConfigAction).toHaveBeenCalledWith(13, { sort_order: 0 });
-    expect(updateKpiConfigAction).toHaveBeenCalledWith(11, { sort_order: 1 });
-    expect(updateKpiConfigAction).toHaveBeenCalledWith(12, { sort_order: 2 });
+    expect(updateKpiConfigAction).toHaveBeenCalledWith(13, { sort_order: 0 }, null);
+    expect(updateKpiConfigAction).toHaveBeenCalledWith(11, { sort_order: 1 }, null);
+    expect(updateKpiConfigAction).toHaveBeenCalledWith(12, { sort_order: 2 }, null);
     await waitFor(() => expect(refresh).toHaveBeenCalled());
   });
 
@@ -74,7 +74,7 @@ describe('TCK-2629 — le réglage des chiffres', () => {
     fireEvent.click(screen.getByRole('switch', { name: 'Afficher Baux actifs' }));
     fireEvent.click(screen.getByRole('button', { name: R.enregistrer }));
     await waitFor(() => expect(updateKpiConfigAction).toHaveBeenCalledTimes(1));
-    expect(updateKpiConfigAction).toHaveBeenCalledWith(12, { is_enabled: false });
+    expect(updateKpiConfigAction).toHaveBeenCalledWith(12, { is_enabled: false }, null);
   });
 
   it('un échec rend l’ordre d’avant, défait les écritures passées, et le dit', async () => {
@@ -88,8 +88,8 @@ describe('TCK-2629 — le réglage des chiffres', () => {
     expect(await screen.findByTestId('reglage-echec')).toHaveTextContent(R.echec);
     expect(ordre()).toEqual(['revenue_month', 'leases_active', 'unpaid_rate_percent']);
     // Les deux écritures passées sont rendues à leur rang d'avant.
-    expect(updateKpiConfigAction).toHaveBeenCalledWith(13, { sort_order: 2 });
-    expect(updateKpiConfigAction).toHaveBeenCalledWith(12, { sort_order: 1 });
+    expect(updateKpiConfigAction).toHaveBeenCalledWith(13, { sort_order: 2 }, null);
+    expect(updateKpiConfigAction).toHaveBeenCalledWith(12, { sort_order: 1 }, null);
     expect(refresh).not.toHaveBeenCalled();
   });
 
@@ -105,7 +105,7 @@ describe('TCK-2629 — le réglage des chiffres', () => {
     rendre();
     fireEvent.click(screen.getByRole('button', { name: /Ajouter .*clients/i }));
     fireEvent.click(screen.getByRole('button', { name: R.ajouter }));
-    await waitFor(() => expect(createKpiConfigAction).toHaveBeenCalledWith(expect.objectContaining({ metric: 'customers_count', format: 'number' })));
+    await waitFor(() => expect(createKpiConfigAction).toHaveBeenCalledWith(expect.objectContaining({ metric: 'customers_count', format: 'number' }), null));
     await waitFor(() => expect(ordre()).toContain('customers_count'));
   });
 

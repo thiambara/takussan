@@ -4,8 +4,10 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, TriangleAlert, Undo2 } from 'lucide-react';
-import { DialogueDeSortie, useGardeDeSortie } from '@/components/admin-agency/fiche/garde-de-sortie';
+import { DialogueDeSortie } from '@/components/forms/DialogueDeSortie';
+import { useGardeDeSortie } from '@/hooks/useGardeDeSortie';
 import { PageDeConsole, RecapitulatifDuGeste, usePeutAgir, type ChangementDuGeste } from '@/components/admin/super/briques';
+import { ValeurChangeeAilleurs } from '@/components/forms/ValeurChangeeAilleurs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -17,6 +19,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
+import { useSaisieRelue } from '@/hooks/useSaisieRelue';
 import { fetchAdminAiUsages, fetchPlatformSettings, patchPlatformSettings } from '@/lib/queries/super-admin';
 import { equivalentXofIa, lireSaisieMontantIa } from '@/lib/format/montant-ia';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
@@ -45,13 +48,16 @@ type Draft = Record<string, SettingValue>;
  */
 
 // TCK-2979 — `ai` : le plafond IA du jour par agence. L'ordre des sept catégories est gardé (audit § 7, « à garder »).
-export const categoryOrder: PlatformSettingCategory[] = ['currency', 'limits', 'boost', 'rentals', 'crm', 'radar', 'ai'];
+export const categoryOrder: PlatformSettingCategory[] = ['currency', 'limits', 'boost', 'rentals', 'crm', 'radar', 'ai', 'support'];
 
 /** TCK-292 — la donnée porte la CLÉ, le rendu la résout : la clé de chaque catégorie est la catégorie elle-même. */
 export const CATEGORY_TITLE_NAMESPACE = 'superAdmin.platformSettings.categories' as const;
 
 /** TCK-2979 — la clé en dollars du catalogue, affichée avec son équivalent en XOF. */
 const CLE_DU_PLAFOND_IA_PAR_AGENCE = 'ai.daily_budget_per_agency_usd';
+
+/** TCK-3617 — le clavier de chaque réglage en texte : le contact de l'assistance. */
+const PROFIL_DU_TEXTE: Partial<Record<string, 'telephone' | 'courriel'>> = { 'support.phone': 'telephone', 'support.email': 'courriel' };
 
 const ancre = (categorie: string) => `categorie-${categorie}`;
 
@@ -64,6 +70,8 @@ export function valeurNormalisee(setting: PlatformSetting, value: SettingValue):
   if (setting.type === 'integer' && typeof value === 'string') {
     return /^\s*-?\d+\s*$/.test(value) ? Number(value) : value;
   }
+  // TCK-3617 — un texte vide d'une clé qui l'admet : rien n'est réglé.
+  if (setting.type === 'text') return typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
   if (setting.type === 'decimal') {
     if (value === null || value === undefined || value === '') return setting.nullable ? null : value;
     if (typeof value === 'string') {
@@ -80,10 +88,6 @@ function memeValeur(setting: PlatformSetting, a: SettingValue, b: SettingValue):
 
 function tousLesReglages(groupes: PlatformSettingsGrouped): PlatformSetting[] {
   return categoryOrder.flatMap((c) => groupes[c] ?? []);
-}
-
-function brouillonDe(groupes: PlatformSettingsGrouped): Draft {
-  return Object.fromEntries(tousLesReglages(groupes).map((s) => [s.key, s.value]));
 }
 
 /** L'écran de la page (`/super-admin/settings`), monté par la page serveur après `garderPageDeConsole`. */
@@ -103,7 +107,7 @@ export function PageDesParametres() {
       title={t('title')}
       description={t('subtitle')}
       sousNavigation
-      lecture={{ chargement: query.isPending, erreur: query.error, onRetry: () => void query.refetch(), panne: 'reglages' }}
+      lecture={{ chargement: query.isPending, erreur: query.error, donnee: query.data, onRetry: () => void query.refetch(), panne: 'reglages' }}
     >
       {groupes ? (
         telephone || !peutRegler ? (
@@ -123,6 +127,7 @@ export function useValeurLisible() {
   return (setting: PlatformSetting, brute: SettingValue): string => {
     const value = valeurNormalisee(setting, brute);
     if (value === null || value === undefined || value === '') {
+      if (setting.type === 'text') return t('valeurs.nonRenseigne');
       return setting.nullable ? t('valeurs.aucunPlafond') : t('valeurs.vide');
     }
     // TCK-2525 — une option sans libellé (un code de devise) reste telle quelle.
@@ -168,15 +173,20 @@ function ReglagesDeLaPlateforme({ groupes }: { readonly groupes: PlatformSetting
   const queryClient = useQueryClient();
   const lisible = useValeurLisible();
   const reglages = tousLesReglages(groupes);
-  const [draft, setDraft] = useState<Draft>(() => brouillonDe(groupes));
+  // TCK-3567 (P303.01), TCK-3579 (P303.09) — un réglage changé par un collègue suit la relecture s'il n'est pas touché.
+  const parCle = new Map(reglages.map((s) => [s.key, s]));
+  const saisie = useSaisieRelue<Draft>(Object.fromEntries(reglages.map((s) => [s.key, s.value])), (cle, a, b) => {
+    const setting = parCle.get(cle);
+    return setting !== undefined && memeValeur(setting, a, b);
+  });
+  const draft = saisie.valeurs;
   const [recapOuvert, setRecapOuvert] = useState(false);
   const [enregistre, setEnregistre] = useState(false);
 
-  const modifies = reglages.filter((s) => !memeValeur(s, draft[s.key], s.value));
+  const modifies = reglages.filter((s) => saisie.modifies.has(s.key));
   const n = modifies.length;
   const erreurClient = validerLeBrouillon(reglages, draft, t);
-  const annuler = () => setDraft(brouillonDe(groupes));
-  const garde = useGardeDeSortie(n > 0, annuler);
+  const garde = useGardeDeSortie(n > 0, saisie.annuler);
 
   const changements: ChangementDuGeste[] = modifies.map((s) => {
     const apres = lisible(s, draft[s.key]);
@@ -238,8 +248,9 @@ function ReglagesDeLaPlateforme({ groupes }: { readonly groupes: PlatformSetting
                       modifie={modifies.includes(setting)}
                       onChange={(value) => {
                         setEnregistre(false);
-                        setDraft((courant) => ({ ...courant, [setting.key]: value }));
+                        saisie.saisir(setting.key, value);
                       }}
+                      surReprendre={saisie.changees.has(setting.key) ? () => saisie.reprendre(setting.key) : undefined}
                     />
                   ))}
                 </div>
@@ -271,7 +282,7 @@ function ReglagesDeLaPlateforme({ groupes }: { readonly groupes: PlatformSetting
                 {erreurClient}
               </p>
             ) : null}
-            <Button type="button" variant="ghost" onClick={annuler}>
+            <Button type="button" variant="ghost" onClick={saisie.annuler}>
               {t('barre.annuler')}
             </Button>
             <Button type="button" onClick={() => setRecapOuvert(true)} disabled={erreurClient !== null}>
@@ -296,7 +307,7 @@ function ReglagesDeLaPlateforme({ groupes }: { readonly groupes: PlatformSetting
         surConfirmer={() => patchPlatformSettings(Object.fromEntries(modifies.map((s) => [s.key, valeurNormalisee(s, draft[s.key])])))}
         surSucces={async (reponse) => {
           queryClient.setQueryData(['super-admin', 'platform-settings'], reponse);
-          setDraft(brouillonDe(reponse.data));
+          saisie.annuler();
           setEnregistre(true);
         }}
       />
@@ -319,11 +330,14 @@ export function SettingField({
   value,
   modifie = false,
   onChange,
+  surReprendre,
 }: {
   readonly setting: PlatformSetting;
   readonly value: SettingValue;
   readonly modifie?: boolean;
   readonly onChange: (value: SettingValue) => void;
+  /** TCK-3579 — la valeur enregistrée a changé pendant la saisie : la ligne le dit, et ce geste la reprend. */
+  readonly surReprendre?: () => void;
 }) {
   const t = useTranslations('superAdmin.platformSettings');
   const fmt = useFormatteurs();
@@ -399,7 +413,7 @@ export function SettingField({
         ) : null}
 
         {setting.type === 'multi_select' ? (
-          <div className="flex flex-wrap gap-2">
+          <div id={setting.key} tabIndex={-1} className="flex flex-wrap gap-2">
             {(setting.options ?? []).map((option) => {
               const selected = Array.isArray(value) && (value as string[]).includes(option);
               return (
@@ -450,6 +464,16 @@ export function SettingField({
         ) : null}
         {setting.key === CLE_DU_PLAFOND_IA_PAR_AGENCE ? <EquivalentXofDuPlafondIa valeur={value} /> : null}
 
+        {setting.type === 'text' ? (
+          <Input
+            profil={PROFIL_DU_TEXTE[setting.key] ?? 'mots'}
+            id={setting.key}
+            placeholder={t('valeurs.nonRenseigne')}
+            value={String(value ?? '')}
+            onChange={(event) => onChange(event.target.value)}
+          />
+        ) : null}
+
         {setting.type === 'boolean' ? (
           <div className="flex h-controle items-center gap-3">
             <input
@@ -465,6 +489,7 @@ export function SettingField({
         ) : null}
 
         {setting.type === 'integer_list' ? <IntegerListInput id={setting.key} value={value} onChange={onChange} /> : null}
+        {surReprendre ? <ValeurChangeeAilleurs valeur={lisible(setting, setting.value)} champId={setting.key} onReprendre={surReprendre} /> : null}
       </div>
     </div>
   );

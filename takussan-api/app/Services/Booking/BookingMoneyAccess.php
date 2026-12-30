@@ -6,7 +6,9 @@ use App\Models\Agency;
 use App\Models\Booking;
 use App\Models\Enums\Capability;
 use App\Models\User;
-use App\Services\Membership\MembershipCapabilityResolver;
+use App\Policies\BasePolicy;
+use App\Services\Lecture\AgenceDuLecteur;
+use App\Services\Lecture\ReservationsLisibles;
 use App\Services\Property\BailleurDuBien;
 
 /**
@@ -15,11 +17,12 @@ use App\Services\Property\BailleurDuBien;
  *
  * Trois voies, et le client n'en est aucune pour le remboursement :
  *
- *   - le **bailleur direct** du bien (`properties.user_id`, s'il y est propriétaire :
+ *   - le **bailleur direct** du bien, supprimé compris (`properties.user_id`, s'il y est propriétaire :
  *     {@see BailleurDuBien}), sauf s'il est suspendu ou parti (TCK-2753) dans l'agence du bien : il
  *     reste partie, il perd les écritures (ADR-0031 §2, ADR-0108 § 5) ;
- *   - le **personnel de l'agence de la réservation** (prédicat TCK-587 `isStaffAt`, jamais
- *     l'accesseur d'agence unique de l'utilisateur) — pour rembourser, titulaire de `bookings.refund` dans CETTE agence ;
+ *   - le **personnel de l'agence de la réservation**, depuis l'espace ouvert de cette agence, comme la fiche
+ *     ({@see AgenceDuLecteur::personnel()} ; TCK-3478, ADR-0031 amendé le 2026-12-24 : TCK-596 l'admettait depuis
+ *     tout espace) — pour rembourser, titulaire de `bookings.refund` dans CETTE agence ;
  *     pour encaisser, de `payments.record` (TCK-3007) ;
  *   - le super-admin.
  *
@@ -31,12 +34,12 @@ final class BookingMoneyAccess
 {
     public static function isDirectLandlord(User $user, Booking $booking): bool
     {
-        $property = $booking->property;
+        $property = ReservationsLisibles::bien($booking);
         $agencyId = self::agencyId($booking);
 
         // TCK-1718 (P160.01) — le créateur du bien n'en est bailleur que s'il y est propriétaire :
         // l'agent qui a saisi un bien d'agence rembourse au titre du personnel, sous `bookings.refund`.
-        if ($property === null || ! BailleurDuBien::est($user, $property->user_id, $agencyId)) {
+        if ($property === null || ! BailleurDuBien::est($user, $property->user_id, $agencyId, $property)) {
             return false;
         }
 
@@ -45,15 +48,12 @@ final class BookingMoneyAccess
 
     public static function isStaff(User $user, Booking $booking): bool
     {
-        $agencyId = self::agencyId($booking);
-
-        return $agencyId !== null && app(MembershipCapabilityResolver::class)->isStaffAt($user, $agencyId);
+        return AgenceDuLecteur::personnel($user, self::agencyId($booking));
     }
 
     /**
      * La capacité est jugée par le résolveur, pour l'agence de la réservation, et non par
-     * `$user->can()` : `Gate::before` l'accorderait à tout super-admin, et l'agence active d'un
-     * membre de plusieurs agences n'est pas forcément celle de la réservation.
+     * `$user->can()` : `Gate::before` l'accorderait à tout super-admin.
      */
     public static function canRefund(User $user, Booking $booking): bool
     {
@@ -76,10 +76,21 @@ final class BookingMoneyAccess
             || self::staffHolding($user, $booking, Capability::PaymentsRecord);
     }
 
+    /**
+     * P349.06 (ADR-0158, point 3) — l'administrateur de l'agence de la réservation, jugé par `$capability`, que lui seul
+     * tient par défaut ; sans agence, le bailleur direct.
+     */
+    public static function administre(User $user, Booking $booking, Capability $capability): bool
+    {
+        return $user->agitEnConsole()
+            || (self::agencyId($booking) === null ? self::isDirectLandlord($user, $booking) : self::staffHolding($user, $booking, $capability));
+    }
+
     /** Du personnel de l'agence de la réservation, titulaire de `$capability` dans CETTE agence. */
     private static function staffHolding(User $user, Booking $booking, Capability $capability): bool
     {
-        if (! self::isStaff($user, $booking)) {
+        // TCK-4086 — ni encaisser, ni rembourser, ni annuler un acompte sur sa propre réservation.
+        if (! self::isStaff($user, $booking) || BasePolicy::estLeClient($user, $booking->customer)) {
             return false;
         }
 
@@ -90,7 +101,7 @@ final class BookingMoneyAccess
 
     private static function agencyId(Booking $booking): ?int
     {
-        $id = $booking->agency_id ?? $booking->property?->agency_id;
+        $id = $booking->agency_id ?? ReservationsLisibles::bien($booking)?->agency_id;
 
         return $id !== null ? (int) $id : null;
     }

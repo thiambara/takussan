@@ -1,6 +1,7 @@
 # ADR-0010 — Authentification par token Sanctum porté par un cookie httpOnly, pas le mode SPA stateful
 
 - **Statut** : Accepté
+- **Amendé le 2026-12-23** : d'où peut venir une écriture, et à quel navigateur appartient une connexion (cf. le dernier amendement)
 - **Date de la décision** : 2026-04 · **Rédigé rétroactivement** : 2026-08-12
 
 ## Contexte
@@ -64,3 +65,15 @@ des cookies, `localhost` et `127.0.0.1` sont deux origines distinctes** (ardoise
 - `src/proxy.ts:4-26` — le garde de route (Next 16 a renommé `middleware.ts` → `proxy.ts`).
 - `src/app/actions/auth.ts:77-97` — `getMeAction()`, mémoïsé par requête via `cache()`.
 - `app/Providers/AppServiceProvider.php:269-322` — les limiteurs nommés et `visitorRateLimitKey()`.
+
+## Amendement du 2026-12-23 — d'où vient une requête qui touche la session
+
+*Décisions du porteur du 2026-12-23 (« 1: ok »), pistes P277.02, P277.03, P277.04 et P277.06.*
+
+1. **Un gestionnaire de route du front refuse toute écriture venue d'un autre site** (403, sans `Set-Cookie`), par une
+   fonction commune qu'un test exige de chacun. `SameSite=Lax` ne suffit pas : poser ou effacer un cookie n'en demande
+   aucun. Seul `revalidation/fiche`, appelé par l'API et signé, est à part.
+2. **Deux lectures sont refusées de même** : l'export, qui journalise à son nom, et le relais d'impersonation. Le lien d'un
+   courriel vers un export préparé reste ouvert.
+3. **Le `state` d'une connexion par un fournisseur appartient au navigateur qui l'a demandé** : son empreinte est gardée
+   10 minutes dans un cookie du front et comparée avant tout appel à l'API.

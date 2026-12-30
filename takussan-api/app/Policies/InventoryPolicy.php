@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Models\Inventory;
 use App\Models\User;
 use App\Services\Lecture\InventairesLisibles;
+use App\Services\Property\BailleurDuBien;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -37,15 +38,30 @@ class InventoryPolicy extends BasePolicy
             return false;
         }
 
-        $property = $model->property;
+        // P257.01 (ADR-0138, amendement du 2026-12-23) — le bien corbeille comprise ; absent, il refuse.
+        $property = InventairesLisibles::bien($model);
+
+        // TCK-4086 — l'état des lieux du logement qu'il loue : ni comme conducteur, ni comme personnel.
+        $sonLogement = self::estLeClient($user, $model->tenant);
 
         return $user->agitEnConsole()
             // P218.04 (TCK-2198) — `landlordWrites` gardé, et le conducteur encore membre.
-            || ($this->landlordWrites($user, $model->conducted_by, $property?->agency_id)
-                && $this->auteurEncoreMembre($user, $model->conducted_by, $property?->agency_id))
+            || ($property && ! $sonLogement && $this->landlordWrites($user, $model->conducted_by, $property->agency_id)
+                && $this->auteurEncoreMembre($user, $model->conducted_by, $property->agency_id))
             // TCK-1928 (P190.01) — `bailleurEcrit` : le bailleur non bloqué, jamais l'agent créateur.
-            || ($property && $this->bailleurEcrit($user, $property->user_id, $property->agency_id))
-            || ($property && $this->isStaffOf($user, $property->agency_id));
+            || ($property && $this->bailleurEcrit($user, $property->user_id, $property->agency_id, $property))
+            || ($property && ! $sonLogement && $this->isStaffOf($user, $property->agency_id));
+    }
+
+    /**
+     * TCK-3553 (ADR-0098, amendement du 2026-12-24 § 2) — remettre en brouillon un état des lieux à moitié signé : le
+     * PERSONNEL de l'agence du bien, dans l'espace ouvert de cette agence. Jamais une partie : ni le locataire, ni le
+     * bailleur, qui effaceraient la signature de l'autre.
+     */
+    public function returnToDraft(User $user, Model $model): bool
+    {
+        return $model instanceof Inventory
+            && $this->agitPourLAgence($user, InventairesLisibles::bien($model)?->agency_id, $model->tenant);
     }
 
     /**
@@ -64,9 +80,9 @@ class InventoryPolicy extends BasePolicy
         }
 
         $tenantUserId = $model->tenant?->user_id;
-        $landlordId = $model->lease?->landlord_id;
 
         return ($tenantUserId !== null && (int) $tenantUserId === (int) $user->id)
-            || ($landlordId !== null && (int) $landlordId === (int) $user->id);
+            // P273.03 (TCK-3261) — `landlord_id` recopie le créateur du bien : l'agent qui l'a saisi n'est pas partie.
+            || BailleurDuBien::est($user, $model->lease?->landlord_id, $model->lease?->agency_id, $model->lease);
     }
 }

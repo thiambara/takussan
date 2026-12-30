@@ -59,7 +59,7 @@ afterEach(() => {
 
 describe('<PageDuLienDAction> (TCK-2983)', () => {
   it('confirmer une visite : la lecture part sans session, le récapitulatif ne montre que la réponse, puis « C’est fait »', async () => {
-    bouchonner(reponse(200, lien('property_visit.confirm')), reponse(200, { data: { state: 'done', object: { scheduled_at: OBJET.scheduled_at } } }));
+    bouchonner(reponse(200, lien('property_visit.confirm')), reponse(200, { data: { state: 'done', object: { scheduled_at: OBJET.scheduled_at }, sign_in: 'password' } }));
     render(withIntl(<PageDuLienDAction jeton={JETON} />));
     await screen.findByText('Confirmez-vous cette visite ?');
     expect(appels[0].url).toMatch(new RegExp(`/api/a/${JETON}$`));
@@ -74,9 +74,24 @@ describe('<PageDuLienDAction> (TCK-2983)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Confirmer la visite' }));
     await screen.findByText('C’est fait');
-    expect(appels[1]).toMatchObject({ method: 'POST', body: '{}' });
+    expect(appels[1]).toMatchObject({ method: 'POST', body: JSON.stringify({ expected_scheduled_at: OBJET.scheduled_at }) });
     expect(texte()).toContain('La visite est confirmée');
     expect(screen.getByRole('link', { name: 'Créer mon mot de passe' }).getAttribute('href')).toBe('/auth/forgot-password');
+  });
+
+  // TCK-3177 — sans adresse électronique, « Créer mon mot de passe » mènerait à un écran qui en exige une.
+  it.each([
+    ['phone', 'Me connecter avec mon numéro', '/auth/login'],
+    [null, null, null],
+  ])('après le geste, un compte sans adresse électronique (sign_in = %s)', async (sign_in, nom, href) => {
+    bouchonner(reponse(200, lien('property_visit.confirm')), reponse(200, { data: { state: 'done', object: {}, sign_in } }));
+    render(withIntl(<PageDuLienDAction jeton={JETON} />));
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirmer la visite' }));
+    await screen.findByText('C’est fait');
+    expect(screen.queryByRole('link', { name: 'Créer mon mot de passe' })).toBeNull();
+    expect(texte()).not.toContain('Créez votre mot de passe');
+    if (nom === null) expect(screen.queryByTestId('invitation-compte')).toBeNull();
+    else expect(screen.getByRole('link', { name: nom }).getAttribute('href')).toBe(href);
   });
 
   it('le geste est désactivé pendant l’envoi, et deux clics du même instant n’envoient qu’une requête', async () => {
@@ -104,8 +119,8 @@ describe('<PageDuLienDAction> (TCK-2983)', () => {
     expect(texte()).toContain('L’adresse exacte et la personne à demander sur place s’affichent une fois l’intervention acceptée.');
     fireEvent.click(screen.getByRole('button', { name: 'Accepter l’intervention' }));
     await screen.findByText('C’est fait');
-    // La projection ne porte pas de créneau pour une intervention : le geste part sans paramètre.
-    expect(JSON.parse(appels[1].body ?? '')).toEqual({});
+    // Aucun créneau posé : le geste dit qu'aucune date n'a été lue (TCK-4044 : `CreneauDeLIntervention`).
+    expect(JSON.parse(appels[1].body ?? '')).toEqual({ expected_scheduled_at: null });
     expect(texte()).toContain('Immeuble Les Filaos, 2ᵉ étage, Sacré-Cœur 3, Dakar');
     expect(texte()).toContain('Demander M. Niang');
     expect(texte()).toContain('+221770000000');
@@ -127,13 +142,99 @@ describe('<PageDuLienDAction> (TCK-2983)', () => {
     expect(JSON.parse(appels[2].body ?? '')).toEqual({ signature: 'data:image/png;base64,AAAA', code: '481927' });
   });
 
+  // P367.01 — la page ne montre pas l'état des lieux : elle y mène, et le code comme la signature disent la version lue.
+  it('signer : le lien vers la fiche, et la version lue avec le code ; changée, la page se relit et le dit', async () => {
+    const etat = (content_version: string) => lien('inventory.sign', { id: 19, content_version, property_title: 'F3 Sacré-Cœur' });
+    bouchonner(
+      reponse(200, etat('v1')),
+      reponse(409, { message: 'x', code: 'common.changed_since_read' }),
+      reponse(200, etat('v2')),
+      reponse(200, { data: { channel: 'sms' } }),
+    );
+    render(withIntl(<PageDuLienDAction jeton={JETON} />));
+    expect((await screen.findByRole('link', { name: 'Lire l’état des lieux avant de signer' })).getAttribute('href')).toBe('/app/inventories/19');
+    fireEvent.click(screen.getByRole('button', { name: 'Recevoir mon code' }));
+    expect((await screen.findByRole('alert')).textContent).toBe('L’état des lieux a changé. Relisez-le avant de signer.');
+    expect(JSON.parse(appels[1].body ?? '')).toEqual({ expected_version: 'v1' });
+    fireEvent.click(screen.getByRole('button', { name: 'Recevoir mon code' }));
+    await screen.findByTestId('code-de-signature');
+    expect(JSON.parse(appels[3].body ?? '')).toEqual({ expected_version: 'v2' });
+  });
+
+  // TCK-3533 (P297.05) — l'agence n'est prévenue qu'à la dernière signature : avant elle, l'écran ne parle que de la sienne.
+  it.each([
+    ['pending_signature', 'Votre signature est enregistrée.', 'agence est prévenue'],
+    ['signed', 'L’état des lieux est signé : l’agence est prévenue.', 'Votre signature est enregistrée'],
+    [undefined, 'Votre signature est enregistrée.', 'agence est prévenue'],
+  ])('après la signature, l’état rendu (%s) choisit la phrase', async (status, dite, tue) => {
+    bouchonner(
+      reponse(200, lien('inventory.sign', { type: 'entry' })),
+      reponse(200, { data: { channel: 'sms' } }),
+      reponse(200, { data: { state: 'done', object: status ? { status } : null } }),
+    );
+    render(withIntl(<PageDuLienDAction jeton={JETON} />));
+    fireEvent.click(await screen.findByRole('button', { name: 'Recevoir mon code' }));
+    fireEvent.change(await screen.findByTestId('code-de-signature'), { target: { value: '481927' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Signer l’état des lieux' }));
+    await screen.findByText('C’est fait');
+    expect(texte()).toContain(dite);
+    expect(texte()).not.toContain(tue);
+  });
+
   it('un refus de l’objet (machine d’état) s’affiche par son message, et le geste reste possible', async () => {
-    bouchonner(reponse(200, lien('property_visit.confirm')), reponse(422, { message: 'Cette visite ne peut plus être confirmée.', code: 'visit.not_confirmable' }));
+    bouchonner(reponse(200, lien('property_visit.confirm')), reponse(422, { message: 'Cette visite ne peut plus être confirmée.', code: 'visit.not_scheduled_confirm' }));
     render(withIntl(<PageDuLienDAction jeton={JETON} />));
     fireEvent.click(await screen.findByRole('button', { name: 'Confirmer la visite' }));
     const refus = await screen.findByTestId('refus-du-geste');
     expect(refus.textContent).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Confirmer la visite' })).not.toBeDisabled();
+  });
+
+  // TCK-3289 (P271.02) — fait ailleurs, annulé, plus rien à signer : la page le dit, sans bouton ni demande de code.
+  it.each(['property_visit.confirm', 'maintenance_request.accept', 'inventory.sign'])('%s qui n’est plus attendu : le message, et aucun geste', async (gesture) => {
+    bouchonner(reponse(200, { data: { ...lien(gesture).data, state: 'not_expected' } }));
+    render(withIntl(<PageDuLienDAction jeton={JETON} />));
+    await screen.findByTestId('geste-plus-attendu');
+    expect(screen.getByRole('heading', { level: 1 }).textContent?.replace(/\s/g, ' ')).toBe('Ce geste n’est plus attendu : il a déjà été fait ou annulé.');
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    expect(texte()).toContain('F3 Sacré-Cœur');
+    expect(appels).toHaveLength(1);
+  });
+
+  it('TCK-3763 — l’heure de la visite passée : dite à la lecture comme au geste, sans bouton', async () => {
+    const attendre = async () => {
+      await screen.findByTestId('visite-heure-passee');
+      expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('L’heure de la visite est passée');
+      expect(texte()).toContain('Écrivez à l’agence sur WhatsApp');
+      expect(texte()).toContain('F3 Sacré-Cœur');
+      expect(screen.queryAllByRole('button')).toHaveLength(0);
+    };
+    bouchonner(reponse(200, { data: { ...lien('property_visit.confirm').data, state: 'time_passed' } }));
+    const { unmount } = render(withIntl(<PageDuLienDAction jeton={JETON} />));
+    await attendre();
+    unmount();
+
+    bouchonner(reponse(200, lien('property_visit.confirm')), reponse(422, { code: 'visit.time_passed', message: 'server text' }));
+    render(withIntl(<PageDuLienDAction jeton={JETON} />));
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirmer la visite' }));
+    await attendre();
+  });
+
+  it('TCK-4059 (P359.01) — le jour du passage passé : dit à la lecture comme au geste, sans bouton', async () => {
+    const attendre = async () => {
+      expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Le jour du passage est passé');
+      expect(texte()).toContain('fixer un autre passage');
+      expect(screen.queryAllByRole('button')).toHaveLength(0);
+    };
+    bouchonner(reponse(200, { data: { ...lien('maintenance_request.accept').data, state: 'time_passed' } }));
+    const { unmount } = render(withIntl(<PageDuLienDAction jeton={JETON} />));
+    await waitFor(attendre);
+    unmount();
+
+    bouchonner(reponse(200, lien('maintenance_request.accept')), reponse(422, { code: 'maintenance.slot_passed', message: 'server text' }));
+    render(withIntl(<PageDuLienDAction jeton={JETON} />));
+    fireEvent.click(await screen.findByRole('button', { name: /accepte/i }));
+    await waitFor(attendre);
   });
 
   const MORTS = [
@@ -159,6 +260,22 @@ describe('<PageDuLienDAction> (TCK-2983)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Confirmer la visite' }));
     await screen.findByTestId('lien-mort-used');
     expect(texte()).not.toContain('Sacré-Cœur');
+  });
+
+  it('TCK-3607 — agence suspendue (423 agency.suspended) : dit à la lecture comme au geste, sans plus aucun bouton', async () => {
+    const refus = () => reponse(423, { code: 'agency.suspended', message: 'server text' });
+    bouchonner(refus());
+    const { unmount } = render(withIntl(<PageDuLienDAction jeton={JETON} />));
+    await screen.findByTestId('lien-agence-suspendue');
+    expect(texte()).toContain('Votre lien reste valable');
+    expect(texte()).not.toContain('server text');
+    unmount();
+
+    bouchonner(reponse(200, lien('property_visit.confirm')), refus());
+    render(withIntl(<PageDuLienDAction jeton={JETON} />));
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirmer la visite' }));
+    await screen.findByTestId('lien-agence-suspendue');
+    expect(screen.queryByRole('button', { name: 'Confirmer la visite' })).toBeNull();
   });
 
   it('404 : introuvable ; 429 : trop de tentatives, puis « Réessayer » relit le lien', async () => {
@@ -187,7 +304,7 @@ describe('<PageDuLienDAction> — refus nommés par la page (TCK-2983, contrat T
     fireEvent.change(await screen.findByTestId('code-de-signature'), { target: { value: '000000' } });
     fireEvent.click(screen.getByRole('button', { name: 'Signer l’état des lieux' }));
     const refus = await screen.findByTestId('refus-du-geste');
-    expect(refus.textContent).toBe('Ce code n’est pas le bon. Vérifiez-le, puis réessayez.');
+    expect(refus.textContent).toBe('Ce code est incorrect ou a expiré. Demandez-en un autre.');
     expect(screen.getByRole('button', { name: 'Signer l’état des lieux' })).not.toBeDisabled();
   });
 

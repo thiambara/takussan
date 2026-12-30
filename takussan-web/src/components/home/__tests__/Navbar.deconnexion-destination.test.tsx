@@ -5,9 +5,10 @@
  * `Navbar.deconnexion.test.tsx` (TCK-509) garde le nettoyage de la session, pas la destination :
  * il n'asserte que la PRÉSENCE d'un `router.push`. Une régression vers `/auth/login` y restait
  * verte (relevé du vérificateur du lot B). Ce fichier garde la destination sur les deux surfaces :
- *   - bureau (menu « Mon espace », TCK-2494) → `router.push(accueil)` ;
- *   - mobile (écran « Moi », `/account`, TCK-2493 — le panneau du menu a quitté la barre) →
- *     `router.replace(accueil)` : revenir en arrière sur « Moi » déconnecté n'a pas de sens.
+ *   - bureau (menu « Mon espace », TCK-2494) ;
+ *   - mobile (écran « Moi », `/account`, TCK-2493 — le panneau du menu a quitté la barre).
+ * TCK-3690 — toutes deux par un chargement complet, qui remplace l'entrée courante : une navigation de Next gardait en
+ * mémoire les pages rendues sous le compte.
  * Et l'ordre : la navigation n'a lieu qu'APRÈS la révocation (TCK-509).
  */
 import React from 'react';
@@ -31,6 +32,9 @@ const router = vi.hoisted(() => ({
   back: vi.fn(),
   prefetch: vi.fn(),
 }));
+
+const charger = vi.hoisted(() => vi.fn((href: string) => { etat.evenements.push(`charger:${href}`); }));
+vi.mock('@/lib/charger-la-page', () => ({ chargerLaPage: charger }));
 
 // La révocation se termine sur une micro-tâche ULTÉRIEURE : une navigation lancée sans attendre
 // `logout()` s'intercale avant « logout:fin ».
@@ -97,7 +101,7 @@ async function seDeconnecterAuMobile(locale: 'fr' | 'wo') {
 }
 
 function navigations() {
-  return etat.evenements.filter((e) => e.startsWith('push:') || e.startsWith('replace:'));
+  return etat.evenements.filter((e) => /^(push|replace|charger):/.test(e));
 }
 
 describe('Navbar publique — destination de la déconnexion (TCK-633, AC3)', () => {
@@ -126,7 +130,7 @@ describe('Navbar publique — destination de la déconnexion (TCK-633, AC3)', ()
       await seDeconnecterAuBureau(locale);
 
       await waitFor(() => expect(navigations()).toHaveLength(1));
-      expect(etat.evenements).toEqual(['logout:debut', 'logout:fin', `push:${accueil}`]);
+      expect(etat.evenements).toEqual(['logout:debut', 'logout:fin', `charger:${accueil}`]);
       expect(router.replace).not.toHaveBeenCalled();
       expect(logout).toHaveBeenCalledTimes(1);
     });
@@ -136,12 +140,12 @@ describe('Navbar publique — destination de la déconnexion (TCK-633, AC3)', ()
     it.each([
       ['fr', '/fr/account', '/fr'],
       ['wo', '/wo/account', '/wo'],
-    ] as const)('%s : remplace par l’accueil localisé, après la révocation', async (locale, chemin, accueil) => {
+    ] as const)('%s : accueil localisé, après la révocation', async (locale, chemin, accueil) => {
       etat.chemin = chemin;
       await seDeconnecterAuMobile(locale);
 
       await waitFor(() => expect(navigations()).toHaveLength(1));
-      expect(etat.evenements).toEqual(['logout:debut', 'logout:fin', `replace:${accueil}`]);
+      expect(etat.evenements).toEqual(['logout:debut', 'logout:fin', `charger:${accueil}`]);
       expect(router.push).not.toHaveBeenCalled();
       expect(logout).toHaveBeenCalledTimes(1);
     });

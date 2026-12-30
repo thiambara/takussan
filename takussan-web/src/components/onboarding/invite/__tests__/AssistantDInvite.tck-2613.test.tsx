@@ -31,7 +31,7 @@ function monter(etape: number, pret: boolean) {
   render(
     withIntl(
       <CoqueDEntree libelles={LIBELLES} sortie={{ href: '/app', forme: 'quitter' }} largeur="assistant">
-        <AssistantDInvite etape={etape} agence="Dakar Immo" pret={pret}>
+        <AssistantDInvite etape={etape} agence="Dakar Immo" pret={pret} brouillon={false}>
           <p>écran</p>
         </AssistantDInvite>
       </CoqueDEntree>,

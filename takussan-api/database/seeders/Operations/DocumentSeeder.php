@@ -36,6 +36,11 @@ class DocumentSeeder extends Seeder
 
                 [$type, $name, $description] = $this->ctx->texts()->documentDeBien($property->reference_number);
 
+                // P384.01 (TCK-4084) — aucun document semé n'est « Vérifié » : personne ne peut en vérifier un (ADR-0144 § 5).
+                // Les deux tirages restent, pour que la graine des seeders suivants ne bouge pas.
+                $this->ctx->faker()->boolean(60);
+                $this->ctx->faker()->boolean(60);
+
                 Document::create([
                     'documentable_id' => $property->id,
                     'documentable_type' => Property::class,
@@ -43,8 +48,6 @@ class DocumentSeeder extends Seeder
                     'name' => $name,
                     'type' => $type->value,
                     'description' => $description,
-                    'is_verified' => $this->ctx->faker()->boolean(60),
-                    'verified_at' => $this->ctx->faker()->boolean(60) ? $createdAt : null,
                     'created_at' => $createdAt,
                     'updated_at' => $createdAt,
                 ]);
@@ -62,9 +65,6 @@ class DocumentSeeder extends Seeder
                 'name' => 'Contrat de bail '.$lease->reference_number,
                 'type' => DocumentType::LeaseContract->value,
                 'description' => 'Contrat de bail signé.',
-                'is_verified' => true,
-                'verified_at' => $lease->start_date,
-                'verified_by' => $uploader,
                 'created_at' => $lease->start_date,
                 'updated_at' => $lease->start_date,
             ]);

@@ -144,4 +144,28 @@ class CalendarVisitWindowTest extends ApiTestCase
         $this->assertNull($event['preferred_window']);
         $this->assertNull($this->visit->fresh()->preferred_window);
     }
+
+    /** TCK-3869 — la réservation de l'agent compte 30 minutes : l'agenda sert la même durée et la même fin. */
+    public function test_console_une_visite_sans_duree_sert_la_duree_appliquee(): void
+    {
+        $this->visit->update(['duration_minutes' => null]);
+        $this->assertSame(VisitSchedulingService::DEFAULT_DURATION_MINUTES, $this->evenementConsole()['duration_minutes']);
+
+        $this->confirmerA(10, 0);
+        $event = $this->evenementConsole();
+
+        $jour = $this->jour->format('Y-m-d');
+        $this->assertSame([$jour.' 10:00:00', $jour.' 10:30:00', 30], [$event['start'], $event['end'], $event['duration_minutes']]);
+        $this->assertNull($this->visit->fresh()->duration_minutes, 'rien ne s\'écrit en base');
+        $this->assertStringContainsString('DTEND:'.$this->jour->setTime(10, 30)->utc()->format('Ymd\THis\Z'), $this->flux());
+    }
+
+    public function test_console_une_visite_de_45_minutes_garde_sa_duree(): void
+    {
+        $this->visit->update(['duration_minutes' => 45]);
+        $this->confirmerA(10, 0);
+        $event = $this->evenementConsole();
+
+        $this->assertSame([$this->jour->format('Y-m-d').' 10:45:00', 45], [$event['end'], $event['duration_minutes']]);
+    }
 }

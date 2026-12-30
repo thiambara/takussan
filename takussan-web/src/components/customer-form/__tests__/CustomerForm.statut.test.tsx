@@ -8,6 +8,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 import type { CustomerDetail } from '@/types/customer';
 import { CustomerForm } from '../CustomerForm';
 
@@ -30,7 +31,6 @@ const fiche = {
   pipeline_stage: 'lead',
   occupation: null,
   created_at: '2026-10-18T10:00:00Z',
-  birth_date: null,
   id_type: null,
   id_number_masked: null,
   emergency_contact_name: null,
@@ -50,7 +50,7 @@ describe('CustomerForm — statut du client', () => {
   it('ne rend pas le sélecteur en création, et le corps n’a pas de status', async () => {
     createCustomerAction.mockResolvedValueOnce({ ok: true, data: { id: 9 } });
     const user = userEvent.setup();
-    render(withIntl(<CustomerForm mode="create" onSuccess={vi.fn()} />));
+    render(avecRequetes(withIntl(<CustomerForm mode="create" onSuccess={vi.fn()} />)));
 
     expect(screen.queryByLabelText('Statut')).not.toBeInTheDocument();
 
@@ -63,33 +63,33 @@ describe('CustomerForm — statut du client', () => {
     expect(createCustomerAction.mock.calls[0][0]).not.toHaveProperty('status');
   });
 
-  it('rend le sélecteur en édition, et renvoie le statut de la fiche', async () => {
+  it('rend le sélecteur en édition, et ne renvoie pas le statut inchangé', async () => {
     updateCustomerAction.mockResolvedValueOnce({ ok: true, data: fiche });
     const user = userEvent.setup();
-    render(withIntl(<CustomerForm mode="edit" customer={fiche} onSuccess={vi.fn()} />));
+    render(avecRequetes(withIntl(<CustomerForm mode="edit" customer={fiche} onSuccess={vi.fn()} />)));
 
     expect(screen.getByLabelText('Statut')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
     await waitFor(() => expect(updateCustomerAction).toHaveBeenCalledTimes(1));
-    expect(updateCustomerAction.mock.calls[0][1]).toMatchObject({ status: 'inactive' });
+    expect(updateCustomerAction.mock.calls[0][1]).not.toHaveProperty('status');
   });
 
   // TCK-1753 (P147.06) — l'API ne laisse plus poser `blocked` ni `deleted` par l'édition : le
-  // sélecteur ne les offre plus, sauf le statut que la fiche porte déjà, renvoyé inchangé.
+  // sélecteur ne les offre plus, sauf le statut que la fiche porte déjà.
   it('n’offre que Actif et Inactif à une fiche active', async () => {
     const user = userEvent.setup();
-    render(withIntl(<CustomerForm mode="edit" customer={{ ...fiche, status: 'active' }} onSuccess={vi.fn()} />));
+    render(avecRequetes(withIntl(<CustomerForm mode="edit" customer={{ ...fiche, status: 'active' }} onSuccess={vi.fn()} />)));
 
     await user.click(screen.getByRole('combobox', { name: 'Statut' }));
     const options = (await screen.findAllByRole('option')).map((o) => o.textContent);
     expect(options).toEqual(['Actif', 'Inactif']);
   });
 
-  it('garde le statut retiré que la fiche porte déjà, et le renvoie inchangé', async () => {
+  it('garde le statut retiré que la fiche porte déjà, et ne le renvoie pas', async () => {
     updateCustomerAction.mockResolvedValueOnce({ ok: true, data: fiche });
     const user = userEvent.setup();
-    render(withIntl(<CustomerForm mode="edit" customer={{ ...fiche, status: 'blocked' }} onSuccess={vi.fn()} />));
+    render(avecRequetes(withIntl(<CustomerForm mode="edit" customer={{ ...fiche, status: 'blocked' }} onSuccess={vi.fn()} />)));
 
     await user.click(screen.getByRole('combobox', { name: 'Statut' }));
     const options = (await screen.findAllByRole('option')).map((o) => o.textContent);
@@ -98,6 +98,6 @@ describe('CustomerForm — statut du client', () => {
 
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => expect(updateCustomerAction).toHaveBeenCalledTimes(1));
-    expect(updateCustomerAction.mock.calls[0][1]).toMatchObject({ status: 'blocked' });
+    expect(updateCustomerAction.mock.calls[0][1]).not.toHaveProperty('status');
   });
 });

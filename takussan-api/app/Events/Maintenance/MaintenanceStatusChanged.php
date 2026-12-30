@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Carbon;
 
 /**
  * TCK-592 — une intervention a changé de statut ou d'assignation.
@@ -48,6 +49,9 @@ class MaintenanceStatusChanged implements ShouldDispatchAfterCommit
 
     public const CAUSE_QUOTE_REJECTED = 'quote_rejected';
 
+    /** TCK-3712 — la décision du devis est reprise : il attend de nouveau. */
+    public const CAUSE_QUOTE_REOPENED = 'quote_reopened';
+
     public const CAUSE_COMPLETED = 'completed';
 
     public const CAUSE_CONFIRMED = 'confirmed';
@@ -56,8 +60,11 @@ class MaintenanceStatusChanged implements ShouldDispatchAfterCommit
 
     public const CAUSE_AUTO_CLOSED = 'auto_closed';
 
+    /** TCK-3749 — la clé du contexte qui porte le passage tombé avec le prestataire (un instant ISO 8601). */
+    public const PREVIOUS_SCHEDULED_AT = 'previous_scheduled_at';
+
     /**
-     * @param  array<string, mixed>  $context  `previous_assignee_id`, `reason`, `comment`…
+     * @param  array<string, mixed>  $context  `previous_assignee_id`, `previous_scheduled_at`, `reason`, `comment`…
      */
     public function __construct(
         public MaintenanceRequest $maintenanceRequest,
@@ -67,4 +74,12 @@ class MaintenanceStatusChanged implements ShouldDispatchAfterCommit
         public string $cause = self::CAUSE_TRANSITION,
         public array $context = [],
     ) {}
+
+    /** Le passage encore À VENIR qui tombe avec le prestataire (un instant ISO 8601), ou `null` : celui qu'on annonce. */
+    public function passageAVenirTombe(): ?string
+    {
+        $previous = $this->context[self::PREVIOUS_SCHEDULED_AT] ?? null;
+
+        return is_string($previous) && Carbon::parse($previous)->isFuture() ? $previous : null;
+    }
 }

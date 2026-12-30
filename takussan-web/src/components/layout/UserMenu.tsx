@@ -12,12 +12,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useAuth } from '@/context/AuthContext';
-import { useLocale, useTranslations } from 'next-intl';
+import { useSeDeconnecter } from '@/hooks/useSeDeconnecter';
+import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { initialesDe, libelleDe, prenomDe } from '@/lib/identite';
-import { hrefLocalise } from '@/i18n/navigation';
-import type { Locale } from '@/i18n/config';
 import { entreeAdmin } from '@/lib/access/pages-admin';
 import { useAccesAdminOuRepli } from '@/lib/access/acces-admin-contexte';
 
@@ -39,10 +37,9 @@ export interface UserMenuProps {
  */
 export function UserMenu({ user, className, variant = 'dark' }: UserMenuProps) {
   const router = useRouter();
-  const { logout } = useAuth();
+  const seDeconnecter = useSeDeconnecter();
   const t = useTranslations('nav');
   const tAdmin = useTranslations('nav.admin');
-  const locale = useLocale() as Locale;
   // TCK-633 (lot B) — l'entrée mène à la première page d'administration que le profil peut ouvrir
   // (`/app/agency/*` depuis TCK-649). Sans fournisseur (barre publique), le repli ne connaît pas le
   // `kind` : il ne propose que les pages qu'aucune agence ne refuse (fail-closed).
@@ -92,16 +89,7 @@ export function UserMenu({ user, className, variant = 'dark' }: UserMenuProps) {
         )}
         <DropdownMenuSeparator />
         <DropdownMenuItem
-          onClick={async () => {
-            // TCK-509 — par le contexte, et non plus par une server action : celle-ci effaçait le
-            // cookie côté serveur sans que le client l'apprenne, et le navigateur continuait de
-            // transmettre le jeton révoqué — y compris au compte connecté ensuite.
-            await logout();
-            // TCK-633 (AC3) — une déconnexion VOLONTAIRE ramène à l'accueil, comme depuis la barre
-            // publique (`Navbar`). La session EXPIRÉE, elle, continue d'aller vers la connexion :
-            // ce n'est pas ce chemin-ci.
-            router.replace(hrefLocalise('/', locale));
-          }}
+          onClick={() => void seDeconnecter()}
         >
           <LogOut className="size-4" aria-hidden="true" />
           <span>{t('logout')}</span>

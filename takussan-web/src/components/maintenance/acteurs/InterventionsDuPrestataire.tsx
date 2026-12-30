@@ -9,10 +9,11 @@ import { PageHeader, StatusBadge } from '@/components/console';
 import { EmptyState, ErrorState } from '@/components/feedback';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { PagePleineLargeur } from '@/components/layout/PagePleineLargeur';
-import { AFacturer } from '@/components/maintenance/acteurs/AFacturer';
+import { ACorriger, AFacturer } from '@/components/maintenance/acteurs/AFacturer';
 import { ReleveDesFactures } from '@/components/maintenance/acteurs/ReleveDesFactures';
 import { directionsUrl } from '@/components/maintenance/MaintenanceAccessKit';
 import { SERVICE_PROVIDER_BILL_STATUS_TONE } from '@/components/payments/constants';
+import { ProposerUnCreneau, refusDuCreneau } from '@/components/maintenance/ProposerUnCreneau';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
@@ -31,12 +32,13 @@ import {
   type JourDeTournee,
   type SemaineDuPrestataire,
 } from '@/lib/maintenance/semaine-du-prestataire';
-import { useAcceptMaintenance, useDeclineMaintenance, useMaintenanceRequest } from '@/lib/queries/maintenance';
+import { useAcceptMaintenance, useDeclineMaintenance, useFicheDUneCarte } from '@/lib/queries/maintenance';
 import {
   FACTURES_DU_PRESTATAIRE_PAR_PAGE,
   useFacturesAFacturer,
   useFacturesAPercevoir,
   useFacturesDuPrestataire,
+  useFacturesRejetees,
   useInterventionsAAccepter,
   useSemaineDuPrestataire,
 } from '@/lib/queries/maintenance-signalement';
@@ -68,6 +70,7 @@ const midi = (jour: string) => new Date(`${jour}T12:00:00Z`);
  *    demande terminée (AC4), quoi que dise la liste.
  *  · « Cette semaine » : les passages acceptés, par jour ; l'adresse, « Itinéraire » et « Kit d'accès »
  *    viennent du bloc `access` de la fiche, que l'API n'ouvre qu'après acceptation.
+ *  · TCK-3706 — « À corriger · n » : ses factures rejetées qu'il peut renvoyer, avec leur motif.
  *  · « Mes factures » en cartes (les factures ÉMISES, sans le brouillon), et « À percevoir » : la
  *    somme des factures à valider ou validées, filtrées par l'API (AC5) — aucun total quand l'API en
  *    compte plus qu'elle n'en a rendu.
@@ -89,6 +92,7 @@ export function InterventionsDuPrestataire() {
   const aAccepter = useInterventionsAAccepter();
   const laSemaine = useSemaineDuPrestataire(moi, semaine);
   const aFacturer = useFacturesAFacturer(moi);
+  const rejetees = useFacturesRejetees(moi);
 
   const cartes = aAccepter.data?.data ?? [];
   const nbAAccepter = aAccepter.data?.meta?.total ?? cartes.length;
@@ -99,8 +103,8 @@ export function InterventionsDuPrestataire() {
   const brouillons = aFacturer.data?.data ?? [];
   const nbAFacturer = aFacturer.data?.meta?.total ?? brouillons.length;
   // Sans compte lu, la semaine n'est pas demandée (`enabled`) : elle ne retient pas le rendu.
-  const charge = aAccepter.isPending || (moi !== undefined && (laSemaine.isPending || aFacturer.isPending));
-  const erreur = aAccepter.isError || laSemaine.isError || aFacturer.isError;
+  const charge = aAccepter.isPending || (moi !== undefined && (laSemaine.isPending || aFacturer.isPending || rejetees.isPending));
+  const erreur = aAccepter.isError || laSemaine.isError || aFacturer.isError || rejetees.isError;
   const borne = (jour: string) => f.date(midi(jour), { dateStyle: undefined, day: 'numeric', month: 'long' });
   // « du 9 au 14 novembre » : le mois ne se dit qu'une fois quand la semaine n'en change pas.
   const debut =
@@ -136,6 +140,7 @@ export function InterventionsDuPrestataire() {
               void aAccepter.refetch();
               void laSemaine.refetch();
               void aFacturer.refetch();
+              void rejetees.refetch();
             }}
             retryLabel={tCommon('actions.retry')}
           />
@@ -179,6 +184,7 @@ export function InterventionsDuPrestataire() {
                   <Tournee jours={tournee.jours.slice(0, 1)} sansRien={tournee.jours.length === 1 ? tournee.sansRien : []} />
                 </section>
               ) : null}
+              <ACorriger factures={(rejetees.data?.data ?? []).filter((b) => b.abilities?.submit === true)} />
               <AFacturer factures={brouillons} total={nbAFacturer} />
             </div>
           </div>
@@ -193,13 +199,13 @@ function CarteAAccepter({ ligne }: { readonly ligne: InterventionEnFile }) {
   const tReponse = useTranslations('maintenance.intervention.response');
   const f = useFormatteurs();
   const messageErreur = useMessageErreurApi();
-  const lue = useMaintenanceRequest(ligne.id);
   const accepter = useAcceptMaintenance(ligne.id);
   const refuser = useDeclineMaintenance(ligne.id);
   const [refus, setRefus] = useState(false);
+  const [propose, setPropose] = useState(false);
   const [motif, setMotif] = useState('');
 
-  const fiche = lue.data?.data?.id === ligne.id ? lue.data.data : undefined;
+  const fiche = useFicheDUneCarte(ligne.id);
   const peutAccepter = fiche?.abilities?.can_accept === true;
   const peutRefuser = fiche?.abilities?.can_decline === true;
   const photos = fiche?.media?.photos.length ?? 0;
@@ -213,7 +219,8 @@ function CarteAAccepter({ ligne }: { readonly ligne: InterventionEnFile }) {
         heure: f.heure(ligne.scheduled_at),
       })
     : null;
-  const erreur = accepter.error ?? refuser.error;
+  // Sous le champ quand le créneau est refusé, en bas de la carte sinon.
+  const erreur = (propose && refusDuCreneau(accepter.error) ? null : accepter.error) ?? refuser.error;
   const enCours = accepter.isPending || refuser.isPending;
 
   return (
@@ -235,7 +242,7 @@ function CarteAAccepter({ ligne }: { readonly ligne: InterventionEnFile }) {
         {t('verrou')}
       </p>
 
-      {refus ? (
+      {refus && peutRefuser ? (
         <form
           className="mt-3 space-y-2"
           onSubmit={(e) => {
@@ -257,11 +264,25 @@ function CarteAAccepter({ ligne }: { readonly ligne: InterventionEnFile }) {
             </Button>
           </div>
         </form>
+      ) : propose && peutAccepter ? (
+        <ProposerUnCreneau
+          acceptation={accepter}
+          passageLu={ligne.scheduled_at}
+          onRetour={() => {
+            accepter.reset();
+            setPropose(false);
+          }}
+        />
       ) : peutAccepter || peutRefuser ? (
-        <div className="mt-3 flex gap-2">
+        <div className="mt-3 flex flex-wrap gap-2">
           {peutAccepter ? (
-            <Button type="button" size="lg" className="min-w-0 flex-1" disabled={enCours} onClick={() => accepter.mutate()}>
+            <Button type="button" size="lg" className="min-w-0 basis-full" disabled={enCours} onClick={() => accepter.mutate({ expected_scheduled_at: ligne.scheduled_at })}>
               {tReponse('accept')}
+            </Button>
+          ) : null}
+          {peutAccepter ? (
+            <Button type="button" variant="outline" size="lg" className="flex-1" disabled={enCours} onClick={() => setPropose(true)}>
+              {tReponse('propose')}
             </Button>
           ) : null}
           {peutRefuser ? (
@@ -310,8 +331,7 @@ function Tournee({ jours, sansRien }: { readonly jours: readonly JourDeTournee[]
 function Passage({ ligne }: { readonly ligne: InterventionEnFile }) {
   const t = useTranslations('maintenance.prestataire.semaine');
   const f = useFormatteurs();
-  const lue = useMaintenanceRequest(ligne.id);
-  const fiche = lue.data?.data?.id === ligne.id ? lue.data.data : undefined;
+  const fiche = useFicheDUneCarte(ligne.id);
   const acces = fiche?.access ?? null;
   // La rue seule quand elle est servie : le quartier est déjà sur la ligne du bien, au-dessus.
   const adresse = acces ? acces.street || [acces.quarter, acces.city].filter(Boolean).join(', ') : '';

@@ -1,9 +1,8 @@
 'use client';
 
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
-import { useTranslations } from 'next-intl';
 
-import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { useMomentDuBrouillon } from '@/components/wizard/BrouillonRepris';
 
 /**
  * TCK-2912 — le brouillon de la création d'un bail (maquette `app-baux` a, écran « Création — étape 3 ») :
@@ -36,10 +35,9 @@ export function usePoserLeBrouillon(): (instant: string | null) => void {
 
 function rienAPoser() {}
 
-/** Le sous-titre du bureau, suivi de « brouillon enregistré à 10:42 » dès qu'un enregistrement a eu lieu. */
+/** Le sous-titre du bureau, suivi de « brouillon enregistré à 10:42 » (et de son jour s'il n'est plus d'aujourd'hui, TCK-3976). */
 export function MentionDuBrouillon({ texte }: { readonly texte: string }) {
-  const t = useTranslations('lease.form.brouillon');
-  const f = useFormatteurs();
+  const moment = useMomentDuBrouillon();
   const enregistreLe = useContext(ContexteDuBrouillon)?.enregistreLe ?? null;
   return (
     <>
@@ -47,7 +45,7 @@ export function MentionDuBrouillon({ texte }: { readonly texte: string }) {
       {enregistreLe ? (
         <span data-testid="brouillon-enregistre">
           {' · '}
-          {t('enregistreA', { heure: f.heure(enregistreLe) })}
+          {moment(enregistreLe)}
         </span>
       ) : null}
     </>

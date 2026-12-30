@@ -3,6 +3,7 @@
 namespace Tests\Feature\Api;
 
 use App\Domain\Notifications\NotificationCode;
+use App\Jobs\Booking\ExpirePendingBookingsJob;
 use App\Jobs\ExpireBookings;
 use App\Models\Agency;
 use App\Models\AppNotification;
@@ -14,15 +15,19 @@ use App\Models\Enums\BookingStatus;
 use App\Models\Enums\ContractType;
 use App\Models\Enums\CounterOfferStatus;
 use App\Models\Enums\Currency;
+use App\Models\Enums\PropertyStatus;
 use App\Models\Enums\RentPeriod;
 use App\Models\Property;
 use App\Models\User;
+use App\Services\Booking\BookingExpirationService;
 use App\Services\Notifications\NotificationRenderer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
 
@@ -63,12 +68,13 @@ class BookingCounterOfferTest extends TestCase
         ]);
     }
 
-    private function offer(): Booking
+    private function offer(?string $jusquAu = null): Booking
     {
         Sanctum::actingAs($this->agent);
         $id = $this->postJson('/api/bookings', [
             'kind' => 'offer', 'property_id' => $this->sale->id,
             'customer_id' => $this->customer->id, 'total_amount' => 85000000,
+            ...($jusquAu !== null ? ['offer_expires_at' => $jusquAu] : []),
         ])->assertCreated()->json('data.id');
 
         return Booking::query()->findOrFail($id);
@@ -146,6 +152,8 @@ class BookingCounterOfferTest extends TestCase
         $avis = $this->notifications($this->agent, NotificationCode::BookingCounterOfferAnswered)->sole();
         $this->assertSame('accepted', $avis->params['answer']);
         $this->assertSame(1, $this->notifications($this->client, NotificationCode::BookingConfirmed)->count());
+        // P351.05 — la réponse du client suffit : pas un second avis de confirmation.
+        $this->assertSame(0, AppNotification::query()->where('code', NotificationCode::BookingConfirmedStakeholder->value)->count());
         $this->assertStringContainsString(
             'a accepté votre contre-proposition',
             app(NotificationRenderer::class)->render(NotificationCode::BookingCounterOfferAnswered, $avis->params, 'fr'),
@@ -293,5 +301,265 @@ class BookingCounterOfferTest extends TestCase
         $ligne = collect($this->getJson('/api/bookings')->assertOk()->json('data'))->firstWhere('id', $booking->id);
         $this->assertSame('customer', $ligne['awaiting']);
         $this->assertEquals(90000000, $ligne['counter_offer']['amount']);
+    }
+
+    /** Les deux expirations automatiques, à `$quand`. */
+    private function balayer(string $quand): void
+    {
+        $this->travelTo($quand);
+        (new ExpirePendingBookingsJob)->handle(app(BookingExpirationService::class));
+        (new ExpireBookings)->handle();
+    }
+
+    private function assertEcheance(string $attendue, Booking $booking): void
+    {
+        Sanctum::actingAs($this->agent);
+        $this->getJson("/api/bookings/{$booking->id}")->assertOk()->assertJsonPath('data.response_deadline', $attendue);
+    }
+
+    private function assertExpireeEntre(Booking $booking, string $ouverteA, string $expireeA, string $raison): void
+    {
+        $this->balayer($ouverteA);
+        $this->assertSame(BookingStatus::Pending, $booking->fresh()->status, "encore ouverte à {$ouverteA}");
+        $this->balayer($expireeA);
+        $this->assertSame(BookingStatus::Expired, $booking->fresh()->status, "expirée à {$expireeA}");
+        $this->assertSame($raison, $booking->fresh()->expiry_reason);
+    }
+
+    /** P299.02 (TCK-3537, ADR-0110 amendé le 2026-12-24) — le seuil de 48 h coupait l'offre avant les trois jours promis. */
+    public function test_an_open_counter_offer_holds_the_offer_until_its_validity(): void
+    {
+        $booking = $this->offer();
+        $this->travelTo('2026-11-16 17:00:00');
+        $id = $this->propose($booking)->assertCreated()->json('data.counter_offer.id');
+
+        $this->balayer('2026-11-17 11:00:00');
+
+        $this->assertSame(BookingStatus::Pending, $booking->fresh()->status);
+        $this->assertEcheance('2026-11-19T23:59:59+00:00', $booking);
+        $this->answer($booking, $id, 'accept')->assertOk()->assertJsonPath('data.status', 'confirmed');
+    }
+
+    public function test_after_a_decline_the_agency_has_its_whole_threshold(): void
+    {
+        $booking = $this->offer();
+        $this->travelTo('2026-11-16 17:00:00');
+        $id = $this->propose($booking)->json('data.counter_offer.id');
+        $this->travelTo('2026-11-17 09:00:00');
+        $this->answer($booking, $id, 'decline')->assertOk();
+
+        $this->assertEcheance('2026-11-19T09:00:00+00:00', $booking);
+        $this->assertExpireeEntre($booking, '2026-11-19 08:59:00', '2026-11-19 09:00:00', 'auto');
+    }
+
+    public function test_after_the_counter_offer_lapses_the_agency_has_its_whole_threshold(): void
+    {
+        $booking = $this->offer();
+        $this->propose($booking, ['valid_until' => '2026-11-17'])->assertCreated();
+
+        // Échue et pas encore passée `expired` par la tâche : la même échéance.
+        $this->travelTo('2026-11-18 00:01:00');
+        $this->assertEcheance('2026-11-19T23:59:59+00:00', $booking);
+        $this->balayer('2026-11-18 00:15:00');
+        $this->assertSame(CounterOfferStatus::Expired, BookingCounterOffer::query()->sole()->status);
+        $this->assertEcheance('2026-11-19T23:59:59+00:00', $booking);
+        $this->assertExpireeEntre($booking, '2026-11-19 23:59:00', '2026-11-20 00:00:00', 'auto');
+    }
+
+    public function test_the_date_the_customer_chose_stays_a_ceiling_once_the_counter_offer_is_closed(): void
+    {
+        $booking = $this->offer();
+        $booking->update(['offer_expires_at' => '2026-11-16', 'expires_at' => '2026-11-16 23:59:59']);
+        $id = $this->propose($booking, ['valid_until' => '2026-11-20'])->json('data.counter_offer.id');
+
+        $this->balayer('2026-11-18 09:00:00');
+        $this->assertSame(BookingStatus::Pending, $booking->fresh()->status);
+
+        $this->answer($booking, $id, 'decline')->assertOk();
+        $this->assertEcheance('2026-11-16T23:59:59+00:00', $booking);
+        $this->balayer('2026-11-18 09:15:00');
+        $this->assertSame('deadline', $booking->fresh()->expiry_reason);
+    }
+
+    /** P325.01 (TCK-3757) — la date de l'acheteur l'emporte aussi sur le seuil qui repart après une contre-offre. */
+    public function test_after_a_closed_counter_offer_the_date_the_customer_chose_replaces_the_threshold(): void
+    {
+        $refusee = $this->offer('2026-12-05');
+        $echue = $this->offer('2026-12-05');
+        $id = $this->propose($refusee)->assertCreated()->json('data.counter_offer.id');
+        $this->propose($echue, ['valid_until' => '2026-11-16'])->assertCreated();
+        $this->answer($refusee, $id, 'decline')->assertOk();
+
+        $this->balayer('2026-11-25 10:00:00');
+
+        foreach ([$refusee, $echue] as $offre) {
+            $this->assertSame(BookingStatus::Pending, $offre->fresh()->status);
+            $this->assertEcheance('2026-12-05T23:59:59+00:00', $offre);
+        }
+        $this->balayer('2026-12-06 00:15:00');
+        $this->assertSame(['deadline', 'deadline'], [$refusee->fresh()->expiry_reason, $echue->fresh()->expiry_reason]);
+    }
+
+    public function test_a_default_deadline_does_not_cut_before_the_threshold(): void
+    {
+        $booking = $this->offer();
+        $this->assertSame('2026-11-22 10:00:00', $booking->expires_at->toDateTimeString());
+        $id = $this->propose($booking, ['valid_until' => '2026-11-30'])->json('data.counter_offer.id');
+
+        $this->balayer('2026-11-24 10:00:00');
+        $this->assertSame(BookingStatus::Pending, $booking->fresh()->status);
+
+        $this->answer($booking, $id, 'decline')->assertOk();
+        $this->assertExpireeEntre($booking, '2026-11-26 09:59:00', '2026-11-26 10:00:00', 'auto');
+    }
+
+    public function test_without_an_agency_threshold_a_default_deadline_leaves_48_hours(): void
+    {
+        // TCK-3576 — l'offre porte ses 7 jours d'avant le réglage à 0 : saisie après, elle n'en recevrait aucun.
+        $booking = $this->offer();
+        $this->agency->update(['settings' => ['booking_pending_expiry_hours' => 0]]);
+        $id = $this->propose($booking, ['valid_until' => '2026-11-30'])->json('data.counter_offer.id');
+        $this->travelTo('2026-11-24 10:00:00');
+        $this->answer($booking, $id, 'decline')->assertOk();
+
+        $this->assertEcheance('2026-11-26T10:00:00+00:00', $booking);
+        $this->assertExpireeEntre($booking, '2026-11-26 09:59:00', '2026-11-26 10:00:00', 'deadline');
+    }
+
+    public function test_expire_now_still_closes_an_offer_with_an_open_counter_offer(): void
+    {
+        $booking = $this->offer();
+        $this->propose($booking)->assertCreated();
+
+        Sanctum::actingAs($this->agent);
+        $this->postJson("/api/bookings/{$booking->id}/expire-now")->assertOk();
+
+        $this->assertSame('manual', $booking->fresh()->expiry_reason);
+    }
+
+    /** Contre-proposée entre la lecture du balayage et son verrou : la relecture sous verrou la voit. */
+    public function test_a_counter_offer_made_during_the_sweep_holds_the_offer(): void
+    {
+        $booking = $this->offer();
+        $this->travelTo('2026-11-17 11:00:00');
+        $this->propose($booking)->assertCreated();
+
+        $service = app(BookingExpirationService::class);
+
+        $this->assertFalse($service->expire($booking->fresh(), BookingExpirationService::REASON_AUTO));
+        $this->assertFalse($service->expire($booking->fresh(), BookingExpirationService::REASON_DEADLINE));
+        $this->assertSame(BookingStatus::Pending, $booking->fresh()->status);
+    }
+
+    /** Un paquet plein d'offres tenues par leur contre-offre ne retarde pas l'expiration d'une demande échue. */
+    public function test_held_offers_do_not_fill_the_sweep(): void
+    {
+        $offre = ['property_id' => $this->sale->id, 'customer_id' => $this->customer->id, 'agency_id' => $this->agency->id,
+            'created_by_id' => $this->agent->id, 'status' => BookingStatus::Pending, 'kind' => BookingKind::Offer];
+        $tenues = Booking::factory()->count(BookingExpirationService::BATCH_SIZE)->create($offre);
+        BookingCounterOffer::query()->insert($tenues->map(fn (Booking $b) => [
+            'booking_id' => $b->id, 'amount' => 90000000, 'valid_until' => '2026-11-20', 'status' => 'pending', 'created_at' => now(), 'updated_at' => now(),
+        ])->all());
+        $echue = Booking::factory()->create($offre);
+
+        $this->balayer('2026-11-17 11:00:00');
+
+        $this->assertSame(BookingStatus::Expired, $echue->fresh()->status);
+        $this->assertSame(BookingExpirationService::BATCH_SIZE, Booking::query()->where('status', BookingStatus::Pending)->count());
+    }
+
+    /** P325.01 (TCK-3757) — ni un paquet plein d'offres dont l'acheteur a choisi la date. */
+    public function test_offers_dated_by_the_customer_do_not_fill_the_sweep(): void
+    {
+        $offre = ['property_id' => $this->sale->id, 'customer_id' => $this->customer->id, 'agency_id' => $this->agency->id,
+            'created_by_id' => $this->agent->id, 'status' => BookingStatus::Pending, 'kind' => BookingKind::Offer];
+        Booking::factory()->count(BookingExpirationService::BATCH_SIZE)->create($offre + ['offer_expires_at' => '2026-12-05', 'expires_at' => '2026-12-05 23:59:59']);
+        $echue = Booking::factory()->create($offre);
+
+        $this->balayer('2026-11-17 11:00:00');
+
+        $this->assertSame(BookingStatus::Expired, $echue->fresh()->status);
+    }
+
+    /** La liste de l'agence lit l'échéance en sparse fieldset : sans la date du client, `null` plutôt qu'une date fausse. */
+    public function test_the_list_reads_the_deadline_only_with_every_column_it_depends_on(): void
+    {
+        $booking = $this->offer();
+        $this->propose($booking)->assertCreated();
+        Sanctum::actingAs($this->agent);
+        $champs = 'id,status,agency_id,created_at,expires_at,expired_at,kind,start_date';
+
+        $this->getJson("/api/bookings?fields[bookings]={$champs},offer_expires_at")->assertOk()
+            ->assertJsonPath('data.0.response_deadline', '2026-11-18T23:59:59+00:00');
+        $this->getJson("/api/bookings?fields[bookings]={$champs}")->assertOk()
+            ->assertJsonPath('data.0.response_deadline', null);
+    }
+
+    /**
+     * TCK-3769 (P327.01) — sur un bien vendu ou archivé, l'agence ne contre-propose plus : le client recevrait un avis
+     * pour une offre que personne ne peut accepter.
+     */
+    #[DataProvider('statutsRetires')]
+    public function test_aucune_contre_offre_ne_part_sur_un_bien_vendu_ou_archive(PropertyStatus $statut): void
+    {
+        $booking = $this->offer();
+        $droit = function () use ($booking): bool {
+            Sanctum::actingAs($this->agent);
+
+            return $this->getJson("/api/bookings/{$booking->id}")->assertOk()->json('data.abilities.counter_offer');
+        };
+        $this->assertTrue($droit());
+
+        $this->sale->update(['status' => $statut]);
+        $this->assertFalse($droit());
+        $this->propose($booking)->assertStatus(422)->assertJsonPath('code', 'booking.property_unavailable');
+        $this->assertSame(0, BookingCounterOffer::query()->count());
+        $this->assertCount(0, $this->notifications($this->client, NotificationCode::BookingCounterOfferReceived));
+
+        // Les autres statuts ne changent rien.
+        $this->sale->update(['status' => PropertyStatus::Unavailable]);
+        $this->assertTrue($droit());
+        $this->propose($booking)->assertCreated();
+    }
+
+    /** TCK-3769 — partie avant que le bien soit retiré, la contre-offre ne s'accepte plus et se décline toujours. */
+    #[DataProvider('statutsRetires')]
+    public function test_la_contre_offre_deja_partie_se_decline_sans_s_accepter(PropertyStatus $statut): void
+    {
+        $booking = $this->offer();
+        $id = $this->propose($booking)->assertCreated()->json('data.counter_offer.id');
+        $this->sale->update(['status' => $statut]);
+
+        Sanctum::actingAs($this->client);
+        $this->getJson("/api/bookings/{$booking->id}")->assertOk()
+            ->assertJsonPath('data.abilities.answer_counter_offer', true)
+            ->assertJsonPath('data.property.status', $statut->value);
+        // La carte de « Mes réservations » lit le même statut, demandé dans ses champs.
+        $this->getJson('/api/bookings?include=property&fields[bookings]=id,property_id,agency_id&fields[properties]=id,title,status')->assertOk()
+            ->assertJsonPath('data.0.property.status', $statut->value);
+
+        $this->answer($booking, $id, 'accept')->assertStatus(422)->assertJsonPath('code', 'booking.property_unavailable');
+        $this->assertSame(CounterOfferStatus::Pending, BookingCounterOffer::query()->sole()->status);
+        $this->answer($booking, $id, 'decline')->assertOk();
+    }
+
+    /** TCK-3769 — le verrou du bien se prend avant celui de la réservation, comme à l'acceptation : une vente concurrente attend. */
+    public function test_contre_proposer_verrouille_le_bien_puis_la_reservation(): void
+    {
+        $booking = $this->offer();
+        $verrous = [];
+        DB::listen(function ($q) use (&$verrous): void {
+            if (str_contains($q->sql, 'for update') && preg_match('/from "(properties|bookings)"/', $q->sql, $m) === 1) {
+                $verrous[] = $m[1];
+            }
+        });
+        $this->propose($booking)->assertCreated();
+        $this->assertSame(['properties', 'bookings'], array_slice($verrous, 0, 2));
+    }
+
+    /** @return array<string, array{PropertyStatus}> */
+    public static function statutsRetires(): array
+    {
+        return ['vendu' => [PropertyStatus::Sold], 'archivé' => [PropertyStatus::Archived]];
     }
 }

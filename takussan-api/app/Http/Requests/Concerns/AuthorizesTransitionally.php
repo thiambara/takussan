@@ -96,9 +96,9 @@ trait AuthorizesTransitionally
             return false;
         }
 
-        // TCK-587 — le personnel de l'agence de la RÉSERVATION (`isStaffAt`, règle 3), plus « même
-        // agence » ni l'agence active : un autre bailleur de l'agence passait par l'accesseur
-        // `agency_id`. TCK-596 — la règle vit dans `BookingMoneyAccess`, partagée avec `store`.
+        // TCK-587 — le personnel de l'agence de la RÉSERVATION, plus « même agence » : un autre bailleur de
+        // l'agence passait par l'accesseur `agency_id`. TCK-596 — la règle vit dans `BookingMoneyAccess`,
+        // partagée avec `store` ; TCK-3478 — depuis l'espace ouvert de cette agence.
         return BookingMoneyAccess::canRecordAsCollector($user, $booking)
             || ($booking->customer && $booking->customer->user_id === $user->id);
     }

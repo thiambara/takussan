@@ -9,14 +9,15 @@
  */
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { JaugeDuQuota } from '@/components/property-dashboard/ModesDeLaListe';
 import { PropertyList } from '@/components/property-dashboard/PropertyList';
 import { PropertyListFilters } from '@/components/property-dashboard/PropertyListFilters';
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 import type { PaginatedResponse } from '@/types/api';
-import type { PropertyListItem, ResumeDuPortefeuille } from '@/types/property';
+import type { PropertyListItem } from '@/types/property';
 
 const nav = vi.hoisted(() => ({ params: new URLSearchParams(), replace: vi.fn() }));
 vi.mock('next/navigation', () => ({
@@ -43,7 +44,6 @@ beforeEach(() => {
   nav.replace.mockReset();
 });
 
-const RESUME = { total: 84, occupied: 61, vacant: 9, rent_late: 6, notice: 3, for_sale: 0 } as unknown as ResumeDuPortefeuille;
 const BAILLEURS = [
   { id: 31, name: 'Fatou Bailleur' },
   { id: 40, name: 'Mouhamed Sène' },
@@ -51,19 +51,31 @@ const BAILLEURS = [
 
 describe('TCK-2908 (AC1) — « Tous les bailleurs »', () => {
   const rendre = (extra: Partial<React.ComponentProps<typeof PropertyListFilters>> = {}) =>
-    render(withIntl(<PropertyListFilters currentUserId={1} mode="gestion" resume={RESUME} total={84} bailleurOptions={BAILLEURS} {...extra} />));
+    render(avecRequetes(withIntl(<PropertyListFilters currentUserId={1} mode="gestion" total={84} bailleurOptions={BAILLEURS} {...extra} />)));
 
-  it('le panneau du mode Gestion porte le groupe « Bailleur et agent » et la liste « Tous les bailleurs »', () => {
-    rendre();
+  /** Au bureau, panneau déplié. */
+  const deplier = async (extra: Partial<React.ComponentProps<typeof PropertyListFilters>> = {}) => {
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (media: string) => ({ matches: true, media, addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList,
+    );
+    const rendu = rendre(extra);
+    await userEvent.click(screen.getByRole('button', { name: /^Filtres — / }));
+    return rendu;
+  };
+  afterEach(() => vi.restoreAllMocks());
+
+  it('le panneau du mode Gestion porte « Tous les bailleurs », juste avant l’agent', async () => {
+    await deplier();
     const panneau = screen.getByTestId('panneau-de-filtres');
-    expect(within(panneau).getByRole('group', { name: 'Bailleur et agent' })).toBeInTheDocument();
+    const listes = within(panneau).getAllByRole('combobox').map((c) => c.getAttribute('aria-label'));
+    expect(listes.indexOf('Agent assigné')).toBe(listes.indexOf('Bailleur') + 1);
     expect(within(panneau).getByRole('combobox', { name: 'Bailleur' })).toHaveTextContent('Tous les bailleurs');
   });
 
   it('choisir un bailleur écrit `owner_profile_id={id}` (le profil) et remet la page à 1', async () => {
     nav.params = new URLSearchParams('page=3&mode=gestion');
     const user = userEvent.setup();
-    rendre();
+    await deplier();
     await user.click(within(screen.getByTestId('panneau-de-filtres')).getByRole('combobox', { name: 'Bailleur' }));
     await user.click(await screen.findByRole('option', { name: 'Mouhamed Sène' }));
     const url = new URLSearchParams((nav.replace.mock.calls.at(-1)?.[0] as string).slice(1));
@@ -83,17 +95,17 @@ describe('TCK-2908 (AC1) — « Tous les bailleurs »', () => {
 
   it('en Annonces : pas de liste, mais la puce nomme le bailleur venu de la Gestion', () => {
     nav.params = new URLSearchParams('mode=annonces&owner_profile_id=40');
-    render(withIntl(<PropertyListFilters currentUserId={1} mode="annonces" bailleurOptions={BAILLEURS} />));
+    render(avecRequetes(withIntl(<PropertyListFilters currentUserId={1} mode="annonces" bailleurOptions={BAILLEURS} />)));
     expect(screen.queryByRole('combobox', { name: 'Bailleur' })).toBeNull();
     expect(screen.getByRole('button', { name: /Bailleur:\s*Mouhamed Sène/ })).toBeInTheDocument();
   });
 
-  it('sans liste de bailleurs (lecteur sans carnet), ni liste ni groupe renommé ; le mode Annonces n’en a pas', () => {
-    const { unmount } = rendre({ bailleurOptions: undefined });
+  it('sans liste de bailleurs (lecteur sans carnet), pas de liste ; le mode Annonces n’en a pas', async () => {
+    const { unmount } = await deplier({ bailleurOptions: undefined });
     expect(screen.queryByRole('combobox', { name: 'Bailleur' })).toBeNull();
-    expect(screen.getByRole('group', { name: 'Agent et portée' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Agent assigné' })).toBeInTheDocument();
     unmount();
-    render(withIntl(<PropertyListFilters currentUserId={1} mode="annonces" bailleurOptions={BAILLEURS} />));
+    await deplier({ mode: 'annonces' });
     expect(screen.queryByRole('combobox', { name: 'Bailleur' })).toBeNull();
   });
 });
@@ -116,10 +128,10 @@ const page = (data: PropertyListItem[]) =>
 
 describe('TCK-2908 (AC2) — les chiffres des 30 derniers jours sur la carte d’annonce', () => {
   it('« 312 vues · 9 contacts · 3 visites (30 j) » ; au singulier « 1 contact » ; plus de favoris', () => {
-    render(withIntl(<PropertyList page={page([
+    render(avecRequetes(withIntl(<PropertyList page={page([
       bien({ stats_30d: { views: 312, contacts: 9, visits: 3 } }),
       bien({ stats_30d: { views: 1, contacts: 1, visits: 1 } }),
-    ])} currentUserId={1} presentation="annonces" />));
+    ])} currentUserId={1} presentation="annonces" />)));
     const [a, b] = screen.getAllByTestId('chiffres-30-jours');
     expect(a).toHaveTextContent('312 vues · 9 contacts · 3 visites (30 j)');
     expect(b).toHaveTextContent('1 vue · 1 contact · 1 visite (30 j)');
@@ -127,7 +139,7 @@ describe('TCK-2908 (AC2) — les chiffres des 30 derniers jours sur la carte d�
   });
 
   it('sans `stats_30d`, la carte ne présente pas le compteur de toujours comme celui des 30 jours', () => {
-    render(withIntl(<PropertyList page={page([bien({ stats_30d: undefined })])} currentUserId={1} presentation="annonces" />));
+    render(avecRequetes(withIntl(<PropertyList page={page([bien({ stats_30d: undefined })])} currentUserId={1} presentation="annonces" />)));
     expect(screen.queryByTestId('chiffres-30-jours')).toBeNull();
     expect(screen.getByTestId('carte-annonce')).not.toHaveTextContent('(30 j)');
   });
@@ -135,12 +147,12 @@ describe('TCK-2908 (AC2) — les chiffres des 30 derniers jours sur la carte d�
 
 describe('TCK-2908 (AC3) — « Offre Pro » sur la jauge du quota', () => {
   it.each(['telephone', 'bureau'] as const)('%s : « Offre Pro » à droite du chiffre', (presentation) => {
-    render(withIntl(<JaugeDuQuota used={67} limit={100} offre="Pro" presentation={presentation} />));
+    render(avecRequetes(withIntl(<JaugeDuQuota used={67} limit={100} offre="Pro" presentation={presentation} />)));
     expect(within(screen.getByTestId('jauge-du-quota')).getByTestId('offre-du-quota')).toHaveTextContent('Offre Pro');
   });
 
   it('sans nom d’offre (bailleur, refus de l’abonnement), rien', () => {
-    render(withIntl(<JaugeDuQuota used={67} limit={100} offre={null} presentation="bureau" />));
+    render(avecRequetes(withIntl(<JaugeDuQuota used={67} limit={100} offre={null} presentation="bureau" />)));
     expect(screen.queryByTestId('offre-du-quota')).toBeNull();
   });
 });

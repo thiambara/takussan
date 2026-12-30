@@ -13,8 +13,10 @@ use App\Services\Property\PrimaryPropertyContact;
 use App\Support\Http\SafeOutboundUrl;
 use App\Support\Http\UnsafeOutboundUrl;
 use App\Support\Ical\IcalReader;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 /**
  * TCK-596 §3B (ADR-0041 §5-§7) — l'import d'un flux iCal externe en indisponibilités.
@@ -30,6 +32,9 @@ class PropertyCalendarSyncService
     public const MAX_EVENTS = 2000;
 
     public const MAX_FEEDS_PER_PROPERTY = 10;
+
+    /** `last_error` d'un échec qui ne vient pas de la plateforme tierce. */
+    public const INTERNAL_ERROR = 'internal_error';
 
     public function __construct(
         private readonly SafeOutboundUrl $outbound,
@@ -70,7 +75,12 @@ class PropertyCalendarSyncService
         });
     }
 
-    /** Synchronise un flux ; rend `true` en cas de succès. Un échec est compté, jamais levé. */
+    /**
+     * Synchronise un flux ; rend `true` en cas de succès. Un échec est compté, jamais levé.
+     *
+     * TCK-3342 (P282.01) — TOUT échec : un refus d'appel sortant porte son motif, le reste (adresse
+     * indéchiffrable, erreur de base) est rapporté et compté `internal_error`.
+     */
     public function sync(PropertyCalendarFeed $feed): bool
     {
         // VERIF-596 passe 2 (n2) — garde de tous les chemins (horaire, première synchronisation,
@@ -80,13 +90,43 @@ class PropertyCalendarSyncService
         }
 
         try {
-            $events = $this->reader->events($this->outbound->get($feed->url));
+            $newConflicts = $this->import($feed, $this->reader->events($this->outbound->get($feed->url)));
         } catch (UnsafeOutboundUrl $e) {
             $this->recordFailure($feed, $e->reason);
 
             return false;
+        } catch (Throwable $e) {
+            report($e);
+            $this->recordFailure($feed, self::INTERNAL_ERROR);
+
+            return false;
         }
 
+        if ($newConflicts === null) {
+            return false;
+        }
+
+        // L'import a abouti : un avis qui lève ne remet pas le flux en échec, ni ne prive des autres.
+        foreach ($newConflicts as $row) {
+            try {
+                $this->notifyConflict($feed, $row);
+            } catch (Throwable $e) {
+                report($e);
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Écrit les événements d'un flux ; rend les plages nouvellement en conflit, ou `null` si le flux a
+     * disparu pendant son téléchargement (TCK-3342) : il n'y a plus rien à écrire, et ce n'est pas un échec.
+     *
+     * @param  list<array{uid: string, start: CarbonImmutable, end: CarbonImmutable}>  $events
+     * @return list<PropertyUnavailability>|null
+     */
+    private function import(PropertyCalendarFeed $feed, array $events): ?array
+    {
         // Un UID répété (occurrences d'une récurrence, `RECURRENCE-ID`) : la première fait foi —
         // deux lignes pour une même clé violeraient l'unicité `(flux, uid)` et avorteraient la
         // transaction entière.
@@ -99,8 +139,12 @@ class PropertyCalendarSyncService
         }
         $events = array_slice(array_values($byUid), 0, self::MAX_EVENTS);
 
-        $newConflicts = DB::transaction(function () use ($feed, $events): array {
+        return DB::transaction(function () use ($feed, $events): ?array {
             Property::query()->whereKey($feed->property_id)->lockForUpdate()->first();
+            // Verrouillé : une suppression simultanée attend la fin de l'import, puis emporte ses plages.
+            if (PropertyCalendarFeed::query()->whereKey($feed->id)->lockForUpdate()->first(['id']) === null) {
+                return null;
+            }
 
             $existing = $feed->unavailabilities()->get()->keyBy('external_uid');
             $seen = [];
@@ -149,16 +193,17 @@ class PropertyCalendarSyncService
 
             return $newConflicts;
         });
-
-        foreach ($newConflicts as $row) {
-            $this->notifyConflict($feed, $row);
-        }
-
-        return true;
     }
 
     private function recordFailure(PropertyCalendarFeed $feed, string $reason): void
     {
+        // TCK-3342 — relu : l'import annulé a pu laisser ses valeurs sur l'objet, et un flux supprimé
+        // entre-temps n'a ni échec à compter ni bailleur à prévenir.
+        $feed = PropertyCalendarFeed::query()->find($feed->id);
+        if ($feed === null) {
+            return;
+        }
+
         $failures = $feed->consecutive_failures + 1;
 
         $feed->forceFill([

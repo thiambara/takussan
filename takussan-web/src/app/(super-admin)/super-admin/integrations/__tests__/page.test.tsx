@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -257,7 +257,51 @@ describe('AC4 — le panneau, et le récapitulatif avant tout PATCH', () => {
   });
 });
 
+describe('TCK-3450 — un fournisseur retiré du registre', () => {
+  it('se dit « Fournisseur retiré » ; le panneau se lit, sans test ni remplacement', async () => {
+    TOUTES.push(integration(9, 12, 'wave', { provider: 'sms', label: 'Sms', category: 'other', status: 'provider_retired' }));
+    try {
+      const { panneau } = await ouvrir('Ouvrir Sms · Thiès Properties');
+      expect(screen.getByTestId('integration-9')).toHaveTextContent('Fournisseur retiré');
+      expect(screen.getByTestId('integration-9')).not.toHaveTextContent('Sain');
+      expect(within(panneau).getByTestId('identifiants-masques')).toHaveTextContent('••••1234');
+      expect(screen.queryByRole('button', { name: 'Tester la connexion' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Remplacer des identifiants…' })).toBeNull();
+    } finally {
+      TOUTES.splice(8, 1);
+    }
+  });
+
+  it('au téléphone, la feuille ne renvoie pas au bureau pour deux gestes qui n’existent plus', async () => {
+    telephone();
+    TOUTES.push(integration(9, 12, 'wave', { provider: 'sms', label: 'Sms', category: 'other', status: 'provider_retired' }));
+    try {
+      monter();
+      const u = userEvent.setup();
+      await u.click(await screen.findByRole('button', { name: /Fournisseur retiré/ }));
+      expect(await screen.findByTestId('panneau-d-integration')).toBeInTheDocument();
+      expect(screen.queryByText(/se font depuis le bureau/)).toBeNull();
+    } finally {
+      TOUTES.splice(8, 1);
+    }
+  });
+});
+
 describe('AC5 — « Tester la connexion »', () => {
+  it('P368.02 — le résultat du test d’une intégration ne reste pas sous la suivante', async () => {
+    api.sur('POST', /^\/api\/admin\/integrations\/2\/test$/, { data: { success: true, latency_ms: 120, error: null } });
+    const { u } = await ouvrir('Ouvrir Orange Money · Dakar Immo');
+    await u.click(screen.getByRole('button', { name: 'Tester la connexion' }));
+    expect(await screen.findByTestId('resultat-du-test')).toBeInTheDocument();
+
+    // Dès `xl`, le panneau n'est pas modal : une autre ligne se touche sans le fermer.
+    fireEvent.click(screen.getByRole('button', { name: 'Ouvrir Wave · Dakar Immo', hidden: true }));
+
+    expect(await screen.findByRole('link', { name: /Voir l’agence Dakar Immo/ })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('Merchant key')).toBeNull());
+    expect(screen.queryByTestId('resultat-du-test')).toBeNull();
+  });
+
   async function tester(reponse: { success: boolean; latency_ms: number; error: string | null }) {
     api.sur('POST', /^\/api\/admin\/integrations\/2\/test$/, { data: reponse });
     const { u } = await ouvrir('Ouvrir Orange Money · Dakar Immo');

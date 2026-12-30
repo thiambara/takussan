@@ -7,6 +7,7 @@ use App\Models\Enums\InventoryCondition;
 use App\Models\Enums\InventoryElementState;
 use App\Models\Enums\InventoryType;
 use App\Rules\InstantIso;
+use App\Services\Inventory\IdentiteDesPieces;
 use Illuminate\Validation\Rule;
 
 /**
@@ -59,17 +60,22 @@ class InventoryStoreRequest extends BaseFormRequest
             // un bail tiers passait la validation. Le contrôleur rend le refus aux deux.
             'lease_id' => ['required', 'integer'],
             'type' => ['required', Rule::enum(InventoryType::class)],
-            'conducted_at' => ['nullable', 'date', new InstantIso],
+            // TCK-4095 (P395.03) — le jour même au plus tard (préparé le matin pour l'après-midi) : cette date ne
+            // se corrige plus après la création.
+            'conducted_at' => ['nullable', 'date', new InstantIso, 'before:tomorrow'],
             // TCK-2646 — une sortie sans pièces reprend celles de l'entrée signée du bail (son état
             // général aussi) ; sans entrée signée, le service rend 422 sur le champ manquant.
             'general_condition' => ['required_unless:type,move_out', Rule::enum(InventoryCondition::class)],
             'rooms' => ['required_unless:type,move_out', 'array', 'min:1', 'max:'.self::MAX_ROOMS],
+            // TCK-3812 — l'identifiant de la pièce, gardé d'une écriture à l'autre ; absent, le serveur le pose.
+            'rooms.*.id' => ['nullable', 'string', IdentiteDesPieces::FORME, 'distinct'],
             'rooms.*.name' => ['required', 'string', 'max:255'],
             'rooms.*.condition' => ['required', Rule::enum(InventoryCondition::class)],
             // TCK-2647 — la pièce cochée « terminée » par l'agent, à la pièce par écran ; rendue telle quelle.
             'rooms.*.completed' => ['nullable', 'boolean'],
             'rooms.*.notes' => ['nullable', 'string', 'max:'.self::MAX_NOTES],
             'rooms.*.elements' => ['nullable', 'array', 'max:'.self::MAX_ELEMENTS_PER_ROOM],
+            'rooms.*.elements.*.id' => ['nullable', 'string', IdentiteDesPieces::FORME, 'distinct'],
             'rooms.*.elements.*.label' => ['required_with:rooms.*.elements', 'string', 'max:255'],
             // TCK-2647 — un élément peut attendre son état (`null`) tant que l'état des lieux est un
             // brouillon : la création n'en fait que des brouillons, la mise à jour n'en touche pas
@@ -86,6 +92,12 @@ class InventoryStoreRequest extends BaseFormRequest
             // renouvelle, même locataire et même bien (vérifié par le service), à défaut la plus récente.
             'from_inventory_id' => ['nullable', 'prohibited_unless:type,move_out', 'integer', 'min:1'],
         ];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return ['conducted_at.before' => __('validation.rules.fait_futur')];
     }
 
     /** TCK-2743 — {@see ConvertitLesInstantsRecus}. */

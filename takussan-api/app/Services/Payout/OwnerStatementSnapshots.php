@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
  * depuis lui ({@see served()}), et ce qui a été écrit depuis se montre en rectificatif : le calcul
  * du jour, l'écart des totaux, et les lignes apparues ou disparues. Un mois sans instantané (envoyé
  * avant cette table, ou jamais envoyé) et l'attestation annuelle restent le calcul du jour, comme
- * avant : aucun instantané n'est fabriqué après coup.
+ * avant : aucun instantané n'est fabriqué après coup, sauf le rattrapage d'un mois, une fois, avec son avis (TCK-3629).
  *
  * L'instantané ne garde pas le nom du bailleur : l'identité se lit au jour (un compte effacé est
  * anonymisé, TCK-2015), seuls les chiffres sont figés. Même règle pour le titre du bien et le nom
@@ -40,7 +40,7 @@ final class OwnerStatementSnapshots
     public const TABLE = 'owner_statement_snapshots';
 
     /** Les ensembles de lignes comparés entre l'instantané et le calcul du jour. */
-    private const LINE_SETS = ['lease_payments', 'booking_payments', 'late_fees', 'service_provider_bills', 'clawbacks'];
+    private const LINE_SETS = ['lease_payments', 'booking_payments', 'late_fees', 'lease_invoices', 'service_provider_bills', 'clawbacks', 'credits', 'received_by_landlord'];
 
     public function __construct(private readonly OwnerStatementService $statements) {}
 
@@ -75,6 +75,16 @@ final class OwnerStatementSnapshots
             'created_at' => now(),
             'updated_at' => now(),
         ]) === 1;
+    }
+
+    /** Le relevé de ce mois a déjà été envoyé et figé. */
+    public function exists(Agency $agency, User $landlord, string $period): bool
+    {
+        return DB::table(self::TABLE)
+            ->where('agency_id', $agency->id)
+            ->where('landlord_id', $landlord->id)
+            ->where('period', $period)
+            ->exists();
     }
 
     /**
@@ -155,7 +165,7 @@ final class OwnerStatementSnapshots
      * ne dépend pas du nombre de bailleurs : la liste des bailleurs le lit pour sa page entière.
      *
      * @param  list<int>  $landlordIds
-     * @return array<int, array<string, float>> par bailleur
+     * @return array<int, array<string, mixed>> par bailleur ; `other_currencies` à côté des totaux (P268.01)
      */
     public function servedTotals(Agency $agency, array $landlordIds, string $period): array
     {
@@ -170,7 +180,8 @@ final class OwnerStatementSnapshots
             ->where('period', $period)
             ->get(['landlord_id', 'payload']);
         foreach ($rows as $row) {
-            $sent = json_decode((string) $row->payload, true, flags: JSON_THROW_ON_ERROR)['totals'] ?? [];
+            $payload = json_decode((string) $row->payload, true, flags: JSON_THROW_ON_ERROR);
+            $sent = ($payload['totals'] ?? []) + array_intersect_key($payload, ['other_currencies' => true]);
             $sent['remaining_to_pay'] ??= OwnerStatementService::remainingToPay($sent);
             $totals[(int) $row->landlord_id] = $sent;
         }
@@ -181,7 +192,8 @@ final class OwnerStatementSnapshots
     /**
      * Ce qui a été écrit depuis l'envoi : l'écart de chaque total, et les lignes du calcul du jour
      * absentes de l'instantané (`added`) ou l'inverse (`removed`). Une ligne dont un montant a
-     * changé figure aux deux. Nul quand rien n'a changé.
+     * changé figure aux deux. Nul quand rien n'a changé. P268.01 — les autres devises que celle de l'agence
+     * se comparent à part, dans `delta_other_currencies`, présent seulement si l'une a bougé.
      *
      * @param  array<string, mixed>  $sent
      * @param  array<string, mixed>  $live
@@ -189,11 +201,17 @@ final class OwnerStatementSnapshots
      */
     private function rectification(array $sent, array $live): ?array
     {
-        $delta = [];
-        foreach ($live['totals'] as $key => $value) {
-            $gap = round((float) $value - (float) ($sent['totals'][$key] ?? 0), 2);
-            if ($gap != 0.0) {
-                $delta[$key] = $gap;
+        $delta = $this->gaps($live['totals'], $sent['totals']);
+        [$sentOthers, $liveOthers] = array_map(
+            fn (array $statement): array => array_column($statement['other_currencies'] ?? [], null, 'currency'),
+            [$sent, $live],
+        );
+        $others = [];
+        foreach (array_keys($sentOthers + $liveOthers) as $code) {
+            $keys = array_diff_key($liveOthers[$code] ?? $sentOthers[$code], ['currency' => true]);
+            $gaps = $this->gaps(array_merge(array_fill_keys(array_keys($keys), 0.0), $liveOthers[$code] ?? []), $sentOthers[$code] ?? []);
+            if ($gaps !== []) {
+                $others[] = ['currency' => $code, ...$gaps];
             }
         }
 
@@ -208,7 +226,7 @@ final class OwnerStatementSnapshots
             $changed = $changed || $added[$set] !== [] || $removed[$set] !== [];
         }
 
-        if ($delta === [] && ! $changed) {
+        if ($delta === [] && $others === [] && ! $changed) {
             return null;
         }
 
@@ -216,8 +234,30 @@ final class OwnerStatementSnapshots
             'as_of' => now()->toIso8601String(),
             'totals' => $live['totals'],
             'delta' => $delta,
+            ...($others === [] ? [] : ['delta_other_currencies' => $others]),
             'lines' => ['added' => $added, 'removed' => $removed],
         ];
+    }
+
+    /**
+     * L'écart de chaque montant, sans ceux qui n'ont pas bougé.
+     *
+     * @param  array<string, mixed>  $live
+     * @param  array<string, mixed>  $sent
+     * @return array<string, float>
+     */
+    private function gaps(array $live, array $sent): array
+    {
+        unset($live['currency']);
+        $gaps = [];
+        foreach ($live as $key => $value) {
+            $gap = round((float) $value - (float) ($sent[$key] ?? 0), 2);
+            if ($gap != 0.0) {
+                $gaps[$key] = $gap;
+            }
+        }
+
+        return $gaps;
     }
 
     /**

@@ -6,7 +6,7 @@ import { ApiError } from '@/lib/api';
 import type { MaintenanceRequest } from '@/types/maintenance';
 import { MaintenanceGallery } from '../MaintenanceGallery';
 
-const upload = { mutateAsync: vi.fn(), isPending: false, isError: false, error: null };
+const upload = { mutateAsync: vi.fn(), relire: vi.fn(), isPending: false, isError: false, error: null };
 
 vi.mock('@/lib/queries/maintenance', () => ({
   useUploadMaintenancePhotos: () => upload,

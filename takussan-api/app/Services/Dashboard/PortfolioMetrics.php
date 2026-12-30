@@ -15,10 +15,13 @@ use App\Models\Enums\RentPeriod;
 use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\Payout;
+use App\Services\Payout\FacturesDuBailleur;
 use App\Services\Payout\PayoutClawbacks;
+use App\Services\Payout\PiecesGardees;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -298,7 +301,7 @@ class PortfolioMetrics
     /**
      * Loyers encaissés par mois (`paid_at`), types revenu seulement, montant − remboursement.
      *
-     * @return array<string, float>
+     * @return array<string, array<string, float>> devise → `Y-m` → montant (P268.06)
      */
     public function leaseIncomeByMonth(PortfolioScope $scope, CarbonInterface $from, CarbonInterface $to): array
     {
@@ -309,31 +312,34 @@ class PortfolioMetrics
             ->whereNull('leases.deleted_at')
             ->where(fn (Builder $q) => $scope->leases($q));
 
-        $rents = $ofScope(CollectedPayments::leaseIncome())
+        // P351.01 (ADR-0159, point 2) — l'agence ne compte pas ce que le bailleur a reçu ; lui, si.
+        $deLAgence = fn (Builder $q, string $colonne = 'received_by_landlord'): Builder => $scope->deBailleur() ? $q : CollectedPayments::recuesParLAgence($q, $colonne);
+
+        $rents = $deLAgence($ofScope(CollectedPayments::leaseIncome()))
             ->whereBetween('lease_payments.paid_at', [$start->startOfDay(), $end->endOfDay()])
-            ->selectRaw("to_char(date_trunc('month', lease_payments.paid_at), 'YYYY-MM') AS m, ".CollectedPayments::LEASE_NET_SQL.' AS v')
+            ->selectRaw("to_char(date_trunc('month', lease_payments.paid_at), 'YYYY-MM') AS m, lease_payments.currency, ".CollectedPayments::LEASE_NET_SQL.' AS v')
             ->toBase();
 
         // P206.02 (ADR-0057, amendement du 2026-10-24) — la pénalité réglée, au mois de son règlement,
         // dans la même requête : le budget de requêtes de l'accueil ne bouge pas.
-        $lateFees = $ofScope(CollectedPayments::lateFeeIncome())
+        $lateFees = $deLAgence($ofScope(CollectedPayments::lateFeeIncome()), 'late_fee_received_by_landlord')
             ->whereBetween('lease_payments.late_fee_paid_at', [$start->startOfDay(), $end->endOfDay()])
-            ->selectRaw("to_char(date_trunc('month', lease_payments.late_fee_paid_at), 'YYYY-MM') AS m, ".CollectedPayments::LATE_FEE_NET_SQL.' AS v')
+            ->selectRaw("to_char(date_trunc('month', lease_payments.late_fee_paid_at), 'YYYY-MM') AS m, lease_payments.currency, ".CollectedPayments::LATE_FEE_NET_SQL.' AS v')
             ->toBase();
 
         $rows = DB::query()
             ->fromSub($rents->unionAll($lateFees), 'income')
-            ->selectRaw('m, SUM(v) AS total')
-            ->groupBy('m')
-            ->pluck('total', 'm');
+            ->selectRaw('m, currency, SUM(v) AS total')
+            ->groupBy('m', 'currency')
+            ->get();
 
-        return $this->fillMonths($start, $end, $rows->all());
+        return $this->fillByCurrency($start, $end, $rows);
     }
 
     /**
      * Réservations encaissées par mois (`paid_at`), montant − remboursement.
      *
-     * @return array<string, float>
+     * @return array<string, array<string, float>> devise → `Y-m` → montant (P268.06)
      */
     public function bookingIncomeByMonth(PortfolioScope $scope, CarbonInterface $from, CarbonInterface $to): array
     {
@@ -344,67 +350,97 @@ class PortfolioMetrics
             ->join('properties', 'properties.id', '=', 'bookings.property_id')
             ->whereNull('bookings.deleted_at')
             ->where(fn (Builder $q) => $scope->properties($q))
+            ->unless($scope->deBailleur(), fn (Builder $q) => CollectedPayments::recuesParLAgence($q))
             ->whereBetween('booking_payments.paid_at', [$start->startOfDay(), $end->endOfDay()])
-            ->selectRaw("to_char(date_trunc('month', booking_payments.paid_at), 'YYYY-MM') AS m, SUM(".CollectedPayments::BOOKING_NET_SQL.') AS total')
-            ->groupBy('m')
-            ->pluck('total', 'm');
+            ->selectRaw("to_char(date_trunc('month', booking_payments.paid_at), 'YYYY-MM') AS m, booking_payments.currency, SUM(".CollectedPayments::BOOKING_NET_SQL.') AS total')
+            ->groupBy('m', 'booking_payments.currency')
+            ->toBase()
+            ->get();
 
-        return $this->fillMonths($start, $end, $rows->all());
+        return $this->fillByCurrency($start, $end, $rows);
     }
 
     /**
      * Net reversé au bailleur par mois (`processed_at`).
      *
-     * @return array<string, float>
+     * @return array<string, array<string, float>> devise → `Y-m` → montant (P268.06)
      */
     public function netPaidOutByMonth(PortfolioScope $scope, CarbonInterface $from, CarbonInterface $to): array
     {
         [$start, $end] = $this->monthBounds($from, $to);
+        // TCK-3982 — le versé d'un bailleur ne compte pas les pièces d'un bien gardé par l'agence, comme son relevé.
+        $partGardee = $scope->deBailleur() ? ' - ('.PiecesGardees::partSql().')' : '';
 
         $rows = Payout::query()
             ->where('payouts.'.$scope->payoutColumn, $scope->id)
             ->where('payouts.status', PayoutStatus::Completed->value)
             ->where('payouts.payee_role', PayeeRole::Landlord->value)
             ->whereBetween('payouts.processed_at', [$start->startOfDay(), $end->endOfDay()])
-            ->selectRaw("to_char(date_trunc('month', payouts.processed_at), 'YYYY-MM') AS m, SUM(payouts.net_amount + COALESCE(payouts.clawback_amount, 0)) AS total")
-            ->groupBy('m')
-            ->pluck('total', 'm')
-            ->all();
+            ->selectRaw("to_char(date_trunc('month', payouts.processed_at), 'YYYY-MM') AS m, payouts.currency, SUM(payouts.net_amount + COALESCE(payouts.clawback_amount, 0){$partGardee}) AS total")
+            ->groupBy('m', 'payouts.currency')
+            ->toBase()
+            ->get();
 
         // TCK-2151 (P205.03 ; ADR-0039, amendement du 2026-10-24, point 4) — la reprise est un versé
         // négatif daté de son mois ; le reversement qui l'impute compte avant reprise (ci-dessus).
         $clawbacks = DB::table(PayoutClawbacks::TABLE)
             ->where($scope->payoutColumn, $scope->id)
+            ->when($scope->deBailleur(), fn (QueryBuilder $q) => PiecesGardees::horsReprisesGardees($q))
             ->whereBetween('refunded_at', [$start->startOfDay(), $end->endOfDay()])
-            ->selectRaw("to_char(date_trunc('month', refunded_at), 'YYYY-MM') AS m, SUM(amount) AS total")
-            ->groupBy('m')
-            ->pluck('total', 'm');
-        foreach ($clawbacks as $month => $total) {
-            $rows[$month] = (float) ($rows[$month] ?? 0) - (float) $total;
-        }
+            ->selectRaw("to_char(date_trunc('month', refunded_at), 'YYYY-MM') AS m, currency, -SUM(amount) AS total")
+            ->groupBy('m', 'currency')
+            ->get();
 
-        return $this->fillMonths($start, $end, $rows);
+        return $this->fillByCurrency($start, $end, $rows->concat($clawbacks));
     }
 
-    /** Cautions détenues : dépôts payés − restitutions payées, sur tous les baux du périmètre. */
-    public function depositsHeld(PortfolioScope $scope): float
+    /**
+     * TCK-3192 (P258.03) — cautions détenues, par devise : dépôts payés − restitutions payées − retenues réglées, sur tous les
+     * baux du périmètre.
+     *
+     * @return array<string, float>
+     */
+    public function depositsHeldByCurrency(PortfolioScope $scope): array
     {
-        $value = LeasePayment::query()
+        // ADR-0152 (TCK-3756) — la caution déclarée versée avant Takussan est détenue sans échéance. Réunie aux mouvements dans la
+        // même requête : `DashboardQueryBudgetTest` compte.
+        $reprises = Lease::query()
+            ->where(fn (Builder $q) => $scope->leases($q))
+            ->cautionReprise()
+            ->toBase()
+            ->selectRaw('leases.currency, leases.deposit_amount AS held');
+
+        $mouvements = LeasePayment::query()
             ->join('leases', 'leases.id', '=', 'lease_payments.lease_id')
             ->whereNull('leases.deleted_at')
             ->where(fn (Builder $q) => $scope->leases($q))
-            ->paidDepositMovements()
-            ->selectRaw('COALESCE(SUM(CASE WHEN lease_payments.payment_type = ? THEN lease_payments.amount ELSE -lease_payments.amount END), 0) AS held', [LeasePaymentType::Deposit->value])
-            ->value('held');
+            ->heldDepositMovements()
+            // P351.02 (ADR-0159, point 4) — la caution que le bailleur a reçue est détenue par lui.
+            ->unless($scope->deBailleur(), fn (Builder $q) => CollectedPayments::recuesParLAgence($q))
+            ->toBase()
+            ->selectRaw('lease_payments.currency, CASE WHEN lease_payments.payment_type = ? THEN -lease_payments.amount ELSE lease_payments.amount END AS held', [LeasePaymentType::DepositRefund->value])
+            ->unionAll($reprises)
+            // P355.04 — la part retenue, sa facture réglée, revient au bailleur : elle n'est plus détenue.
+            ->unionAll(FacturesDuBailleur::reglees(FacturesDuBailleur::RETENUE)
+                ->whereNull('leases.deleted_at')
+                ->where(fn (Builder $q) => $scope->leases($q))
+                ->toBase()
+                ->select('invoices.currency')
+                ->selectRaw('-invoices.total_amount AS held'));
 
-        return round((float) $value, 2);
+        return DB::query()->fromSub($mouvements, 'cautions')
+            ->selectRaw('currency, SUM(held) AS held')
+            ->groupBy('currency')
+            ->pluck('held', 'currency')
+            ->map(fn ($held): float => (float) $held)
+            ->all();
     }
 
     /**
      * Impayés à date : échéances `pending | partially_paid | late` échues, hors restitution de caution,
-     * comptées au reste dû.
+     * comptées au reste dû. P268.06 — les comptes couvrent toutes les devises, les montants se lisent par devise.
      *
-     * @return array{count: int, amount: float}
+     * @return array{count: int, late_fees_count: int, amounts: array<string, array{overdue_amount: float, late_fees_outstanding_amount: float}>}
      */
     public function overdue(PortfolioScope $scope): array
     {
@@ -415,22 +451,29 @@ class PortfolioMetrics
 
         $owed = $ofScope(CollectedPayments::leaseOwed())
             ->whereDate('lease_payments.due_date', '<', now()->toDateString())
-            ->selectRaw("'owed' AS k, COUNT(*) AS n, COALESCE(SUM(".CollectedPayments::OWED_REMAINING_SQL.'), 0) AS total')
+            ->selectRaw("'owed' AS k, lease_payments.currency, COUNT(*) AS n, COALESCE(SUM(".CollectedPayments::OWED_REMAINING_SQL.'), 0) AS total')
+            ->groupBy('lease_payments.currency')
             ->toBase();
 
         // P206.03 (ADR-0057, amendement du 2026-10-24, point 3) — les pénalités à recouvrer, total à
         // part, lues dans la même requête : le budget de requêtes de l'accueil ne bouge pas.
         $lateFees = $ofScope(CollectedPayments::lateFeesOutstanding())
-            ->selectRaw("'late_fees' AS k, COUNT(*) AS n, COALESCE(SUM(".CollectedPayments::LATE_FEE_OUTSTANDING_SQL.'), 0) AS total')
+            ->selectRaw("'late_fees' AS k, lease_payments.currency, COUNT(*) AS n, COALESCE(SUM(".CollectedPayments::LATE_FEE_OUTSTANDING_SQL.'), 0) AS total')
+            ->groupBy('lease_payments.currency')
             ->toBase();
 
-        $rows = $owed->unionAll($lateFees)->get()->keyBy('k');
+        $rows = $owed->unionAll($lateFees)->get();
+
+        $amounts = [];
+        foreach ($rows as $row) {
+            $amounts[$row->currency] ??= ['overdue_amount' => 0.0, 'late_fees_outstanding_amount' => 0.0];
+            $amounts[$row->currency][$row->k === 'owed' ? 'overdue_amount' : 'late_fees_outstanding_amount'] = (float) $row->total;
+        }
 
         return [
-            'count' => (int) ($rows['owed']->n ?? 0),
-            'amount' => round((float) ($rows['owed']->total ?? 0), 2),
-            'late_fees_count' => (int) ($rows['late_fees']->n ?? 0),
-            'late_fees_amount' => round((float) ($rows['late_fees']->total ?? 0), 2),
+            'count' => (int) $rows->where('k', 'owed')->sum('n'),
+            'late_fees_count' => (int) $rows->where('k', 'late_fees')->sum('n'),
+            'amounts' => $amounts,
         ];
     }
 
@@ -445,11 +488,11 @@ class PortfolioMetrics
      *    dû), ou soldée APRÈS la fin de M (`paid | refunded` dont `paid_at` est postérieur, comptée au montant :
      *    elle était due en entier). Un loyer soldé dans son mois ne compte jamais.
      *
-     * Le point du mois en cours vaut donc `overdue()['amount']`. Limite connue : un versement partiel n'est pas
+     * Le point du mois en cours vaut donc l'`overdue_amount` de {@see self::overdue()}. Limite connue : un versement partiel n'est pas
      * daté (`metadata.paid_amount`) ; une échéance encore partiellement payée est comptée à son reste dû
      * d'aujourd'hui dans tous les mois où elle était échue. Une requête, quel que soit le nombre de mois.
      *
-     * @return array<string, float>
+     * @return array<string, array<string, float>> devise → `Y-m` → montant (P268.06)
      */
     public function overdueByMonth(PortfolioScope $scope, CarbonInterface $from, CarbonInterface $to): array
     {
@@ -470,7 +513,7 @@ class PortfolioMetrics
                     ->where('lease_payments.paid_at', '>=', $start->addMonthNoOverflow()->startOfDay())))
             ->whereDate('lease_payments.due_date', '<=', $end->toDateString())
             ->toBase()
-            ->selectRaw('lease_payments.due_date, lease_payments.paid_at')
+            ->selectRaw('lease_payments.due_date, lease_payments.paid_at, lease_payments.currency')
             ->selectRaw("lease_payments.status IN ({$owedPlaceholders}) AS still_owed", $owed)
             ->selectRaw(
                 "CASE WHEN lease_payments.status IN ({$owedPlaceholders}) THEN ".CollectedPayments::OWED_REMAINING_SQL.' ELSE lease_payments.amount END AS owed',
@@ -478,12 +521,12 @@ class PortfolioMetrics
             );
 
         $sql = <<<SQL
-            SELECT to_char(mois.m, 'YYYY-MM') AS m, COALESCE(SUM(p.owed), 0) AS total
+            SELECT to_char(mois.m, 'YYYY-MM') AS m, p.currency, COALESCE(SUM(p.owed), 0) AS total
             FROM generate_series(?::date, ?::date, interval '1 month') AS mois(m)
             JOIN ({$payments->toSql()}) p
               ON p.due_date < LEAST((mois.m + interval '1 month')::date, ?::date)
              AND (p.still_owed OR p.paid_at >= LEAST(mois.m + interval '1 month', ?::timestamp))
-            GROUP BY mois.m
+            GROUP BY mois.m, p.currency
             SQL;
 
         $rows = DB::select($sql, array_merge(
@@ -492,12 +535,7 @@ class PortfolioMetrics
             [now()->toDateString(), now()->toDateTimeString()],
         ));
 
-        $totals = [];
-        foreach ($rows as $row) {
-            $totals[$row->m] = $row->total;
-        }
-
-        return $this->fillMonths($start, $end, $totals);
+        return $this->fillByCurrency($start, $end, $rows);
     }
 
     /**
@@ -505,7 +543,7 @@ class PortfolioMetrics
      * dont `due_date` tombe dans le mois, au montant facial, sur la règle de « Loyers du mois »
      * ({@see CollectedPayments::rentExpected()}, que `DashboardOwnerService::loyersDuMois()` lit aussi).
      *
-     * @return array<string, float>
+     * @return array<string, array<string, float>> devise → `Y-m` → montant (P268.06)
      */
     public function expectedRentByMonth(PortfolioScope $scope, CarbonInterface $from, CarbonInterface $to): array
     {
@@ -516,11 +554,12 @@ class PortfolioMetrics
             ->whereNull('leases.deleted_at')
             ->where(fn (Builder $q) => $scope->leases($q))
             ->whereBetween('lease_payments.due_date', [$start->toDateString(), $end->toDateString()])
-            ->selectRaw("to_char(date_trunc('month', lease_payments.due_date), 'YYYY-MM') AS m, SUM(lease_payments.amount) AS total")
-            ->groupBy('m')
-            ->pluck('total', 'm');
+            ->selectRaw("to_char(date_trunc('month', lease_payments.due_date), 'YYYY-MM') AS m, lease_payments.currency, SUM(lease_payments.amount) AS total")
+            ->groupBy('m', 'lease_payments.currency')
+            ->toBase()
+            ->get();
 
-        return $this->fillMonths($start, $end, $rows->all());
+        return $this->fillByCurrency($start, $end, $rows);
     }
 
     /**
@@ -532,8 +571,10 @@ class PortfolioMetrics
      *
      * L'ancien taux rapportait l'impayé CUMULÉ au loyer MENSUEL des seuls baux `active` : 350 % pour
      * trois loyers en retard, 0 % quand l'impayé venait d'un bail clos.
+     *
+     * P268.06 — un taux se calcule par devise : celui de `$currency` (la devise de l'agence).
      */
-    public function unpaidRate(PortfolioScope $scope): ?float
+    public function unpaidRate(PortfolioScope $scope, string $currency): ?float
     {
         $today = now()->toDateString();
         $owed = CollectedPayments::owedStatusValues();
@@ -541,6 +582,7 @@ class PortfolioMetrics
 
         $row = LeasePayment::query()
             ->exceptDepositRefunds()
+            ->where('lease_payments.currency', $currency)
             ->join('leases', 'leases.id', '=', 'lease_payments.lease_id')
             ->whereNull('leases.deleted_at')
             ->where(fn (Builder $q) => $scope->leases($q))
@@ -610,15 +652,37 @@ class PortfolioMetrics
     }
 
     /**
-     * @param  array<string, mixed>  $totals
-     * @return array<string, float>
+     * Les mois civils (`Y-m`) de la fenêtre, ceux de toutes les séries.
+     *
+     * @return list<string>
      */
-    private function fillMonths(CarbonImmutable $start, CarbonImmutable $end, array $totals): array
+    public function months(CarbonInterface $from, CarbonInterface $to): array
     {
+        [$start, $end] = $this->monthBounds($from, $to);
+
         $out = [];
         for ($cursor = $start; $cursor->lessThanOrEqualTo($end); $cursor = $cursor->addMonthNoOverflow()) {
-            $key = $cursor->format('Y-m');
-            $out[$key] = round((float) ($totals[$key] ?? 0), 2);
+            $out[] = $cursor->format('Y-m');
+        }
+
+        return $out;
+    }
+
+    /**
+     * P268.06 — une série par devise lue, chaque mois présent (0 sans mouvement). Une devise sans aucun
+     * mouvement n'y est pas.
+     *
+     * @param  iterable<object{m: string, currency: string, total: mixed}>  $rows
+     * @return array<string, array<string, float>>
+     */
+    private function fillByCurrency(CarbonImmutable $start, CarbonImmutable $end, iterable $rows): array
+    {
+        $empty = array_fill_keys($this->months($start, $end), 0.0);
+
+        $out = [];
+        foreach ($rows as $row) {
+            $out[$row->currency] ??= $empty;
+            $out[$row->currency][$row->m] = round($out[$row->currency][$row->m] + (float) $row->total, 2);
         }
 
         return $out;

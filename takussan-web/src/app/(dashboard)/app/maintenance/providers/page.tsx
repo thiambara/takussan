@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 
 import { getMeAction } from '@/app/actions/auth';
+import { lectureHorodatee } from '@/lib/lecture-horodatee';
 import { getToken } from '@/lib/session';
 import { resolveAgencyOrNull } from '@/lib/access/server-guards';
 import { fetchServiceProviders } from '@/lib/queries/service-providers';
@@ -45,13 +46,15 @@ export default async function Page() {
   // y inviter (`ServiceProviderProfilePolicy::viewAny` avec agence). Un agent sans cette
   // délégation recevait un 403 NON rattrapé : la page tombait dans la frontière d'erreur
   // (« Une erreur est survenue »), c'est-à-dire qu'un refus attendu se lisait comme une panne.
-  const [agency, providers, capacites] = await Promise.all([
+  const [agency, { donnees: providers, lueA }, capacites] = await Promise.all([
     resolveAgencyOrNull(token, agencyId, 'maintenance/providers'),
     // TCK-2653 — le carnet d'un bloc : les comptes du sous-titre et les métiers des filtres en viennent.
-    fetchServiceProviders(token, { agencyId, perPage: PAR_PAGE }).catch((error: unknown) => {
-      if (error instanceof ApiError && error.status === 403) return null;
-      throw error;
-    }),
+    lectureHorodatee(() =>
+      fetchServiceProviders(token, { agencyId, perPage: PAR_PAGE }).catch((error: unknown) => {
+        if (error instanceof ApiError && error.status === 403) return null;
+        throw error;
+      }),
+    ),
     isAdmin(user.roles) ? Promise.resolve(null) : capacitesDuProfilActif(),
   ]);
 
@@ -92,6 +95,7 @@ export default async function Page() {
       agencyId={agencyId}
       canInvite={canInvite}
       initialData={providers}
+      lueA={lueA}
     />
   );
 }

@@ -303,6 +303,7 @@ export function RevisionsDemande() {
       <EtatDeLecture
         chargement={liste.isPending}
         erreur={liste.error}
+        donnee={liste.data}
         onRetry={() => void liste.refetch()}
         quoi="liste"
         vide={liste.isSuccess && liste.data.data.length === 0}

@@ -18,7 +18,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useCreateAgencyRole } from '@/lib/queries/agency-roles';
-import { ASSIGNABLE_BASE_TYPES } from '@/types/agency-role';
+import { CREATABLE_BASE_TYPES } from '@/types/agency-role';
 import type { AgencyRole, AgencyRoleBaseType } from '@/types/agency-role';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 
@@ -35,6 +35,11 @@ interface CreateRoleDialogProps {
   readonly roles: readonly AgencyRole[];
   /** Rôle pré-sélectionné comme source, quand on arrive par « Cloner ». */
   readonly cloneFrom: AgencyRole | null;
+  /**
+   * P291.07 (TCK-3443) — capacités lues, et sans `roles.edit_custom` : le rôle créé ne se modifiera
+   * plus, le dialogue ne promet donc pas de cocher ensuite ses capacités.
+   */
+  readonly editionFermee?: boolean;
   readonly onCreated: (role: AgencyRole) => void;
 }
 
@@ -49,12 +54,10 @@ interface CreateRoleDialogProps {
  * visible : les deux listes passent par `Select`. « Aucune source » est une
  * valeur repère (`AUCUNE_SOURCE`), car une valeur vide n'est pas une option.
  *
- * ## `service_provider` n'est pas proposé
+ * ## `owner` et `service_provider` ne sont pas proposés
  *
- * `ASSIGNABLE_BASE_TYPES` l'exclut : `service_provider_profiles` ne porte
- * pas de `agency_role_id` (le profil est user-scopé et collabore avec N
- * agences). Un rôle qu'on ne peut assigner à personne serait une promesse
- * vide — la question est ouverte et ticketée à part (TCK-315).
+ * Aucun écran n'attribue un rôle de ces deux types (`CREATABLE_BASE_TYPES`,
+ * TCK-3707) : un rôle qu'on ne peut donner à personne serait une promesse vide.
  */
 export function CreateRoleDialog({
   agencyId,
@@ -62,6 +65,7 @@ export function CreateRoleDialog({
   onOpenChange,
   roles,
   cloneFrom,
+  editionFermee = false,
   onCreated,
 }: CreateRoleDialogProps) {
   const t = useTranslations('admin.roles');
@@ -129,7 +133,7 @@ export function CreateRoleDialog({
     return t.has(key) ? t(key) : type;
   };
 
-  const optionsType = ASSIGNABLE_BASE_TYPES.map((type) => ({ value: type, label: typeLabel(type) }));
+  const optionsType = CREATABLE_BASE_TYPES.map((type) => ({ value: type, label: typeLabel(type) }));
   const optionsSource = [
     { value: AUCUNE_SOURCE, label: t('create.clone_from_none') },
     ...clonableSources.map((r) => ({ value: String(r.id), label: nomDuRole(r) })),
@@ -140,7 +144,7 @@ export function CreateRoleDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('create.title')}</DialogTitle>
-          <DialogDescription>{t('create.description')}</DialogDescription>
+          <DialogDescription>{t(editionFermee ? 'create.description_sans_modification' : 'create.description')}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">

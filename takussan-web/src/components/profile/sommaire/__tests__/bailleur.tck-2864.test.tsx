@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
+import { createTranslator } from 'next-intl';
 import { render, screen, within } from '@testing-library/react';
 
+import fr from '@/messages/fr.json';
 import { withIntl } from '@/test/intl';
 import type { PieceDuProfil } from '@/lib/pieces/pieces';
 import { aRegler, rangeesAPoint, rangeesDuSommaire, type FaitsDuSommaire } from '@/lib/profil/sommaire';
@@ -70,6 +72,30 @@ describe('aRegler — le bailleur (TCK-2864)', () => {
   it('des faits non lus ou illisibles ne déduisent rien', () => {
     expect(aRegler(faits({ pieces: null, versements: null }))).toEqual([]);
     expect(aRegler(faits())).toEqual([]);
+  });
+});
+
+describe('« À régler » du prestataire (TCK-3883)', () => {
+  const PRESTATAIRE: FaitsDuSommaire['user'] = { ...BAILLEUR, roles: ['service_provider', 'customer'] };
+  const FACULTATIVE = { ...piece('insurance', 'missing'), required: false };
+  const du = (...pieces: PieceDuProfil[]) => aRegler({ user: PRESTATAIRE, profils: [], pieces, typeDesPieces: 'service_provider' });
+
+  it('sa pièce d’identité manque : un encart vers « Vos pièces », sans parler de reversements', async () => {
+    const liste = du(piece('cni', 'missing'), FACULTATIVE);
+    expect(liste).toEqual([
+      { id: 'pieces-du-prestataire', rangee: 'securite', href: '/app/pieces', compte: { envoyees: 0, requises: 1 } },
+    ]);
+    const { container } = render(withIntl(await AReglerDuProfil({ liste })));
+    expect(screen.getAllByText('Envoyez votre pièce d’identité.').length).toBeGreaterThan(0);
+    // La doublure serveur ne formate pas : le compte se juge sur le vrai traducteur.
+    const t = createTranslator({ locale: 'fr', messages: fr, namespace: 'profile.sommaire.aRegler.pieces-du-prestataire' });
+    expect(t('detailCompte', { envoyees: 0, requises: 1 })).toBe('0 sur 1 envoyée.');
+    expect(container.textContent).not.toMatch(/reversement/i);
+    for (const lien of screen.getAllByRole('link', { name: 'Envoyer' })) expect(lien).toHaveAttribute('href', '/app/pieces');
+  });
+
+  it('pièce requise envoyée : rien, même si une facultative manque', () => {
+    expect(du(piece('cni', 'sent'), FACULTATIVE)).toEqual([]);
   });
 });
 

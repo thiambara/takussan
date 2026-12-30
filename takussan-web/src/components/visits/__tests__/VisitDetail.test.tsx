@@ -31,7 +31,7 @@ vi.mock('@/context/AuthContext', () => ({
 }));
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push, replace: vi.fn() }),
+  useRouter: () => ({ push, replace: vi.fn(), refresh: vi.fn() }),
   usePathname: () => '/app/visits/1',
   useSearchParams: () => new URLSearchParams(),
 }));
@@ -193,7 +193,9 @@ describe('<VisitDetail>', () => {
 
     expect(screen.getByRole('button', { name: /replanifier/i })).toBeInTheDocument();
     await ouvrirLeMenu(user);
-    expect(screen.getByRole('button', { name: /confirmer la visite/i })).toBeInTheDocument();
+    // L'heure est passée (TCK-3763) : le geste est d'en fixer une autre.
+    expect(screen.getByRole('button', { name: 'Autre créneau' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /confirmer la visite/i })).toBeNull();
     expect(screen.getByRole('button', { name: /^annuler la visite/i })).toBeInTheDocument();
   });
   it("annule par un dialogue : motif exigé, puis le même payload qu'avant", async () => {

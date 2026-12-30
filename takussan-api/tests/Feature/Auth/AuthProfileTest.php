@@ -7,6 +7,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\DisqueEnPanne;
 use Tests\Support\ImageEnTete;
 use Tests\TestCase;
 
@@ -381,5 +382,35 @@ class AuthProfileTest extends TestCase
         $fresh = $user->fresh();
         $this->assertNull($fresh->phone);
         $this->assertNull($fresh->phone_verified_at);
+    }
+
+    /**
+     * TCK-3264 (P272.10) — l'avatar en panne à sa miniature : ni ligne, ni original oublié sur le disque
+     * PUBLIC, qu'aucun balayage ne nettoie ; l'avatar en place reste.
+     */
+    public function test_a_failed_avatar_leaves_nothing_and_keeps_the_previous_one(): void
+    {
+        $user = User::factory()->create(['first_name' => 'Awa']);
+        $token = $user->createToken('test')->plainTextToken;
+        $envoyer = fn (string $prenom) => $this->withToken($token)->post('/api/auth/profile', [
+            '_method' => 'PUT',
+            'first_name' => $prenom,
+            'last_name' => $user->last_name,
+            'avatar' => UploadedFile::fake()->image('avatar.jpg', 256, 256),
+        ], ['Accept' => 'application/json']);
+        $envoyer('Awa')->assertOk();
+        $enPlace = $user->fresh()->getFirstMedia('avatar');
+        $disque = Storage::disk($enPlace->disk);
+        $fichiers = $disque->allFiles();
+
+        foreach ([null, fn (string $chemin) => str_contains($chemin, 'conversions')] as $echoue) {
+            $panne = DisqueEnPanne::public($echoue);
+            $envoyer('Coumba')->assertServerError();
+            $panne->reparer();
+
+            $this->assertSame([$enPlace->id], $user->fresh()->getMedia('avatar')->pluck('id')->all());
+            $this->assertSame($fichiers, $disque->allFiles());
+            $this->assertSame('Awa', $user->fresh()->first_name);
+        }
     }
 }

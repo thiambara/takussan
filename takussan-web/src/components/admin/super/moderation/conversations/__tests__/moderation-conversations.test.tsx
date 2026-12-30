@@ -144,7 +144,7 @@ describe('« Marquer traité » (AC3, AC4)', () => {
     expect(confirmer).toBeDisabled();
     expect(within(dialogue).getByTestId('conversations-precision-requise')).toHaveTextContent('Une précision est requise, sauf pour « Sans suite ».');
 
-    await user.type(within(dialogue).getByRole('textbox', { name: /^Précision \(gardée au journal\)/ }), 'Compte bloqué après relecture.');
+    await user.type(within(dialogue).getByRole('textbox', { name: /^Précision \(gardée avec le signalement\)/ }), 'Compte bloqué après relecture.');
     expect(confirmer).toBeEnabled();
     await user.click(confirmer);
 

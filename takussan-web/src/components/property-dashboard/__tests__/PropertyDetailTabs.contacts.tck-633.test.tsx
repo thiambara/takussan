@@ -11,6 +11,7 @@ import { withIntl } from '@/test/intl';
 import { PropertyDetailTabs } from '../PropertyDetailTabs';
 
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams('tab=edit') }));
+vi.mock('@/components/layout/RelireAuRefus', () => ({ RelireAuRefus: () => null }));
 vi.mock('@/components/property-form/PropertyForm', () => ({ PropertyForm: () => null }));
 vi.mock('@/components/property-dashboard/PropertyMediaPanel', () => ({ PropertyMediaPanel: () => null }));
 vi.mock('@/components/property-dashboard/PropertyOverviewPanel', () => ({ PropertyOverviewPanel: () => null }));
@@ -23,7 +24,7 @@ vi.mock('@/components/contact/ContactsSurPlaceDuBien', () => ({
   ContactsSurPlaceDuBien: ({ propertyId }: { propertyId: number }) => <div data-testid="contacts-du-bien">{propertyId}</div>,
 }));
 
-const bien = { id: 42, contract_type: 'sale', rent_period: null, photos: [], price_history: [] } as unknown as PropertyDetail;
+const bien = { id: 42, contract_type: 'sale', rent_period: null, photos: [], price_history: [], abilities: { update: true } } as unknown as PropertyDetail;
 
 describe('PropertyDetailTabs — contacts sur place (TCK-633)', () => {
   it('l’onglet « Modifier » monte les contacts sur place du bien', () => {

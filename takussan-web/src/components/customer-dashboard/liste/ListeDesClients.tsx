@@ -68,7 +68,8 @@ export interface ListeDesClientsProps {
    * actif porte `crm.assign` ; `null` sinon — le bailleur, ou une lecture des capacités en panne.
    */
   readonly designer?: { readonly moi: number } | null;
-  readonly crmTags: readonly CrmTagOption[];
+  /** Les étiquettes de l'agence ; `null` : elles n'ont pas pu être lues (TCK-3392). */
+  readonly crmTags: readonly CrmTagOption[] | null;
   /** Une vue, un filtre ou une recherche est posé : l'état vide le dit au lieu d'inviter à créer. */
   readonly filtre: boolean;
   /**
@@ -97,6 +98,7 @@ export function ListeDesClients(props: ListeDesClientsProps) {
   const t = useTranslations('crm.list');
   const tPage = useTranslations('dashboard.pages.customers');
   const { remplacer } = useVueDansLUrl();
+  const router = useRouter();
   const maintenant = useMinuteCourante();
   const lire = useLecteurDuClient(maintenant);
   const [planifier, setPlanifier] = useState<{ readonly client: CustomerListItem; readonly lecture: LectureDuClient } | null>(null);
@@ -107,19 +109,24 @@ export function ListeDesClients(props: ListeDesClientsProps) {
   if (creer && !creationMontee) setCreationMontee(true);
   // Un geste de contact s'enregistre à côté du lien, qui s'ouvre de lui-même : son échec ne retient ni
   // l'appel ni WhatsApp, mais il se DIT (P228.06) — la fiche ne porte pas ce contact.
-  const enregistrement = useEnregistrerContactClient();
+  // TCK-3522 — les clients contactés depuis cette page : leur ligne le dit jusqu'à la lecture suivante de la liste.
+  const [contactes, setContactes] = useState<{ readonly pour: typeof page; readonly ids: readonly number[] }>({ pour: page, ids: [] });
+  if (contactes.pour !== page) setContactes({ pour: page, ids: [] });
+  const enregistrement = useEnregistrerContactClient((id) => setContactes((c) => ({ ...c, ids: [...c.ids, id] })));
   const noter = personnel ? (id: number) => (channel: CanalDeContactClient) => enregistrement.mutate({ id, channel }) : undefined;
 
   const choisirVue = (v: VueDesClients) => remplacer({ vue: v === 'tous' ? null : v, sort: null, page: null });
   const clients = page.data ?? [];
-  const lignes = clients.map((c) => ({ client: c, lecture: lire(c) }));
+  const ligne = (c: CustomerListItem) => ({ client: c, lecture: lire(c, contactes.ids.includes(c.id)) });
+  const lignes = clients.map(ligne);
   // TCK-2890 — au téléphone, « Voir plus » ajoute la page suivante sous les lignes (pas de pagination).
   const suite = useSuiteDeLaListe(page, { personnel, admin });
-  const lignesDuTelephone = suite.clients.map((c) => ({ client: c, lecture: lire(c) }));
+  const lignesDuTelephone = suite.clients.map(ligne);
   // TCK-2890 — « À relancer » : les relances dues, puis « Relances prévues cette semaine » (l'API les
   // rend dans cet ordre, `TRI_DES_RELANCES`). Le séparateur précède la première ligne qui n'est pas en retard
-  // — sous ce tri seulement : une recherche (pertinence) ou un tri de colonne mêle les deux groupes.
-  const debutDeLaSemaine = vue === 'a-relancer' && props.tri === TRI_DES_RELANCES ? lignesDuTelephone.findIndex((l) => !l.lecture.prochaine?.enRetard) : -1;
+  // — sous ce tri seulement : une recherche (pertinence) ou un tri de colonne mêle les deux groupes. Jugé sur la
+  // lecture d'origine : une ligne marquée « Contacté aujourd’hui » reste parmi les retards (TCK-3522).
+  const debutDeLaSemaine = vue === 'a-relancer' && props.tri === TRI_DES_RELANCES ? suite.clients.findIndex((c) => !lire(c).prochaine?.enRetard) : -1;
   const total = comptes.tous ?? null;
   const aRelancer = comptes['a-relancer'] ?? null;
   const sansReferent = comptes['sans-referent'] ?? null;
@@ -268,6 +275,8 @@ export function ListeDesClients(props: ListeDesClientsProps) {
         <PlanifierDialog
           customer={{ id: planifier.client.id, libelle: planifier.lecture.nom, telephone: planifier.client.phone, etape: planifier.client.pipeline_stage }}
           onClose={() => setPlanifier(null)}
+          // TCK-3514 — la prochaine action de la ligne vient de la page : elle se relit.
+          onPlanifiee={() => router.refresh()}
         />
       ) : null}
     </PagePleineLargeur>
@@ -316,7 +325,7 @@ function PiedDuTelephone({ total, aRelancer, suite }: { readonly total: number; 
   );
 }
 
-function OutilsDuTelephone({ tri, crmTags }: { readonly tri: string | undefined; readonly crmTags: readonly CrmTagOption[] }) {
+function OutilsDuTelephone({ tri, crmTags }: { readonly tri: string | undefined; readonly crmTags: readonly CrmTagOption[] | null }) {
   const t = useTranslations('crm.list');
   const tFiltres = useTranslations('crm.filters');
   const f = useFiltresDesClients();

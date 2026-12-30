@@ -4,6 +4,7 @@ import { act, cleanup, render, screen, waitFor, within } from '@testing-library/
 import userEvent from '@testing-library/user-event';
 
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 
 /**
  * TCK-2777 — « Continuer avec Google » dans la feuille de compte de `/publish`.
@@ -144,7 +145,7 @@ function monter({ etape = 5, durable = true, reprise = null as RepriseDePublicat
     noteDuPied: (id) => `note de l’étape ${id}`,
   };
   const user = userEvent.setup();
-  render(withIntl(<Session><AssistantDePublication brouillon={brouillon.etat as never} anonyme={anonyme} fraisDAgence={false} /></Session>));
+  render(avecRequetes(withIntl(<Session><AssistantDePublication brouillon={brouillon.etat as never} anonyme={anonyme} fraisDAgence={false} /></Session>)));
   return user;
 }
 
@@ -165,7 +166,7 @@ async function revenirDeGoogle(params: Record<string, string>): Promise<string> 
   adresse.params = new URLSearchParams(params);
   routeur.replace.mockClear();
   await act(async () => {
-    render(withIntl(<StrictMode><Suspense><OAuthCallbackPage params={Promise.resolve({ provider: 'google' })} /></Suspense></StrictMode>));
+    render(avecRequetes(withIntl(<StrictMode><Suspense><OAuthCallbackPage params={Promise.resolve({ provider: 'google' })} /></Suspense></StrictMode>)));
   });
   await waitFor(() => expect(routeur.replace).toHaveBeenCalled());
   await act(async () => {});
@@ -183,7 +184,7 @@ beforeEach(() => {
   brouillon.etat.error = null;
   brouillon.etat.flush.mockResolvedValue({ ok: true, ecrit: true });
   brouillon.etat.clear.mockResolvedValue(undefined);
-  page.preparerLEspace.mockResolvedValue('pret');
+  page.preparerLEspace.mockResolvedValue({ pret: 'agent:7' });
   google.fournisseurs.mockResolvedValue([
     { provider: 'google', configured: true },
     { provider: 'facebook', configured: false },
@@ -302,9 +303,9 @@ describe('AC4 — le départ, puis le retour', () => {
     expect(await revenirDeGoogle({ code: 'c', state: 's' })).toBe('/publish?reprise=echec');
   });
 
-  it('un échec venu d’ailleurs que /publish garde la connexion, comme avant', async () => {
+  it('un échec venu d’ailleurs que /publish mène à la connexion, qui garde la page demandée (TCK-3996)', async () => {
     window.sessionStorage.setItem(CLE_INTENTION_OAUTH, '/properties/x?action=reserver');
-    expect(await revenirDeGoogle({ error: 'access_denied' })).toBe('/auth/login?error=oauth_invalid');
+    expect(await revenirDeGoogle({ error: 'access_denied' })).toBe(`/auth/login?error=oauth_invalid&redirect=${encodeURIComponent('/properties/x?action=reserver')}`);
   });
 
   it('revenu par « Précédent » (page du cache d’historique) : la feuille n’est plus figée', async () => {
@@ -378,6 +379,43 @@ describe('AC3 — revenue après un échec : /publish, l’annonce intacte, la f
     expect(brouillon.etat.clear).not.toHaveBeenCalled();
     expect(within(feuille).getByText('Villa à Mbour')).toBeInTheDocument();
     expect(page.surRepriseLue).toHaveBeenCalledTimes(1);
+  });
+
+  // P296.02 (TCK-3508) — la cause, avec le texte que la même feuille donne à l'entrée par numéro (TCK-2601).
+  it.each([
+    ['oauth_blocked', 'Ce compte est suspendu. Contactez le support pour en savoir plus.'],
+    ['oauth_maintenance', 'Takussan est temporairement en maintenance.'],
+    ['oauth_throttled', 'Trop de demandes en peu de temps. Patientez un instant avant de réessayer.'],
+    ['oauth_expired', 'La connexion a expiré ou est invalide. Recommencez.'],
+    ['oauth_unavailable', 'Un service partenaire n’a pas répondu correctement.'],
+  ] as const)('%s : la feuille au numéro, l’annonce intacte, la cause dite', async (reprise, texte) => {
+    monter({ etape: 3, reprise });
+    const feuille = await screen.findByRole('dialog', { name: 'Dernière étape : votre numéro' });
+    expect(within(feuille).getByRole('alert')).toHaveTextContent(texte);
+    expect(within(feuille).getByLabelText('Votre numéro')).toBeInTheDocument();
+    expect(brouillon.etat.clear).not.toHaveBeenCalled();
+    expect(page.surRepriseLue).toHaveBeenCalledTimes(1);
+  });
+
+  // P296.01 (TCK-3596) — et de quoi entrer dans ce compte, en revenant sur l'annonce.
+  it('oauth_email_taken : le message, l’entrée par e-mail et « Mot de passe oublié »', async () => {
+    monter({ etape: 3, reprise: 'oauth_email_taken' });
+    const feuille = await screen.findByRole('dialog', { name: 'Dernière étape : votre numéro' });
+    expect(within(feuille).getByRole('alert')).toHaveTextContent(/^Un compte existe déjà avec cette adresse\./);
+    const retour = encodeURIComponent('/publish?reprise=compte');
+    expect(within(feuille).getByRole('link', { name: 'Utiliser un e-mail et un mot de passe' })).toHaveAttribute(
+      'href',
+      `/auth/login?redirect=${retour}&voie=email`,
+    );
+    expect(within(feuille).getByRole('link', { name: /Mot de passe oublié/ })).toHaveAttribute('href', `/auth/forgot-password?redirect=${retour}`);
+    expect(within(feuille).getByLabelText('Votre numéro')).toBeInTheDocument();
+    expect(brouillon.etat.clear).not.toHaveBeenCalled();
+  });
+
+  it('un autre refus ne propose pas ces liens', async () => {
+    monter({ etape: 3, reprise: 'echec' });
+    const feuille = await screen.findByRole('dialog', { name: 'Dernière étape : votre numéro' });
+    expect(within(feuille).queryByRole('link', { name: /Mot de passe oublié/ })).toBeNull();
   });
 
   it('sans reprise dans l’URL, rien ne s’ouvre seul', async () => {

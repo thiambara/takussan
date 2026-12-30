@@ -157,8 +157,8 @@ class ProprietaireDuBienTest extends ApiTestCase
         $this->assertNotContains($lead->id, collect($this->getJson('/api/contact-leads')->json('data'))->pluck('id')->all());
     }
 
-    /** Un bien SANS agence : le particulier qui l'a créé en est le propriétaire, sans profil. */
-    public function test_le_particulier_reste_proprietaire_d_un_bien_sans_agence(): void
+    /** Un hôte individuel est le propriétaire du bien de son espace, sans collaborateur. */
+    public function test_l_hote_individuel_est_proprietaire_du_bien_de_son_espace(): void
     {
         $p = $this->client(['phone' => '+221770004444', 'phone_verified_at' => now()]);
         $bien = $this->bienDe(null, $p);

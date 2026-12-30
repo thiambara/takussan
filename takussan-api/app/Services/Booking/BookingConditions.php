@@ -6,6 +6,7 @@ use App\Models\Booking;
 use App\Models\Enums\BookingKind;
 use App\Models\Property;
 use App\Services\Maintenance\CurrencyUnit;
+use App\Services\Property\CoutDEntree;
 
 /**
  * TCK-2870 (ADR-0110 § 1) — les conditions d'une candidature et d'une offre, écrites à la création
@@ -17,8 +18,8 @@ use App\Services\Maintenance\CurrencyUnit;
  *   validées : chaque champ de condition a sa règle dans LES DEUX requêtes (`StoreBookingRequest::
  *   conditionRules()`), quelle que soit la nature, et entre donc dans `validated()` — sans règle, il
  *   en serait retiré et passerait en silence. Une clé présente à `null` vaut une clé absente.
- * - **Instantané du bien** pour une candidature : mois de caution, d'avance et de frais du bien À
- *   LA CRÉATION ; caution = mois × montant de la candidature. Changer le bien ensuite ne change rien.
+ * - **Instantané du bien** pour une candidature : mois de caution, d'avance et de frais du bien, et ses
+ *   charges (TCK-3861), À LA CRÉATION ; caution = mois × montant de la candidature. Changer le bien ensuite ne change rien.
  * - **« À verser à l'entrée » n'est pas une colonne** : {@see self::entryAmount()}.
  */
 final class BookingConditions
@@ -35,7 +36,7 @@ final class BookingConditions
     public const OFFER_INPUT = ['financing', 'signature_within_days', 'conditions'];
 
     /** @var list<string> les colonnes de l'instantané : écrites par le serveur seul */
-    public const APPLICATION_SNAPSHOT = ['security_deposit_months', 'security_deposit_amount', 'advance_months_at_booking', 'agency_fee_months_at_booking'];
+    public const APPLICATION_SNAPSHOT = ['security_deposit_months', 'security_deposit_amount', 'advance_months_at_booking', 'agency_fee_months_at_booking', 'monthly_charges_at_booking'];
 
     /** ADR-0110 § 1 — la durée proposée par défaut d'une candidature. */
     public const DEFAULT_TERM_MONTHS = 12;
@@ -86,6 +87,7 @@ final class BookingConditions
                     : null,
                 'advance_months_at_booking' => $property->advance_months,
                 'agency_fee_months_at_booking' => $property->agency_fee_months !== null ? (string) $property->agency_fee_months : null,
+                'monthly_charges_at_booking' => $property->monthly_charges !== null ? (string) $property->monthly_charges : null,
                 // TCK-2893 — chiffré par le cast ; écrit en chaîne (jamais un flottant).
                 'declared_monthly_income' => isset($input['declared_monthly_income']) ? (string) $input['declared_monthly_income'] : null,
             ],
@@ -99,11 +101,12 @@ final class BookingConditions
     }
 
     /** Les colonnes que {@see self::entryAmount()} lit : un sparse fieldset qui veut le montant les demande toutes. */
-    public const ENTRY_AMOUNT_COLUMNS = ['kind', 'total_amount', 'term_months', 'security_deposit_amount', 'advance_months_at_booking', 'agency_fee_months_at_booking'];
+    public const ENTRY_AMOUNT_COLUMNS = ['kind', 'total_amount', 'term_months', 'security_deposit_amount', 'advance_months_at_booking', 'agency_fee_months_at_booking', 'monthly_charges_at_booking'];
 
     /**
-     * « À verser à l'entrée » d'une candidature : loyer × max(1, mois d'avance) + caution + loyer ×
-     * mois de frais, en décimal (jamais un flottant), arrondi au centime.
+     * « À verser à l'entrée » d'une candidature : la formule du « Total à l'entrée » de l'annonce
+     * ({@see CoutDEntree::total()}), sur l'instantané. TCK-3861 — une candidature d'avant n'a pas de
+     * charges dans le sien : elle garde le total qu'elle a montré.
      *
      * `null` hors d'une candidature, et pour une candidature d'AVANT TCK-2870 : sans instantané
      * (`term_months` nul, toujours écrit depuis), un montant serait inventé.
@@ -114,12 +117,14 @@ final class BookingConditions
             return null;
         }
 
-        $loyer = (string) $booking->total_amount;
-        $avance = max(1, (int) ($booking->advance_months_at_booking ?? 0));
-        $frais = bcmul($loyer, (string) ($booking->agency_fee_months_at_booking ?? '0'), 4);
-        $total = bcadd(bcadd(bcmul($loyer, (string) $avance, 4), (string) ($booking->security_deposit_amount ?? '0'), 4), $frais, 4);
-
-        return CurrencyUnit::round($total, 2);
+        return CoutDEntree::total(
+            (string) $booking->total_amount,
+            $booking->monthly_charges_at_booking,
+            $booking->advance_months_at_booking,
+            (string) ($booking->security_deposit_amount ?? '0'),
+            $booking->agency_fee_months_at_booking,
+            $booking->currency,
+        );
     }
 
     /**

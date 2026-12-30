@@ -66,6 +66,7 @@ use App\Observers\PropertyPublicCacheObserver;
 use App\Observers\PropertyVisitObserver;
 use App\Observers\RadarListingTargetObserver;
 use App\Observers\ReviewObserver;
+use App\Observers\RevoqueLesLiensDeSesDocuments;
 use App\Observers\SallesDeLaFicheClient;
 use App\Observers\UserObserver;
 use App\Policies\ActivityLogPolicy;
@@ -99,6 +100,7 @@ use App\Policies\PropertyVisitPolicy;
 use App\Policies\ReviewPolicy;
 use App\Policies\RoleDelegationPolicy;
 use App\Policies\TaskPolicy;
+use App\Rules\MotDePasseSansOctetNul;
 use App\Services\Admin\ScheduledRunRecorder;
 use App\Services\Auth\AccessTokenGate;
 use App\Services\Auth\OtpPreview;
@@ -169,6 +171,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -267,11 +270,14 @@ class AppServiceProvider extends ServiceProvider
         $this->bootUrlRoot();
         $this->bootRequestMacros();
         $this->bootRateLimiters();
+        // TCK-3655 (P301.07) — un slug à octet nul ne désigne rien : 404 du routeur. PDO coupe à cet octet et trouvait
+        // la fiche de ce qui le précède ; la recherche d'un ancien slug, elle, rendait 500.
+        Route::pattern('slug', '[^/\x00]+');
         // TCK-624 — la règle du mot de passe est CELLE du front (`passwordSchema`) : 8 à 72
         // caractères, une lettre, un chiffre. L'API n'exigeait que `min:8` : un client qui
         // contournait le formulaire posait « aaaaaaaa ». Inscription, réinitialisation et
         // acceptation d'invitation passent toutes par `Password::defaults()`.
-        Password::defaults(fn () => Password::min(8)->max(72)->letters()->numbers());
+        Password::defaults(fn () => Password::min(8)->max(72)->letters()->numbers()->rules([new MotDePasseSansOctetNul]));
         // TCK-589 — le rappel UNIQUE de Sanctum (statut du compte + bornes de session).
         // Un second `authenticateAccessTokensUsing` écraserait celui-ci : TCK-600 ajoute
         // sa clause DANS `AccessTokenGate`, pas ici.
@@ -607,6 +613,12 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(6)->by('pay_link_verify_ip:'.$this->clientNetwork($request)),
             Limit::perMinute(6)->by('pay_link:verify:'.hash('sha256', (string) $request->route('token'))),
         ]);
+        // TCK-3180 (P264.05) — la même vérification, connectée : le même appel sortant. L'écran de retour interroge
+        // 4 fois par minute ; la seconde borne tient un compte qui passerait d'un paiement à l'autre.
+        RateLimiter::for('payment-verify', fn (Request $request) => [
+            Limit::perMinute(12)->by("payment-verify:{$request->user()?->id}:{$request->route('paymentType')}:{$request->route('paymentId')}"),
+            Limit::perMinute(30)->by("payment-verify-user:{$request->user()?->id}"),
+        ]);
         RateLimiter::for('pay-link-initiate', fn (Request $request) => [
             Limit::perMinute(10)->by('pay_link_initiate_ip:'.$this->clientNetwork($request)),
             Limit::perMinute(10)->by('pay_link:initiate:'.hash('sha256', (string) $request->route('token'))),
@@ -872,6 +884,7 @@ class AppServiceProvider extends ServiceProvider
         RadarListing::observe(RadarListingTargetObserver::class);
         BookingPayment::observe(PaymentPlatformFeeObserver::class);
         LeasePayment::observe(PaymentPlatformFeeObserver::class);
+        Invoice::observe(PaymentPlatformFeeObserver::class);
 
         // TCK-2957 (ADR-0128 § 1) — le fil d'un objet supprimé se ferme, restauré se rouvre. Une boucle
         // sur le registre, pas une ligne par modèle : un type sujet ajouté à `SujetsDuFil` est couvert.
@@ -889,6 +902,11 @@ class AppServiceProvider extends ServiceProvider
         // ils se réindexent quand l'un change (`DocumentsDuPorteurObserver::COLONNES`).
         foreach (array_keys(DocumentsDuPorteurObserver::COLONNES) as $porteur) {
             $porteur::observe(DocumentsDuPorteurObserver::class);
+        }
+
+        // TCK-3202 (P260.04) — un bien, un bail ou une fiche supprimés ferment les liens publics de leurs documents.
+        foreach (RevoqueLesLiensDeSesDocuments::PORTEURS as $porteur) {
+            $porteur::observe(RevoqueLesLiensDeSesDocuments::class);
         }
 
         // TCK-266 — onboarding checklist auto-completion observers.
@@ -1105,7 +1123,6 @@ class AppServiceProvider extends ServiceProvider
 
     private function bootSocialiteProviders(Dispatcher $events): void
     {
-        $events->listen(SocialiteWasCalled::class, 'SocialiteProviders\\Apple\\AppleExtendSocialite@handle');
         $events->listen(SocialiteWasCalled::class, 'SocialiteProviders\\Facebook\\FacebookExtendSocialite@handle');
     }
 

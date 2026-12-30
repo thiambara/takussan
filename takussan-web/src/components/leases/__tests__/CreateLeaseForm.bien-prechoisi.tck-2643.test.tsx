@@ -24,14 +24,17 @@ const { BIENS, CLIENTS, AUTH, ROUTEUR, MUTATION } = vi.hoisted(() => ({
   MUTATION: { mutateAsync: vi.fn(async (_valeurs: unknown) => ({ data: { id: 1 } })) },
 }));
 
+vi.mock('@/hooks/useWizardDraft', () => import('@/test/doublure-sans-brouillon'));
 vi.mock('next/navigation', () => ({ useRouter: () => ROUTEUR }));
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => AUTH }));
-vi.mock('@/lib/queries/leases', () => ({
+vi.mock('@/lib/queries/leases', async () => ({
   useCreateLease: () => MUTATION,
   useLeasePropertyOptions: () => ({ data: BIENS, isLoading: false }),
+  // TCK-3604 — le bien nommé, relu seul : introuvable ici.
+  useBienNommePourUnBail: () => ({ data: CLIENTS }),
   useLeaseCustomerOptions: () => ({ data: CLIENTS, isLoading: false }),
   // TCK-2643 — les défauts du bien, le locataire lu par son id, et l'envoi à la signature.
-  useLeaseDefaults: () => ({ data: undefined }),
+  useLeaseDefaults: (await import('@/test/doublure-reglages-de-bail')).reglagesDeBailLus,
   useLeaseCustomer: () => ({ data: undefined }),
   useDemanderLaSignature: () => ({ mutateAsync: async () => ({ data: {} }) }),
 }));

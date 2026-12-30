@@ -45,6 +45,21 @@ class LectureDuFilPourIaTest extends TestCase
         $this->assertStringContainsString('contenu_externe_', $entree);
     }
 
+    /** TCK-3217 (P261.11) — un lien peut porter un jeton d'accès : il part masqué, entier. */
+    public function test_un_lien_avec_jeton_n_atteint_pas_le_modele(): void
+    {
+        $depuis = $this->ecrireDesMessages(11, $this->locataire)->id;
+        $this->ecrireDesMessages(1, $this->locataire, texte: 'Le bail : https://exemple.test/partage/abcDEF?jeton=771234567&cle=s3cret et exemple.test/recu/xyz789');
+
+        $this->demanderUnResume($this->auteur, $depuis)->assertStatus(202);
+
+        $this->assertCount(1, $this->entreesRecues);
+        $this->assertStringContainsString('Le bail : [LIEN] et [LIEN]', $this->entreesRecues[0]);
+        foreach (['abcDEF', 's3cret', 'xyz789', 'exemple.test'] as $morceau) {
+            $this->assertStringNotContainsString($morceau, $this->entreesRecues[0]);
+        }
+    }
+
     public function test_les_notes_d_equipe_entrent_dans_le_resume(): void
     {
         $depuis = $this->ecrireDesMessages(11, $this->locataire)->id;

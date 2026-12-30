@@ -5,6 +5,9 @@
   7a ; maquette `fil-pont` approche D, choisie le 2026-11-17 ; le numéro des notifications ouvert en entrée,
   décision du 2026-11-17) — modalités : les questions restées ouvertes à l'écriture sont tranchées par la
   session (§ 8), sur délégation du porteur
+- **Amendé le 2026-12-23** : à quel numéro écrire, et ce que perd un compte bloqué ou effacé (cf. l'amendement en fin de document)
+- **Amendé aussi le 2026-12-23** : un lien dont le droit est perdu ne montre plus rien (§ 5) (cf. le dernier amendement)
+- **Amendé aussi le 2026-12-25** : une marque invisible n'empêche plus STOP, ARRÊT et START (§ 3) (cf. le dernier amendement)
 - **Date** : 2026-11-19
 - **Tickets** : TCK-2980 à TCK-2985 (lot 5 du [plan « Le Fil »](../plans/2026-11-17-le-fil.md), vague 98)
 - **Va avec** : [ADR-0128](0128-le-fil-est-l-interface-des-objets.md) (le fil est l'interface des objets),
@@ -54,6 +57,8 @@ Relevé sur `feat/le-fil-lots-3-5` (`6a26d9701`) le 2026-11-19 :
   (`2026_10_07_150200`). Le second numéro vérifié se lit par `User::secondary_phone*` (`User.php:550`).
 - **La notification d'un message part déjà par WhatsApp et SMS** pour qui l'a activée
   (`NotifyNewMessageJob`, événement `message_received`, préférence `whatsapp` éteinte par défaut).
+  *Corrigé le 2026-12-23 (P253.12) : c'est faux. `message.received` et `message.mention` ne sont pas des codes
+  mobiles (`NotificationCode::mobile()`) : même préférence allumée, seuls l'application et l'e-mail partent.*
 - **Les gestes des objets passent par des routes authentifiées** qui lisent `$request->user()` :
   `POST property-visits/{visit}/confirm` (`PropertyVisitPolicy::peutConfirmer`, le bailleur s'y voit
   autorisé par ADR-0112), `POST maintenance-requests/{id}/accept` (le prestataire, avec `scheduled_at`),
@@ -218,6 +223,8 @@ le geste « convertir » de l'agence.
 - **Le relais remplace la notification `message.received` sur les canaux mobiles** pour un destinataire joint
   par le pont dans ce fil : il ne reçoit pas deux fois le même message. L'application et l'e-mail restent
   ceux de ses préférences.
+  *Précision du 2026-12-23 (P253.12) : `message.received` n'étant pas un code mobile, ce retrait est aujourd'hui
+  sans effet ; il protège du doublon si le code le devenait.*
 - **Ce qui ne sort jamais** : le numéro d'un participant vers un autre participant ; le canal d'un message
   (`messages.channel`), l'état de ses relais et le bloc `pont` d'un participant vers un lecteur qui n'est ni
   personnel de l'agence du fil, ni l'auteur du message.
@@ -374,3 +381,45 @@ Les questions restées ouvertes à l'écriture, tranchées par la recommandation
     vérifiée par ablation : aucune note d'équipe, aucun numéro, aucun montant d'un autre lecteur ;
   - un lien mort ne rend que son code ;
   - un message entrant rejoué ne s'écrit qu'une fois.
+
+## Amendement du 2026-12-23 — à quel numéro écrire, et ce que perd un compte bloqué ou effacé
+
+Décision du porteur du 2026-12-23 (« ok, valide tout selon tes recommandations »), sur les pistes P253.04, P253.05, P253.08, P263.01, P263.02, P263.03 et P263.06.
+
+1. **§ 3 et § 4 : le pont écrit au numéro qui a accepté**, ou à celui du dernier message reçu s'il est plus récent, liens et
+   codes de signature compris. Un numéro remplacé n'hérite pas de l'accord : la personne est à réinviter. **Un STOP vaut
+   pour toute la personne**, quel que soit celui de ses numéros qui l'envoie.
+2. **Un compte bloqué est coupé dans les deux sens** jusqu'à son rétablissement : son message n'entre ni dans un fil ni en
+   prospect et ne laisse qu'une trace sans texte ; aucun relais, SMS, invitation, rappel ni lien ne part vers lui. STOP et
+   START restent lus. L'agence lit que la personne ne peut pas être jointe, jamais qu'elle est bloquée.
+3. **§ 5 : le lien d'action d'un compte bloqué rend 410**, à la lecture, au geste et à la demande de code. Il n'est pas
+   révoqué : il resert si le compte est rétabli avant l'échéance.
+4. **§ 5 : l'ancien lien n'est révoqué qu'une fois le nouveau accepté par le canal.** L'échec d'un envoi se dit à l'agence ;
+   rien ne repart tout seul.
+5. **Rétention : l'effacement d'un compte n'attend pas les 90 jours.** Son numéro quitte aussitôt les relais et les liens,
+   et ses liens sont révoqués.
+
+## Second amendement du 2026-12-23 — un lien dont le geste n'est plus attendu le dit à l'ouverture
+
+*Validé par la session, sur la délégation du porteur du même jour (piste P271.02).*
+
+Le § 5 jugeait le geste, pas la lecture. **La lecture du lien juge si le geste est encore attendu** : déjà fait ailleurs,
+annulé, ou plus rien à signer, elle rend `state: not_expected` et la page le dit, sans bouton. Le lien n'est pas consommé :
+si le geste redevient attendu, il se rouvre.
+
+Ce que lit un compte qui a **perdu le droit** sur l'objet reste à trancher par le porteur.
+
+## Amendement du 2026-12-23 — un lien dont le droit est perdu ne montre plus rien (§ 5)
+
+*Décisions du porteur du 2026-12-23 (« 1: ok »), piste P271.02.*
+
+Un compte qui n'a plus de droit sur l'objet (bien transféré ou supprimé, intervention réassignée) reçoit 410
+`action_link.revoked` à l'ouverture, sans rien lire de l'objet. Le lien n'est pas consommé : il se rouvre si le droit revient.
+
+## Amendement du 2026-12-25 — les marques invisibles s'ignorent (§ 3)
+
+*Décisions du porteur du 2026-12-25 (« Ok, je valide tout »), piste P301.06.*
+
+La règle du § 3 (« aux espaces, à la casse et à la ponctuation finale près ») ignore aussi les caractères de contrôle, les marques
+invisibles et les sélecteurs de variante, dans une seule fonction pour le pont et le Radar. Un émoji visible (« STOP 🛑 ») reste un
+message ordinaire.

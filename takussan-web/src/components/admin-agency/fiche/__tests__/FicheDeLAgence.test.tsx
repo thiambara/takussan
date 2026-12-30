@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 vi.mock('next/navigation', async () => (await import('./doublures')).navigation);
@@ -68,7 +68,7 @@ describe('TCK-2670 — un formulaire pour toutes les sections', () => {
     const corps = await enregistrer(user);
     expect(corps).toEqual({ tagline: 'Votre agence au Plateau', settings: { offline_payment_wave_number: '77 123 45 67' } });
     expect(ACTIONS.updateAgencyAction).toHaveBeenCalledTimes(1);
-    expect(ACTIONS.updateAgencyAction).toHaveBeenCalledWith(7, corps);
+    expect(ACTIONS.updateAgencyAction).toHaveBeenCalledWith(7, corps, null);
 
     // Enregistré : la barre s'en va, le message dit « enregistré », la page est relue.
     await waitFor(() => expect(barreDuBureau()).toBeNull());
@@ -107,6 +107,19 @@ describe('TCK-2670 — un formulaire pour toutes les sections', () => {
     expect(within(barreDuBureau()!).getByText(/1 modification non enregistrée/)).toBeInTheDocument();
     // Le logo relu n'est pas une modification : seul le téléphone part.
     expect(await enregistrer(user)).toEqual({ phone: '+221338210000' });
+  });
+
+  it('TCK-3579 — « Annuler » efface aussi l’avertissement : la frappe suivante part de la valeur relue', async () => {
+    const user = userEvent.setup();
+    const { relire } = rendreLaFiche({ ...AGENCE, name: 'Dakar Immo' });
+    await user.type(champ('name'), ' Plateau');
+    relire({ ...AGENCE, name: 'Dakar Immobilier' });
+    expect(screen.getByText('La valeur enregistrée a changé entre-temps : Dakar Immobilier')).toBeInTheDocument();
+    await user.click(within(barreDuBureau()!).getByRole('button', { name: 'Annuler' }));
+    expect(champ('name')).toHaveValue('Dakar Immobilier');
+    await user.type(champ('name'), ' Plateau');
+    expect(screen.queryByText(/a changé entre-temps/)).toBeNull();
+    expect(await enregistrer(user)).toEqual({ name: 'Dakar Immobilier Plateau' });
   });
 
   it('un refus de second facteur ouvre la garde, puis l’enregistrement est rejoué (TCK-761)', async () => {
@@ -288,5 +301,37 @@ describe('TCK-2670 — « Reprendre ces deux numéros »', () => {
     await screen.findByText('Facturation et mentions légales', { selector: 'h2' });
     await waitFor(() => expect(KYC.fetchAgencyKyc).toHaveBeenCalled());
     expect(screen.queryByRole('button', { name: /Reprendre/ })).toBeNull();
+  });
+});
+
+describe('P343.05 (TCK-3969) — une valeur enregistrée que le formulaire refuserait ne bloque pas le reste', () => {
+  const DEUX_NUMEROS = '33 800 00 00 / 77 123 45 67';
+  const nommer = async (agence: Partial<Agency>) => {
+    const user = userEvent.setup();
+    rendreLaFiche({ ...AGENCE, ...agence }, { section: 'identite' });
+    fireEvent.change(champ('name'), { target: { value: 'Dakar Immobilier' } });
+    return user;
+  };
+
+  it.each<[string, Partial<Agency>]>([
+    ['deux numéros de téléphone', { phone: DEUX_NUMEROS }],
+    ['un agrément de 200 caractères', { license_number: 'A'.repeat(200) }],
+    ['une description de 3 000 caractères', { description: 'd'.repeat(3000) }],
+  ])('%s, nom seul modifié → le nom seul part', async (_, agence) => {
+    const user = await nommer(agence);
+    expect(await enregistrer(user)).toEqual({ name: 'Dakar Immobilier' });
+  });
+
+  it.each([
+    ['phone', { phone: DEUX_NUMEROS }, '33 / 77', 'Numéro de téléphone invalide. Exemple : +221 77 123 45 67.'],
+    ['description', { description: 'd'.repeat(3000) }, 'd'.repeat(2999), 'La description est trop longue (2000 caractères max).'],
+    ['license_number', {}, 'A'.repeat(256), 'Le numéro de licence est trop long.'],
+  ] as const)('%s modifié en une valeur refusée → aucun envoi', async (nom, agence, saisie, message) => {
+    const user = await nommer(agence);
+    fireEvent.change(champ(nom), { target: { value: saisie } });
+    await user.click(within(barreDuBureau()!).getByRole('button', { name: 'Enregistrer' }));
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(ACTIONS.updateAgencyAction).not.toHaveBeenCalled();
   });
 });

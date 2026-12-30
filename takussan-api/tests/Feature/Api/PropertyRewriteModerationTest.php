@@ -316,6 +316,48 @@ class PropertyRewriteModerationTest extends ApiTestCase
         $this->assertQueuedNotPublic($property);
     }
 
+    /**
+     * TCK-3646 (P310.05) — `POST /api/media` écrit les mêmes photos que `properties/{p}/media` : même
+     * effet sur la file. Le bien restait en ligne et approuvé avec une photo que l'agence n'avait pas vue.
+     */
+    public function test_a_photo_added_by_the_generic_media_route_requeues_an_online_listing(): void
+    {
+        $property = $this->approvedOnline();
+
+        $this->joindre($property, $this->agent, 'photos', UploadedFile::fake()->image('salon.jpg', 800, 600));
+
+        $this->assertQueuedNotPublic($property);
+    }
+
+    /** Seules les photos s'affichent : une pièce jointe par la même route n'est pas une réécriture. */
+    public function test_a_document_added_by_the_generic_media_route_is_not_a_rewrite(): void
+    {
+        $property = $this->approvedOnline();
+
+        $this->joindre($property, $this->agent, 'documents', UploadedFile::fake()->create('plan.pdf', 20, 'application/pdf'));
+
+        $this->assertStillApproved($property);
+    }
+
+    private function joindre(Property $property, User $auteur, string $collection, UploadedFile $fichier): int
+    {
+        $this->actingAsApi($auteur);
+
+        return $this->post('/api/media', [
+            'file' => $fichier,
+            'collection' => $collection,
+            'model_type' => Property::class,
+            'model_id' => $property->id,
+        ], ['Accept' => 'application/json'])->assertCreated()->json('data.id');
+    }
+
+    private function assertStillApproved(Property $property): void
+    {
+        $property->refresh();
+        $this->assertSame(PropertyStatus::Available, $property->status);
+        $this->assertNotNull($property->approved_at);
+    }
+
     /** L'adresse affichée changée par l'agent : file. */
     public function test_an_address_change_by_an_agent_requeues_an_online_listing(): void
     {
@@ -366,11 +408,15 @@ class PropertyRewriteModerationTest extends ApiTestCase
         $synced = $this->approvedOnline();
         $detached = $this->approvedOnline();
         $this->actingAsApi($this->admin);
-        $this->postJson("/api/properties/{$detached->id}/tags", ['tag_ids' => [$piscine->id]])->assertOk();
+        $this->postJson("/api/properties/{$detached->id}/tags", ['tag_ids' => [$piscine->id]])->assertOk()
+            ->assertJsonPath('property.status', 'available');
         $this->assertSame(PropertyStatus::Available, $detached->refresh()->status);
 
         $this->actingAsApi($this->agent);
-        $this->postJson("/api/properties/{$synced->id}/tags", ['tag_ids' => [$piscine->id]])->assertOk();
+        // TCK-3361 (P279.07) — la réponse dit le statut du bien : l'écran sait qu'il vient de quitter le site.
+        $this->postJson("/api/properties/{$synced->id}/tags", ['tag_ids' => [$piscine->id]])->assertOk()
+            ->assertJsonPath('data.0.id', $piscine->id)
+            ->assertJsonPath('property.status', 'pending_review');
         $this->assertQueuedNotPublic($synced);
 
         $this->actingAsApi($this->agent);

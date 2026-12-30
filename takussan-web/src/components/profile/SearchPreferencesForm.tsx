@@ -46,12 +46,17 @@ const PREFERRED_PROPERTY_TYPES: readonly PropertyType[] = [
   'land',
 ];
 
+/** TCK-3898 — le contrat cherché ; `both` n'est pas une valeur de l'API : la clé `contract_type` est alors absente. */
+const CONTRATS = ['rent', 'sale', 'both'] as const;
+type ContratCherche = (typeof CONTRATS)[number];
+
 interface SearchPreferencesFormProps {
   readonly initial: SavedSearch | null;
   readonly emailVerified: boolean;
 }
 
 type FormValues = {
+  contrat: ContratCherche;
   types: ReadonlySet<string>;
   budget: string;
   cities: string;
@@ -83,6 +88,7 @@ function readInitial(initial: SavedSearch | null): FormValues {
       ? initial.notification_frequency
       : DISABLED_FREQUENCY;
   return {
+    contrat: criteria.contract_type === 'rent' || criteria.contract_type === 'sale' ? criteria.contract_type : 'both',
     types: new Set(rawTypes),
     budget,
     cities: rawCities.join(', '),
@@ -100,7 +106,7 @@ function parseCities(raw: string): string[] {
 
 /**
  * TCK-1839 (P185.01) — en édition, le profil part des critères existants et ne remplace que les
- * trois clés qu'il porte (`type`, `cities`, `price_max`) : une alerte enregistrée depuis la
+ * quatre clés qu'il porte (`contract_type`, `type`, `cities`, `price_max`) : une alerte enregistrée depuis la
  * recherche garde ses autres critères. Une clé vidée par le formulaire est retirée. Les villes ne
  * se réécrivent que si leur saisie a changé ; alors `cities` remplace `city`.
  */
@@ -110,8 +116,10 @@ function buildCriteria(
   existing: Record<string, unknown>,
 ): Record<string, unknown> {
   const criteria: Record<string, unknown> = { ...existing };
+  delete criteria.contract_type;
   delete criteria.type;
   delete criteria.price_max;
+  if (values.contrat !== 'both') criteria.contract_type = values.contrat;
   if (values.types.size > 0) criteria.type = Array.from(values.types);
 
   const cities = parseCities(values.cities);
@@ -152,14 +160,19 @@ export function SearchPreferencesForm({
   const memesTypes =
     values.types.size === baseline.types.size && [...values.types].every((type) => baseline.types.has(type));
   const memesVilles = parseCities(values.cities).join('\u0000') === parseCities(baseline.cities).join('\u0000');
+  const alertesModifiees =
+    values.alertsEnabled !== baseline.alertsEnabled ||
+    (values.alertsEnabled && values.frequency !== baseline.frequency);
   const modifications =
+    Number(values.contrat !== baseline.contrat) +
     Number(!memesTypes) +
     Number(values.budget.trim() !== baseline.budget.trim()) +
     Number(!memesVilles) +
     Number(values.alertsEnabled !== baseline.alertsEnabled) +
     Number(values.alertsEnabled && values.frequency !== baseline.frequency);
 
-  const createMutation = useCreateSavedSearchMutation();
+  // Le formulaire crée tant que la lecture est vide : sans l'attendre, un second envoi créerait une seconde recherche.
+  const createMutation = useCreateSavedSearchMutation({ attendreLaRelecture: true });
   const updateMutation = useUpdateSavedSearchMutation();
   const isSubmitting = createMutation.isPending || updateMutation.isPending;
 
@@ -191,7 +204,8 @@ export function SearchPreferencesForm({
         await updateMutation.mutateAsync({
           id: initial.id,
           criteria,
-          notification_frequency: effectiveFreq,
+          // TCK-3993 — la clé absente garde la fréquence : l'adresse vérifiée n'est exigée que pour ACTIVER (TCK-136).
+          ...(alertesModifiees ? { notification_frequency: effectiveFreq } : {}),
         });
       } else {
         await createMutation.mutateAsync({
@@ -213,6 +227,31 @@ export function SearchPreferencesForm({
   return (
     <form id={idFormulaire} className="space-y-4" onSubmit={handleSubmit} data-testid="search-prefs-form">
       <div className="grid gap-3 md:grid-cols-2">
+        <fieldset className="space-y-2 md:col-span-2">
+          <legend className="text-xs font-semibold text-muted-foreground">{t('contractLabel')}</legend>
+          <div className="grid grid-cols-3 gap-1.5">
+            {CONTRATS.map((contrat) => (
+              <label
+                key={contrat}
+                className={
+                  'flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ' +
+                  (values.contrat === contrat
+                    ? 'border-primary bg-primary/10 text-foreground'
+                    : 'border-border bg-card text-muted-foreground hover:bg-muted')
+                }
+              >
+                <input
+                  type="radio"
+                  name={`${idFormulaire}-contrat`}
+                  className="size-4 accent-primary"
+                  checked={values.contrat === contrat}
+                  onChange={() => setValues((v) => ({ ...v, contrat }))}
+                />
+                <span>{t(`contract.${contrat}`)}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
         <div className="space-y-2 md:col-span-2">
           <span className="text-xs font-semibold text-muted-foreground">
             {t('typeLabel')}

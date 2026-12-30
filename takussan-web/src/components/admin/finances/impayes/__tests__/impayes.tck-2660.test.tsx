@@ -143,7 +143,7 @@ vi.mock('@/lib/api', async (importOriginal) => {
         return { data: { id: 1, at: `${AUJOURDHUI}T09:00:00Z`, source: 'manual', channel: (options.body as { channel: string }).channel, by: { id: 9, name: 'Sokhna Sène' }, note: null, milestone: null } };
       }
       if (relances) {
-        return { data: [{ at: '2026-11-03T18:02:00Z', source: 'manual', channel: 'whatsapp', by: { id: 9, name: 'Sokhna Sène' }, note: null, milestone: null }, { at: '2026-10-08T07:00:00Z', source: 'automatic', channel: null, by: null, note: null, milestone: 'overdue_1' }] };
+        return { data: [{ at: '2026-11-03T18:02:00Z', source: 'manual', channel: 'whatsapp', by: { id: 9, name: 'Sokhna Sène' }, note: null, milestone: null }, { at: '2026-10-08T07:00:00Z', source: 'automatic', channel: null, by: null, note: null, milestone: 'overdue_1' }, { at: '2026-10-07T07:00:00Z', source: 'automatic', channel: null, by: null, note: null, milestone: 'signed_7' }] };
       }
       if (/\/deposit-refund$/.test(url.pathname)) return { data: { deposit_amount: 500_000, deposit_refunded_amount: 0, deposit_remaining: 500_000, deposit_refunded_at: null, deposit_refund_reason: null, state: 'none', attachments: [] } };
       throw new Error(`requête inattendue : ${methode} ${chemin}`);
@@ -457,6 +457,8 @@ describe('TCK-2660 — le bureau', () => {
     const panneau = await screen.findByRole('dialog');
     expect(await within(panneau).findByText(/Sokhna Sène/)).toBeInTheDocument();
     expect(within(panneau).getByText(/1 j après l’échéance/)).toBeInTheDocument();
+    // P324.08 (TCK-3764) — la relance d'un loyer échu avant la signature dit de quoi elle compte.
+    expect(within(panneau).getByText(/7 j après la signature du bail/)).toBeInTheDocument();
     expect(await within(panneau).findByText('Caution détenue')).toBeInTheDocument();
     expect(document.body.textContent).not.toContain('Lu le');
     // Décision 3 — l'ancienneté du dû de CE locataire, que montrait l'âge des créances par locataire.

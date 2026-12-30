@@ -3,8 +3,11 @@
 namespace Tests\Feature\Payments;
 
 use App\Domain\Notifications\NotificationCode;
+use App\Models\Enums\LeasePaymentType;
 use App\Models\Enums\PaymentStatus;
 use App\Models\IntegrationWebhookLog;
+use App\Services\Model\LeasePaymentService;
+use App\Services\Notifications\NotificationRenderer;
 use App\Services\Payments\LeasePaymentLinkService;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -183,5 +186,30 @@ class RentReceiptAfterOnlinePaymentTest extends TestCase
         $this->postJson("/api/pay/{$token}/verify")->assertOk();
 
         $this->assertCount(1, self::envoisALaDemande(NotificationCode::LeasePaymentSettledOnline));
+    }
+
+    /** P324.07 (TCK-3762) — la caution réglée, par chacune des deux voies : « Caution reçue », jamais « Loyer reçu ». */
+    public function test_une_caution_reglee_a_la_main_ou_en_ligne_s_annonce_detenue_au_bailleur(): void
+    {
+        $sansPenalite = ['payment_type' => LeasePaymentType::Deposit, 'late_fee_amount' => null, 'late_fee_applied_at' => null];
+        $aLaMain = $this->leaseDue(null, $sansPenalite);
+        app(LeasePaymentService::class)->markPaid($aLaMain['payment'], ['payment_method' => 'cash'], $aLaMain['agent']);
+
+        $enLigne = $this->leaseDue(null, $sansPenalite);
+        $this->fakeWave();
+        $this->actingAs($enLigne['tenant'], 'sanctum');
+        $this->postJson('/api/lease-payments/'.$enLigne['payment']->id.'/initiate', ['provider' => 'wave'])->assertOk();
+        $this->waveWebhook('spy_txn_1', 150000)->assertOk();
+
+        foreach (['à la main' => $aLaMain, 'en ligne' => $enLigne] as $voie => $ctx) {
+            $this->assertSame(PaymentStatus::Paid, $ctx['payment']->fresh()->status, $voie);
+            $this->assertSame(1, self::nombreDEnvois($ctx['lease']->landlord, NotificationCode::LeaseDepositReceivedLandlord), $voie);
+            $this->assertSame(0, self::nombreDEnvois($ctx['lease']->landlord, NotificationCode::LeasePaymentReceivedLandlord), $voie);
+        }
+        $rendu = app(NotificationRenderer::class)->render(NotificationCode::LeaseDepositReceivedLandlord, [
+            'amount' => ['amount' => '400000.00', 'currency' => 'XOF'], 'property' => 'Villa Almadies', 'tenant' => 'Awa Diop',
+        ], 'fr');
+        $this->assertStringContainsString('détenue', $rendu);
+        $this->assertStringContainsString('ne vous est pas reversée', $rendu);
     }
 }

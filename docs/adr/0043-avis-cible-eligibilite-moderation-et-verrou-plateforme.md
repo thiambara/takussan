@@ -1,6 +1,9 @@
 # ADR-0043 — Un avis a une cible, une preuve et un modérateur ; une annonce masquée par la plateforme tient à un verrou que seule la plateforme lève
 
 - **Statut** : Accepté, **amendé le 2026-10-23** (cf. § *Amendement du 2026-10-23 — qui le locataire peut noter comme agent*) **le 2026-11-15** (cf. § *Amendement du 2026-11-15 — l'admin d'agence supprime et ignore les signalements*) et **le 2026-11-16** (cf. § *Amendement du 2026-11-16 (TCK-611) — une annonce réécrite repasse par la file*)
+- **Amendé aussi le 2026-12-24** : un particulier resoumet une annonce masquée par la plateforme (§ 4) (cf. l'amendement de ce jour)
+- **Amendé aussi le 2026-12-25** : un super-admin republie un avis masqué (§ 1, § 7) (cf. le dernier amendement)
+- **Amendé le 2026-12-26** : l'agent désigné d'un bien peut être noté sans acceptation (§ 3) (cf. le dernier amendement)
 - **Date** : 2026-10-08
 - **Tickets** : [TCK-597](../backlog/tickets/done/TCK-597-avis-signalements-et-moderation.md)
 - **Précise** : le principe non négociable n° 2 (« l'agence est la frontière d'isolation ») et
@@ -501,3 +504,29 @@ effet), appelé par `PropertyObserver::updating` (colonnes, avant le jugement de
 `PropertyController::update` (adresse), `PropertyMediaController::store` / `::destroy`,
 `PropertyTagController::sync` / `::destroy` ; `PropertyObserver::wasAlreadyOnline`.
 `tests/Feature/Api/PropertyRewriteModerationTest.php`.
+
+## Amendement du 2026-12-24 — l'espace individuel resoumet aussi (§ 4)
+
+*Décisions du porteur du 2026-12-24 (« ok »), piste P279.03.*
+
+« Son agence le resoumet » vaut pour un espace individuel, et pour un bien sous verrou plateforme seulement. Il n'approuve ni ne
+rejette. Le verrou n'est levé que par l'approbation d'un super-admin.
+
+## Amendement du 2026-12-25 — un avis masqué se republie depuis la console (§ 1, § 7)
+
+*Décision de la session du 2026-12-25, sur la délégation que le porteur lui a donnée le 2026-12-23, piste P314.05.*
+
+`rejected` n'est plus un état final pour un avis : la plateforme seule le remet à `approved`, avec un motif et une ligne de
+journal. L'agence ne reprend pas son propre masquage : elle est juge et partie sur ses biens. Le § 7 reste vrai, deux
+décisions concurrentes sur le même état rendent toujours 409.
+
+## Amendement du 2026-12-26 — `accepted_at` ne conditionne plus un collaborateur
+
+*Décision du porteur du 2026-12-26 (« ok pour tout »), piste P341.07.*
+
+Modifie le point 2 de la décision du 2026-10-23. Aucun écran ni aucune route n'écrit `property_collaborators.accepted_at` : l'agent désigné
+par l'agence ne pouvait donc jamais être noté à ce titre.
+
+1. Les collaborateurs `agent` ou `manager` du bien, **encore du personnel actif** de son agence, peuvent être notés, `accepted_at` rempli ou non.
+2. La même règle vaut pour l'agenda, la quittance et la tâche de remboursement. Le rôle, l'appartenance et l'espace ouvert restent exigés.
+3. Le bailleur n'est toujours jamais noté comme agent (point 4).

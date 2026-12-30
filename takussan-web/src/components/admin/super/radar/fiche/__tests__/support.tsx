@@ -6,6 +6,7 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ApiError } from '@/lib/api';
+import { ToastProvider, Toaster } from '@/components/ui/toast';
 import type { PlatformAbilities } from '@/lib/platform-abilities';
 import type { ApiSimulee, AppelSimule } from '@/test/api-simulee';
 import { SUPER_ADMIN } from '@/test/habilitations';
@@ -178,7 +179,7 @@ export async function rendreFiche(api: ApiSimulee, detail: RadarListingDetail, o
   api.sur('GET', '/api/public/geo/cities', { data: VILLES });
   api.sur('GET', '/api/public/geo/neighborhoods', (appel) => ({ data: appel.requete.get('city') === '1' ? quartiers : [] }));
 
-  const rendu = rendre(<RadarListingFiche id={detail.id} />, { compte: { utilisateur: { id: 179, roles: [] } }, locale, gestes });
+  const rendu = rendre(<ToastProvider><RadarListingFiche id={detail.id} /><Toaster /></ToastProvider>, { compte: { utilisateur: { id: 179, roles: [] } }, locale, gestes });
   await screen.findByTestId('radar-fiche');
   return { serveur, user: userEvent.setup(), queryClient: rendu.client };
 }

@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 
 import { ToastProvider, Toaster } from '@/components/ui/toast';
+import { ApiError } from '@/lib/api';
 import type { PendingAgencyInvitation } from '@/lib/queries/agency-invitations';
 import { withIntl } from '@/test/intl';
 
@@ -121,6 +122,19 @@ describe('LesInvitations — WhatsApp', () => {
     await waitFor(() => expect(onglet.location.href).toMatch(/^https:\/\/wa\.me\/221771234567\?text=/));
     expect(decodeURIComponent(onglet.location.href)).toContain('token=neuf');
     expect(await screen.findByText(/Nouveau lien créé pour/)).toBeInTheDocument();
+  });
+
+  it('P329.01 (TCK-3857) — un renouvellement refusé dit le motif de l’API', async () => {
+    const motif = 'Les codes par SMS ne sont pas envoyés vers cet indicatif : ce lien ne pourrait pas être ouvert. Invitez cette personne par e-mail.';
+    partagerLeLienDeLInvitation.mockRejectedValueOnce(
+      new ApiError(422, { code: 'invitation.share_country_not_allowed', message: motif, errors: { phone: [motif] } }),
+    );
+    const user = userEvent.setup();
+    monter(false);
+    const ligne = await screen.findByTestId('invitation-en-cours-1');
+    await user.click(within(ligne).getByRole('button', { name: /Repartager/ }));
+    expect(await screen.findByText(motif)).toBeInTheDocument();
+    expect(onglet.close).toHaveBeenCalled();
   });
 
   it('un échec du renouvellement referme l’onglet', async () => {

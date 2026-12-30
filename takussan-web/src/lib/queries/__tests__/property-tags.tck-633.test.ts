@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
@@ -26,6 +27,12 @@ describe('setPropertyTags', () => {
       body: { tag_ids: [1, 2], tag_names: ['Forage'] },
       token: 'jeton',
     });
+  });
+
+  it('rend le statut du bien, que la retouche a pu renvoyer en file (TCK-3361)', async () => {
+    api.apiRequest.mockResolvedValue({ data: [], property: { status: 'pending_review' } });
+
+    await expect(setPropertyTags('jeton', 7, [1])).resolves.toEqual({ status: 'pending_review' });
   });
 
   it('sans nom proposé, le corps reste celui d’avant', async () => {

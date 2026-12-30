@@ -27,6 +27,9 @@ class ApiError extends HttpException
      */
     public array $extra = [];
 
+    /** Une autre clé de `lang/{fr,en,wo}/errors.php` pour le même code : le texte change selon le lecteur, jamais le code. */
+    private ?string $cleDuTexte = null;
+
     /**
      * @param  array<string, scalar|list<scalar>|null>  $params
      * @param  array<string, string>  $headers
@@ -52,10 +55,18 @@ class ApiError extends HttpException
         return $this;
     }
 
+    /** `throw (new ApiError(423, 'agency.suspended'))->avecLeTexte('agency.suspended_tiers');` */
+    public function avecLeTexte(string $cle): static
+    {
+        $this->cleDuTexte = $cle;
+
+        return $this;
+    }
+
     /** Le message localisé, dans la langue courante (celle de la requête) sauf mention contraire. */
     public function localizedMessage(?string $locale = null): string
     {
-        return __('errors.'.$this->errorCode, $this->replacements(), $locale);
+        return __('errors.'.($this->cleDuTexte ?? $this->errorCode), $this->replacements(), $locale);
     }
 
     /**

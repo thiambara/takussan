@@ -2,6 +2,7 @@
 
 namespace App\Listeners\Lease;
 
+use App\Events\Lease\LeaseEarlyTerminationCancelled;
 use App\Events\Lease\LeaseEarlyTerminationRequested;
 use App\Services\Messaging\FilDeLObjet;
 use Illuminate\Contracts\Events\ShouldHandleEventsAfterCommit;
@@ -21,5 +22,11 @@ class EcritLePreavisDansLeFil implements ShouldHandleEventsAfterCommit
         $this->fil->parler($event->lease, 'lease.notice_given', [
             'effective_date' => $event->lease->early_termination_effective_date?->toDateString(),
         ]);
+    }
+
+    /** TCK-3747 (P321.04) — le préavis repris : sans cette ligne, le fil garde « Un préavis a été donné ». */
+    public function handleRetrait(LeaseEarlyTerminationCancelled $event): void
+    {
+        $this->fil->parler($event->lease, 'lease.notice_withdrawn');
     }
 }

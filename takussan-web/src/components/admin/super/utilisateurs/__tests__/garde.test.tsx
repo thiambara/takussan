@@ -39,3 +39,21 @@ describe('AC6 — viewer sur /super-admin/users/2', () => {
     expect(api.appels()).toEqual([]);
   });
 });
+
+describe('P337.01 — la liste, page serveur', () => {
+  it('son <title> vient de la page, sans rien lire', async () => {
+    const { generateMetadata: titreDeLaListe } = await import('@/app/(super-admin)/super-admin/users/page');
+    expect((await titreDeLaListe()).title).toBe('Utilisateurs · Console Takussan');
+    await api.auRepos();
+    expect(api.appels()).toEqual([]);
+  });
+
+  it('viewer : « Réservé », zéro appel à admin/users', async () => {
+    const { default: PageDeLaListe } = await import('@/app/(super-admin)/super-admin/users/page');
+    api.sur('GET', '/api/admin/me/abilities', { data: VIEWER });
+    rendre(await PageDeLaListe(), { compte: { utilisateur: { id: 179, roles: [] } }, gestes: VIEWER });
+    expect(screen.getByTestId('page-reservee')).toHaveTextContent('Votre niveau : Lecture');
+    await api.auRepos();
+    expect(api.appels().map((a) => a.chemin).filter((c) => c.startsWith('/api/admin/users'))).toEqual([]);
+  });
+});

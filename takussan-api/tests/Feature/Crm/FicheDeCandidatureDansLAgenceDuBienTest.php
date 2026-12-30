@@ -45,7 +45,7 @@ class FicheDeCandidatureDansLAgenceDuBienTest extends ApiTestCase
         $this->bien = $this->bienAuMois($this->agence->id);
     }
 
-    private function bienAuMois(?int $agencyId, array $extra = []): Property
+    private function bienAuMois(int $agencyId, array $extra = []): Property
     {
         return Property::factory()->published()->create($extra + [
             'agency_id' => $agencyId,
@@ -176,18 +176,6 @@ class FicheDeCandidatureDansLAgenceDuBienTest extends ApiTestCase
         $this->assertNull($fiche->refresh()->user_id);
         $this->assertNotSame($fiche->id, $reservation->customer_id);
         $this->assertSame($this->agence->id, $reservation->customer->agency_id);
-    }
-
-    /** Témoin : un bien sans agence ne change pas, la fiche suit l'agence du compte comme avant. */
-    public function test_temoin_un_bien_sans_agence_ne_change_pas(): void
-    {
-        $candidat = $this->candidat();
-        $sansAgence = $this->bienAuMois(null);
-
-        $reservation = $this->postuler($candidat, $sansAgence);
-
-        $this->assertNull($reservation->customer->agency_id);
-        $this->assertSame($candidat->id, $reservation->customer->user_id);
     }
 
     /**

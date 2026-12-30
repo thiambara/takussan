@@ -31,6 +31,8 @@ class InvitationJugeeParTeamInviteTest extends ApiTestCase
     use CreatesAgencyMembers;
     use RefreshDatabase;
 
+    private const INVITE = ['email' => 'neuf@example.test', 'role' => 'agent', 'first_name' => 'Awa', 'last_name' => 'Diop', 'owner_type' => 'individual'];
+
     private Agency $agency;
 
     private Invitation $invitation;
@@ -82,6 +84,17 @@ class InvitationJugeeParTeamInviteTest extends ApiTestCase
         $this->assertSame(InvitationStatus::Sent->value, $this->invitation->refresh()->status->value);
     }
 
+    /** TCK-4090 (P116.03) — il invitait encore, sans pouvoir ni voir ni retirer ce qu'il envoyait. L'annuaire, lui, reste à lui. */
+    public function test_un_admin_sans_team_invite_n_invite_pas_et_lit_encore_son_carnet(): void
+    {
+        $this->actingAsApi($this->adminWithout($this->agency, Capability::TeamInvite));
+
+        foreach (['agents', 'owners', 'service-providers'] as $role) {
+            $this->postJson("/api/agencies/{$this->agency->id}/{$role}/invite", self::INVITE)->assertForbidden();
+        }
+        $this->getJson("/api/agencies/{$this->agency->id}/service-providers")->assertOk();
+    }
+
     public function test_un_agent_du_role_systeme_ne_liste_pas(): void
     {
         $agent = $this->agencyAgent($this->agency);
@@ -99,6 +112,40 @@ class InvitationJugeeParTeamInviteTest extends ApiTestCase
 
         $this->assertSame([$this->invitation->id], $this->idsListes($principal));
         $this->actingAsApi($principal)->postJson("/api/invitations/{$this->invitation->id}/revoke")->assertOk();
+    }
+
+    /**
+     * TCK-3713 (P311.09) — inviter, relancer, révoquer et lire l'annuaire sont au personnel de l'agence : un bailleur
+     * dont le rôle porte `team.invite` révoquait l'invitation d'un administrateur, que sa liste ne lui montrait pas.
+     */
+    public function test_un_bailleur_qui_tient_team_invite_n_a_aucun_des_gestes(): void
+    {
+        $bailleur = $this->ownerWith($this->agency, Capability::TeamInvite);
+        $this->actingAsApi($bailleur);
+
+        $this->assertSame([], $this->idsListes($bailleur));
+        foreach (['agents', 'owners', 'service-providers'] as $role) {
+            $this->postJson("/api/agencies/{$this->agency->id}/{$role}/invite", self::INVITE)->assertForbidden();
+        }
+        $this->postJson("/api/invitations/{$this->invitation->id}/resend")->assertForbidden();
+        $this->postJson("/api/invitations/{$this->invitation->id}/revoke")->assertForbidden();
+        $this->getJson('/api/users')->assertForbidden();
+        $this->getJson("/api/agencies/{$this->agency->id}/team")->assertForbidden();
+        $this->assertSame(InvitationStatus::Sent->value, $this->invitation->refresh()->status->value);
+    }
+
+    /** L'administrateur principal garde ses gestes, même quand il n'a qu'un profil de bailleur. */
+    public function test_l_administrateur_principal_bailleur_garde_les_gestes(): void
+    {
+        $principal = $this->ownerWith($this->agency, Capability::TeamInvite);
+        $this->agency->forceFill(['primary_admin_id' => $principal->id])->save();
+        $this->actingAsApi($principal);
+
+        $this->getJson('/api/users')->assertOk();
+        $this->getJson("/api/agencies/{$this->agency->id}/team")->assertOk();
+        $this->postJson("/api/agencies/{$this->agency->id}/agents/invite", self::INVITE)->assertCreated();
+        $this->postJson("/api/invitations/{$this->invitation->id}/resend")->assertOk();
+        $this->postJson("/api/invitations/{$this->invitation->id}/revoke")->assertOk();
     }
 
     public function test_le_personnel_d_une_autre_agence_ne_voit_rien(): void

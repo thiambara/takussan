@@ -21,6 +21,8 @@ class StorePlanRequest extends BaseFormRequest
             'description' => ['nullable', 'string'],
             'monthly_price_xof' => ['required', 'numeric', 'min:0'],
             'platform_fee_pct' => ['required', 'numeric', 'min:0', 'max:100'],
+            // TCK-4098 — absent ou nul : sans plafond. Zéro se dit par le taux, pas par le plafond.
+            'platform_fee_cap_xof' => ['nullable', 'integer', 'min:1', 'max:999999999'],
             'trial_days' => ['filled', 'integer', 'min:0', 'max:365'],
             'limits' => ['nullable', 'array'],
             'limits.max_active_listings' => ['nullable', 'integer', 'min:0'],

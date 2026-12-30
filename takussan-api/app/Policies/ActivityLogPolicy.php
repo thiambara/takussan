@@ -20,18 +20,31 @@ class ActivityLogPolicy
             return true;
         }
 
-        $agencyId = $user->agency_id;
-        if ($agencyId === null || ! $user->isAgencyAdminAt((int) $agencyId)) {
+        return $this->litLeJournalDe($user, $user->agency_id === null ? null : (int) $user->agency_id);
+    }
+
+    public function export(User $user): bool
+    {
+        return $this->viewAny($user);
+    }
+
+    /**
+     * TCK-3323 (P275.02, ADR-0099) — l'export différé se rejuge pour le couple demandeur et agence de la DEMANDE,
+     * au début du travail et au téléchargement : ni l'espace actif ni la console n'y comptent.
+     */
+    public function exportOf(User $user, int $agencyId): bool
+    {
+        return $this->litLeJournalDe($user, $agencyId);
+    }
+
+    private function litLeJournalDe(User $user, ?int $agencyId): bool
+    {
+        if ($agencyId === null || ! $user->isAgencyAdminAt($agencyId)) {
             return false;
         }
 
         $agency = Agency::query()->find($agencyId);
 
         return $agency !== null && $user->canActAt(Capability::ReportsViewAgency, $agency);
-    }
-
-    public function export(User $user): bool
-    {
-        return $this->viewAny($user);
     }
 }

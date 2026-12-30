@@ -83,15 +83,23 @@ export interface CreditsResponse {
   readonly meta: PaginationMeta;
 }
 
+/** TCK-3608 — le bail en vigueur d'un bien encore en ligne ; `ends_on` est `null` pour un bail sans fin. */
+export interface BailEnVigueurDuBien {
+  readonly ends_on: string | null;
+  readonly can_mark_rented: boolean;
+}
+
 /** TCK-824 — `GET /api/properties/{id}/boosts` : `bump_available_at` est `null` hors délai de Remontée. */
 export interface PropertyBoostsResponse {
   readonly data: readonly PropertyBoost[];
   readonly bump_available_at: string | null;
+  readonly ongoing_lease?: BailEnVigueurDuBien | null;
 }
 
 export interface BuyBoostResponse {
   readonly data: PropertyBoost;
-  readonly balance: number;
+  /** `null` pour qui ne lit pas le portefeuille (TCK-3715). */
+  readonly balance: number | null;
 }
 
 /** Le corps d'un refus `credits.insufficient` (ADR-0032 : code + paramètres bruts). */

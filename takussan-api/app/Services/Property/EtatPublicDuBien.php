@@ -4,6 +4,8 @@ namespace App\Services\Property;
 
 use App\Models\Enums\PropertyStatus;
 use App\Models\Property;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -80,6 +82,33 @@ final class EtatPublicDuBien
         return ['property' => $property, 'state' => $state, 'gone' => $this->parti($state, $property)];
     }
 
+    /** TCK-3781 (P327.07) — la page publique s'ouvre-t-elle ? Lit la base : pour une fiche, jamais pour une ligne de liste. */
+    public function aUnePage(?Property $property): bool
+    {
+        return $property?->slug !== null && $this->pour($property->slug) !== null;
+    }
+
+    /**
+     * TCK-4064 (P364.02) — la même question pour une page de lignes, en une requête : `has_public_page` se pose sur chaque bien.
+     *
+     * @param  iterable<Property|null>  $biens
+     */
+    public function marquer(iterable $biens): void
+    {
+        $biens = collect($biens)->filter();
+        if ($biens->isEmpty()) {
+            return;
+        }
+
+        $ouverts = $this->auStatutNeutralise(fn (Builder $q) => $q
+            ->whereIn('p.id', $biens->map(fn (Property $bien): int => (int) $bien->getKey())->unique()->values()->all())
+            ->whereNotNull('p.slug')
+            ->whereNotIn('p.status', array_map(static fn (PropertyStatus $s): string => $s->value, self::JAMAIS_ANNONCES)))
+            ->pluck('id')->flip();
+
+        $biens->each(fn (Property $bien) => $bien->markPublicPage($ouverts->has((int) $bien->getKey())));
+    }
+
     private function parti(string $state, Property $property): bool
     {
         return $state !== 'available'
@@ -89,16 +118,24 @@ final class EtatPublicDuBien
 
     private function eligible(string $slug): bool
     {
-        $ligneAuStatutNeutralise = DB::table('properties as p')
+        return $this->auStatutNeutralise(fn (Builder $q) => $q->where('p.slug', $slug))->exists();
+    }
+
+    /**
+     * Les biens choisis par `$lesquels` (alias `p`) qui seraient publics si leur statut l'était.
+     *
+     * @param  callable(Builder): mixed  $lesquels
+     * @return EloquentBuilder<Property>
+     */
+    private function auStatutNeutralise(callable $lesquels): EloquentBuilder
+    {
+        $lignes = DB::table('properties as p')
             ->selectRaw('(jsonb_populate_record(NULL::properties, to_jsonb(p) || ?::jsonb)).*', [
                 json_encode(['status' => PropertyStatus::Available->value]),
             ])
-            ->where('p.slug', $slug);
+            ->tap($lesquels);
 
-        return Property::query()
-            ->fromSub($ligneAuStatutNeutralise, 'properties')
-            ->public()
-            ->exists();
+        return Property::query()->fromSub($lignes, 'properties')->public();
     }
 
     private function etat(?PropertyStatus $status): string

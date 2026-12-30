@@ -7,7 +7,8 @@ import { OnboardingShell } from '@/components/onboarding/OnboardingShell';
 
 /**
  * TCK-2616, AC3 — la note « Vos réponses sont enregistrées au fur et à mesure » ne reste que là
- * où un brouillon est RÉELLEMENT enregistré (les quatre assistants montés sur `WizardReprenable`).
+ * où un brouillon est RÉELLEMENT enregistré. P305.03 : les assistants d'invité la disent eux-mêmes, une fois leur
+ * brouillon écrit (`AssistantDInvite`) ; l'assistant hôte la garde par la coque.
  *
  * Elle était la valeur PAR DÉFAUT de la coque : tout écran neuf la promettait sans rien enregistrer
  * — l'écran du prénom, la page d'invitation, l'accueil multi-agences du prestataire. La coque ne
@@ -93,8 +94,8 @@ describe('TCK-2616 — les pages sans brouillon ne la montrent pas', () => {
   });
 });
 
-describe('TCK-2616 — un assistant qui enregistre son brouillon la garde', () => {
-  it('l’assistant bailleur', async () => {
+describe('P305.03 — un assistant d’invité dit la note lui-même, quand un brouillon existe', () => {
+  it('l’assistant bailleur : la coque ne la promet plus à l’ouverture', async () => {
     jeton = 'jeton';
     getMyProfilesAction.mockResolvedValue({
       ok: true,
@@ -103,6 +104,6 @@ describe('TCK-2616 — un assistant qui enregistre son brouillon la garde', () =
     const { default: Page } = await import('@/app/onboarding/owner/page');
     await monterLaCoque(Page({ searchParams: Promise.resolve({}) }));
     expect(screen.getByText('assistant')).toBeInTheDocument();
-    expect(screen.getByText(NOTE)).toBeInTheDocument();
+    expect(screen.queryByText(NOTE)).not.toBeInTheDocument();
   });
 });

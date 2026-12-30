@@ -18,6 +18,7 @@ import { BookingDetail } from '../BookingDetail';
 
 const ecran = vi.hoisted(() => ({ telephone: false, personnel: true }));
 // TCK-2963 — le bloc de la salle ouvre sa conversation (React Query) : hors du propos de ce test.
+vi.mock('next/navigation', async () => (await import('@/test/navigation-url')).moduleNavigation);
 vi.mock('@/components/messages/salle/BlocDeLaSalle', () => ({ BlocDeLaSalle: () => null }));
 vi.mock('@/hooks/useMatchesMedia', () => ({ useMatchesMedia: () => ecran.telephone }));
 vi.mock('@/hooks/usePersonnelActif', () => ({ usePersonnelActif: () => ecran.personnel, useAgenceDuPersonnelActif: () => 5 }));
@@ -82,7 +83,6 @@ const SEJOUR = {
   reference_number: 'SEJ-2611-0118',
   total_amount: 165_000,
   deposit_amount: 49_500,
-  price_at_booking: 55_000,
   list_price_at_booking: null,
   start_date: '2026-11-12',
   end_date: '2026-11-15',
@@ -90,7 +90,7 @@ const SEJOUR = {
   customer: { id: 3, user_id: 40, first_name: 'Awa', last_name: 'Diop', phone: '+221774513680' },
   property: { ...OFFRE.property, title: 'Appartement vue mer', price: 55_000, contract_type: 'rent', location: { quarter: 'Ngor' } },
   booking_payments: [
-    { id: 61, amount: 49_500, currency: 'XOF', payment_type: 'deposit', payment_method: 'orange_money', status: 'paid', transaction_id: 'OM-48213907', paid_at: '2026-11-06T18:42:00Z', payment_date: '2026-11-06T18:42:00Z', created_at: '2026-11-06T18:40:00Z' },
+    { id: 61, amount: 49_500, currency: 'XOF', payment_type: 'deposit', payment_method: 'orange_money', status: 'paid', transaction_id: 'OM-48213907', paid_at: '2026-11-06T18:42:00Z', created_at: '2026-11-06T18:40:00Z' },
   ],
   notes: null,
 };
@@ -143,6 +143,28 @@ describe('BookingDetail — trois natures (TCK-2594)', () => {
     // L'offre en attente dit son échéance (« Valable jusqu’au »), pas « Expire le ».
     expect(screen.getByText(fr.bookings.fiche.quoi.valable)).toBeInTheDocument();
     expect(screen.queryByText(fr.bookings.detail.expiresAt)).toBeNull();
+  });
+
+  /** P325.01 (TCK-3757) — la date affichée est celle où l'offre expire : celle de l'acheteur, sinon le délai de l'agence. */
+  it.each([
+    ['datée par l’acheteur', { offer_expires_at: '2026-12-05', response_deadline: '2026-12-05T23:59:59Z' }, '5 déc.'],
+    ['datée, tenue par une contre-offre', { offer_expires_at: '2026-12-05', response_deadline: '2026-11-15T23:59:59Z' }, '5 déc.'],
+    ['sans date', { offer_expires_at: null, response_deadline: '2026-11-13T16:40:00Z' }, '13 nov.'],
+    ['sans date ni échéance servie', { offer_expires_at: null, response_deadline: null }, '18 nov.'],
+  ])('une offre %s dit sa vraie échéance', (_cas, dates, jour) => {
+    rendre({ ...OFFRE, ...dates });
+    expect(texte(screen.getByText(fr.bookings.fiche.quoi.valable).parentElement!)).toContain(jour);
+    expect(texte(document.body)).toMatch(new RegExp(`tient jusqu’au .{0,6}${jour.replace('.', '\\.')}`));
+  });
+
+  /** P325.02 (TCK-3759) — le délai de l'agence ferme la demande avant ses 7 jours : la fiche dit la vraie échéance. */
+  it.each([
+    ['un séjour', 'stay', '2026-11-13T17:05:00Z', '13 nov.'],
+    ['une demande sans nature', null, '2026-11-13T17:05:00Z', '13 nov.'],
+    ['un séjour sans échéance servie', 'stay', undefined, '18 nov.'],
+  ])('« Expire le », pour %s en attente', (_cas, kind, response_deadline, jour) => {
+    rendre({ ...SEJOUR, status: 'pending', confirmed_at: null, booking_payments: [], kind, response_deadline });
+    expect(texte(screen.getByText(fr.bookings.detail.expiresAt).parentElement!)).toContain(jour);
   });
 
   it('Qui : le nom, le numéro, Appeler / WhatsApp / Fiche ; la visite passée sur ce bien', () => {

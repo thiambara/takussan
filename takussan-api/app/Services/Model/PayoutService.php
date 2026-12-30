@@ -23,15 +23,20 @@ use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\Payout;
 use App\Models\PayoutMethod;
-use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\ServiceProviderBill;
 use App\Models\User;
 use App\Services\Notifications\NotificationRenderer;
+use App\Services\Payments\InvoiceRefundNote;
 use App\Services\Payout\BeneficiaireDuReversement;
+use App\Services\Payout\EncaissementDuBailleur;
+use App\Services\Payout\FacturesDuBailleur;
+use App\Services\Payout\GestesDuReversement;
 use App\Services\Payout\PayoutApprovalRule;
 use App\Services\Payout\PayoutApprovers;
 use App\Services\Payout\PayoutCalculator;
 use App\Services\Payout\PayoutClawbacks;
+use App\Services\Payout\PayoutCredits;
+use App\Services\Payout\PiecesGardees;
 use App\Support\SegregationOfDuties;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -75,6 +80,7 @@ class PayoutService
         private readonly DisbursementDriverContract $disbursement,
         private readonly PayoutApprovalRule $approvalRule,
         private readonly PayoutClawbacks $clawbacks,
+        private readonly PayoutCredits $credits,
     ) {}
 
     /**
@@ -82,31 +88,14 @@ class PayoutService
      *
      * @param  array<string,mixed>  $data  lease_payment_ids[], booking_payment_ids[],
      *                                     service_provider_bill_ids[], payout_method_id, period_*,
-     *                                     payment_method, scheduled_at, notes
+     *                                     payment_method, scheduled_at, notes, expected_net
      */
     public function create(User $user, User $landlord, array $data): Payout
     {
         $agency = $this->issuingAgency($user, $data);
 
-        // TCK-528 — le bailleur doit tenir un profil DANS l'agence de l'émetteur.
-        abort_code_unless(
-            // TCK-997 (P232.07) — la règle unique du bénéficiaire : le bailleur par APPARTENANCE
-            // (TCK-587), le personnel par un profil ACTIF.
-            BeneficiaireDuReversement::est($landlord, (int) $agency->id),
-            403,
-            'payout.landlord_not_in_agency',
-        );
-
-        // ADR-0039 §4 (VERIF-594 m-1) — une agence `individual` ne reverse qu'à son hôte : son argent
-        // sort par la chaîne plateforme. Le prestataire de l'hôte passe par `createForBill`.
-        abort_code_if(
-            $agency->kind?->isIndividual() && ! $landlord->hasProfileAt((int) $agency->id, AgencyAdminProfile::class),
-            422,
-            'payout.individual_third_party',
-        );
-
-        // ADR-0039 §4 — le bénéficiaire ne prépare pas son propre reversement.
-        SegregationOfDuties::assertDistinct($user, [$landlord->id], SegregationOfDuties::STEP_PREPARE);
+        // P281.05 (TCK-3475) — les refus de personne, écrits une fois et rendus aussi par la préparation.
+        BeneficiaireDuReversement::verifierPour($user, $landlord, $agency);
 
         $leaseIds = $this->ids($data['lease_payment_ids'] ?? []);
         $bookingIds = $this->ids($data['booking_payment_ids'] ?? []);
@@ -114,13 +103,19 @@ class PayoutService
         // P206.01 — les lignes de loyer dont la PÉNALITÉ réglée est reversée (son éligibilité propre).
         $lateFeeIds = $this->ids($data['late_fee_lease_payment_ids'] ?? []);
 
-        if ($leaseIds === [] && $bookingIds === [] && $billIds === [] && $lateFeeIds === []) {
+        // P355.01, P355.04 — l'indemnité de départ et la part retenue sur la caution, par leur facture réglée.
+        $invoiceIds = $this->ids($data['invoice_ids'] ?? []);
+
+        // P351.03 — ce que l'agence doit au bailleur se verse aussi seul : un bailleur sans pièce en attente doit être payé.
+        if ($leaseIds === [] && $bookingIds === [] && $billIds === [] && $lateFeeIds === [] && $invoiceIds === []
+            && $this->credits->outstanding((int) $agency->id, (int) $landlord->id)->isEmpty()) {
             throw ValidationException::withMessages(['lease_payment_ids' => __('money_out.payout.no_items')]);
         }
 
         // AC19 — le périmètre se vérifie AVANT toute écriture : rien n'est écrit sur un refus.
         $this->assertItemsInScope($agency, $landlord, $leaseIds, $bookingIds, $billIds);
         $this->assertLateFeesInScope($agency, $landlord, $lateFeeIds);
+        $this->assertInvoicesInScope($agency, $landlord, $invoiceIds);
         $destination = $this->destinationOf($data['payout_method_id'] ?? null, $landlord->id)
             ?? $this->defaultVerifiedDestination($landlord->id, (int) $agency->id);
 
@@ -128,7 +123,7 @@ class PayoutService
             // Piège PostgreSQL n° 1 : une violation d'unicité n'est JAMAIS attrapée dans la
             // transaction. Elle la traverse, le rollback a lieu, puis elle devient 409 ici.
             $payout = DB::transaction(fn (): Payout => $this->createLocked(
-                $user, $landlord, $agency, $leaseIds, $bookingIds, $billIds, $destination, $data, $lateFeeIds,
+                $user, $landlord, $agency, $leaseIds, $bookingIds, $billIds, $destination, $data, $lateFeeIds, $invoiceIds,
             ));
         } catch (UniqueConstraintViolationException) {
             abort_code(409, 'payout.already_paid_out');
@@ -184,7 +179,7 @@ class PayoutService
                 'payee_role' => PayeeRole::ServiceProvider->value,
                 'issued_by_id' => $user->id,
                 'reference_number' => ReferenceNumberGenerator::payout(),
-                'status' => $this->initialStatus($agency, $amount, $data['scheduled_at'] ?? null, PayeeRole::ServiceProvider, (int) $locked->provider_id)->value,
+                'status' => $this->initialStatus($agency, $amount, $locked->currency, $data['scheduled_at'] ?? null, PayeeRole::ServiceProvider, (int) $locked->provider_id)->value,
                 'gross_amount' => $amount,
                 'commission_amount' => 0,
                 'net_amount' => $amount,
@@ -213,7 +208,7 @@ class PayoutService
             /** @var Payout $locked */
             $locked = Payout::query()->whereKey($payout->id)->lockForUpdate()->firstOrFail();
 
-            abort_code_unless($locked->status === PayoutStatus::AwaitingApproval, 422, 'payout.not_awaiting_approval');
+            abort_code_unless(GestesDuReversement::approuvable($locked), 422, 'payout.not_awaiting_approval');
             $this->assertItemsStillPaid($locked);
 
             SegregationOfDuties::assertDistinct(
@@ -226,10 +221,13 @@ class PayoutService
             // sans elle, un reversement approuvé ne se payait plus qu'en espèces ou par chèque. Il ne
             // cite qu'une destination du bénéficiaire vérifiée pour l'agence ; elle entre dans
             // l'empreinte figée.
+            // TCK-4008 — à net nul, rien ne part : aucune destination ne se fige, citée ou prévue.
             $cited = $payoutMethodId !== null && $payoutMethodId !== '';
-            $destination = $cited
-                ? $this->approvableDestination($locked, (int) $payoutMethodId)
-                : ($locked->payout_method_id !== null ? PayoutMethod::withTrashed()->find($locked->payout_method_id) : null);
+            $destination = match (true) {
+                GestesDuReversement::sansVersement($locked) => null,
+                $cited => $this->approvableDestination($locked, (int) $payoutMethodId),
+                default => $locked->payout_method_id !== null ? PayoutMethod::withTrashed()->find($locked->payout_method_id) : null,
+            };
 
             // VERIF-594 passe 5, P5-1 — la destination figée est vérifiée pour l'agence, citée ou non :
             // celle citée à la préparation n'était contrôlée que pour son titulaire, si bien que
@@ -277,16 +275,12 @@ class PayoutService
      */
     public function markProcessed(Payout $payout, array $data, User $actor): Payout
     {
-        DB::transaction(function () use ($payout, $data, $actor): void {
+        $heldForApproval = DB::transaction(function () use ($payout, $data, $actor): bool {
             /** @var Payout $locked */
             $locked = Payout::query()->whereKey($payout->id)->lockForUpdate()->firstOrFail();
 
             abort_code_if($locked->status === PayoutStatus::AwaitingApproval, 422, 'payout.awaiting_approval');
-            abort_code_unless(
-                in_array($locked->status, [PayoutStatus::Pending, PayoutStatus::Scheduled, PayoutStatus::Processing], true),
-                422,
-                'payout.cannot_process',
-            );
+            abort_code_unless(GestesDuReversement::payable($locked), 422, 'payout.cannot_process');
             $this->assertItemsStillPaid($locked);
 
             SegregationOfDuties::assertDistinct(
@@ -294,6 +288,18 @@ class PayoutService
                 [$locked->approved_by_id, $locked->beneficiaryUserId()],
                 SegregationOfDuties::STEP_PAY,
             );
+
+            // TCK-3465 (P283.04, ADR-0039 §4) — jamais approuvé, et le seuil du moment l'exige : il attend une
+            // seconde main. Le refus se lève APRÈS la transaction, qui l'annulerait.
+            if ($this->approvalRule->requiresApprovalNow($locked)) {
+                $locked->update([
+                    'status' => PayoutStatus::AwaitingApproval,
+                    // Son attente commence ici, pas à sa création (`RemindDuePayouts::toApprove`).
+                    'metadata' => array_merge($locked->metadata ?? [], ['awaiting_approval_since' => now()->toDateTimeString()]),
+                ]);
+
+                return true;
+            }
 
             $approvedNet = $locked->metadata['approved_net_amount'] ?? null;
             abort_code_if(
@@ -303,46 +309,76 @@ class PayoutService
                 'payout.amount_changed_since_approval',
             );
 
-            $method = $this->paymentMethodOf($data['payment_method'] ?? null, $locked);
-            abort_code_if($method === null, 422, 'payout.payment_method_required');
-
-            $reference = isset($data['transaction_id']) ? trim((string) $data['transaction_id']) : '';
-            abort_code_if($method !== PaymentMethod::Cash && $reference === '', 422, 'payout.reference_required');
-
-            $destination = $this->verifiedDestination($locked, $method, $data['payout_method_id'] ?? null);
-            $this->assertApprovedDestination($locked, $destination);
-            $this->assertNotFreshlyVerifiedBy($locked, $destination, $actor);
+            $versement = GestesDuReversement::sansVersement($locked)
+                // TCK-4008 — net nul : un moyen, une référence ou une destination, prévus ou envoyés, ne s'écrivent pas.
+                ? ['transaction_id' => null, 'payment_method' => null, 'payout_method_id' => null]
+                : $this->versement($locked, $data, $actor);
 
             $locked->update([
                 'status' => PayoutStatus::Completed,
                 'processed_at' => $data['processed_at'] ?? now(),
                 'processed_by_id' => $actor->id,
-                'transaction_id' => $reference !== '' ? $reference : $locked->transaction_id,
-                'payment_method' => $method,
-                'payout_method_id' => $destination?->id ?? $locked->payout_method_id,
                 'notes' => isset($data['notes']) && trim((string) $data['notes']) !== '' ? $data['notes'] : $locked->notes,
-                'metadata' => array_merge(
-                    $locked->metadata ?? [],
-                    $this->disbursement->disburse($locked, $destination, $reference !== '' ? $reference : null),
-                ),
+                ...$versement,
             ]);
 
             // VERIF-594 passe 3, P3-2 — la caution rendue solde SA ligne `deposit_refund` du bail.
-            $this->depositRefundLine($locked)?->update(['status' => PaymentStatus::Paid, 'paid_at' => $locked->processed_at]);
+            $restitution = $this->depositRefundLine($locked);
+            $restitution?->update(['status' => PaymentStatus::Paid, 'paid_at' => $locked->processed_at]);
+            // TCK-4090 — ce que le bailleur avait reçu lui-même et que l'agence vient de rendre se reprend sur ses versements.
+            if ($restitution !== null) {
+                $retenu = (float) (Invoice::query()->whereKey($locked->metadata['invoice_id'] ?? null)->value('total_amount') ?? 0);
+                app(EncaissementDuBailleur::class)->cautionRendueParLAgence($restitution->lease, (float) $restitution->amount + $retenu, $locked->processed_at);
+            }
 
             if ($locked->payee_role === PayeeRole::ServiceProvider && $locked->service_provider_bill_id !== null) {
                 ServiceProviderBill::query()->whereKey($locked->service_provider_bill_id)
                     ->update(['status' => ServiceProviderBillStatus::Paid->value]);
             }
+
+            return false;
         });
 
         $payout->refresh();
+        if ($heldForApproval) {
+            $this->notifyApprovers($payout, Agency::query()->findOrFail($payout->agency_id));
+            abort_code(422, 'payout.awaiting_approval');
+        }
         $this->notifyBeneficiary($payout, NotificationCode::PayoutProcessed, [
             'transaction' => $payout->transaction_id,
             'destination' => $payout->metadata['destination_masked'] ?? null,
         ]);
 
         return $payout;
+    }
+
+    /**
+     * L'argent qui part : moyen, référence, destination vérifiée, et ce que le décaissement en garde.
+     *
+     * @param  array<string,mixed>  $data
+     * @return array<string,mixed>
+     */
+    private function versement(Payout $locked, array $data, User $actor): array
+    {
+        $method = $this->paymentMethodOf($data['payment_method'] ?? null, $locked);
+        abort_code_if($method === null, 422, 'payout.payment_method_required');
+
+        $reference = isset($data['transaction_id']) ? trim((string) $data['transaction_id']) : '';
+        abort_code_if($method !== PaymentMethod::Cash && $reference === '', 422, 'payout.reference_required');
+
+        $destination = $this->verifiedDestination($locked, $method, $data['payout_method_id'] ?? null);
+        $this->assertApprovedDestination($locked, $destination);
+        $this->assertNotFreshlyVerifiedBy($locked, $destination, $actor);
+
+        return [
+            'transaction_id' => $reference !== '' ? $reference : $locked->transaction_id,
+            'payment_method' => $method,
+            'payout_method_id' => $destination?->id ?? $locked->payout_method_id,
+            'metadata' => array_merge(
+                $locked->metadata ?? [],
+                $this->disbursement->disburse($locked, $destination, $reference !== '' ? $reference : null),
+            ),
+        ];
     }
 
     /**
@@ -360,11 +396,7 @@ class PayoutService
             $locked = Payout::query()->whereKey($payout->id)->lockForUpdate()->firstOrFail();
 
             abort_code_if($locked->status === PayoutStatus::AwaitingApproval, 422, 'payout.awaiting_approval');
-            abort_code_if(
-                in_array($locked->status, [PayoutStatus::Completed, PayoutStatus::Cancelled], true),
-                422,
-                'payout.cannot_fail',
-            );
+            abort_code_unless(GestesDuReversement::echouable($locked), 422, 'payout.cannot_fail');
             abort_code_if($reason === '', 422, 'payout.failure_reason_required');
 
             $previous = $locked->status;
@@ -390,11 +422,7 @@ class PayoutService
             /** @var Payout $locked */
             $locked = Payout::query()->whereKey($payout->id)->lockForUpdate()->firstOrFail();
 
-            abort_code_if(
-                in_array($locked->status, [PayoutStatus::Completed, PayoutStatus::Cancelled], true),
-                422,
-                'payout.cannot_cancel'
-            );
+            abort_code_unless(GestesDuReversement::annulable($locked), 422, 'payout.cannot_cancel');
 
             $previous = $locked->status;
             $locked->update(['status' => PayoutStatus::Cancelled]
@@ -413,6 +441,7 @@ class PayoutService
      * @param  list<int>  $billIds
      * @param  array<string,mixed>  $data
      * @param  list<int>  $lateFeeIds  P206.01 — les lignes dont la pénalité réglée est reversée
+     * @param  list<int>  $invoiceIds  P355.01, P355.04 — les factures du bailleur ({@see FacturesDuBailleur})
      */
     private function createLocked(
         User $user,
@@ -424,20 +453,25 @@ class PayoutService
         ?PayoutMethod $destination,
         array $data,
         array $lateFeeIds = [],
+        array $invoiceIds = [],
     ): Payout {
         // ADR-0039 §3 — le point de sérialisation est la LIGNE PARENT (bail, réservation), jamais un
         // `lockForUpdate()` sur un agrégat (piège PostgreSQL n° 2). L'ordre des verrous est fixe.
         // P206.01 — la pénalité se verrouille comme une pièce, par son bail.
         $leasePayments = LeasePayment::query()->whereIn('id', array_merge($leaseIds, $lateFeeIds))->get();
-        Lease::query()->whereIn('id', $leasePayments->pluck('lease_id')->unique()->sort()->values())
+        $leaseIdsOfInvoices = Invoice::query()->whereIn('id', $invoiceIds)->pluck('invoiceable_id');
+        Lease::query()->whereIn('id', $leasePayments->pluck('lease_id')->concat($leaseIdsOfInvoices)->unique()->sort()->values())
             ->orderBy('id')->lockForUpdate()->get(['id']);
         $bookingPayments = BookingPayment::query()->whereIn('id', $bookingIds)->get();
         Booking::query()->whereIn('id', $bookingPayments->pluck('booking_id')->unique()->sort()->values())
             ->orderBy('id')->lockForUpdate()->get(['id']);
         $bills = ServiceProviderBill::query()->whereIn('id', $billIds)->orderBy('id')->lockForUpdate()->get();
+        // P355.01 — la facture se verrouille elle-même : la remettre à payer ne prend que sa ligne.
+        Invoice::query()->whereIn('id', $invoiceIds)->orderBy('id')->lockForUpdate()->get(['id']);
         // TCK-2151 (ADR-0039, amendement du 2026-10-24, point 2.5) — les reprises encore dues de ce
         // bailleur, verrouillées après les pièces et avant la ligne agence, qui reste la dernière.
         $outstanding = $this->clawbacks->outstanding((int) $agency->id, (int) $landlord->id, lock: true);
+        $credits = $this->credits->outstanding((int) $agency->id, (int) $landlord->id, lock: true);
         // VERIF-594 M-1 — la ligne agence en DERNIER (les pièces d'abord, comme la caution rendue) :
         // le cumul des nets non approuvés vers ce bailleur se lit sous son verrou.
         $agency = $this->lockAgency($agency);
@@ -445,14 +479,15 @@ class PayoutService
         // TCK-1158 (P76.03) — `assertItemsInScope()` a lu le statut hors transaction : une pièce
         // remboursée depuis ne se reverse pas. Relu sous les verrous des lignes parentes.
         $leasePayments = LeasePayment::query()->whereIn('id', $leaseIds)->get();
+        $reversables = LeasePayment::query()->whereIn('lease_payments.id', $leaseIds)->where(fn ($q) => $this->calculator->whereReversable($q))->pluck('id')->all();
         $bookingPayments = BookingPayment::query()->whereIn('id', $bookingIds)->get();
         foreach ($leasePayments as $payment) {
-            if ($payment->status !== PaymentStatus::Paid) {
+            if ($payment->status !== PaymentStatus::Paid || $payment->received_by_landlord || ! in_array($payment->id, $reversables, true)) {
                 $this->ineligibleItem('lease_payment_ids', (int) $payment->id);
             }
         }
         foreach ($bookingPayments as $payment) {
-            if ($payment->status !== PaymentStatus::Paid) {
+            if ($payment->status !== PaymentStatus::Paid || $payment->received_by_landlord) {
                 $this->ineligibleItem('booking_payment_ids', (int) $payment->id);
             }
         }
@@ -476,6 +511,12 @@ class PayoutService
         }
         abort_code_if($lateFees->contains(fn (LeasePayment $fee): bool => $fee->late_fee_payout_id !== null), 409, 'payout.already_paid_out');
 
+        $invoices = FacturesDuBailleur::reglees()->whereIn('invoices.id', $invoiceIds)->with('invoiceable')->get();
+        foreach (array_diff($invoiceIds, $invoices->modelKeys()) as $id) {
+            $this->ineligibleItem('invoice_ids', (int) $id);
+        }
+        abort_code_if($invoices->contains(fn (Invoice $invoice): bool => $invoice->landlord_payout_id !== null), 409, 'payout.already_paid_out');
+
         // Relu sous verrou : une pièce reversée entre la vérification et le verrou rend 409. La
         // course que ce test ne voit pas, l'index unique la refuse — et elle devient 409 aussi.
         $alreadyOut = ($leaseIds !== [] && DB::table('payout_lease_payment')->whereIn('lease_payment_id', $leaseIds)->exists())
@@ -485,23 +526,30 @@ class PayoutService
 
         $computation = $this->calculator->compute(
             $agency,
-            $leasePayments->load('lease:id,reference_number,property_id,commission_rate'),
+            $leasePayments->load(PayoutCalculator::BAIL),
             $bookingPayments->load('booking:id,reference_number,property_id'),
             $bills,
             [],
-            $lateFees->load('lease:id,reference_number,property_id,commission_rate'),
+            $lateFees->load(PayoutCalculator::BAIL),
+            [],
+            $invoices,
         );
         $totals = $computation['totals'];
         // TCK-2151 (point 2.6) — `net_negative` ne juge que le net AVANT reprise. La reprise s'impute
         // à hauteur de ce net, de la plus ancienne à la plus récente ; le reliquat passe au suivant.
-        abort_code_if($totals['net'] < 0, 422, 'payout.net_negative');
-        [$imputations, $clawedBack] = $this->clawbacks->plan($outstanding, $totals['net']);
-        $net = Currency::roundAmount($totals['net'] - $clawedBack, $computation['currency']);
+        // P351.03 (ADR-0159, point 5) — ce que l'agence doit au bailleur s'ajoute, sur sa propre ligne, avant la reprise.
+        $credited = round((float) $credits->sum('amount'), 2);
+        $avantReprise = round($totals['net'] + $credited, 2);
+        abort_code_if($avantReprise < 0, 422, 'payout.net_negative');
+        ['imputations' => $imputations, 'clawback' => $clawedBack, 'net' => $net] = $this->clawbacks->applyTo($outstanding, $avantReprise, $computation['currency']);
+        // P283.03 (TCK-3481 ; ADR-0039, amendement du 2026-12-24, point 3) — recalculé sous les verrous : un net qui
+        // n'est plus celui que l'agent a lu ne s'écrit pas, il se relit.
+        abort_code_if(isset($data['expected_net']) && round((float) $data['expected_net'], 2) !== round($net, 2), 409, 'payout.net_changed');
 
         $paidAt = $leasePayments->pluck('paid_at')->concat($bookingPayments->pluck('paid_at'))
-            ->concat($lateFees->pluck('late_fee_paid_at'))->filter();
-        $leaseOrigin = $bookingPayments->isEmpty() ? $leasePayments->pluck('lease_id')->concat($lateFees->pluck('lease_id'))->unique() : collect();
-        $bookingOrigin = $leasePayments->isEmpty() && $lateFees->isEmpty() ? $bookingPayments->pluck('booking_id')->unique() : collect();
+            ->concat($lateFees->pluck('late_fee_paid_at'))->concat($invoices->pluck('paid_at'))->filter();
+        $leaseOrigin = $bookingPayments->isEmpty() ? $leasePayments->pluck('lease_id')->concat($lateFees->pluck('lease_id'))->concat($invoices->pluck('invoiceable_id'))->unique() : collect();
+        $bookingOrigin = $leasePayments->isEmpty() && $lateFees->isEmpty() && $invoices->isEmpty() ? $bookingPayments->pluck('booking_id')->unique() : collect();
 
         // TCK-2909 — acompte ou solde DU MOIS, jugé ici, sous les verrous des pièces : reste-t-il, après
         // celles que ce reversement porte, un encaissement reversable de ce bailleur dans cette agence
@@ -525,13 +573,14 @@ class PayoutService
             'nature' => $nature->value,
             'issued_by_id' => $user->id,
             'reference_number' => ReferenceNumberGenerator::payout(),
-            'status' => $this->initialStatus($agency, $net, $data['scheduled_at'] ?? null, PayeeRole::Landlord, (int) $landlord->id)->value,
+            'status' => $this->initialStatus($agency, $net, $agency->currency, $data['scheduled_at'] ?? null, PayeeRole::Landlord, (int) $landlord->id)->value,
             'period_start' => $data['period_start'] ?? $this->dateOf($paidAt->min()),
             'period_end' => $periodEnd,
             'gross_amount' => $totals['gross'],
             'commission_amount' => $totals['commission'],
             'fees_amount' => $totals['fees'] > 0 ? $totals['fees'] : null,
             'clawback_amount' => $clawedBack > 0 ? $clawedBack : null,
+            'credit_amount' => $credited > 0 ? $credited : null,
             'net_amount' => $net,
             'currency' => $computation['currency'],
             'payment_method' => $data['payment_method'] ?? null,
@@ -562,7 +611,16 @@ class PayoutService
                 'late_fee_payout_commission_amount' => $line['commission'],
             ]);
         }
+        foreach ($computation['lines']['lease_invoices'] as $line) {
+            DB::table('invoices')->where('id', (int) $line['id'])->whereNull('landlord_payout_id')->update([
+                'landlord_payout_id' => $payout->id,
+                'landlord_payout_amount' => $line['amount'],
+                'landlord_payout_commission_rate' => $line['commission_rate'],
+                'landlord_payout_commission_amount' => $line['commission'],
+            ]);
+        }
         $this->clawbacks->impute($payout, $imputations);
+        $this->credits->attach($payout, $credits);
 
         return $payout;
     }
@@ -613,31 +671,37 @@ class PayoutService
      */
     private function assertItemsInScope(Agency $agency, User $landlord, array $leaseIds, array $bookingIds, array $billIds): void
     {
-        $leaseTypes = array_map(fn ($t) => $t->value, PayoutCalculator::LEASE_TYPES);
-        $leasePayments = LeasePayment::query()->with('lease:id,agency_id,landlord_id')->whereIn('id', $leaseIds)->get()->keyBy('id');
+        $reversables = LeasePayment::query()->whereIn('lease_payments.id', $leaseIds)->where(fn ($q) => $this->calculator->whereReversable($q))->pluck('id')->all();
+        $leasePayments = LeasePayment::query()->with('lease:id,agency_id,landlord_id,held_by_agency')->whereIn('id', $leaseIds)->get()->keyBy('id');
         foreach ($leaseIds as $id) {
             $payment = $leasePayments->get($id);
             if ($payment === null || $payment->lease === null
                 || (int) $payment->lease->agency_id !== (int) $agency->id
-                || (int) $payment->lease->landlord_id !== (int) $landlord->id) {
+                || (int) $payment->lease->landlord_id !== (int) $landlord->id
+                || ! PiecesGardees::reversableA($landlord, (int) $agency->id, $payment->lease)) {
                 $this->foreignItem('lease_payment_ids', $id);
             }
-            if ($payment->status !== PaymentStatus::Paid || ! in_array($payment->payment_type?->value, $leaseTypes, true)) {
+            if ($payment->status !== PaymentStatus::Paid || $payment->received_by_landlord || ! in_array($id, $reversables, true)) {
                 $this->ineligibleItem('lease_payment_ids', $id);
             }
         }
 
         $bookingTypes = array_map(fn ($t) => $t->value, PayoutCalculator::BOOKING_TYPES);
-        $bookingPayments = BookingPayment::query()->with('booking:id,agency_id,property_id', 'booking.property:id,user_id')
+        $bookingPayments = BookingPayment::query()->with([
+            'booking:id,agency_id,property_id',
+            // TCK-3247 — le bien supprimé compris, comme la préparation : ses encaissements restent dus à son bailleur.
+            'booking.property' => fn ($q) => $q->withTrashed()->select(['id', 'user_id', 'held_by_agency']),
+        ])
             ->whereIn('id', $bookingIds)->get()->keyBy('id');
         foreach ($bookingIds as $id) {
             $payment = $bookingPayments->get($id);
             if ($payment === null || $payment->booking === null
                 || (int) $payment->booking->agency_id !== (int) $agency->id
-                || (int) $payment->booking->property?->user_id !== (int) $landlord->id) {
+                || (int) $payment->booking->property?->user_id !== (int) $landlord->id
+                || ! PiecesGardees::reversableA($landlord, (int) $agency->id, $payment->booking->property)) {
                 $this->foreignItem('booking_payment_ids', $id);
             }
-            if ($payment->status !== PaymentStatus::Paid || ! in_array($payment->payment_type?->value, $bookingTypes, true)) {
+            if ($payment->status !== PaymentStatus::Paid || $payment->received_by_landlord || ! in_array($payment->payment_type?->value, $bookingTypes, true)) {
                 $this->ineligibleItem('booking_payment_ids', $id);
             }
         }
@@ -649,12 +713,14 @@ class PayoutService
         // TCK-2154 (P200.02) — un acompte à rembourser au client ne se reverse pas au bailleur.
         $this->assertNotHeldForRefund($bookingIds);
 
-        $bills = ServiceProviderBill::query()->with('property:id,user_id')->whereIn('id', $billIds)->get()->keyBy('id');
+        $bills = ServiceProviderBill::query()
+            ->with(['property' => fn ($q) => $q->withTrashed()->select(['id', 'user_id', 'held_by_agency'])])->whereIn('id', $billIds)->get()->keyBy('id');
         foreach ($billIds as $id) {
             $bill = $bills->get($id);
             if ($bill === null
                 || (int) $bill->agency_id !== (int) $agency->id
-                || (int) $bill->property?->user_id !== (int) $landlord->id) {
+                || (int) $bill->property?->user_id !== (int) $landlord->id
+                || ! PiecesGardees::reversableA($landlord, (int) $agency->id, $bill->property)) {
                 $this->foreignItem('service_provider_bill_ids', $id);
             }
             if (! $this->billImputable($bill)) {
@@ -688,12 +754,13 @@ class PayoutService
             return;
         }
 
-        $rows = LeasePayment::query()->with('lease:id,agency_id,landlord_id')->whereIn('id', $lateFeeIds)->get()->keyBy('id');
+        $rows = LeasePayment::query()->with('lease:id,agency_id,landlord_id,held_by_agency')->whereIn('id', $lateFeeIds)->get()->keyBy('id');
         foreach ($lateFeeIds as $id) {
             $row = $rows->get($id);
             if ($row === null || $row->lease === null
                 || (int) $row->lease->agency_id !== (int) $agency->id
-                || (int) $row->lease->landlord_id !== (int) $landlord->id) {
+                || (int) $row->lease->landlord_id !== (int) $landlord->id
+                || ! PiecesGardees::reversableA($landlord, (int) $agency->id, $row->lease)) {
                 $this->foreignItem('late_fee_lease_payment_ids', $id);
             }
         }
@@ -705,6 +772,31 @@ class PayoutService
         foreach ($lateFeeIds as $id) {
             if (! in_array($id, $eligible, true)) {
                 $this->ineligibleItem('late_fee_lease_payment_ids', $id);
+            }
+        }
+    }
+
+    /**
+     * P355.01, P355.04 — la facture citée est celle d'un bail de ce bailleur dans cette agence, réglée, et encaissée par
+     * l'agence. Déjà prise : la relecture sous verrou rend 409.
+     *
+     * @param  list<int>  $invoiceIds
+     */
+    private function assertInvoicesInScope(Agency $agency, User $landlord, array $invoiceIds): void
+    {
+        if ($invoiceIds === []) {
+            return;
+        }
+
+        $theirs = $this->calculator->leaseInvoices((int) $agency->id, (int) $landlord->id, null, null, false)->whereIn('invoices.id', $invoiceIds)->get()->keyBy('id');
+        $eligible = $this->calculator->exceptInvoicesAwaitingPlatform(FacturesDuBailleur::reglees()->whereIn('invoices.id', $invoiceIds), $agency)->get()->modelKeys();
+        foreach ($invoiceIds as $id) {
+            $lease = $theirs->get($id)?->invoiceable;
+            if (! $lease instanceof Lease || ! PiecesGardees::reversableA($landlord, (int) $agency->id, $lease)) {
+                $this->foreignItem('invoice_ids', $id);
+            }
+            if (! in_array($id, $eligible, true)) {
+                $this->ineligibleItem('invoice_ids', $id);
             }
         }
     }
@@ -722,7 +814,10 @@ class PayoutService
     private function assertItemsStillPaid(Payout $payout): void
     {
         $changed = $payout->leasePayments()->where('lease_payments.status', '!=', PaymentStatus::Paid->value)->exists()
-            || $payout->bookingPayments()->where('booking_payments.status', '!=', PaymentStatus::Paid->value)->exists();
+            // P362.02 (ADR-0174, point 6) — une vente annulée, ou un bien qui n'est plus « Vendu » : l'argent est à l'acheteur.
+            || $payout->leasePayments()->whereNot(fn ($q) => $this->calculator->whereReversable($q))->exists()
+            || $payout->bookingPayments()->where('booking_payments.status', '!=', PaymentStatus::Paid->value)->exists()
+            || Invoice::query()->where('landlord_payout_id', $payout->id)->where('status', '!=', InvoiceStatus::Paid->value)->exists();
 
         abort_code_if($changed || $this->refundedSincePreparation($payout), 422, 'payout.items_changed');
     }
@@ -739,14 +834,17 @@ class PayoutService
         // P206.01 et P206.04 — la pénalité prise par ce reversement est une ligne de son brut, et sa
         // part rendue depuis la préparation se voit comme celle d'une pièce.
         $lateFees = LeasePayment::query()->where('late_fee_payout_id', $payout->id)->get(['late_fee_amount', 'late_fee_refund_amount']);
+        $invoices = Invoice::query()->where('landlord_payout_id', $payout->id)->get();
         $items = $leases->concat($bookings);
         if (! $items->contains(fn ($item): bool => (float) ($item->refund_amount ?? 0) > 0)
-            && ! $lateFees->contains(fn ($fee): bool => (float) ($fee->late_fee_refund_amount ?? 0) > 0)) {
+            && ! $lateFees->contains(fn ($fee): bool => (float) ($fee->late_fee_refund_amount ?? 0) > 0)
+            && ! $invoices->contains(fn (Invoice $invoice): bool => InvoiceRefundNote::of($invoice->metadata) !== null)) {
             return false;
         }
 
         $gross = $items->sum(fn ($item): float => max(0.0, (float) $item->amount - (float) ($item->refund_amount ?? 0)))
-            + $lateFees->sum(fn ($fee): float => max(0.0, (float) $fee->late_fee_amount - (float) ($fee->late_fee_refund_amount ?? 0)));
+            + $lateFees->sum(fn ($fee): float => max(0.0, (float) $fee->late_fee_amount - (float) ($fee->late_fee_refund_amount ?? 0)))
+            + $invoices->sum(fn (Invoice $invoice): float => FacturesDuBailleur::gardee($invoice));
 
         return Currency::roundAmount($gross, $payout->currency) < (float) $payout->gross_amount;
     }
@@ -919,9 +1017,9 @@ class PayoutService
      * L'état de naissance d'une sortie d'argent : `awaiting_approval` quand {@see PayoutApprovalRule}
      * l'exige, sinon `scheduled` ou `pending`. `$agency` est la ligne relue sous verrou.
      */
-    public function initialStatus(Agency $agency, float $net, mixed $scheduledAt, PayeeRole $role, ?int $beneficiaryKey): PayoutStatus
+    public function initialStatus(Agency $agency, float $net, Currency|string|null $currency, mixed $scheduledAt, PayeeRole $role, ?int $beneficiaryKey): PayoutStatus
     {
-        if ($this->approvalRule->requiresApproval($agency, $net, $role, $beneficiaryKey)) {
+        if ($this->approvalRule->requiresApproval($agency, $net, $currency, $role, $beneficiaryKey)) {
             return PayoutStatus::AwaitingApproval;
         }
 
@@ -982,6 +1080,18 @@ class PayoutService
             ])
             ->event('deposit_refund_reversed')
             ->log('deposit_refund_reversed');
+
+        // P355.03 — l'avis « restitution enregistrée » ne vaut plus : les deux parties l'apprennent.
+        DB::afterCommit(fn () => rescue(function () use ($lease, $payout): void {
+            $lease->loadMissing(['tenant.user', 'landlord', 'property']);
+            foreach (collect([$lease->tenant?->user, $lease->landlord])->filter()->unique('id') as $partie) {
+                app(NotificationService::class)->send($partie, NotificationCode::LeaseDepositRefundReversed, [
+                    'amount' => NotificationRenderer::money($payout->net_amount, $payout->currency),
+                    'reference' => $lease->reference_number ?? '#'.$lease->id,
+                    'property' => $lease->property?->title,
+                ], NotificationTarget::of('lease', $lease->id));
+            }
+        }));
     }
 
     /**
@@ -1039,12 +1149,19 @@ class PayoutService
         ServiceProviderBill::query()->where('imputed_payout_id', $payout->id)->update(['imputed_payout_id' => null]);
         // TCK-2151 (point 2.7) — ses reprises reviennent, comme ses pièces.
         $this->clawbacks->release($payout);
+        $this->credits->release($payout);
         // P206.01 — la pénalité redevient reversable, sa copie s'efface avec le rattachement.
         DB::table('lease_payments')->where('late_fee_payout_id', $payout->id)->update([
             'late_fee_payout_id' => null,
             'late_fee_payout_amount' => null,
             'late_fee_payout_commission_rate' => null,
             'late_fee_payout_commission_amount' => null,
+        ]);
+        DB::table('invoices')->where('landlord_payout_id', $payout->id)->update([
+            'landlord_payout_id' => null,
+            'landlord_payout_amount' => null,
+            'landlord_payout_commission_rate' => null,
+            'landlord_payout_commission_amount' => null,
         ]);
     }
 
@@ -1055,11 +1172,7 @@ class PayoutService
             return;
         }
 
-        $excluded = array_filter([(int) $payout->issued_by_id, $payout->beneficiaryUserId()]);
-        $recipients = $this->approvers->holders($agency)
-            ->reject(fn (User $user): bool => in_array((int) $user->id, $excluded, true));
-
-        foreach ($recipients as $recipient) {
+        foreach ($this->approvers->othersFor($payout, $agency) as $recipient) {
             $this->notifications()->send($recipient, NotificationCode::PayoutAwaitingApproval, self::notificationParams($payout), NotificationTarget::of('payout_approvals')->forAgency($agency->id));
         }
     }

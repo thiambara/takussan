@@ -8,12 +8,14 @@ import { ListeDeSecurite, RangeeDeSecurite } from './security/RangeeDeSecurite';
 import { TwoFactorSection } from './security/TwoFactorSection';
 import { PhoneVerificationSection } from './security/PhoneVerificationSection';
 import { ActiveSessionsSection } from './security/ActiveSessionsSection';
+import { ComptesConnectesSection } from './security/ComptesConnectesSection';
 
 /**
  * TCK-069 — Sécurité du profil :
  *  - Email vérifié (lecture seule)
  *  - Authentification à deux facteurs (TOTP + recovery codes)
  *  - Vérification du téléphone par OTP SMS
+ *  - Comptes connectés : Google, Facebook (P296.06, TCK-3602)
  *  - Sessions actives (liste + révocation)
  *
  * TCK-080 — Suppression de compte (RGPD) avec délai de grâce.
@@ -31,7 +33,7 @@ export function ProfileSecuritySection() {
   return (
     <section aria-label={t('title')} className="grid gap-5">
       <ListeDeSecurite>
-        <TwoFactorSection enabled={Boolean(user?.two_factor_enabled)} />
+        <TwoFactorSection enabled={Boolean(user?.two_factor_enabled)} imposee={user?.two_factor_mandatory === true} />
         <PhoneVerificationSection phone={user?.phone ?? null} phoneVerified={Boolean(user?.phone_verified_at)} />
         <RangeeDeSecurite
           icone={sansAdresse || !emailVerified ? Mail : Check}
@@ -45,6 +47,7 @@ export function ProfileSecuritySection() {
         />
       </ListeDeSecurite>
 
+      <ComptesConnectesSection />
       <ActiveSessionsSection />
       {/* TCK-2635 — la suppression du compte a sa page (`/app/profile/delete-account`,
           `SuppressionDuCompte`), en dernier du sommaire, jamais au milieu de la sécurité. */}

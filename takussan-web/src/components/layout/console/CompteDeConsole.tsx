@@ -2,7 +2,6 @@
 
 import { useId } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { ChevronRight, ChevronsUpDown, ExternalLink, KeyRound, LogOut, UserRound } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
@@ -10,10 +9,10 @@ import { PastilleDeNiveau } from '@/components/admin/super/briques/PastilleDeNiv
 import { usePlatformAbilities } from '@/components/admin/super/PlatformAbilitiesProvider';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useAuth } from '@/context/AuthContext';
+import { useSeDeconnecter } from '@/hooks/useSeDeconnecter';
 import { useChangementDeLangue } from '@/hooks/useChangementDeLangue';
 import { useQuery } from '@tanstack/react-query';
 import { LOCALES, LOCALE_LABELS, LOCALE_SHORT, type Locale } from '@/i18n/config';
-import { hrefLocalise } from '@/i18n/navigation';
 import { espacesAProposer } from '@/lib/espaces';
 import { initialesDe, libelleDe } from '@/lib/identite';
 import { CLE_ESPACES_DU_COMPTE, fetchEspacesDuCompte } from '@/lib/queries/super-admin-coque';
@@ -76,8 +75,7 @@ interface LignesDuCompteProps {
 export function LignesDuCompte({ taille, fermer }: LignesDuCompteProps) {
   const t = useTranslations('nav.superAdmin.coque.compte');
   const tNav = useTranslations('nav');
-  const router = useRouter();
-  const { logout } = useAuth();
+  const seDeconnecter = useSeDeconnecter();
   const locale = useLocale() as Locale;
   const langue = useChangementDeLangue();
   const espace = useEspaceTakussan();
@@ -138,8 +136,7 @@ export function LignesDuCompte({ taille, fermer }: LignesDuCompteProps) {
         className={cn(ligne, pouce && 'text-destructive')}
         onClick={() => {
           fermer();
-          // TCK-509 / TCK-633 (AC3) — comme `UserMenu` : cookie ET jeton tombent ensemble, puis l'accueil public.
-          void logout().then(() => router.replace(hrefLocalise('/', locale)));
+          void seDeconnecter();
         }}
       >
         <LogOut className={cn(icone, pouce && 'text-destructive')} strokeWidth={1.6} aria-hidden="true" />

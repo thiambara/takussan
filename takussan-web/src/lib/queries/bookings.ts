@@ -38,8 +38,10 @@ const LIST_FIELDS: string[] = [
   // colonnes de `BookingResource::CHAMPS_DE_L_ECHEANCE` (status, agency_id, created_at, ci-dessus) ;
   // la caution en mois dit le détail d'une candidature (« Entrée 1er déc. · caution 2 mois »).
   // `dossier` n'est pas une colonne : il sort sans être demandé, sa complétude seule (jamais les pièces).
+  // `offer_expires_at` (TCK-3537) : la date choisie par le client borne l'échéance après une contre-offre.
   'expires_at',
   'expired_at',
+  'offer_expires_at',
   'security_deposit_months',
 ];
 
@@ -76,6 +78,8 @@ export type UseBookingsParams = FiltresDesReservations & {
   per_page?: number;
   /** TCK-2594 — inclure le client (nom, téléphone) : la liste du personnel. */
   avecClient?: boolean;
+  /** TCK-3135 (ADR-0139 § 5) — `include=abilities` : la liste sert `cancel` pour ce lecteur. */
+  avecGestes?: boolean;
   /** `false` : la lecture attend (la nature ou le statut ouvert dépend encore des compteurs). */
   enabled?: boolean;
 };
@@ -86,7 +90,8 @@ export function useBookings(params: UseBookingsParams = {}) {
       bookings: LIST_FIELDS,
       // `main_photo_url` is computed (Spatie media library), not a DB column —
       // omit from sparse fieldset; PropertyResource emits it anyway.
-      properties: ['id', 'title', 'slug', 'price', 'currency', 'contract_type', 'rent_period'],
+      // `status` (TCK-3769) : une contre-offre ne s'accepte plus sur un bien vendu ou archivé.
+      properties: ['id', 'title', 'slug', 'status', 'price', 'currency', 'contract_type', 'rent_period'],
       ...(params.avecClient ? { customers: LIST_CUSTOMER_FIELDS } : {}),
     },
     filter: {
@@ -94,7 +99,7 @@ export function useBookings(params: UseBookingsParams = {}) {
       ...(params.status ? { status: params.status } : {}),
       ...filtresCommuns(params),
     },
-    include: params.avecClient ? ['property', 'customer'] : ['property'],
+    include: ['property', ...(params.avecClient ? ['customer'] : []), ...(params.avecGestes ? ['abilities'] : [])],
     sort: ['-created_at'],
     page: params.page ?? 1,
     per_page: params.per_page ?? 20,
@@ -176,6 +181,11 @@ export type CreateBookingPaymentPayload = {
   payment_method?: (typeof PAYMENT_METHOD_VALUES)[number];
   // TCK-2892 — `other` exige `notes`.
   payment_type?: 'deposit' | 'advance' | 'fee' | 'security_deposit' | 'other';
+  /** P349.08 — le jour reçu ; absent, l'API horodate à l'instant. */
+  paid_at?: string;
+  /** ADR-0160, point 4 — passer outre un paiement en ligne ouvert sur la réservation, motif à l'appui. */
+  override_open_checkout?: true;
+  override_reason?: string;
   /**
    * TCK-172 — set to `pending` for the customer self-service gateway flow. TCK-1266 — sans
    * `cancelled`, que `StoreBookingPaymentRequest` refuse. TCK-1311 — ni `refunded` : une ligne
@@ -241,6 +251,8 @@ export function useCreateBookingPayment(bookingId: number) {
     {
       // TCK-1400 (ADR-0072) — renvoyé après une réponse perdue, l'acompte n'est encaissé qu'une fois.
       idempotence: true,
+      // « Régler » s'efface quand le paiement ouvert est lu : un second clic en ouvrirait un autre.
+      attendreLaRelecture: true,
       invalidate: [
         ['bookings', 'detail', bookingId],
         ['bookings', 'list'],
@@ -253,6 +265,8 @@ export type RefundBookingPaymentPayload = {
   paymentId: number;
   refund_amount: number;
   refund_reason?: string;
+  /** P351.03 — qui rend l'argent : exigé du bailleur, jamais envoyé par le personnel. */
+  returned_by?: 'landlord' | 'agency';
 };
 
 /**
@@ -260,12 +274,47 @@ export type RefundBookingPaymentPayload = {
  * route qui n'avait aucun appelant. Réservé au personnel titulaire de `bookings.refund`, au
  * bailleur direct et au super-admin : le détail l’annonce par `abilities.refund` (TCK-3007).
  */
+/** TCK-3742 (P320.02) — « Doublon remboursé » d'un paiement de réservation, sous second facteur ; 409 s'il n'y a rien à constater. */
+export function useMarkBookingDuplicateRefunded(bookingId: number) {
+  return useApiMutation<ApiResponse<BookingPayment>, { paymentId: number }>(
+    {
+      path: ({ paymentId }) => cheminApi`/api/booking-payments/${paymentId}/duplicate-refunded`,
+      method: 'POST',
+      body: () => ({}),
+    },
+    {
+      relireSurErreur: true,
+      invalidate: [
+        ['bookings', 'detail', bookingId],
+        ['bookings', 'list'],
+      ],
+    },
+  );
+}
+
+/** P349.06 — « Saisi par erreur » : un paiement entré à la main s'annule, motif obligatoire. Aucun argent rendu. */
+export function useAnnulBookingPayment(bookingId: number) {
+  return useApiMutation<ApiResponse<BookingPayment>, { paymentId: number; reason: string }>(
+    {
+      path: ({ paymentId }) => cheminApi`/api/booking-payments/${paymentId}/annul`,
+      method: 'POST',
+      body: ({ reason }) => ({ reason }),
+    },
+    {
+      invalidate: [
+        ['bookings', 'detail', bookingId],
+        ['bookings', 'list'],
+      ],
+    },
+  );
+}
+
 export function useRefundBookingPayment(bookingId: number) {
   return useApiMutation<ApiResponse<BookingPayment>, RefundBookingPaymentPayload>(
     {
       path: ({ paymentId }) => cheminApi`/api/booking-payments/${paymentId}/refund`,
       method: 'POST',
-      body: ({ refund_amount, refund_reason }) => ({ refund_amount, refund_reason }),
+      body: ({ refund_amount, refund_reason, returned_by }) => ({ refund_amount, refund_reason, returned_by }),
     },
     {
       invalidate: [

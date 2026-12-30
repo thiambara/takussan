@@ -59,3 +59,23 @@ export function PhotosDuBien({ property, forme, className }: { readonly property
     </div>
   );
 }
+
+/**
+ * P257.03 — les photos du bien pour qui les lit sans les gérer : la section « Médias » de l'agent sur le bien d'un
+ * collègue (TCK-587, M1 : il relit et publie). Les gestes sont à `PropertyMediaPanel`, pour qui modifie le bien.
+ */
+export function ToutesLesPhotos({ property }: { readonly property: PropertyDetail }) {
+  const t = useTranslations('propertyDashboard.media');
+  return (
+    <section className="rounded-xl bg-card p-6" aria-label={t('title')}>
+      <h2 className="text-base font-semibold text-foreground">{t('title')}</h2>
+      <ul className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+        {(property.photos ?? []).map((photo, i) => (
+          <li key={i} className="relative aspect-square overflow-hidden rounded-lg border border-border bg-muted">
+            <Image src={photo.preview} alt="" fill sizes="(min-width: 64rem) 25vw, 50vw" className="object-cover" />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

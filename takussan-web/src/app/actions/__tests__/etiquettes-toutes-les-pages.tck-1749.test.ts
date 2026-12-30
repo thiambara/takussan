@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * TCK-1749 (P171.06) — les étiquettes CRM de la liste client, les équipements des deux pages de
  * bien et la console des étiquettes lisent TOUTES les pages.

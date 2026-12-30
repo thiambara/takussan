@@ -37,9 +37,19 @@ class SyncAgencyPropertiesSearchIndex implements ShouldQueue
 
     public array $backoff = [30, 120];
 
+    /**
+     * TCK-3296 (P256.04) — l'agence était-elle active juste avant l'écriture ? Sinon ses biens
+     * n'étaient pas en ligne, et leur sortie n'est pas à notifier. Faux par défaut, donc aussi pour
+     * un job mis en file avant ce champ.
+     */
+    public bool $etaitPublique = false;
+
     public function __construct(
         public readonly int $agencyId,
-    ) {}
+        bool $etaitPublique = false,
+    ) {
+        $this->etaitPublique = $etaitPublique;
+    }
 
     public function handle(): void
     {
@@ -59,7 +69,27 @@ class SyncAgencyPropertiesSearchIndex implements ShouldQueue
                 // l'observateur et `makeAllSearchable` le font) : sans ce filtre, la levée
                 // indexerait les brouillons et les biens privés de l'agence.
                 $publique ? $biens->filter->shouldBeSearchable()->searchable() : $biens->unsearchable();
-                RevalidatePublicPropertyPage::dispatch($biens->pluck('slug')->filter()->values()->all());
+                RevalidatePublicPropertyPage::dispatch(
+                    $biens->pluck('slug')->filter()->values()->all(),
+                    $this->slugsPublics($biens->modelKeys(), $publique),
+                );
             });
+    }
+
+    /**
+     * Les biens en ligne maintenant, ou qui l'étaient avant que l'agence quitte `active`.
+     *
+     * @param  list<int>  $ids
+     * @return list<string>
+     */
+    private function slugsPublics(array $ids, bool $publique): array
+    {
+        if (! $publique && ! $this->etaitPublique) {
+            return [];
+        }
+
+        return Property::query()->whereKey($ids)
+            ->when($publique, fn ($q) => $q->public(), fn ($q) => $q->publicBarringAgency())
+            ->pluck('slug')->filter()->map(fn ($s) => (string) $s)->values()->all();
     }
 }

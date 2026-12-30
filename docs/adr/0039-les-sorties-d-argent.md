@@ -1,6 +1,13 @@
 # ADR-0039 — Les sorties d'argent : brut calculé, bénéficiaire explicite, quatre yeux, décaissement manuel tracé, factures numérotées à l'émission
 
-- **Statut** : Accepté, **amendé le 2026-10-23** (cf. § *Amendement du 2026-10-23 — le remboursement déjà sorti devient un `Payout` constaté*), **le 2026-10-24** (cf. § *Amendement du 2026-10-24 — la reprise au bailleur, le relevé lu par la copie, la pénalité de retard reversée*), **le 2026-10-25** (cf. § *Amendement du 2026-10-25 — la facture d'une intervention contestée ou annulée*) le même jour (cf. § *Amendement du 2026-10-25 — le relevé envoyé est conservé*) et encore le même jour (cf. § *Amendement du 2026-10-25 — l'échéance de caution, et la restitution bornée à la caution encaissée*)
+- **Statut** : Accepté, **amendé le 2026-10-23** (cf. § *Amendement du 2026-10-23 — le remboursement déjà sorti devient un `Payout` constaté*), **le 2026-10-24** (cf. § *Amendement du 2026-10-24 — la reprise au bailleur, le relevé lu par la copie, la pénalité de retard reversée*), **le 2026-10-25** (cf. § *Amendement du 2026-10-25 — la facture d'une intervention contestée ou annulée*) le même jour (cf. § *Amendement du 2026-10-25 — le relevé envoyé est conservé*) et encore le même jour (cf. § *Amendement du 2026-10-25 — l'échéance de caution, et la restitution bornée à la caution encaissée*), et **le 2026-12-23** (cf. § *Amendement du 2026-12-23 — une agence, une devise*)
+- **Amendé aussi le 2026-12-23** : qui compte comme approbateur (§ 4) (cf. l'amendement daté de ce jour)
+- **Amendé le 2026-12-24** : le rappel d'un reversement à approuver, et l'avertissement quand il ne reste qu'un super-admin (cf. l'amendement daté de ce jour)
+- **Amendé aussi le 2026-12-24** : le taux figé à l'encaissement, le net relu, le seuil rejugé au paiement, et qui a approuvé (§ 4) (cf. l'amendement daté de ce jour)
+- **Amendé aussi le 2026-12-25** : le délai de grâce d'un bail signé après son début, l'échéancier d'un bail sans fin, et le relevé rattrapé d'un mois (cf. l'amendement daté de ce jour)
+- **Amendé aussi le 2026-12-25** : la date d'un paiement en ligne et d'un remboursement (cf. le dernier amendement)
+- **Amendé le 2026-12-26** : l'état d'une destination dit au titulaire agence par agence, et une échéance de loyer abandonnée (cf. l'amendement daté de ce jour)
+- **Amendé aussi le 2026-12-26** : l'indemnité de départ anticipé et la retenue sur caution reviennent au bailleur (cf. le dernier amendement) ; qui détient une somme, et ce que devient un doublon : [ADR-0159](0159-l-argent-est-tenu-par-celui-qui-l-a-recu.md)
 - **Date** : 2026-10-07
 - **Tickets** : [TCK-594](../backlog/tickets/done/TCK-594-sorties-d-argent-calculees-et-validees.md), [TCK-2270](../backlog/tickets/done/TCK-2270-facture-d-intervention-contestee-ou-annulee.md) (amendement du 2026-10-25), [TCK-2375](../backlog/tickets/done/TCK-2375-echeance-de-caution-et-restitution-bornee.md) (amendement du 2026-10-25 sur la caution)
 - **Précise** : le principe non négociable n° 3 (« le montant est décimal en base, entier ×100 à la
@@ -1290,3 +1297,128 @@ encaissée par la plateforme avant ce changement.
 1. **`payouts.nature`** est écrite à la création et jamais recalculée : `advance` (acompte) quand, après les pièces que porte un reversement au bailleur, l'agence détient encore pour ce bailleur un encaissement reversable qu'aucun reversement ne porte (la règle de la préparation, `PayoutCalculator`), encaissé au plus tard à la fin du mois de la période du reversement (`period_end`) ; `balance` (solde) sinon. Un loyer d'octobre ne fait pas du reversement de septembre un acompte ; les pénalités de retard n'y comptent pas. Les autres se lisent de leurs colonnes : `refund` (remboursement constaté), `deposit_refund` (restitution au locataire), `provider_bill` (facture de prestataire). La migration ne remplit que ces trois-là ; un reversement au bailleur antérieur reste `null`, sa nature ne se relit nulle part.
 2. **L'avis de versement** (`GET /api/payouts/{payout}/notice/pdf`) : agence, bailleur, référence, nature, période, montants (`@currency`, XOF sans sous-unité), moyen et destination **masquée** (§ 6), date du versement. Lu sous `PayoutPolicy::view` ; seul un reversement **au bailleur** et **terminé** en a un (422 `payout.notice_unavailable` sinon, après l'autorisation).
 3. Gardes : `PayoutNoticePdfTest`, vérifiée par ablation.
+
+## Amendement du 2026-12-23 — une agence, une devise
+
+Décision du porteur du 2026-12-23 (« ok, valide tout selon tes recommandations »), sur les pistes P268.01, P268.03, P268.04 et P268.05.
+
+1. **Une agence travaille dans une seule devise**, tant que les biens se publient en francs CFA (TCK-633). Un bail dans une
+   autre devise est refusé, et la devise d'une agence ne se change plus.
+2. **Les pièces déjà enregistrées dans une autre devise restent lisibles** : relevé, carnet et départ rendent un total par
+   devise, sans conversion. Le refus `payout.mixed_currencies` ne reste qu'à la création d'un reversement.
+3. **Le seuil des quatre yeux (§ 4) se juge dans la devise de l'agence.** Dès qu'un seuil existe, une sortie dans une autre
+   devise demande toujours une approbation ; le cumul ne compte que la devise de l'agence.
+
+## Amendement du 2026-12-23 — qui compte comme approbateur (§ 4)
+
+*Décisions du porteur du 2026-12-23 (« 1: ok »), pistes P273.02 et P275.05.*
+
+1. **N'est approbateur que celui qui peut approuver** : `payouts.approve` **et** `payouts.create`. Un membre qui n'a que la
+   première ne compte pas parmi les deux détenteurs qu'exige le seuil, et ne voit pas l'onglet « À approuver ».
+2. **Une demande de relâchement du seuil tombe avec son demandeur** : s'il n'est plus approbateur à la confirmation, elle est
+   effacée comme une demande expirée, et le seuil ne bouge pas.
+
+## Amendement du 2026-12-24 — rappeler un reversement à approuver, et dire qu'il ne reste qu'un super-admin
+
+Pistes P293.05 et P293.08, validées par la session sur la délégation du porteur du 2026-12-23. La
+règle du § 4 ne change pas : deux personnes, et les mêmes approbateurs.
+
+1. **Agence.** Un reversement resté `awaiting_approval` trois jours est rappelé par la commande
+   quotidienne à qui peut l'approuver ce jour-là, hors préparateur et bénéficiaire, une fois par
+   personne et par reversement. Rien n'est marqué quand il n'y a personne : un approbateur nommé
+   plus tard reçoit le sien.
+2. **Plateforme.** Le retrait ou la baisse de niveau qui laisse un seul super-admin l'annonce, avec le
+   nombre de reversements à approuver, sans être refusé. La page des reversements le dit aussi.
+3. **Plateforme.** La clôture prévient les autres super-admins qui peuvent approuver.
+
+## Amendement du 2026-12-24 — le taux figé, le net relu, le seuil rejugé, l'approbateur nommé
+
+*Décisions du porteur du 2026-12-24 (« ok »), pistes P281.01, P281.05, P283.02, P283.03, P283.04, P293.04, P293.06, P293.07 et P293.09.*
+
+1. **Le taux de commission se fige sur la pièce à l'encaissement.** Une pièce encaissée avant la livraison garde le calcul au
+   taux du jour.
+2. **La préparation dit ce que la création fera** : reprise due, net après reprise, besoin d'approbation, et les mêmes refus de
+   personne. Dans une agence individuelle, l'hôte n'a plus le geste.
+3. **La création porte le net lu.** S'il a changé, elle est refusée (409).
+4. **Un reversement jamais approuvé se rejuge au paiement** contre le seuil du moment. Une approbation donnée reste acquise.
+5. **Activer le seuil demande deux approbateurs sans délégation.** Un délégué continue d'approuver.
+6. **Le personnel lit qui a approuvé**, et si le préparateur ou l'approbateur n'est plus membre. Le bailleur ne le lit pas.
+7. **La vérification d'une destination se retire**, par un geste journalisé. Elle ne tombe pas d'office au départ de son auteur.
+8. **Plateforme : un membre de l'agence payée, même suspendu, n'approuve ni ne paie son reversement.**
+
+## Amendement du 2026-12-25 — la signature tardive, le bail sans fin, et le relevé rattrapé
+
+*Décisions du porteur du 2026-12-25 (« Ok, je valide tout »), pistes P299.01, P299.03 et P299.09.*
+
+1. **Le délai de grâce court depuis la plus tardive de l'échéance et de la signature.** Une pénalité déjà posée ne se retire pas
+   d'office.
+2. **Un bail sans date de fin garde douze mois de loyers à venir.** Le plafond de douze loyers comptés depuis le début ne vaut
+   plus. Un bail déjà à court reprend au mois courant ; les mois manquants sont signalés à l'agence, jamais créés d'office.
+3. **Le relevé d'un mois se rattrape une fois, un mois plus tard.** Le 1er, l'avant-dernier mois est repris pour les bailleurs qui
+   y ont un encaissement et n'ont ni instantané ni marque d'envoi. C'est la seule exception à « aucun instantané n'est fabriqué
+   après coup » (amendement du 2026-10-25). Un bailleur déjà avisé garde son rectificatif, sans nouvel avis.
+
+## Amendement du 2026-12-25 — la date d'un paiement en ligne et d'un remboursement
+
+*Décisions du porteur du 2026-12-25 (« Je valide les pistes »), pistes P315.01, P315.02, P315.05 et P315.06.*
+
+1. **Un paiement en ligne porte l'heure du fournisseur**, si elle est comprise entre l'ouverture du paiement et maintenant. Sinon,
+   celle de sa première réception. L'heure de traitement est gardée à part. Un remboursement suit la même règle.
+2. **Une pièce tombe donc dans le mois où elle a été payée**, même confirmée après minuit.
+3. **Le taux de commission reste celui du traitement**, faute d'historique des taux : c'est une limite acceptée.
+4. **L'heure du fournisseur reste dans la trace.** Aucun geste ne corrige encore une date.
+
+## Amendement du 2026-12-26 — l'état d'une destination dit à son titulaire, et l'échéance abandonnée
+
+*Décisions du porteur du 2026-12-26 (« ok pour tout »), pistes P335.02 et P345.04.*
+
+1. **Le titulaire d'une destination lit son état pour chaque agence qui le paie** (§ 6) : « vérifiée » ou « en attente », sans l'auteur de la
+   vérification. Une agence ne lit toujours que son propre état. La règle de paiement ne change pas.
+2. **L'agence peut abandonner une échéance de loyer jamais encaissée.** Capacité `invoices.write_off`, second facteur, motif et journal.
+   L'échéance est annulée sans encaissement : elle n'est plus due, ne porte plus de pénalité et n'entre dans aucun reversement. Le bailleur
+   et le locataire en sont avertis. Noter payé un loyer jamais reçu n'est donc plus la seule issue.
+3. **L'échéance payée en partie** ne s'abandonne pas encore.
+
+## Amendement du 2026-12-26 — l'indemnité de départ anticipé et la retenue sur caution reviennent au bailleur
+
+*Décisions du porteur du 2026-12-26 (« ok pour tout »), pistes P355.01, P355.02 et P355.04.*
+
+1. **L'indemnité de départ anticipé entre au brut du bailleur** (§ 3), par sa facture payée, une seule fois, sur une ligne à elle et au taux de
+   commission du bail. Le § 3 la cherchait sur une échéance `penalty` que plus aucun code n'écrit.
+2. **Les indemnités déjà payées ne sont pas reprises d'office.** Un relevé en lecture seule en donne la liste au porteur, qui décide. Seules les factures
+   payées après la mise en service entrent au calcul.
+3. **L'agence renonce à une indemnité, elle ne l'annule pas.** Tant que le préavis court, la facture ne s'annule plus par la voie ordinaire.
+   « Renoncer à l'indemnité » revient à l'administrateur de l'agence, avec motif et journal, et avertit le bailleur et le locataire. Le bail peut alors se
+   terminer. Le geste débloque aussi un bail dont la facture était déjà annulée.
+4. **La part retenue sur une caution revient au bailleur.** Une fois sa facture réglée, elle quitte les cautions détenues et entre au relevé et au
+   reversement, sur une ligne à elle, sans commission : la caution n'est pas un revenu de gestion. Les travaux payés par l'agence restent des frais
+   refacturés.
+
+### Note du 2026-12-27 — comment c'est tenu (TCK-4053)
+
+- La facture est marquée quand elle est réglée (`invoices.landlord_share`), avec son taux. Aucune date n'est écrite en dur : une facture réglée avant la
+  mise en service n'a pas de marque, donc ne se reverse pas. `payouts:list-landlord-invoices` en donne la liste au porteur. La même règle vaut pour les
+  parts retenues sur une caution, qui restent alors aux cautions détenues.
+- Une facture déjà prise par un reversement ne se remet plus à payer : 422 `invoice.reopen_paid_out`.
+- « Renoncer à l'indemnité » suit la règle de l'échéance abandonnée : capacité `invoices.write_off`, que l'administrateur détient seul par défaut, second
+  facteur, motif au journal.
+
+## Amendement du 2026-12-27 — les factures payées en ligne à la plateforme, et le plafond de sa commission
+
+*Décisions du porteur du 2026-12-27 : « Même commission que les loyers en ligne », puis « cette commission doit être configurable, ce qui permet de la
+mettre à 0 %, et aussi on la plafonne ». TCK-4098.*
+
+1. **Une facture d'agence payée en ligne à la plateforme est versée à l'agence par la même clôture qu'un loyer** (§ 4), moins la même commission. Son
+   taux se fige au règlement (`invoices.platform_fee_pct_at_payment`), et le reversement qui l'a prise se note (`invoices.platform_payout_id`).
+2. **Remboursée avant le versement**, elle le bloque (422 `platform_payout.items_changed`) et la clôture suivante la recompte ; après, elle est signalée
+   et l'agence avertie, comme un loyer. Un avoir et une facture entièrement remboursée n'y entrent pas.
+3. **La part du bailleur attend le versement.** L'indemnité de départ et la retenue sur caution payées à la plateforme deviennent dues au bailleur quand le
+   reversement de la plateforme est `paid`.
+4. **Le taux reste réglé au plan, ou par dérogation pour une agence** ; 0 % est permis. **Un plafond en FCFA s'y ajoute, aux deux mêmes endroits**
+   (`plans.platform_fee_cap_xof`, `agency_subscriptions.platform_fee_cap_xof_override`). Il vaut pour tous les paiements en ligne : loyers, réservations,
+   factures. Vide, il n'y a pas de plafond ; un plafond de 0 est refusé, car ne rien prélever se dit par le taux.
+5. **Le plafond vaut pour un paiement.** La pénalité réglée avec le loyer partage son plafond ; payée seule, elle a le sien. Il se fige au paiement avec le
+   taux : le changer ne retouche aucun paiement passé. Il ne s'applique qu'aux paiements en XOF, aucune conversion n'existant.
+6. **Pas de commission rétroactive.** Une facture payée avant la mise en service n'a pas de taux figé : elle est versée en entier, la règle de TCK-223.
+
+L'« Encaissé » et les frais du rapport de la plateforme comptent ces factures depuis TCK-4099 (ADR-0057, amendement du 2026-12-27).

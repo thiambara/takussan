@@ -9,6 +9,8 @@ use App\Models\Enums\BookingStatus;
 use App\Models\Enums\CounterOfferStatus;
 use App\Models\Enums\PaymentStatus;
 use App\Models\User;
+use App\Services\Booking\AnnulationDUnAcompte;
+use App\Services\Booking\AvisAuClientSansCompte;
 use App\Services\Booking\BookingConditions;
 use App\Services\Booking\BookingCustomerFacts;
 use App\Services\Booking\BookingDossierService;
@@ -16,6 +18,8 @@ use App\Services\Booking\BookingExpirationService;
 use App\Services\Booking\BookingGuarantorFacts;
 use App\Services\Booking\GestesDeLaReservation;
 use App\Services\Crm\AcceptanceStageChange;
+use App\Services\Payments\DuplicatePayments;
+use App\Services\Property\EtatPublicDuBien;
 use Illuminate\Http\Request;
 
 class BookingResource extends BaseResource
@@ -27,6 +31,31 @@ class BookingResource extends BaseResource
      */
     private ?User $lecteurDesGestes = null;
 
+    private bool $pagePublique = false;
+
+    /** @var array{cancel: bool}|null */
+    private ?array $gestesDeLaListe = null;
+
+    /**
+     * P257.12 (TCK-3135) — les gestes d'une ligne de liste, jugés pour la page ({@see GestesDeLaReservation::pourLaPage()}).
+     *
+     * @param  array{cancel: bool}|null  $gestes
+     */
+    public function avecGestesDeLaListe(?array $gestes): static
+    {
+        $this->gestesDeLaListe = $gestes;
+
+        return $this;
+    }
+
+    /** TCK-3781 (P327.07) — dit si la page publique du bien s'ouvre : la fiche seule, jamais une ligne de liste ni la carte du fil. */
+    public function avecPagePublique(): static
+    {
+        $this->pagePublique = true;
+
+        return $this;
+    }
+
     public function avecGestes(?User $lecteur): static
     {
         $this->lecteurDesGestes = $lecteur;
@@ -37,7 +66,8 @@ class BookingResource extends BaseResource
     /**
      * Les paiements de la réservation ; avec les gestes (fiche, carte du fil), chacun dit s'il se
      * rembourse à la main (`refundable`, TCK-3007) — la règle reste à l'API
-     * (`GestesDeLaReservation::seRembourseALaMain`), le panneau de remboursement la lit.
+     * (`GestesDeLaReservation::seRembourseALaMain`), le panneau de remboursement la lit — et s'il se paie
+     * en ligne par ce lecteur (`abilities.pay`, TCK-3203).
      *
      * @return list<array<string, mixed>>
      */
@@ -51,7 +81,11 @@ class BookingResource extends BaseResource
         $gestes = app(GestesDeLaReservation::class);
 
         return array_map(
-            fn (array $servi, BookingPayment $paiement): array => [...$servi, 'refundable' => $gestes->seRembourseALaMain($paiement)],
+            fn (array $servi, BookingPayment $paiement): array => [
+                ...$servi,
+                'refundable' => $gestes->seRembourseALaMain($paiement),
+                'abilities' => $this->droits(['pay' => $gestes->peutPayerEnLigne($this->lecteurDesGestes, $this->resource, $paiement), 'refund_duplicate' => $gestes->peutConstaterUnDoublonRendu($this->lecteurDesGestes, $this->resource, $paiement), 'annul' => AnnulationDUnAcompte::annulable($paiement) && $this->lecteurDesGestes->can('annul', $paiement)], $paiement, $this->lecteurDesGestes),
+            ],
             $servis,
             $this->payments->values()->all(),
         );
@@ -98,11 +132,15 @@ class BookingResource extends BaseResource
             'confirmed_at' => $this->iso($this->confirmed_at),
             'cancelled_at' => $this->iso($this->cancelled_at),
             'expires_at' => $this->iso($this->expires_at),
+            // P302.03 (TCK-3556) — le constat de l'expiration : la fiche le date, jamais l'échéance ci-dessus,
+            // que le délai de l'agence devance. Omise sous un sparse fieldset qui ne la lit pas.
+            'expired_at' => $this->when($this->lue('expired_at'), fn (): ?string => $this->iso($this->expired_at)),
             // TCK-575 — l'échéance RÉELLE d'une demande en attente (seuil de l'agence ou
             // `expires_at`, la première échue) ; `null` quand rien ne la fera expirer.
             'response_deadline' => $this->iso($this->responseDeadline()),
             'cancellation_by' => $this->cancellation_by?->value,
-            'cancellation_reason' => $this->cancellation_reason,
+            // TCK-4026 — jamais au client le motif d'un autre, sauf partagé ({@see Booking::motifDAnnulationPour()}).
+            'cancellation_reason' => $this->resource instanceof Booking ? $this->resource->motifDAnnulationPour($request->user()) : $this->cancellation_reason,
             // TCK-596 — dérivé des paiements, et seulement quand ils sont chargés : jamais une
             // requête par ligne d'une liste.
             'refund_status' => $this->whenLoaded('payments', fn (): ?string => $this->refundStatus()),
@@ -117,6 +155,13 @@ class BookingResource extends BaseResource
             ),
             'notes' => $this->notes,
             'property' => $this->whenLoaded('property', fn () => PropertyResource::make($this->property)),
+            // TCK-3245 — le bien est supprimé : `property` est alors `null`, et l'écran dit pourquoi. Jamais une requête par ligne.
+            'property_deleted' => $this->when(
+                $this->resource instanceof Booking && $this->resource->relationLoaded('property'),
+                fn (): bool => $this->property_id !== null && $this->property === null,
+            ),
+            // TCK-3781 — la fiche ne lie pas une page publique qui rend 404 ({@see avecPagePublique()}).
+            'property_has_public_page' => $this->when($this->pagePublique, fn (): bool => app(EtatPublicDuBien::class)->aUnePage($this->property)),
             // TCK-2593 — le téléphone et l'étape de la fiche ne sortent que vers le personnel de
             // l'agence ({@see BookingCustomerFacts}) ; le client ne lit plus ni l'un ni l'autre.
             'customer' => $this->whenLoaded('customer', fn (): ?array => $this->customerCard($request)),
@@ -147,6 +192,8 @@ class BookingResource extends BaseResource
             'security_deposit_amount' => $this->when($this->lue('security_deposit_amount'), fn (): ?float => $this->security_deposit_amount !== null ? (float) $this->security_deposit_amount : null),
             'advance_months_at_booking' => $this->when($this->lue('advance_months_at_booking'), fn (): ?int => $this->advance_months_at_booking),
             'agency_fee_months_at_booking' => $this->when($this->lue('agency_fee_months_at_booking'), fn (): ?float => $this->agency_fee_months_at_booking !== null ? (float) $this->agency_fee_months_at_booking : null),
+            // TCK-3861 — les charges du bien à la création, comptées dans `entry_amount` ; nulles pour une candidature d'avant.
+            'monthly_charges_at_booking' => $this->when($this->lue('monthly_charges_at_booking'), fn (): ?float => $this->monthly_charges_at_booking !== null ? (float) $this->monthly_charges_at_booking : null),
             'financing' => $this->when($this->lue('financing'), fn (): ?string => $this->financing?->value),
             'signature_within_days' => $this->when($this->lue('signature_within_days'), fn (): ?int => $this->signature_within_days),
             'conditions' => $this->when($this->lue('conditions'), fn (): ?string => $this->conditions),
@@ -182,9 +229,24 @@ class BookingResource extends BaseResource
                 fn (): ?array => AcceptanceStageChange::forBooking($this->resource),
             ),
             'created_at' => $this->iso($this->created_at),
+            // TCK-3619 — par où le client apprend une décision (`account`, `sms`, `none`) : l'écran ne promet que ce
+            // qui part. Avec les gestes seulement (une fiche, jamais une liste), et jamais au client lui-même.
+            'customer_reach' => $this->when(
+                $this->lecteurDesGestes !== null && $this->resource instanceof Booking
+                    && $this->resource->customer?->user_id !== $this->lecteurDesGestes->id,
+                fn (): ?string => AvisAuClientSansCompte::joint($this->resource),
+            ),
             // TCK-2958, TCK-3007 (ADR-0139) — les gestes de CE lecteur, policy ET état compris, une clé par
             // geste (`GestesDeLaReservation`) : la fiche ne refait ni capacité ni statut pour en décider.
-            'abilities' => $this->when($this->lecteurDesGestes !== null && $this->resource instanceof Booking, fn (): array => app(GestesDeLaReservation::class)->pour($this->lecteurDesGestes, $this->resource)),
+            // P257.12 — sur une ligne de liste, « Annuler » seul, et demandé (`include=abilities`).
+            'abilities' => $this->when(
+                $this->gestesDeLaListe !== null || ($this->lecteurDesGestes !== null && $this->resource instanceof Booking),
+                fn (): array => $this->droits($this->gestesDeLaListe ?? app(GestesDeLaReservation::class)->pour($this->lecteurDesGestes, $this->resource), lecteur: $this->lecteurDesGestes),
+            ),
+            'agency_suspension' => $this->when(
+                $this->lecteurDesGestes !== null && $this->gestesDeLaListe === null && $this->resource instanceof Booking,
+                fn (): ?array => $this->agenceSuspendue($this->lecteurDesGestes),
+            ),
         ];
     }
 
@@ -232,7 +294,7 @@ class BookingResource extends BaseResource
      *
      * @var list<string>
      */
-    public const CHAMPS_DE_L_ECHEANCE = ['status', 'agency_id', 'created_at', 'expires_at', 'expired_at'];
+    public const CHAMPS_DE_L_ECHEANCE = ['status', 'agency_id', 'created_at', 'expires_at', 'expired_at', 'kind', 'offer_expires_at', 'start_date'];
 
     /**
      * Calculée seulement quand le modèle porte les colonnes dont elle dépend : sous un sparse
@@ -247,18 +309,19 @@ class BookingResource extends BaseResource
     /**
      * TCK-596 — `pending` : réservation fermée sans avoir eu lieu, au moins un paiement encore
      * `paid` ; `refunded` : plus aucun `paid`, au moins un `refunded` ; `null` sinon.
+     * TCK-3742 (P320.02) — un encaissement arrivé après la fermeture (doublon) compte de même : à rendre, puis rendu.
      */
     private function refundStatus(): ?string
     {
-        if (! in_array($this->status, [BookingStatus::Cancelled, BookingStatus::Rejected, BookingStatus::Expired], true)) {
+        if (! $this->resource->closeSansAvoirEuLieu()) {
             return null;
         }
 
         $statuses = $this->payments->map(static fn ($p) => $p->status);
 
         return match (true) {
-            $statuses->contains(PaymentStatus::Paid) => 'pending',
-            $statuses->contains(PaymentStatus::Refunded) => 'refunded',
+            $statuses->contains(PaymentStatus::Paid) || $this->payments->contains(static fn ($p): bool => DuplicatePayments::anyRefundPending($p->metadata)) => 'pending',
+            $statuses->contains(PaymentStatus::Refunded) || $this->payments->contains(static fn ($p): bool => DuplicatePayments::rembourse($p->metadata)) => 'refunded',
             default => null,
         };
     }

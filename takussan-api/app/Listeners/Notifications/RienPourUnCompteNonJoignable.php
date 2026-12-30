@@ -12,6 +12,7 @@ use App\Notifications\DataExportReadyNotification;
 use App\Notifications\ResetPasswordNotification;
 use App\Services\Property\PrimaryPropertyContact;
 use Illuminate\Notifications\Events\NotificationSending;
+use Illuminate\Notifications\Notification;
 
 /**
  * P239.01 (TCK-2363, ADR-0032 amendé le 2026-10-25) — un compte non joignable (`blocked`,
@@ -53,11 +54,14 @@ class RienPourUnCompteNonJoignable
             return null;
         }
 
-        $notification = $event->notification;
-        $permise = $notification instanceof CodedNotification
+        return self::estUnAvisDuCompte($event->notification) ? null : false;
+    }
+
+    /** La liste fermée d'ADR-0032 : ce qui atteint encore un compte non joignable. */
+    public static function estUnAvisDuCompte(Notification $notification): bool
+    {
+        return $notification instanceof CodedNotification
             ? $notification->code->reachesUnreachableAccount()
             : in_array($notification::class, self::AVIS_DU_COMPTE, true);
-
-        return $permise ? null : false;
     }
 }

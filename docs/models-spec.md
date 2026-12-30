@@ -171,6 +171,8 @@ Les tables `lemon_squeezy_*` viennent d'un paquet, voir [`lemonsqueezy/laravel`]
 >   **tronque** avec un simple `NOTICE`. L'index existe alors sous un nom que Laravel ne calculera
 >   jamais, et c'est le `dropIndex()` d'une migration future qui échouera sur un index
 >   « introuvable » qui est pourtant là. C'est pourquoi ce document nomme ses index explicitement.
+> - **Une clé étrangère n'est pas indexée par PostgreSQL.** Celles qu'une lecture chaude filtre le sont explicitement
+>   (`HotForeignKeysAreIndexedTest`, TCK-349) ; les autres sont nues par décision, raison dans ce ticket.
 >
 > **Une colonne `date` ne reçoit qu'un jour `AAAA-MM-JJ` strict** (TCK-2768) : chaque champ que l'API valide pour
 > une colonne `date` de ce document (`start_date`, `end_date`, `period_start`, `period_end`, `due_date`, `issue_date`,
@@ -753,7 +755,7 @@ polymorphes** dédiés liés au user et scopés par agence — ou par la platefo
 | added_by_id | FK users | oui | null | Créateur du compte (si ajouté par un admin/agent) | |
 | google_id | string | oui | null | Identifiant OAuth Google | |
 | facebook_id | string | oui | null | Identifiant OAuth Facebook | ➕ |
-| apple_id | string | oui | null | Identifiant OAuth Apple | ➕ |
+| apple_id | string | oui | null | Identifiant OAuth Apple ; plus lu ni écrit par la connexion depuis le retrait d'Apple (TCK-3365), effacé à la suppression du compte | ➕ |
 | remember_token | string(100) | oui | null | Token de session persistante | |
 | timezone | string(50) | | 'Africa/Dakar' | Fuseau horaire préféré | ➕ |
 | two_factor_enabled | boolean | | false | Authentification à deux facteurs activée | ➕ |
@@ -889,7 +891,7 @@ d'écrire (piège PostgreSQL n°1 — une violation abandonne la transaction ent
 | highlights | jsonb | oui | null | « Pourquoi nous » : liste de trois chaînes de 80 caractères au plus (TCK-2518) ; émise `[]` quand elle est vide. `tagline` et `highlights` ne sortent que sur la fiche (`GET /api/public/agencies/{slug}`), jamais dans l'index de l'annuaire (texte libre, comme `description`) | ➕ |
 | showcase_property_ids | jsonb | oui | null | Sélection de la fiche publique : six identifiants de biens **de l'agence** au plus, dans l'ordre choisi (`PATCH /api/agencies/{agency}` : un bien d'une autre agence → 422, rien d'écrit) ; un bien devenu non public, ou qui n'est plus de l'agence, est sauté à la lecture, jamais émis (`AgencyShowcase`, `publicPortfolio()`). Elle sert `showcase` (fiche) et passe d'abord dans `cover` — trois `{property_id, slug, photo_url}` au plus, complétés par les biens publics les plus récents, un bien sans photo servable sauté (index et fiche) (TCK-2518) | ➕ |
 | median_response_minutes | integer | oui | null | Délai de réponse habituel : médiane (`percentile_cont(0.5)`, arrondie à la minute) sur 90 jours du délai entre le premier message du visiteur d'un **fil de prospect** (conversation `direct` rattachée à un bien de l'agence, [ADR-0068](adr/0068-le-fil-d-un-prospect-suit-le-contact-principal-du-bien.md) §1) et la première réponse d'un membre de l'agence (agent ou admin, même sorti depuis) ; un message de l'agence antérieur au visiteur n'est pas une réponse. **Un fil sans réponse depuis plus de 24 h compte comme un délai infini** dans le seuil et dans la médiane ; plus jeune, il ne compte dans aucun des deux. `null` sous cinq fils, ou quand la médiane tombe sur l'infini (décision de la session du 2026-11-09). Écrit par le seul job `RefreshDirectoryResponseTimes` (04:20, Dakar ; recalcul complet, idempotent, sans journal ni `updated_at`) ; réglages `config/directory.php` (`response_time.window_days`, `unanswered_after_hours`, `min_conversations`) (TCK-2518) | ➕ |
-| status | AgencyStatus | | 'active' | Statut (active, inactive, suspended). La suspension et sa levée (`AgencyModerationController`, super-admin, TCK-600, ADR-0048) exigent un **motif, qui n'a pas de colonne** : il vit dans le journal (`super_admin_agency_suspended` / `super_admin_agency_reinstated`, propriétés `old_status`, `new_status`, `reason`) et dans la notification aux administrateurs de l'agence. Ni la date ni l'auteur de la suspension ne sont sur la ligne | |
+| status | AgencyStatus | | 'active' | Statut (active, inactive, suspended). La suspension et sa levée (`AgencyModerationController`, super-admin, TCK-600, ADR-0048) exigent un **motif, qui n'a pas de colonne ici** : il vit dans `agency_suspensions` (§143, avec les dates), dans le journal (`super_admin_agency_suspended` / `super_admin_agency_reinstated`, propriétés `old_status`, `new_status`, `reason`) et dans la notification aux administrateurs de l'agence. L'auteur ne se lit qu'au journal | |
 | commission_rate | decimal(5,2) | oui | null | Taux de commission par défaut (%) | ➕ |
 | currency | Currency (char(3)) | | 'XOF' | Devise par défaut de l'agence (`2026_04_24_000001`, TCK-084) ; l'espace auto-créé la pose en XOF | ➕ |
 | founded_at | date | oui | null | Date de création de l'agence | ➕ |
@@ -1319,7 +1321,9 @@ dans les `$queryFields` (TCK-575) : `response_deadline` en dépend.
 | bank_reconciled_at | datetime | oui | null | Rapprochement bancaire (`2026_04_28_000003`) | ➕ |
 | bank_statement_line_id | FK bank_statement_lines | oui | null | Ligne de relevé rapprochée (`nullOnDelete`) — index unique partiel `booking_payments_bank_line_unique` (`WHERE bank_statement_line_id IS NOT NULL`) : une ligne ne rapproche qu'un paiement | ➕ |
 | platform_fee_pct_at_payment | decimal(5,2) | oui | null | Taux de commission plateforme figé au paiement (`2026_05_07_000224`) | ➕ |
+| platform_fee_cap_at_payment | decimal(15,2) | oui | null | Plafond de cette commission, en FCFA, figé avec le taux ; `null` : sans plafond (`2026_12_27_409810`, TCK-4098) | ➕ |
 | platform_payout_id | FK platform_payouts | oui | null | Reversement plateforme qui l'a soldé (`nullOnDelete`) — cf. [§45](#45-platformpayout-) | ➕ |
+| received_by_landlord | boolean | | false | L'acompte a été **reçu par le bailleur** : jamais reversé, hors de l'encaissé de l'agence (`2026_12_27_351010`, TCK-4051, [ADR-0159](adr/0159-l-argent-est-tenu-par-celui-qui-l-a-recu.md)) | ➕ |
 | transaction_id | string | oui | null | ID transaction externe (passerelle) | |
 | notes | text | oui | null | Notes | |
 | metadata | jsonb | oui | null | Données passerelle / complémentaires | |
@@ -1454,7 +1458,7 @@ ou dans une agence dont ils sont membres. Le super-admin voit tout.
 | user_id | FK users | | | Utilisateur collaborateur (`cascadeOnDelete`) | |
 | role | CollaboratorRole (string) | | | Rôle attribué (`manager`, `co_owner`, `agent`, `viewer`) | ✏️ |
 | is_primary | boolean | | false | **Agent principal** du bien — au plus une ligne marquée par bien, et seulement de rôle `agent` (deux garanties du schéma, ci-dessous). Hors `$fillable` : seul `PrimaryAgentDesignator` la déplace (`2026_10_08_120000`, TCK-504, ADR-0053) | ➕ |
-| commission_share | decimal(5,2) | oui | null | Part de commission allouée à ce collaborateur (%), de 0 à 100 par ligne. La somme par bien **n'est pas contrôlée à l'écriture** : le grand livre des commissions plafonne la part du négociateur à `100 − Σ` des parts servies (TCK-595, ADR-0049 §3). Écrite et lue par le seul personnel de l'agence du bien qui tient `leases.create` (`PropertyPolicy::manageCommissionShares`), à l'ajout, à la modification et à la copie ; absente de la réponse pour tout autre lecteur (TCK-2364) | ➕ |
+| commission_share | decimal(5,2) | oui | null | Part de commission allouée à ce collaborateur (%), de 0 à 100 par ligne. La somme par bien ne dépasse pas 100 % : refusée à l'écriture, sous le verrou du bien ; le grand livre des commissions plafonne la part du négociateur à `100 − Σ` des parts servies (TCK-595, ADR-0049 §3). Écrite et lue par le seul personnel de l'agence du bien qui tient `leases.create` (`PropertyPolicy::manageCommissionShares`), à l'ajout, à la modification et à la copie ; absente de la réponse pour tout autre lecteur (TCK-2364) | ➕ |
 | invited_at | timestamp | oui | null | Date d'ajout, posée par `PropertyCollaboratorController::store()` ; sert d'ordre au repli du contact principal | |
 | accepted_at | timestamp | oui | null | **Aucun sens métier aujourd'hui** : rien dans l'application ne l'écrit (seul le seeder la remplit) et il n'existe aucun parcours d'acceptation ; ni le contact principal ni le grand livre ne la lisent (TCK-504) | |
 | metadata | jsonb | oui | null | Données libres | |
@@ -1830,6 +1834,8 @@ par `audit:prune-activity-log` (chaque jour, 04:10 Dakar) — **12 mois** par d�
 | deposit_refunded_amount | decimal(14,2) | oui | null | Montant de caution restitué (`2026_04_25_130000`) |
 | deposit_refunded_at | timestamp | oui | null | Date de la restitution |
 | deposit_refund_reason | text | oui | null | Motif de la restitution (sortie du bail, pas un terme du contrat). Le modèle déclare aussi une collection média `lease_deposit_refund` |
+| deposit_retained_amount | decimal(14,2) | oui | null | ➕ Part de la caution que le **bailleur** retient quand il la détenait et l'a rendue lui-même ; aucune facture de retenue ni `Payout` (`2026_12_27_351010`, TCK-4051, [ADR-0159](adr/0159-l-argent-est-tenu-par-celui-qui-l-a-recu.md), point 4) |
+| activated_by_landlord | boolean | | false | ➕ Le bailleur a envoyé ce bail en signature ou enregistré le contrat papier : tant que l'agent et la commission sont vides, un administrateur de l'agence les complète une fois (`2026_12_27_351030`, TCK-4051, [ADR-0049](adr/0049-attribution-des-transactions-et-grand-livre-des-commissions.md)) |
 | commission_amount | decimal(14,2) | oui | null | Commission d'agence |
 | commission_rate | decimal(5,2) | oui | null | Taux de commission (%) |
 | payment_frequency | PaymentFrequency | | 'monthly' | Fréquence de paiement (monthly, quarterly, yearly) |
@@ -1855,6 +1861,7 @@ par `audit:prune-activity-log` (chaque jour, 04:10 Dakar) — **12 mois** par d�
 | early_termination_reason | text | oui | null | Motif de la demande |
 | notice_period_days | unsigned smallint | oui | null | Préavis appliqué, en jours |
 | early_termination_invoice_id | FK invoices | oui | null | Facture de l'indemnité (`nullOnDelete`) |
+| early_termination_penalty_waived_at | timestamp | oui | null | L'agence a renoncé à l'indemnité (TCK-4053, `2026_12_27_355010`) : le bail se termine sans qu'elle soit réglée. L'auteur et le motif sont au journal (`lease_exit_penalty_waived`) |
 | metadata | jsonb | oui | null | |
 | deleted_at | datetime | oui | null | Soft delete |
 | created_at | datetime | | auto | |
@@ -1904,11 +1911,35 @@ contrainte en base.
 
 Aucune relation `conversations()` : `Conversation.lease_id` existe, mais le modèle ne la déclare pas.
 
+**Mois sans loyer (TCK-4093).** `leases.unbilled_months` (jsonb, nul) : les mois `AAAA-MM` que la prolongation d'un bail sans fin a
+signalés sans loyer. `LoyersManquants::mois()` en retire ceux qu'un loyer couvre depuis.
+
 **Garants figés (TCK-607, ADR-0042 amendé le 2026-11-16).** `Lease::acceptsGuarantorChange()` : un garant se
 rattache ou se retire en `draft` ou `pending_signature` ; sur un bail `active`, seul un **rattachement** à l'enfant
 d'un renouvellement (`renewed_from_lease_id` posé) qui n'a aucun garant passe, une fois ; tout le reste rend 409
 `lease.guarantors_frozen`, jugé sous verrou. `LeaseResource.abilities.attach_guarantor` (TCK-607b) le rend au front :
 `update` permis **et** ce rattachement accepté.
+
+---
+
+### 142. LeaseRentReview 🆕
+
+**Table :** `lease_rent_reviews` (migration `2026_12_27_393010`, TCK-4093, [ADR-0175](adr/0175-un-calcul-ne-relit-pas-le-journal-d-activite.md))
+**Description :** Une révision du loyer d'un bail, écrite par `RentReviewService` et jamais corrigée. L'échéancier
+(`ProlongationDeLEcheancier::loyerEnVigueurLe`), la date de la prochaine révision (`RentReviewSchedule`) et
+`GET /api/leases/{lease}/rent-history` la lisent ; le journal garde sa ligne `lease_rent_reviewed`, purgée à 12 mois.
+
+| Colonne | Type | Nullable | Défaut | Description |
+|---------|------|----------|--------|-------------|
+| id | bigint PK | | auto | |
+| lease_id | FK leases | | | `cascadeOnDelete`, index `(lease_id, id)` |
+| reviewed_by_id | FK users | oui | null | Qui a révisé, `nullOnDelete` |
+| old_rent / new_rent | decimal(15,2) | | | Loyer mensuel avant et après |
+| effective_date | date | | | Première période au nouveau loyer |
+| reason | text | oui | null | Motif saisi |
+| variation_pct | decimal(10,2) | oui | null | Variation, en valeur absolue |
+| forced | boolean | | false | Plafond dépassé par la capacité `leases.rent_review_force` |
+| created_at / updated_at | timestamp | | auto | |
 
 ---
 
@@ -1935,7 +1966,7 @@ d'un renouvellement (`renewed_from_lease_id` posé) qui n'a aucun garant passe, 
 | amount | decimal(14,2) | | | Montant dû ou payé |
 | currency | Currency | | 'XOF' | Devise (string(3)) |
 | payment_method | PaymentMethod | oui | null | Moyen de paiement — valeurs : `app/Models/Enums/PaymentMethod.php` |
-| payment_type | LeasePaymentType | | | Nature (rent, charges, deposit, deposit_refund, regularization, penalty) — ➕ `charges` est aussi écrit par l'échéancier quand le bail porte `monthly_charges` (même période et même date que le loyer, sans pénalité de retard, TCK-2679) |
+| payment_type | LeasePaymentType | | | Nature (rent, charges, deposit, deposit_refund, regularization, penalty, sale_price) — ➕ `sale_price` : une part du prix d'une vente, saisie reçue par `POST /api/leases/{id}/sale-payments`, jamais en attente (ADR-0174, TCK-4062) ; ➕ `charges` est aussi écrit par l'échéancier quand le bail porte `monthly_charges` (même période et même date que le loyer, sans pénalité de retard, TCK-2679) |
 | period_start | date | | | Début de la période couverte |
 | period_end | date | | | Fin de la période couverte |
 | due_date | date | oui | null | Date d'échéance (nullable : un paiement hors échéancier n'en a pas) |
@@ -1944,6 +1975,7 @@ d'un renouvellement (`renewed_from_lease_id` posé) qui n'a aucun garant passe, 
 | bank_reconciled_at | timestamp | oui | null | Rapprochement bancaire (`2026_04_28_000004`) ; scope `whereNotReconciled()` |
 | bank_statement_line_id | FK bank_statement_lines | oui | null | Ligne de relevé rapprochée (`nullOnDelete`, voir [BankStatementLine](#41-bankstatementline-)) ; unique partiel `lease_payments_bank_line_unique` `WHERE bank_statement_line_id IS NOT NULL` |
 | platform_fee_pct_at_payment | decimal(5,2) | oui | null | Taux de commission plateforme **figé** au passage à `paid` par `PaymentPlatformFeeObserver` (TCK-223, `2026_05_07_000224`) ; jamais recalculé ensuite |
+| platform_fee_cap_at_payment | decimal(15,2) | oui | null | Plafond de cette commission, en FCFA, figé avec le taux ; `null` : sans plafond (`2026_12_27_409810`, TCK-4098) |
 | platform_payout_id | FK platform_payouts | oui | null | Reversement plateforme qui a retenu cette commission (`nullOnDelete`, voir [PlatformPayout](#45-platformpayout-)) |
 | status | PaymentStatus | | 'pending' | Statut du **loyer**. Depuis TCK-593, un échec de paiement en ligne n'écrit plus `failed` : les lignes `failed` existantes ont été rouvertes en `pending` et marquées `metadata.reopened_from_failed_at` (`2026_10_07_150100`) |
 | late_fee_amount | decimal(14,2) | oui | null | Pénalité de retard appliquée — **renommée** depuis `late_fee` (`2026_04_25_120001`) |
@@ -1957,6 +1989,8 @@ d'un renouvellement (`renewed_from_lease_id` posé) qui n'a aucun garant passe, 
 | late_fee_platform_payout_id | FK platform_payouts | oui | null | ➕ Reversement plateforme qui a pris la **pénalité payée seule** en ligne quand la plateforme l'a encaissée (`lease_payments_late_fee_platform_payout_fk`, `nullOnDelete` ; index `lease_payments_late_fee_platform_payout_idx`) — son éligibilité propre à la clôture, à côté de `platform_payout_id` du loyer (TCK-2793, `2026_11_14_100000`, [ADR-0039, amendement du 2026-11-14](adr/0039-les-sorties-d-argent.md)) |
 | late_fee_bank_reconciled_at | datetime | oui | null | ➕ Rapprochement bancaire de la pénalité payée seule, quand l'agence l'a encaissée — à part de `bank_reconciled_at` du loyer (`ReconciliationManager`) (TCK-2793) |
 | late_fee_bank_statement_line_id | FK bank_statement_lines | oui | null | ➕ Ligne de relevé qui rapproche la pénalité (`lease_payments_late_fee_bank_line_fk`, `nullOnDelete`) ; unique partiel `lease_payments_late_fee_bank_line_unique` `WHERE late_fee_bank_statement_line_id IS NOT NULL` : une ligne ne rapproche qu'une pénalité (TCK-2793) |
+| received_by_landlord | boolean | | false | ➕ L'échéance a été **reçue par le bailleur**, qui l'a saisie sans être du personnel de l'agence : jamais reversée, hors de l'encaissé de l'agence et du rapprochement (`2026_12_27_351010`, TCK-4051, [ADR-0159](adr/0159-l-argent-est-tenu-par-celui-qui-l-a-recu.md)) |
+| late_fee_received_by_landlord | boolean | | false | ➕ De même pour la pénalité de retard, réglée à part |
 | transaction_id | string | oui | null | ID transaction externe (mobile money, banque) — exclu du journal d'activité |
 | refund_amount | decimal(14,2) | oui | null | Montant remboursé, comme `booking_payments.refund_amount` : `HasPaymentAttributes::paidAmount()` en déduit le reçu d'une échéance `refunded` (TCK-873, `2026_10_18_070000`) |
 | notes | text | oui | null | Notes |
@@ -1989,6 +2023,16 @@ reçus en double ; `refunded_at` y est posé par la passerelle **ou** par le ges
 (`POST /api/lease-payments/{id}/duplicate-refunded`, `payments.refund`, 2FA de la famille d'agence, journal
 `duplicate_refunded`). La ressource rend `duplicate_refund_pending` ; la passerelle, `refund_pending` (doublons hors
 pénalité) et `late_fee_refund_pending`. `mark-paid` solde une `partially_paid` héritée : aucune voie n'en crée plus.
+
+➕ Une entrée ([ADR-0159](adr/0159-l-argent-est-tenu-par-celui-qui-l-a-recu.md), points 7 à 12 ; TCK-4050), la même sur
+`lease_payments`, `booking_payments` et `invoices` : `transaction_id`, `amount`, `currency`, `at` ; `integration_id` et
+`by_platform` (l'intégration qui a encaissé, et si elle est celle de la plateforme ; sans la clé, l'agence) ; `kind` (`late_fee`,
+`excess` : une part d'un règlement qui a soldé la ligne) et `whole` (la pénalité payée seule, une transaction entière) ;
+`refunded_amount` (déjà rendu) et `refunded_at` (rendu en entier) ; `bank_reconciled_at` et `bank_statement_line_id` (son crédit
+rapproché). Les entrées ne se retirent jamais : leur rang les désigne. `2026_12_27_352010` complète les anciennes (`repris` nomme les
+clés ajoutées). Les ressources rendent `duplicate_refund_by_platform` et `duplicate_refund_amount` (le reste à rendre). L'agence
+constate les siens ; `POST /api/admin/payments/duplicate-refunded` ceux de la plateforme. Un doublon d'échéance ouvre une tâche
+`metadata.kind = lease_duplicate_refund`, une seule par échéance, close au remboursement.
 
 **Historique des checkouts (`metadata.gateway.transactions[]`).** Une entrée par checkout ouvert, sur tout payable
 en ligne : `transaction_id`, `provider`, `integration_id`, `amount` figé, et depuis TCK-606 sa **devise**
@@ -2318,7 +2362,7 @@ La facture du prestataire est une ligne de [ServiceProviderBill](#77-serviceprov
 | name | string | | | Nom affiché du document |
 | type | DocumentType | | | Catégorie (id_card, passport, lease_contract, receipt, invoice, insurance, inventory_report, photo, rib, ninea, management_mandate, other — cf. [Enums](#nouveaux-enums)) |
 | description | text | oui | null | Description / contexte |
-| is_verified | boolean | | false | Document vérifié par un admin/agent |
+| is_verified | boolean | | false | Document vérifié. Aucun geste ne l'écrit aujourd'hui (ADR-0144 § 5) : les écrans ne réclament donc aucune vérification (TCK-4084) |
 | is_internal | boolean | | false | ➕ **Document interne d'une fiche client** (TCK-2759, [ADR-0099](adr/0099-le-coffre-de-documents-la-liste-suit-la-lecture.md), amendement du 2026-11-12) : lu par le personnel actif de l'agence de la fiche et le super-admin, **jamais par le sujet de la fiche** (`customers.user_id`), même auteur ou membre du personnel. Refusé (422 `document.internal_customer_only`) sur tout autre porteur, et (422 `document.internal_own_upload`) sur une pièce téléversée par le sujet. Posé par le personnel seul (`POST /api/documents`, puis `PATCH /api/documents/{id}/visibility`, journalisé) ; **vaut `true` par défaut quand le personnel téléverse sur une fiche client sans le dire**, `false` partout ailleurs et pour les lignes antérieures |
 | verified_by | FK users | oui | null | Vérificateur |
 | verified_at | datetime | oui | null | Date de vérification |
@@ -2476,6 +2520,13 @@ Le modèle ne déclare ni `documents()` ni de relation vers les deux signataires
 | payment_method | string | oui | null | Canal du règlement en ligne, écrit par `PaymentGatewayService::recordInitiation()` (TCK-285, `2026_08_16_090000`) |
 | notes | text | oui | null | Libellé ou notes complémentaires |
 | metadata | jsonb | oui | null | Données complémentaires |
+| platform_fee_pct_at_payment | decimal(5,2) | oui | null | Taux de commission plateforme figé au règlement ; perdu si la facture est remise à payer (`2026_12_27_409810`, TCK-4098) |
+| platform_fee_cap_at_payment | decimal(15,2) | oui | null | Plafond de cette commission, en FCFA, figé avec le taux ; `null` : sans plafond (`2026_12_27_409810`, TCK-4098) |
+| platform_payout_id | FK platform_payouts | oui | null | Reversement plateforme qui a versé cette facture, payée en ligne à la plateforme, à l'agence (`nullOnDelete`, indexé) (TCK-4098) |
+| landlord_share | string(20) | oui | null | Ce que le bailleur reçoit de la facture : `exit_penalty` (indemnité de départ anticipé, au taux de commission du bail) ou `deposit_retention` (part retenue sur la caution, sans commission). Écrit au passage à `paid` ; **nul sur toute facture réglée avant la mise en service**, que `payouts:list-landlord-invoices` énumère (TCK-4053, ADR-0039, `2026_12_27_355010`) |
+| agency_commission_rate_at_payment | decimal(5,2) | oui | null | Taux de commission figé au règlement, pour ces seules factures (TCK-4053) |
+| landlord_payout_id | FK payouts | oui | null | Le reversement au bailleur qui a pris la facture, une seule fois (`nullOnDelete`, index `invoices_landlord_payout_idx`) (TCK-4053) |
+| landlord_payout_amount / landlord_payout_commission_rate / landlord_payout_commission_amount | decimal(14,2) / decimal(5,2) / decimal(14,2) | oui | null | Copie figée de la ligne à la création du reversement, comme les pivots de `payouts` (TCK-4053) |
 | deleted_at | datetime | oui | null | Soft delete |
 | created_at | datetime | | auto | |
 | updated_at | datetime | | auto | |
@@ -2485,7 +2536,7 @@ Le modèle ne déclare ni `documents()` ni de relation vers les deux signataires
 - `invoices_reference_no_agency_unique` — unique partiel `(reference_number) WHERE agency_id IS NULL` : PostgreSQL tient deux `NULL` pour distincts, l'unicité précédente ne couvrirait pas les factures sans agence.
 - `invoices_agency_kind_seq_unique` — unique `(agency_id, kind, sequence_year, sequence_number)` : garde de dernier recours de la numérotation continue. La garde première est `InvoiceNumberAllocator`, qui sérialise deux émissions concurrentes de la même agence sur le verrou de la ligne `agencies`.
 - `invoices_bank_line_unique` — unique partiel `(bank_statement_line_id) WHERE bank_statement_line_id IS NOT NULL`.
-- Index : `(customer_id, status)`, `(agency_id, status)`, `issue_date`, `due_date`, `transaction_id`, `credited_invoice_id`.
+- Index : `(customer_id, status)`, `(agency_id, status)`, `issue_date`, `due_date`, `transaction_id`, `credited_invoice_id`, `(landlord_share, paid_at)`.
 
 **Invariant applicatif :** une facture `paid` ne revient pas à `draft`, `sent` ni `overdue` (`Invoice::booted()`, `updating` → 422 `invoice.status_transition_invalid`).
 
@@ -2615,6 +2666,7 @@ Le modèle ne déclare **pas** `addresses()`.
 | commission_amount | decimal(14,2) | | 0 | Commission agence retenue |
 | fees_amount | decimal(14,2) | oui | null | Frais annexes retenus (transfert, fiscalité) |
 | clawback_amount | decimal(14,2) | oui | null | Reprise au bailleur imputée à ce reversement, à côté de `fees_amount` : `net_amount` vaut brut − commission − frais − reprise imputée (TCK-2151, `2026_10_24_050000`, voir [§107](#107-payoutclawback-)) |
+| credit_amount | decimal(14,2) | oui | null | ➕ Ce que l'agence rend au bailleur sur ce reversement ([§107](#107-payoutclawback-), `payout_credits`), ajouté au net (`2026_12_27_351020`, TCK-4051) |
 | net_amount | decimal(14,2) | | | Montant net reversé |
 | currency | Currency | | 'XOF' | Devise |
 | payment_method | PaymentMethod | oui | null | Moyen de reversement (bank_transfer, mobile_money, cash, check) |
@@ -2624,7 +2676,7 @@ Le modèle ne déclare **pas** `addresses()`.
 | processed_at | timestamp | oui | null | Date effective du reversement |
 | bank_reconciled_at | datetime | oui | null | Date du rapprochement bancaire (TCK-593, `2026_10_07_150200`) |
 | bank_statement_line_id | FK bank_statement_lines | oui | null | Ligne de relevé rapprochée (`nullOnDelete`, FK `payouts_bank_line_fk`) ; un reversement n'est rapproché qu'à une seule ligne (TCK-593) |
-| refunded_payment_type / refunded_payment_id | nullableMorphs | oui | null | Le `LeasePayment` ou le `BookingPayment` dont ce `Payout` **constate** le remboursement déjà sorti (TCK-2052, `2026_10_24_030000`, [ADR-0039, amendement du 2026-10-23](adr/0039-les-sorties-d-argent.md)). Ces colonnes sont à la fois la marque et le lien : un constaté est **exactement** un `Payout` où elles sont non nulles (`isObservedRefund()`). Il naît `completed`, `payee_role = tenant`, brut = net sans commission, sans pivot (`ObservedRefundPayout`). Nulles pour tout autre `Payout`, caution rendue comprise |
+| refunded_payment_type / refunded_payment_id | nullableMorphs | oui | null | Le `LeasePayment`, le `BookingPayment` ou l'`Invoice` (facture de bail payée en double, TCK-4050) dont ce `Payout` **constate** le remboursement déjà sorti (TCK-2052, `2026_10_24_030000`, [ADR-0039, amendement du 2026-10-23](adr/0039-les-sorties-d-argent.md)). Ces colonnes sont à la fois la marque et le lien : un constaté est **exactement** un `Payout` où elles sont non nulles (`isObservedRefund()`). Il naît `completed`, `payee_role = tenant`, brut = net sans commission, sans pivot (`ObservedRefundPayout`). Nulles pour tout autre `Payout`, caution rendue comprise |
 | failed_reason | text | oui | null | Motif d'échec (si `status = failed`) |
 | notes | text | oui | null | Notes internes |
 | metadata | jsonb | oui | null | Données passerelle / complémentaires |
@@ -2640,7 +2692,7 @@ Le modèle ne déclare **pas** `addresses()`.
 
 **Pivots `payout_lease_payment` et `payout_booking_payment`** (`2026_04_17_160025`) : `payout_id` FK `cascadeOnDelete`, `lease_payment_id` / `booking_payment_id` FK `cascadeOnDelete`, clé primaire composée. **Un paiement n'est reversé qu'une fois** : unicités `payout_lp_lease_payment_unique (lease_payment_id)` et `payout_bp_booking_payment_unique (booking_payment_id)` (TCK-594, ADR-0039 §3, `2026_10_07_200400`). Avant de les poser, la migration a détaché les pièces des reversements `cancelled` ou `failed` et gardé, pour chaque paiement, le plus ancien reversement — comme le fait désormais le service.
 
-Chaque pivot porte aussi la **copie figée de la ligne** : `amount` decimal(14,2), `commission_rate` decimal(5,2) et `commission_amount` decimal(14,2), nullables (TCK-2017, `2026_10_24_010000`) — ce que le reversement a pris de la pièce, posé à sa création par `PayoutService::createLocked`. Le relevé ne suit donc plus le taux d'agence du jour. Une ligne antérieure n'a pas de copie : le relevé la lit alors au taux du jour, et elle ne donne jamais de reprise ([§107](#107-payoutclawback-)). La pénalité de retard reversée n'a pas de pivot : sa copie est sur la ligne du loyer (`lease_payments.late_fee_payout_*`, [§15](#15-leasepayment-)).
+Chaque pivot porte aussi la **copie figée de la ligne** : `amount` decimal(14,2), `commission_rate` decimal(5,2) et `commission_amount` decimal(14,2), nullables (`commission_rate` est decimal(11,8) sur `payout_lease_payment` depuis `2026_12_27_390010`, ADR-0174, point 6 ; TCK-2017, `2026_10_24_010000`) — ce que le reversement a pris de la pièce, posé à sa création par `PayoutService::createLocked`. Le relevé ne suit donc plus le taux d'agence du jour. Une ligne antérieure n'a pas de copie : le relevé la lit alors au taux du jour, et elle ne donne jamais de reprise ([§107](#107-payoutclawback-)). La pénalité de retard reversée n'a pas de pivot : sa copie est sur la ligne du loyer (`lease_payments.late_fee_payout_*`, [§15](#15-leasepayment-)).
 
 **Relations** (mesurées sur `App\Models\Payout`) :
 - `lease()` → belongsTo Lease
@@ -2687,7 +2739,7 @@ Chaque pivot porte aussi la **copie figée de la ligne** : `amount` decimal(14,2
 | downloads_count | integer | | 0 | Nombre de téléchargements effectués |
 | created_by_id | FK users | oui | null | Utilisateur ayant généré le lien (`nullOnDelete`) |
 | revoked_at | timestamp | oui | null | Date de révocation manuelle |
-| last_accessed_at | timestamp | oui | null | Dernière consultation |
+| last_accessed_at | timestamp | oui | null | Dernier téléchargement (une simple ouverture de la page ne l'écrit pas) |
 | created_at | datetime | | auto | |
 | updated_at | datetime | | auto | |
 
@@ -2938,6 +2990,9 @@ JSON libre (`{"value": …}`), sans journal, `updated_by_id` pour seule trace. U
 **Inverse :**
 - `User.ownerProfiles()` → hasMany OwnerProfile (`HasProfiles`)
 
+**Départ (TCK-4093).** `departed_at` (timestamp, nul) : la date du dernier départ, écrite par `OwnerDepartureService::depart`, lue
+seulement tant que le profil est `inactive`.
+
 **Effacement du compte (TCK-537, ADR-0044 amendé le 2026-11-16).** À l'exécution d'une suppression de compte, `AccountDeletionService::endProfiles()` met à nul `rib`, `tax_id`, `id_document_type`, `id_document_number`, `monthly_income`, `employer` et `metadata` de chaque profil du compte, profils déjà terminés compris.
 
 ---
@@ -2960,7 +3015,7 @@ JSON libre (`{"value": …}`), sans journal, `updated_by_id` pour seule trace. U
 | languages | jsonb | oui | null | Langues parlées : codes ISO 639-1 (`fr`, `wo`, `en`, `ar`…), sans doublon, pris à la liste fermée `config('directory.languages')` ; émis filtrés sur cette liste, en codes seuls (le libellé est au front) (TCK-2518) |
 | neighborhood_ids | jsonb | oui | null | Quartiers couverts : cinq identifiants distincts de `geo_neighborhoods` au plus ; émis en `neighborhood_ids` ET en `neighborhoods: [{id, name}]` (un nom de quartier est une donnée du référentiel). Écrits par l'agent sur son profil, avec `languages`, par `PATCH /api/me/agent-profiles/{agent_profile}/directory` (`ownsProfile`) : clé absente inchangée, `null` ou `[]` vide la liste (rangée `null`) (TCK-2518) ; relus par l'agent dans `GET /api/me/profiles` (`ProfileResource`), avec `languages`, dans l'ordre choisi — un quartier disparu n'y est ni nommé ni émis en id —, et avec `public_slug`, celui de sa fiche pour l'appelant seul, `null` quand `/agents/{slug}` ne la servirait pas (TCK-2524) |
 | median_response_minutes | integer | oui | null | Même calcul que l'agence ([§2](#2-agency)), sur les premières réponses de cet agent aux fils des biens de l'agence de son profil ; un fil sans réponse de plus de 24 h ne compte contre lui que s'il en est encore participant (`conversation_participants.left_at` nul) et qu'aucun membre de l'agence n'y a répondu (TCK-2518) |
-| hire_date | date | oui | null | Date d'embauche |
+| hire_date | date | oui | null | Date d'embauche. Aucun écran ne l'écrit : la fiche publique n'en tire plus d'ancienneté (TCK-4084) |
 | active_until | date | oui | null | Date de fin de contrat (si applicable) |
 | metadata | jsonb | oui | null | Données flexibles |
 | deleted_at | datetime | oui | null | Soft delete |
@@ -3021,7 +3076,7 @@ JSON libre (`{"value": …}`), sans journal, `updated_by_id` pour seule trace. U
 - **Un profil vivant par compte : index unique partiel `service_provider_profiles_user_live_unique` `(user_id) WHERE user_id IS NOT NULL AND deleted_at IS NULL`** (TCK-2372, P250.02). L'unicité `service_provider_profiles_user_id_unique` de la création avait été **retirée** par `2026_05_10_170000` (TCK-260), pour laisser coexister plusieurs brouillons, qui naissent sans compte : ils restent admis, comme un profil supprimé. Une invitation d'une autre agence **réutilise** le profil existant et crée une collaboration à l'acceptation (`InvitationService`, TCK-262), et `User.serviceProviderProfile()` est un `hasOne`. La migration échoue, en les nommant, s'il existe des doublons vivants : elle ne fusionne rien. L'unicité par agence est celle de la collaboration `(profil, agence)` (§39).
 - Index : `status`, `deleted_at`.
 
-**Lecture du carnet** (`GET /api/agencies/{agency}/service-providers`, TCK-2772) : `filter[search]` cherche `insurance_policy_id`, le prénom, le nom et le téléphone du compte, `metadata.first_name`, `metadata.last_name` et `metadata.phone` d'une invitation, et le texte de `service_areas` (repli de casse `und-x-icu`) ; `meta.zones` rend les zones distinctes du carnet de l'agence, triées ; chaque ligne porte `response_delay_minutes`, médiane en minutes de `maintenance_requests.accepted_at` moins la dernière entrée `status.assigned` du journal antérieure, sur les biens de l'agence (`null` sans mesure). Sans `filter[collaboration_status]`, le carnet rend les collaborations `active` et les invitations en attente de l'agence (profil `draft`, collaboration `paused` avec elle, invitation `sent` de cette agence, rendue en `pending_invitation_id`) ; la collaboration `paused` d'un profil non `draft` est une suspension, hors du défaut (TCK-2829). Le carnet par défaut rend aussi, en tête, l'invitation `sent` de l'agence à un profil **déjà inscrit ailleurs** (`invitations.metadata.existing_sp_other_agency`, aucune collaboration avec l'agence avant l'acceptation, TCK-262) : une ligne par profil, construite depuis l'invitation seule (`id` nul, `pending_invitation_only`, rien du profil maître), comptée dans `meta.total` et `meta.zones` ; les relations incluses `invitations`, `agencyCollaborations` et `agencies` ne gardent que les lignes de l'agence du carnet (TCK-2834).
+**Lecture du carnet** (`GET /api/agencies/{agency}/service-providers`, TCK-2772) : `filter[search]` cherche `insurance_policy_id`, le prénom, le nom et le téléphone du compte, `metadata.first_name`, `metadata.last_name` et `metadata.phone` d'une invitation, et le texte de `service_areas` (repli de casse `und-x-icu`) ; `meta.zones` rend les zones distinctes du carnet de l'agence, triées ; chaque ligne porte `response_delay_minutes`, médiane en minutes de `maintenance_requests.accepted_at` moins la dernière entrée `status.assigned` du journal antérieure, sur les biens de l'agence (`null` sans mesure). Sans `filter[collaboration_status]`, le carnet rend les collaborations `active` et les invitations en attente de l'agence (profil `draft`, collaboration `paused` avec elle, invitation `sent` de cette agence, rendue en `pending_invitation_id`) ; la collaboration `paused` d'un profil non `draft` est une suspension, hors du défaut (TCK-2829). Le carnet par défaut rend aussi, en tête, l'invitation `sent` de l'agence à un profil **déjà inscrit ailleurs** (`invitations.metadata.existing_sp_other_agency`, aucune collaboration avec l'agence avant l'acceptation, TCK-262) : une ligne par profil, construite depuis l'invitation seule (`id` nul, `pending_invitation_only`, rien du profil maître), comptée dans `meta.total` et `meta.zones` ; les relations incluses `invitations`, `agencyCollaborations` et `agencies` ne gardent que les lignes de l'agence du carnet (TCK-2834). `meta.paused_count` compte les prestataires actifs que l'agence a mis en pause, rendus par `filter[collaboration_status]=paused&filter[status]=active` (TCK-4052). `GET /api/agencies/{agency}/service-providers/{sp_profile}/upcoming-visits` rend à qui peut mettre en pause les interventions de l'agence assignées à ce prestataire, non terminées, dont `scheduled_at` est à venir : `id`, `title`, `scheduled_at`, `property_title`, vingt au plus, et `meta.total` (TCK-4052).
 
 **Relations :**
 - `user()` → belongsTo User
@@ -3149,7 +3204,7 @@ JSON libre (`{"value": …}`), sans journal, `updated_by_id` pour seule trace. U
 | match_status | BankStatementLineMatchStatus enum | | 'unmatched' | État d'appariement (unmatched, suggested, confirmed, ignored) |
 | matched_payment_type | string | oui | null | Type morph du paiement apparié (`BookingPayment` ou `LeasePayment`) |
 | matched_payment_id | bigint | oui | null | ID du paiement apparié |
-| matched_part | string(16) | oui | null | ➕ La part de l'échéance que désigne la ligne : `late_fee` quand elle rapproche une pénalité payée seule (`LeasePayment::PART_LATE_FEE`), nulle pour tout le reste ; chaîne sans `enum()` SQL ([ADR-0007](adr/0007-pas-d-enum-sql.md)) (TCK-2793, `2026_11_14_100000`) |
+| matched_part | string(16) | oui | null | ➕ La part de l'échéance que désigne la ligne : `late_fee` quand elle rapproche une pénalité payée seule (`LeasePayment::PART_LATE_FEE`), `duplicate:<rang>` quand elle rapproche un doublon encaissé par l'agence (TCK-4050) ; nulle pour tout le reste ; chaîne sans `enum()` SQL ([ADR-0007](adr/0007-pas-d-enum-sql.md)) (TCK-2793, `2026_11_14_100000`) |
 | match_confidence | unsignedTinyInteger | oui | null | Score de confiance 0–100 produit par l'algorithme de suggestion |
 | confirmed_at | datetime | oui | null | Date de confirmation manuelle de l'appariement |
 | confirmed_by | FK users | oui | null | Utilisateur ayant confirmé (`nullOnDelete`) |
@@ -3194,6 +3249,7 @@ aussi d'une ligne de crédit, mais ne passe pas par `matched_payment` : il porte
 | payable_id | bigint | | | Identifiant du paiement |
 | reason | IgnoredPaymentReason (string 32) | | | `cash_kept`, `other_account`, `other` ; chaîne sans `enum()` SQL ([ADR-0007](adr/0007-pas-d-enum-sql.md)) |
 | note | text | oui | null | Texte libre, exigé pour `other` (500 caractères au plus) |
+| released_lines | jsonb | oui | null | Les lignes de banque proposées que le geste a libérées, `[{id, confidence}]` : l'annuler les rend au paiement si elles sont encore libres (TCK-4096, `2026_12_27_396010`) |
 | ignored_by_id | FK users | oui | null | Qui a ignoré (`nullOnDelete`). `_id` : une colonne `ignored_by` heurterait la relation `ignoredBy` (TCK-986) |
 | created_at | datetime | | auto | Quand |
 | updated_at | datetime | | auto | |
@@ -3273,6 +3329,7 @@ consignant le refus d'une pièce de profil ; pièces attendues = toutes celles q
 | description | text | oui | null | |
 | monthly_price_xof | decimal(12,2) | | 0 | Prix mensuel hors taxes en XOF |
 | platform_fee_pct | decimal(5,2) | | 0 | Commission plateforme par défaut sur transactions (%) |
+| platform_fee_cap_xof | decimal(15,2) | oui | null | Plafond de la commission par paiement, en FCFA ; `null` : sans plafond (TCK-4098) |
 | trial_days | unsignedSmallInteger | | 0 | Période d'essai gratuite |
 | limits | jsonb | oui | null | Quotas (`max_active_listings`, `max_agents`, `max_branches`…) |
 | is_active | boolean | | true | Affichable dans le catalogue |
@@ -3307,6 +3364,7 @@ consignant le refus d'une pièce de profil ; pièces attendues = toutes celles q
 | current_period_end | datetime | | | |
 | ended_at | datetime | oui | null | Si non null, souscription archivée — une nouvelle peut être active |
 | platform_fee_pct_override | decimal(5,2) | oui | null | Si non null, écrase `Plan.platform_fee_pct` |
+| platform_fee_cap_xof_override | decimal(15,2) | oui | null | Si non null, écrase `Plan.platform_fee_cap_xof` (TCK-4098) |
 | limits_override | jsonb | oui | null | Quotas négociés ; merge sur `Plan.limits` |
 | created_at / updated_at | datetime | | auto | |
 
@@ -3369,6 +3427,7 @@ consignant le refus d'une pièce de profil ; pièces attendues = toutes celles q
 - `approver()` → belongsTo User (via `approved_by`)
 - `closer()` → belongsTo User (via `closed_by_id`) (TCK-594)
 - `payer()` → belongsTo User (via `paid_by_id`) (TCK-594)
+- `invoices()` → hasMany — les factures payées en ligne à la plateforme que ce reversement verse (TCK-4098)
 - `bookingPayments()`, `leasePayments()` → hasMany — les paiements dont ce reversement a retenu la commission (`platform_payout_id`, `2026_05_07_000224`)
 
 **Scopes :**
@@ -3905,7 +3964,7 @@ est défini en code (`app/Domain/Alerts/AlertableEvents`) ; cette table ne porte
 | id | bigint PK | | auto | |
 | event | string | | | Identifiant de l'événement surveillé |
 | channels_json | jsonb | | | Canaux de diffusion — casté `array`, **NOT NULL sans DEFAULT**. ⚠ La raison écrite ici était « règle MySQL : pas de `DEFAULT` sur `JSON` » : elle est **périmée**, PostgreSQL accepte un `DEFAULT` sur `jsonb`. La colonne reste telle qu'elle est en base ; c'est la justification qui tombe, pas le schéma |
-| recipients_json | jsonb | | | Destinataires — casté `array`, mêmes contraintes |
+| recipients_json | jsonb | | | Destinataires — casté `array`, mêmes contraintes. Une adresse dont le compte est bloqué, supprimé ou retiré de la console n'est plus servie (rendue dans `departed_emails`) ; l'effacement du compte l'en retire (TCK-4087) |
 | is_active | boolean | | true | Règle active |
 | last_triggered_at | timestamp | oui | null | Dernier **envoi réussi** (TCK-3034). Le dernier déclenchement se lit dans [`alert_triggers`](#140-alerttrigger-), rendu `last_fired_at` par la liste des règles |
 | failure_count | unsignedInteger | | 0 | Compteur d'échecs de diffusion |
@@ -4968,7 +5027,7 @@ bail ou collaborateur `agent` du bien) sur `leases.commission_amount`, figée à
 | cancelled_at / cancelled_by_id | timestamp / FK users | oui | null | Annulation (`payouts.approve`) ; FK `nullOnDelete` (`commission_entries_cancelled_by_fk`) |
 | payment_method | string(20) | oui | null | ➕ Moyen du paiement à l'agent : `wave`, `orange_money`, `free_money`, `cash`, `bank_transfer` (TCK-2661) |
 | payment_reference | string(100) | oui | null | ➕ Référence du paiement, obligatoire sauf espèces (TCK-2661) |
-| cancel_reason_code | string(40) | oui | null | ➕ Motif codé d'annulation, visible de l'agent : `lease_terminated_before_move_in`, `wrong_beneficiary`, `wrong_rate_or_base`, `other` (TCK-2661) |
+| cancel_reason_code | string(40) | oui | null | ➕ Motif codé d'annulation, visible de l'agent : `lease_terminated_before_move_in`, `sale_cancelled` (posé par l'annulation d'une vente, TCK-4061), `wrong_beneficiary`, `wrong_rate_or_base`, `other` (TCK-2661) |
 | cancel_reason | string(500) | oui | null | ➕ Précision libre du motif (TCK-2661) |
 | metadata | jsonb | oui | null | Détail des parts du négociateur également collaborateur |
 | created_at / updated_at | timestamp | | auto | |
@@ -5000,7 +5059,7 @@ de `GET /api/admin/system/metrics` se lit dans la ligne de J-30, et nulle part a
 |---------|------|----------|--------|-------------|
 | id | bigint PK | | auto | |
 | date | date | | | Unique (`platform_metrics_daily_date_uq`) |
-| gmv_amount / platform_fees_amount | decimal(16,2) | | 0 | Flux du jour (`paid_at`), rattrapables |
+| gmv_amount / platform_fees_amount | decimal(16,2) | | 0 | Flux du jour (`paid_at`), rattrapables ; factures payées en ligne à la plateforme comprises (TCK-4099) |
 | collected_total_amount | decimal(16,2) | | 0 | *Encaissé* cumulé à la fin du jour, rattrapable |
 | mrr_amount / mrr_trialing_amount | decimal(16,2) | oui | null | Stock, hors essais / essais seuls ; jamais rattrapé |
 | active_subscriptions | integer | oui | null | Abonnements actifs — stock ; jamais rattrapé |
@@ -5531,6 +5590,23 @@ position)`, qui sert aussi d'index à la clé étrangère ; CHECK `property_boos
 
 ---
 
+### 143. AgencySuspension 🆕
+
+**Table :** `agency_suspensions` (migration `2026_12_27_393010`, TCK-4093, [ADR-0175](adr/0175-un-calcul-ne-relit-pas-le-journal-d-activite.md))
+**Description :** Une suspension d'une agence. `AgencyObserver` l'ouvre quand le statut devient `suspended` et la ferme quand il en
+sort ; `TempsDeSuspension` en tire le temps rendu aux locataires et aux demandeurs, et la console le motif et la date.
+
+| Colonne | Type | Nullable | Défaut | Description |
+|---------|------|----------|--------|-------------|
+| id | bigint PK | | auto | |
+| agency_id | FK agencies | | | `cascadeOnDelete`, index `(agency_id, started_at)` |
+| started_at | timestamp | | | Début |
+| ended_at | timestamp | oui | null | Fin ; `null` tant qu'elle dure (une seule en cours par agence, index unique partiel) |
+| reason | text | oui | null | Motif de la suspension, lu en console |
+| created_at / updated_at | timestamp | | auto | |
+
+---
+
 ### 101. OwnerStatementSnapshot 🆕
 
 **Table :** `owner_statement_snapshots` (migration `2026_10_25_100000`, TCK-2321)
@@ -5737,10 +5813,10 @@ TCK-2017). **Reprise de données** : aucune.
 | agency_id | FK agencies | | | `cascadeOnDelete` |
 | landlord_id | FK users | | | Le bailleur qui doit la reprise, `cascadeOnDelete` |
 | refunded_payment_type / refunded_payment_id | nullableMorphs | oui | null | La pièce remboursée ; index `payout_clawbacks_refunded_payment_idx` |
-| part | string(20) | | 'payment' | Part reprise ; seule valeur écrite au 2026-10-27 : `payment` |
-| source_payout_id | FK payouts | | | Le reversement `completed` qui avait porté la pièce, `cascadeOnDelete` ; index `payout_clawbacks_source_payout_idx` |
+| part | string(20) | | 'payment' | Part reprise : `payment`, `late_fee`, et depuis TCK-4051 `commission` et `late_fee_commission`, la commission d'une somme que le bailleur a **reçue lui-même** ([ADR-0159](adr/0159-l-argent-est-tenu-par-celui-qui-l-a-recu.md), point 3) |
+| source_payout_id | FK payouts | oui | | Le reversement `completed` qui avait porté la pièce, nul pour une commission (TCK-4051), `cascadeOnDelete` ; index `payout_clawbacks_source_payout_idx` |
 | refund_amount | decimal(14,2) | | | Base : la part neuve du remboursement, plafonnée à ce que le reversement a pris de la pièce moins les reprises précédentes |
-| commission_rate | decimal(5,2) | | | Taux de la copie du pivot |
+| commission_rate | decimal(11,8) | | | Taux de la copie du pivot |
 | commission_amount | decimal(14,2) | | | Commission rendue par l'agence |
 | amount | decimal(14,2) | | | La reprise, nette de commission |
 | currency | string(3) | | | |
@@ -5771,6 +5847,23 @@ expose. `outstanding()` les lit déjà.
 **Contraintes :** unique `payout_clawback_imputations_pair_unique (payout_id, payout_clawback_id)`.
 Le **reste dû** d'une reprise vaut `amount − imputations des reversements qui gardent leurs pièces −
 settled_amount`.
+
+`payout_credits` (`2026_12_27_351020`, TCK-4051, [ADR-0159](adr/0159-l-argent-est-tenu-par-celui-qui-l-a-recu.md), points 3 et 5) —
+l'inverse d'une reprise : ce que **l'agence doit au bailleur**. Aucun modèle ; lue et écrite par `App\Services\Payout\PayoutCredits`.
+Le reversement suivant la porte en entier, même sans autre pièce ; annulé ou échoué, il la rend.
+
+| Colonne | Type | Nullable | Défaut | Description |
+|---------|------|----------|--------|-------------|
+| id | bigint PK | | auto | |
+| agency_id | FK agencies | | | `cascadeOnDelete` |
+| landlord_id | FK users | | | Le bailleur créancier, `cascadeOnDelete` ; index `payout_credits_agency_landlord_idx (agency_id, landlord_id)` |
+| payment_type / payment_id | morphs | | | La pièce d'origine ; index `payout_credits_payment_idx` |
+| part | string(20) | | | `booking_refund` (acompte que le bailleur a rendu à la place de l'agence) ou `commission` (commission retenue sur un encaissement annulé ou rendu) |
+| payout_clawback_id | FK payout_clawbacks | oui | null | La reprise de commission rendue, `nullOnDelete` ; index `payout_credits_clawback_idx` |
+| amount / currency | decimal(14,2) / string(3) | | | |
+| credited_at | timestamp | | | |
+| payout_id | FK payouts | oui | null | Le reversement qui la porte, `nullOnDelete` ; index `payout_credits_payout_idx` |
+| created_at / updated_at | timestamp | | auto | |
 
 ### 108. RadarAdvertiser 🆕
 
@@ -6873,7 +6966,7 @@ Index : `(user_id, document)`.
 | **PaymentStatus** | pending, paid, late, partially_paid, failed, refunded, **cancelled** | LeasePayment.status, BookingPayment.status — `cancelled` : échéance qu'un renouvellement a remplacée (`LeaseRenewalService`), jamais posée par un client. `lease_payments` n'écrit plus `failed` depuis TCK-593 (`2026_10_07_150100_reopen_failed_lease_payments`) |
 | **PaymentMethod** | cash, bank_transfer, mobile_money, **wave, orange_money, free_money**, check, card | LeasePayment, BookingPayment |
 | **PaymentFrequency** | monthly, quarterly, yearly | Lease.payment_frequency |
-| **LeasePaymentType** | rent, charges, deposit, **deposit_refund**, regularization, penalty | LeasePayment.payment_type |
+| **LeasePaymentType** | rent, charges, deposit, **deposit_refund**, regularization, penalty, sale_price | LeasePayment.payment_type |
 | **BookingPaymentType** | deposit, advance, fee, **security_deposit, other** (TCK-2892) | BookingPayment.payment_type |
 | **CancellationBy** | owner, customer, agent, system | Booking.cancellation_by |
 | **IdType** | id_card, passport, driving_license | Customer.id_type |
@@ -6905,7 +6998,7 @@ Index : `(user_id, document)`.
 | **LastContactChannel** 🆕 (TCK-2766) | whatsapp, call, email, sms, note, visit | [Customer.last_contact_channel](#7-customer) |
 | **DocumentVaultArchiveStatus** 🆕 (TCK-2812) | pending, ready, failed | [DocumentVaultArchive.status](#29-bis-documentvaultarchive-) |
 | **ContactGestureChannel** 🆕 (TCK-2583) | whatsapp, call, email, sms | [PropertyContactLead.first_response_channel](#67-propertycontactlead-) et le journal des gestes de contact |
-| **CommissionCancelReason** 🆕 (TCK-2661) | lease_terminated_before_move_in, wrong_beneficiary, wrong_rate_or_base, other | [CommissionEntry.cancel_reason_code](#85-commissionentry-) |
+| **CommissionCancelReason** 🆕 (TCK-2661) | lease_terminated_before_move_in, sale_cancelled, wrong_beneficiary, wrong_rate_or_base, other | [CommissionEntry.cancel_reason_code](#85-commissionentry-) |
 | **ConversationType** | direct, group, booking, lease, property, **support** | Conversation.type — *aligné sur `app/Models/Enums/ConversationType.php`, mesuré le 2026-08-16 (R7 de la passe 009)* |
 | **ConversationStatus** | active, archived, closed | Conversation.status |
 | **MessageType** | text, image, document, system, **audio**, **card**, **event** | Message.type — `audio` : note vocale, fichier dans la collection privée `attachments` (TCK-592, ADR-0038) ; `card` : objet posé dans un fil ; `event` : ce qui arrive à un objet, écrit par la plateforme (TCK-2958, ADR-0128 § 3) |

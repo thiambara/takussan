@@ -1,13 +1,14 @@
 import {
+  Banknote,
   Briefcase,
-  Building2,
-  CreditCard,
-  FileText,
+  Gavel,
+  History,
   KeyRound,
+  Landmark,
   Plug,
   Shield,
   ShieldCheck,
-  Users,
+  UserCog,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -46,8 +47,18 @@ export interface ExigenceAdmin {
   readonly role: 'admin';
   /** `standard` : refusée à une agence `individual` ET à un `kind` qu'on n'a pas pu lire. */
   readonly agence?: 'standard';
-  /** Une valeur de `App\Models\Enums\Capability`, jugée sur `GET /api/me/capabilities`. */
-  readonly capacite?: string;
+  /**
+   * Une valeur de `App\Models\Enums\Capability`, jugée sur `GET /api/me/capabilities`. Une liste :
+   * une seule suffit (P273.06).
+   */
+  readonly capacite?: string | readonly string[];
+  /**
+   * TCK-3503 (P291.01 ; ADR-0048, amendement du 2026-12-24) — `capacite` et `ouvertePar` se jugent EN LECTURE
+   * (`reading_capabilities`) : la page reste ouverte dans une agence suspendue, où l'API laisse ses lectures passer.
+   * Posé sur les relevés bancaires ; les pages des rôles et du dossier, que l'ADR nomme aussi, l'attendent : leur
+   * exigence est figée par `check-notification-target-audience.mjs`, à changer avec elle.
+   */
+  readonly enLecture?: true;
   /**
    * TCK-1412 (P148.01, P148.02) — les capacités qui ouvrent la page à un profil SANS rôle
    * d'administration : une délégation `agency_admin`, ou un rôle personnalisé de base `agent`. Une
@@ -67,7 +78,10 @@ export interface ExigenceAdmin {
 export interface PageAdmin {
   readonly chemin: string;
   readonly exige: ExigenceAdmin;
-  /** Place dans la section d'agence d'`AppSidebar` — `cle` sous `nav.admin`. `null` : page atteinte par un lien de page. */
+  /**
+   * Place dans la section d'agence d'`AppSidebar` — `cle` sous `nav.admin`. `null` : page atteinte par un lien de page.
+   * L'icône est propre à la page dans tout le menu, catalogue compris (P288.06, TCK-3506).
+   */
   readonly menu: { readonly cle: string; readonly icone: LucideIcon } | null;
   /** Lien de la carte « Administration » du profil — clé sous `profile.admin`. */
   readonly profil?: 'manageAgency' | 'auditLog';
@@ -82,14 +96,20 @@ const TABLE = [
   {
     chemin: '/app/agency/team',
     exige: { role: 'admin', agence: 'standard', ouvertePar: ['team.invite', 'team.assign_role', 'team.suspend'] },
-    menu: { cle: 'team', icone: Users },
+    menu: { cle: 'team', icone: UserCog },
   },
   // TCK-279 — juste sous « Équipe » : on attribue un rôle là, on le définit ici.
-  // TCK-1274 (P148.04) — la liste des rôles exige `team.assign_role` (`AgencyRolePolicy::viewAny`) :
-  // sans elle, l'API rend 403 et la page entière est en erreur.
+  // TCK-1274 (P148.04) — la liste des rôles exige une capacité de lecture (`AgencyRolePolicy::viewAny`) :
+  // sans aucune, l'API rend 403 et la page entière est en erreur.
   {
+    // P273.06 (TCK-3333) — une seule suffit (`AgencyRolePolicy::LECTURE`). En ligne : `check-notification-target-audience.mjs` la lit.
     chemin: '/app/agency/roles',
-    exige: { role: 'admin', agence: 'standard', capacite: 'team.assign_role', ouvertePar: ['team.assign_role'] },
+    exige: {
+      role: 'admin',
+      agence: 'standard',
+      capacite: ['team.assign_role', 'roles.create_custom', 'roles.edit_custom', 'roles.delete_custom'],
+      ouvertePar: ['team.assign_role', 'roles.create_custom', 'roles.edit_custom', 'roles.delete_custom'],
+    },
     menu: { cle: 'roles', icone: KeyRound },
   },
   {
@@ -110,15 +130,15 @@ const TABLE = [
   {
     chemin: '/app/agency/billing',
     exige: { role: 'admin', capacite: 'agency.update_billing' },
-    menu: { cle: 'billing', icone: CreditCard },
+    menu: { cle: 'billing', icone: Banknote },
   },
-  { chemin: '/app/agency/finances', exige: { role: 'admin' }, menu: { cle: 'finances', icone: CreditCard } },
+  { chemin: '/app/agency/finances', exige: { role: 'admin' }, menu: { cle: 'finances', icone: Landmark } },
   // TCK-593 — le rapprochement vit SOUS les finances : un lien de la page, pas une entrée de menu.
   // Le détail `[statementId]` est gardé par ce chemin-ci, son plus proche ancêtre statique.
   // TCK-2260 (P116.07) — l'API l'exige de l'admin (`BankStatementPolicy::viewAny`).
   {
     chemin: '/app/agency/finances/reconciliation',
-    exige: { role: 'admin', capacite: 'payments.reconcile' },
+    exige: { role: 'admin', capacite: 'payments.reconcile', enLecture: true },
     menu: null,
   },
   // TCK-2832 — les réglages de bail de l'agence : atteinte par « Modifier » de l'encart du nouveau
@@ -138,13 +158,13 @@ const TABLE = [
   {
     chemin: '/app/agency/moderation/properties',
     exige: { role: 'admin', agence: 'standard' },
-    menu: { cle: 'propertyModeration', icone: Building2 },
+    menu: { cle: 'propertyModeration', icone: Gavel },
   },
   // TCK-2260 (P116.07) — l'API exige `reports.view_agency` de l'admin (`ActivityLogPolicy::viewAny`).
   {
     chemin: '/app/agency/audit',
     exige: { role: 'admin', agence: 'standard', capacite: 'reports.view_agency' },
-    menu: { cle: 'auditLog', icone: FileText },
+    menu: { cle: 'auditLog', icone: History },
     profil: 'auditLog',
   },
   // TCK-370 — `routes/api/integrations.php` ne pose qu'`auth:sanctum`, et `IntegrationController`
@@ -172,9 +192,12 @@ export interface ContexteAdmin {
   readonly roles: UserRole[];
   readonly agence: { readonly kind: AgencyKind | null } | null;
   readonly capacites: readonly string[] | null;
+  /** TCK-3503 — les mêmes, demandées en lecture. Absentes : `capacites`, qui ne peut qu'en contenir moins. */
+  readonly capacitesDeLecture?: readonly string[] | null;
 }
 
 export function pageAccessible(page: PageAdmin, ctx: ContexteAdmin): boolean {
+  const tenues = (page.exige.enLecture ? (ctx.capacitesDeLecture ?? ctx.capacites) : ctx.capacites) ?? [];
   // TCK-3091 (ADR-0144 § 4) — le super-admin ne passe plus l'agence ni la capacité : comme l'API hors de
   // la console, la page se juge sur le profil actif.
   // TCK-1412 — sans rôle d'administration, seule une capacité qui ouvre la page la donne
@@ -183,13 +206,14 @@ export function pageAccessible(page: PageAdmin, ctx: ContexteAdmin): boolean {
     // TCK-2921 — une page ouverte au personnel : un profil `agent` rattaché à une agence y entre.
     const duPersonnel = page.exige.personnel === true && isAgent(ctx.roles) && ctx.agence !== null;
     const ouvrantes = page.exige.ouvertePar ?? [];
-    if (!duPersonnel && !ouvrantes.some((c) => (ctx.capacites ?? []).includes(c))) return false;
+    if (!duPersonnel && !ouvrantes.some((c) => tenues.includes(c))) return false;
   }
   if (page.exige.agence === 'standard' && ctx.agence !== null && ctx.agence.kind !== 'standard') {
     return false;
   }
-  if (page.exige.capacite !== undefined && !(ctx.capacites ?? []).includes(page.exige.capacite)) {
-    return false;
+  if (page.exige.capacite !== undefined) {
+    const suffisantes = [page.exige.capacite].flat();
+    if (!suffisantes.some((c) => tenues.includes(c))) return false;
   }
   return true;
 }

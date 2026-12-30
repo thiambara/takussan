@@ -10,10 +10,11 @@ import { withIntl } from '@/test/intl';
  */
 
 const mockReplace = vi.fn();
+const mockRefresh = vi.fn();
 let params = new URLSearchParams();
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ replace: mockReplace }),
+  useRouter: () => ({ replace: mockReplace, refresh: mockRefresh }),
   useSearchParams: () => params,
 }));
 
@@ -32,6 +33,29 @@ describe('CustomerListFilters', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Étiquettes' }));
     expect(screen.getByText('Aucune étiquette')).toBeTruthy();
     expect(screen.getByText(/depuis la fiche d’un client/)).toBeTruthy();
+  });
+
+  // TCK-3392 (P286.07) — la liste reste filtrée par `tags` : le filtre posé se voit et s'efface, étiquettes lues ou non.
+  it.each([
+    ['illisibles', null],
+    ['lues, l’agence n’en a plus aucune', []],
+  ])('?tags=VIP, étiquettes %s : le compte, l’étiquette posée et « Tout effacer » restent', (_cas, crmTags) => {
+    params = new URLSearchParams('tags=VIP');
+    render(withIntl(<CustomerListFilters crmTags={crmTags} />));
+    fireEvent.click(screen.getByRole('button', { name: 'Étiquettes · 1' }));
+    expect(screen.getByRole('button', { name: 'VIP' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Tout effacer' }));
+    expect(derniere()).not.toContain('tags=');
+  });
+
+  it('étiquettes illisibles, sans filtre posé : l’échec et « Réessayer », jamais « Aucune étiquette »', () => {
+    render(withIntl(<CustomerListFilters crmTags={null} />));
+    fireEvent.click(screen.getByRole('button', { name: 'Étiquettes' }));
+    expect(screen.queryByText('Aucune étiquette')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Tout effacer' })).toBeNull();
+    expect(screen.getByRole('alert')).toHaveTextContent('Une erreur est survenue');
+    fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+    expect(mockRefresh).toHaveBeenCalledTimes(1);
   });
 
   it('opens the tag menu and toggles a tag into the URL, back to page 1', () => {

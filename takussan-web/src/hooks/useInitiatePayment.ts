@@ -1,9 +1,11 @@
 'use client';
 
-import type { Query } from '@tanstack/react-query';
+import { useQuery, useQueryClient, type Query } from '@tanstack/react-query';
+import { useLocale } from 'next-intl';
 
-import { useApiMutation, useApiQuery } from '@/hooks/useApiQuery';
-import type { ApiError } from '@/lib/api';
+import { useAuth } from '@/context/AuthContext';
+import { useApiMutation } from '@/hooks/useApiQuery';
+import { apiRequest, DELAI_API_SERVEUR_MS, type ApiError } from '@/lib/api';
 import { cheminApi } from '@/lib/chemin-api';
 import type { ApiResponse } from '@/types/api';
 
@@ -12,7 +14,7 @@ import type { ApiResponse } from '@/types/api';
  *
  * Endpoint shape:
  *   POST /api/{paymentType}/{paymentId}/initiate     { provider, return_url?, cancel_url? }
- *   GET  /api/{paymentType}/{paymentId}/verify
+ *   POST /api/{paymentType}/{paymentId}/verify
  *
  * `paymentType` is one of `booking-payments`, `lease-payments`, `invoices`.
  * The hook accepts the type as the discriminator; the caller is responsible
@@ -37,6 +39,8 @@ export interface InitiatePaymentResult {
 export interface VerifyPaymentResult {
   readonly status: string | null;
   readonly provider_status?: string;
+  /** ADR-0160, point 1 — l'essai COURANT a échoué ; la ligne, elle, reste à payer. */
+  readonly attempt_failed?: boolean;
   readonly transaction_id?: string;
   /**
    * TCK-596 (VERIF-596 passe 8, m-o) — le règlement vérifié a débité le payeur sans rien solder
@@ -48,6 +52,10 @@ export interface VerifyPaymentResult {
    * réglée à l'agence) : le paiement est confirmé, et l'agence rendra cette part.
    */
   readonly late_fee_refund_pending?: boolean;
+  /** ADR-0160, point 5 — la part en trop d'un paiement de réservation : le paiement est confirmé, l'agence rend cette part. */
+  readonly excess_refund_pending?: boolean;
+  /** ADR-0160, point 5 — le doublon tient à un séjour déjà réglé, pas à une réservation annulée. */
+  readonly already_settled?: boolean;
   /**
    * TCK-2650 — ce que la page de retour nomme (montant, période, fournisseur, référence), lu sur le
    * serveur, jamais dans l'adresse. Optionnel : absent, la page ne dit que l'issue.
@@ -106,6 +114,7 @@ export function readProviderPreference(): GatewayProvider | null {
  * to `data.checkout_url` (the modal does this on success).
  */
 export function useInitiatePayment(paymentType: GatewayPaymentType, paymentId: number) {
+  const client = useQueryClient();
   return useApiMutation<ApiResponse<InitiatePaymentResult>, InitiatePaymentVariables>({
     path: `/api/${paymentType}/${paymentId}/initiate`,
     method: 'POST',
@@ -117,14 +126,21 @@ export function useInitiatePayment(paymentType: GatewayPaymentType, paymentId: n
   }, {
     // Un 409 (« déjà payée » : réglée ailleurs entre la lecture et le geste) relit le résumé du loyer et
     // l'historique : la page cesse d'offrir un paiement qui n'a plus lieu d'être (TCK-2650, TCK-2625).
-    invalidate: [['me', 'rent-summary'], ['payments', 'history']],
-    relireSurErreur: true,
+    // TCK-3992 — sur erreur seulement, et sans attendre : après un succès on quitte la page, la relire retenait le départ.
+    onError: () => {
+      void client.invalidateQueries({ queryKey: ['me', 'rent-summary'] });
+      void client.invalidateQueries({ queryKey: ['payments', 'history'] });
+    },
   });
 }
 
 /**
  * Polling-friendly status query. The return page invokes this on a 15s
  * cadence and aborts after `max_attempts`.
+ *
+ * TCK-3180 (P264.01) — un `POST` interrogé comme une lecture : l'API interroge le fournisseur et peut solder
+ * la ligne. Le rejouer est sans danger (le statut reçu s'applique sous verrou), d'où la borne de temps des
+ * lectures, qu'`apiRequest` ne pose pas sur une écriture.
  */
 export function useVerifyPayment(
   paymentType: GatewayPaymentType,
@@ -135,12 +151,18 @@ export function useVerifyPayment(
     readonly refetchInterval?: number | false | ((query: Query<ApiResponse<VerifyPaymentResult>, ApiError>) => number | false);
   },
 ) {
-  return useApiQuery<ApiResponse<VerifyPaymentResult>>(
-    ['payments', 'verify', paymentType, paymentId] as const,
-    cheminApi`/api/${paymentType}/${paymentId ?? 0}/verify`,
-    {
-      enabled: Boolean(paymentId) && (options?.enabled ?? true),
-      refetchInterval: options?.refetchInterval ?? false,
-    },
-  );
+  const locale = useLocale();
+  const { token } = useAuth();
+  return useQuery<ApiResponse<VerifyPaymentResult>, ApiError>({
+    queryKey: ['payments', 'verify', paymentType, paymentId] as const,
+    queryFn: ({ signal }) =>
+      apiRequest<ApiResponse<VerifyPaymentResult>>(cheminApi`/api/${paymentType}/${paymentId ?? 0}/verify`, {
+        method: 'POST',
+        token: token ?? undefined,
+        locale,
+        signal: AbortSignal.any([signal, AbortSignal.timeout(DELAI_API_SERVEUR_MS)]),
+      }),
+    enabled: Boolean(paymentId) && (options?.enabled ?? true),
+    refetchInterval: options?.refetchInterval ?? false,
+  });
 }

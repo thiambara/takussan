@@ -237,6 +237,8 @@ final class ReconciliationOverviewService
         foreach (['lease_payment' => $lease, 'booking_payment' => $booking] as $type => $query) {
             $table = $query->getModel()->getTable();
             $query->where("{$table}.status", PaymentStatus::Paid->value)
+                // P351.01 (ADR-0159, point 2) — reçu par le bailleur : aucun crédit à attendre.
+                ->where("{$table}.received_by_landlord", false)
                 ->where("{$table}.paid_at", '>=', $from)
                 ->where("{$table}.paid_at", '<', $to);
             $parts[] = $query->toBase()->selectRaw(

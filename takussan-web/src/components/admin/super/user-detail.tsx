@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { useMutation, useQueries, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Check, ChevronRight, Info, KeyRound, LogOut, MoreHorizontal, Send, Unlock, X } from 'lucide-react';
@@ -36,11 +36,15 @@ import type { AdminUserSession, AdminUserSessionsResponse } from '@/types/super-
 import { avecGardeDoubleFacteur } from '@/lib/double-facteur';
 import { appelBff } from '@/lib/bff';
 import { cheminApi } from '@/lib/chemin-api';
+import { useTitreDeLOnglet } from '@/hooks/useTitreDeLOnglet';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useDemarrerImpersonation } from '@/hooks/useImpersonation';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { useFocusFinal } from '@/hooks/useFocusFinal';
+import { cibleDeLigne, repliDeLaListe } from '@/lib/focus-de-ligne';
+import { retirerDuCache } from '@/lib/retirer-du-cache';
 import { cn } from '@/lib/utils';
 import { ImpersonationStartDialog } from './ImpersonationStartDialog';
 import { UserLifecycleActions, gestesDuCycleDeVie } from './UserLifecycleActions';
@@ -111,6 +115,7 @@ export function UserDetailPage({ userId }: { userId: number }) {
     <EtatDeLecture
       chargement={ficheQuery.isPending}
       erreur={ficheQuery.error}
+      donnee={ficheQuery.data}
       onRetry={() => void ficheQuery.refetch()}
       lignesDeSquelette={3}
       classeDeLigne="h-32 rounded-xl"
@@ -146,26 +151,19 @@ function FicheDeLaPersonne({
 }) {
   const t = useTranslations('superAdmin.personnes.fiche');
   const nom = nomDeLaPersonne(fiche);
-  const titre = t('metaTitle', { nom });
-  // Le `<title>` des métadonnées (statique, « Utilisateur · Console Takussan ») et celui-ci coexistent dans `<head>` ;
-  // le navigateur lit le premier, dans un ordre qui varie au rendu (relevé à 1024 et 1280) : le nom s'impose ici.
-  useEffect(() => {
-    document.title = titre;
-  }, [titre]);
+  useTitreDeLOnglet(t('metaTitle', { nom }));
   const telephone = useMatchesMedia('(width < 48rem)');
   if (telephone) {
     return (
       <div className="space-y-4" data-testid="fiche-de-la-personne">
-        <title>{titre}</title>
         <FicheDuTelephone fiche={fiche} activiteSelf={activiteSelf} activiteTeam={activiteTeam} activiteEnCours={activiteEnCours} />
-        <UserSessionsTable userId={fiche.id} sessions={sessions} loading={sessionsEnCours} />
+        <UserSessionsTable fiche={fiche} sessions={sessions} loading={sessionsEnCours} />
         <UserProfilesSection user={fiche} />
       </div>
     );
   }
   return (
     <div className="space-y-5" data-testid="fiche-de-la-personne">
-      <title>{titre}</title>
       <EnTeteDEtat fiche={fiche} />
       {/* À 1280 et plus : deux colonnes (dépannage et activité · sessions et rattachements) ; une seule en dessous. */}
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_21.25rem]">
@@ -174,7 +172,7 @@ function FicheDeLaPersonne({
           <ActiviteEnDeuxOnglets userId={fiche.id} self={activiteSelf} team={activiteTeam} chargement={activiteEnCours} />
         </div>
         <div className="min-w-0 space-y-4">
-          <UserSessionsTable userId={fiche.id} sessions={sessions} loading={sessionsEnCours} />
+          <UserSessionsTable fiche={fiche} sessions={sessions} loading={sessionsEnCours} />
           <UserProfilesSection user={fiche} />
         </div>
       </div>
@@ -218,9 +216,8 @@ function FicheDuTelephone({
   const peut = useAutorisation();
   const nom = nomDeLaPersonne(fiche);
   const [action, setAction] = useState<UserSupportAction | null>(null);
-  const support = peut('platform.users.support');
-  const gestes = support ? gestesDeDepannage(fiche) : [];
-  const debloquer = Boolean(fiche.locked_until) && support;
+  const gestes = gestesDeDepannage(fiche, peut);
+  const debloquer = Boolean(fiche.locked_until) && peutDepanner(fiche, peut);
   const telephoneNonVerifie = Boolean(fiche.phone) && fiche.phone_verified_at === null;
   const operateurs = lienPermis('/super-admin/super-admins', peut);
   const lignes: [string, ReactNode][] = [
@@ -402,7 +399,7 @@ function EnTeteDEtat({ fiche }: { readonly fiche: FicheDePersonne }) {
           </p>
         </div>
         <div className="flex flex-none items-center gap-2 max-md:w-full">
-          {fiche.locked_until && peut('platform.users.support') ? (
+          {fiche.locked_until && peutDepanner(fiche, peut) ? (
             <Button type="button" size="sm" className="max-md:h-11 max-md:flex-1" onClick={() => setDebloquer(true)}>
               <Unlock className="size-3.5 stroke-2" aria-hidden="true" />
               {t('depannage.unlock.label')}
@@ -553,10 +550,19 @@ function MenuDesGestes({ fiche }: { readonly fiche: FicheDePersonne }) {
 
 /* ──────────────────────────────────────────── Dépannage ──────────────────────────────────────────── */
 
+/**
+ * La règle de TOUS les gestes de dépannage, « Débloquer » et la fermeture d'une session compris : celle de l'API, qui les
+ * refuse sur un `super_admin` quel que soit le lecteur (`support.target_super_admin`), et sur tout opérateur au-dessous du
+ * `super_admin` (`platform.target_is_operator`). Rien d'affiché ne mène à un refus (ADR-0142 § 2, TCK-3134).
+ */
+function peutDepanner(fiche: Pick<FicheDePersonne, 'operator'>, peut: ReturnType<typeof useAutorisation>): boolean {
+  if (!peut('platform.users.support') || fiche.operator?.level === 'super_admin') return false;
+  return !fiche.operator || peut('super_admin');
+}
+
 /** Les gestes réversibles du quotidien (7a), dans l'ordre de la fiche ; « Débloquer » est dans l'en-tête. */
-export function gestesDeDepannage(fiche: FicheDePersonne): UserSupportAction[] {
-  // L'API refuse tout geste de support sur un super-administrateur (`support.target_super_admin`).
-  if (fiche.operator?.level === 'super_admin') return [];
+export function gestesDeDepannage(fiche: FicheDePersonne, peut: ReturnType<typeof useAutorisation>): UserSupportAction[] {
+  if (!peutDepanner(fiche, peut)) return [];
   const gestes: UserSupportAction[] = [];
   // « Renvoyer l'accès » (= `force-password-reset`) : refusé sans e-mail (`support.no_email`) ; un opérateur se gère
   // dans Opérateurs.
@@ -587,7 +593,7 @@ function Depannage({ fiche }: { readonly fiche: FicheDePersonne }) {
   const peut = useAutorisation();
   const [action, setAction] = useState<UserSupportAction | null>(null);
   if (!peut('platform.users.support')) return null;
-  const gestes = gestesDeDepannage(fiche);
+  const gestes = gestesDeDepannage(fiche, peut);
   const telephoneNonVerifie = Boolean(fiche.phone) && fiche.phone_verified_at === null;
   if (gestes.length === 0 && !fiche.locked_until) return null;
   return (
@@ -613,7 +619,7 @@ function Depannage({ fiche }: { readonly fiche: FicheDePersonne }) {
             })}
           </div>
         ) : null}
-        <p className="text-detail text-muted-foreground">{t('depannage.pied')}</p>
+        {gestes.length ? <p className="text-detail text-muted-foreground">{t('depannage.pied')}</p> : null}
       </div>
       {action ? <DialogueDeDepannage userId={fiche.id} action={action} onClose={() => setAction(null)} /> : null}
     </section>
@@ -629,8 +635,8 @@ function DialogueDeDepannage({ userId, action, onClose }: { readonly userId: num
     // TCK-1203 — déverrouiller, réinitialiser la double authentification, fermer les sessions exigent un step-up :
     // la garde, puis le rejeu.
     mutationFn: (reason: string) => avecGardeDoubleFacteur(() => postUserSupportAction(userId, action, reason), garde),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: cleDeLaFiche(userId) });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: cleDeLaFiche(userId) });
       toast.add({ title: t('toast'), type: 'success' });
       onClose();
     },
@@ -661,6 +667,7 @@ function SupportReasonDialog({
   confirmLabel,
   pending,
   error,
+  finalFocus,
   onConfirm,
 }: {
   open: boolean;
@@ -670,6 +677,7 @@ function SupportReasonDialog({
   confirmLabel: string;
   pending: boolean;
   error: Error | null;
+  finalFocus?: ComponentProps<typeof DialogContent>['finalFocus'];
   onConfirm: (reason: string) => void;
 }) {
   const t = useTranslations('superAdmin.personnes.fiche.motif');
@@ -681,7 +689,7 @@ function SupportReasonDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent finalFocus={finalFocus}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription className="text-pretty">{description}</DialogDescription>
@@ -726,8 +734,8 @@ function DataExportReasonDialog({ userId, open, onOpenChange }: { readonly userI
   const [reason, setReason] = useState<MotifDExport>('support');
   const mutation = useMutation({
     mutationFn: (motif: MotifDExport) => requestAdminUserDataExport(userId, motif),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: cleDeLaFiche(userId) });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: cleDeLaFiche(userId) });
       toast.add({ title: t('toast'), type: 'success' });
       onOpenChange(false);
     },
@@ -765,19 +773,23 @@ function DataExportReasonDialog({ userId, open, onOpenChange }: { readonly userI
 
 /* ──────────────────────────────────────────── Sessions ──────────────────────────────────────────── */
 
-export function UserSessionsTable({ userId, sessions, loading }: { userId: number; sessions: AdminUserSession[]; loading: boolean }) {
+/** Le nom de la liste, pour le focus (P306.02). */
+const LISTE_DES_SESSIONS = 'sessions-de-la-personne';
+
+export function UserSessionsTable({ fiche, sessions, loading }: { readonly fiche: FicheDePersonne; readonly sessions: AdminUserSession[]; readonly loading: boolean }) {
   const t = useTranslations('superAdmin.personnes.fiche.sessions');
   const fmt = useFormatteurs();
-  const peut = useAutorisation();
+  const fermable = peutDepanner(fiche, useAutorisation());
   const queryClient = useQueryClient();
   const toast = useToast();
   const [aFermer, setAFermer] = useState<AdminUserSession | null>(null);
+  const focus = useFocusFinal(LISTE_DES_SESSIONS, 'declencheur');
   const appareil = (s: AdminUserSession) => (t.has(`appareils.${s.name}`) ? t(`appareils.${s.name}`) : s.name);
 
   return (
     <section className="rounded-xl border border-border bg-card" aria-labelledby="sessions-titre" data-testid="sessions">
       <div className="flex h-[3rem] items-center border-b border-border px-4">
-        <h2 id="sessions-titre" className="text-corps leading-normal font-semibold">{loading ? t('titreSansCompte') : t('titre', { count: sessions.length })}</h2>
+        <h2 {...repliDeLaListe(LISTE_DES_SESSIONS)} id="sessions-titre" className="text-corps leading-normal font-semibold">{loading ? t('titreSansCompte') : t('titre', { count: sessions.length })}</h2>
       </div>
       {loading ? (
         <div className="p-4">
@@ -796,8 +808,8 @@ export function UserSessionsTable({ userId, sessions, loading }: { userId: numbe
                   {i === 0 ? ` · ${t('plusRecente')}` : ''}
                 </span>
               </span>
-              {peut('platform.users.support') ? (
-                <Button type="button" variant="ghost" size="sm" className="flex-none text-primary max-md:h-11" onClick={() => setAFermer(s)} aria-label={t('fermerAria', { appareil: appareil(s) })}>
+              {fermable ? (
+                <Button type="button" variant="ghost" size="sm" className="flex-none text-primary max-md:h-11" {...cibleDeLigne(LISTE_DES_SESSIONS, s.id)} onClick={() => { focus.retenir(s.id); setAFermer(s); }} aria-label={t('fermerAria', { appareil: appareil(s) })}>
                   {t('fermer')}
                 </Button>
               ) : null}
@@ -809,10 +821,13 @@ export function UserSessionsTable({ userId, sessions, loading }: { userId: numbe
         <SessionRevokeDialog
           session={aFermer}
           appareil={appareil(aFermer)}
-          userId={userId}
+          userId={fiche.id}
           onOpenChange={(open) => !open && setAFermer(null)}
-          onSuccess={async () => {
-            await queryClient.invalidateQueries({ queryKey: cleDeLaFiche(userId) });
+          finalFocus={focus.finalFocus}
+          onSuccess={() => {
+            retirerDuCache(queryClient, { cle: [...cleDeLaFiche(fiche.id), 'sessions'], estElle: (s: AdminUserSession) => s.id === aFermer.id });
+            focus.marquerPartie();
+            void queryClient.invalidateQueries({ queryKey: cleDeLaFiche(fiche.id) });
             toast.add({ title: t('toast'), type: 'success' });
             setAFermer(null);
           }}
@@ -826,6 +841,7 @@ function SessionRevokeDialog({
   session,
   appareil,
   userId,
+  finalFocus,
   onOpenChange,
   onSuccess,
 }: {
@@ -833,7 +849,8 @@ function SessionRevokeDialog({
   appareil: string;
   userId: number;
   onOpenChange: (open: boolean) => void;
-  onSuccess: () => Promise<void>;
+  finalFocus: ComponentProps<typeof DialogContent>['finalFocus'];
+  onSuccess: () => void;
 }) {
   const t = useTranslations('superAdmin.personnes.fiche.sessions');
   const garde = useGardeDoubleFacteur();
@@ -845,6 +862,7 @@ function SessionRevokeDialog({
   return (
     <SupportReasonDialog
       open
+      finalFocus={finalFocus}
       onOpenChange={onOpenChange}
       title={t('fermerTitre', { appareil })}
       description={t('fermerDescription')}

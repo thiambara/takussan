@@ -115,6 +115,21 @@ class RappelDeReversementFaceAuGesteConcurrentTest extends TestCase
         $this->assertArrayNotHasKey('due_reminded_at', $this->reversement->fresh()->metadata);
     }
 
+    /** P293.05 (TCK-3453) — approuvé pendant le passage, il ne se rappelle plus à approuver. */
+    public function test_un_reversement_approuve_pendant_le_passage_n_est_pas_rappele_a_approuver(): void
+    {
+        Notification::fake();
+        $this->agencyAdmin(Agency::query()->findOrFail($this->reversement->agency_id));
+        $this->enBase(['status' => PayoutStatus::AwaitingApproval->value, 'created_at' => now()->subWeek(), 'scheduled_at' => null]);
+
+        $this->pendantLaLecture(fn () => $this->enBase(['status' => PayoutStatus::Pending->value]));
+
+        $this->artisan('payouts:remind-due')->assertSuccessful();
+
+        Notification::assertNothingSent();
+        $this->assertEquals(['approved_net_amount' => '100000.00'], $this->reversement->fresh()->metadata);
+    }
+
     public function test_le_marqueur_s_ecrit_sur_la_metadata_relue(): void
     {
         Notification::fake();

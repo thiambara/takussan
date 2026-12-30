@@ -24,8 +24,9 @@ Route::middleware(['auth:sanctum', 'super-admin'])->prefix('admin/ai')->group(fu
         Route::get('usages', [AiUsageController::class, 'index'])->name('admin.ai.usages.index');
         Route::get('providers', [AiProviderController::class, 'index'])->name('admin.ai.providers.index');
         Route::get('models', [AiModelController::class, 'index'])->name('admin.ai.models.index');
-        // TCK-2459 — littérale AVANT la paramétrée.
+        // TCK-2459, P274.05 — littérales AVANT la paramétrée.
         Route::get('evaluations/suite', [AiEvaluationController::class, 'latestSuite'])->name('admin.ai.evaluations.suite.latest');
+        Route::get('evaluations/latest', [AiEvaluationController::class, 'latest'])->name('admin.ai.evaluations.latest');
         Route::get('evaluations/{evaluation}', [AiEvaluationController::class, 'show'])->name('admin.ai.evaluations.show');
         Route::get('dashboard', AiDashboardController::class)->name('admin.ai.dashboard');
     });

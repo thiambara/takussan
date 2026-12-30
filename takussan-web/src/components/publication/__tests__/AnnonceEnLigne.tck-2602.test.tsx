@@ -127,11 +127,17 @@ describe('TCK-2602 — l’annonce en ligne', () => {
     expect(screen.queryByTestId('carte-booster')).not.toBeInTheDocument();
   });
 
-  it('les demandes arrivent sur WhatsApp au numéro vérifié ; sans lui, dans l’espace', () => {
+  it('TCK-3304 — les visiteurs peuvent écrire sur WhatsApp ; les demandes arrivent dans l’espace, jamais sur WhatsApp', () => {
     const { unmount } = rendre();
     // Le numéro ne se coupe pas en fin de ligne : ses blancs sont insécables (normalisation désactivée).
     const brut = { normalizer: (texte: string) => texte };
-    expect(screen.getAllByText(/Les demandes arrivent sur WhatsApp au \+221\u00a077\u00a0123\u00a045\u00a067 et dans votre espace\./, brut).length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText(
+        /Les visiteurs peuvent vous écrire sur WhatsApp au \+221\u00a077\u00a0123\u00a045\u00a067\. Les demandes envoyées depuis l’annonce arrivent dans votre espace\./,
+        brut,
+      ).length,
+    ).toBeGreaterThan(0);
+    expect(document.body.textContent).not.toMatch(/demandes arrivent sur WhatsApp/);
     unmount();
     rendre({}, { numeroWhatsApp: null });
     expect(screen.queryByText(/sur WhatsApp au/)).not.toBeInTheDocument();

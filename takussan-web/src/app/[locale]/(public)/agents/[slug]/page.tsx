@@ -204,7 +204,7 @@ export default async function Page({ params, searchParams }: Props) {
   // TCK-633 (lot C, tour 3) — aucun numéro principal non vérifié n'est publié : la page ne le publie
   // qu'à `phone_verified === true` — un champ absent vaut « non ». TCK-2523 (1b) — et JAMAIS celui
   // d'un propriétaire : sa fiche ne porte aucun numéro personnel, vérifié ou non.
-  const telephone = estAgent && agent.phone_verified === true ? agent.phone : null;
+  const telephone = estAgent && agent.phone_verified === true ? (agent.phone ?? null) : null;
   // TCK-2576 — WhatsApp au premier rang, sur CE numéro publié et seulement si l'API le dit sur WhatsApp
   // (`phone_whatsapp`, servi avec `phone` seulement) : jamais pour un propriétaire, jamais sans numéro.
   const whatsapp = telephone && agent.phone_whatsapp === true ? telephone : null;
@@ -236,9 +236,6 @@ export default async function Page({ params, searchParams }: Props) {
   // TCK-1321 (P117.03) — les zones d'intervention, en lecture seule, à côté de la spécialité.
   if (agent.intervention_zones && agent.intervention_zones.length > 0) {
     eyebrowParts.push(agent.intervention_zones.join(', '));
-  }
-  if (agent.years_of_experience && agent.years_of_experience > 0) {
-    eyebrowParts.push(t('experience', { count: agent.years_of_experience }));
   }
 
   // La ligne de confiance : note, délai, biens en ligne — chaque morceau seulement s'il existe (AC4).
@@ -466,7 +463,7 @@ export default async function Page({ params, searchParams }: Props) {
 
           {/* Bureau : l'encart de l'agence (propriétaire) puis la carte de contact, collants. Au
               téléphone, la carte devient la barre d'actions fixée en bas (ADR-0091 § 4). */}
-          <aside className="lg:sticky lg:top-[96px] lg:self-start">
+          <aside className="lg:sticky lg:top-[6rem] lg:self-start">
             <div className="hidden lg:block">{encartAgence}</div>
             <ContactDeFiche
               nom={nom}

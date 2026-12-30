@@ -5,6 +5,7 @@ namespace Tests\Feature\Public;
 use App\Models\Agency;
 use App\Models\Property;
 use App\Models\User;
+use App\Services\Auth\PhoneVerificationService;
 use App\Services\Property\PrimaryPropertyContact;
 use App\Services\Property\PropertyContactNumbers;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -18,13 +19,13 @@ class PublicContactEndpointTest extends TestCase
 
     private function bienDe(User $owner): Property
     {
-        return Property::factory()->create(['user_id' => $owner->id, 'agency_id' => null]);
+        return Property::factory()->deLHote($owner)->create();
     }
 
     public function test_principal_second_puis_sur_place(): void
     {
-        $owner = User::factory()->create(['phone' => '+221770000801', 'phone_verified_at' => now(), 'phone_whatsapp' => true]);
-        $owner->forceFill(['secondary_phone' => '+221770000802', 'secondary_phone_verified_at' => now()])->save();
+        $owner = User::factory()->hoteIndividuel()->create(['phone' => '+221770000801', 'phone_verified_at' => now(), 'phone_whatsapp' => true]);
+        $owner->forceFill(['secondary_phone' => '+221770000802', 'secondary_phone_verified_at' => now(), 'secondary_phone_on_listings' => true])->save();
         $bien = $this->bienDe($owner);
         $bien->contacts()->create(['label' => 'Voisine', 'phone' => '+221770000804', 'has_whatsapp' => false, 'position' => 1]);
         $bien->contacts()->create(['label' => 'Gardien', 'phone' => '+221770000803', 'has_whatsapp' => true, 'position' => 0]);
@@ -43,7 +44,7 @@ class PublicContactEndpointTest extends TestCase
      */
     public function test_un_numero_n_est_servi_qu_une_fois_sous_une_autre_ecriture(): void
     {
-        $owner = User::factory()->create(['phone' => '+221771234567', 'phone_verified_at' => now(), 'phone_whatsapp' => false]);
+        $owner = User::factory()->hoteIndividuel()->create(['phone' => '+221771234567', 'phone_verified_at' => now(), 'phone_whatsapp' => false]);
         $bien = $this->bienDe($owner);
         $bien->contacts()->create(['label' => null, 'phone' => '77 123 45 67', 'has_whatsapp' => true, 'position' => 0]);
         $bien->contacts()->create(['label' => 'Gardien', 'phone' => '+221770000899', 'has_whatsapp' => false, 'position' => 1]);
@@ -58,11 +59,53 @@ class PublicContactEndpointTest extends TestCase
 
     public function test_un_second_numero_non_verifie_ne_sort_pas(): void
     {
-        $owner = User::factory()->create(['phone' => '+221770000811', 'phone_verified_at' => now()]);
+        $owner = User::factory()->hoteIndividuel()->create(['phone' => '+221770000811', 'phone_verified_at' => now()]);
         $owner->forceFill(['secondary_phone' => '+221770000812', 'secondary_phone_verified_at' => null])->save();
 
         $this->getJson("/api/public/properties/{$this->bienDe($owner)->slug}/contact")
             ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.kind', 'primary');
+    }
+
+    /**
+     * TCK-3326 (P278.05) — décision du porteur : vérifier un second numéro ne le publie pas. Il paraît sur les annonces
+     * quand la personne l'a choisi (« Afficher sur mes annonces »), et en repart quand elle l'éteint.
+     */
+    public function test_un_second_numero_verifie_ne_sort_que_si_la_personne_l_affiche(): void
+    {
+        $owner = User::factory()->hoteIndividuel()->create(['phone' => '+221770000821', 'phone_verified_at' => null]);
+        app(PhoneVerificationService::class)->markSecondaryVerified($owner, '+221770000822', true);
+        $bien = $this->bienDe($owner);
+
+        $this->getJson("/api/public/properties/{$bien->slug}/contact")->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson("/api/public/properties/{$bien->slug}")->assertOk()
+            ->assertJsonPath('data.primary_contact.has_phone', false)
+            ->assertJsonPath('data.primary_contact.has_whatsapp', false);
+
+        Sanctum::actingAs($owner);
+        $this->putJson('/api/auth/profile', ['secondary_phone_on_listings' => true])->assertOk()
+            ->assertJsonPath('secondary_phone_on_listings', true);
+        $this->getJson("/api/public/properties/{$bien->slug}/contact")->assertOk()->assertExactJson(['data' => [
+            ['phone' => '+221770000822', 'whatsapp' => true, 'label' => null, 'kind' => 'secondary'],
+        ]]);
+
+        $this->putJson('/api/auth/profile', ['secondary_phone_on_listings' => false])->assertOk();
+        $this->getJson("/api/public/properties/{$bien->slug}/contact")->assertOk()->assertJsonCount(0, 'data');
+    }
+
+    /** TCK-3326 — la migration allume le choix pour les seconds numéros déjà vérifiés, donc déjà affichés, et pour eux seuls. */
+    public function test_la_migration_garde_affiche_un_second_numero_qui_l_etait(): void
+    {
+        $migration = require database_path('migrations/2026_12_23_332600_add_secondary_phone_on_listings_to_users_table.php');
+        $migration->down();
+        $affiche = User::factory()->hoteIndividuel()->create(['phone' => '+221770000831', 'phone_verified_at' => now()]);
+        $affiche->forceFill(['secondary_phone' => '+221770000832', 'secondary_phone_verified_at' => now()])->save();
+        $jamaisVerifie = User::factory()->hoteIndividuel()->create(['phone' => '+221770000833', 'phone_verified_at' => now()]);
+        $jamaisVerifie->forceFill(['secondary_phone' => '+221770000834', 'secondary_phone_verified_at' => null])->save();
+        $migration->up();
+
+        $this->getJson("/api/public/properties/{$this->bienDe($affiche)->slug}/contact")->assertOk()
+            ->assertJsonCount(2, 'data')->assertJsonPath('data.1.phone', '+221770000832');
+        $this->assertFalse($jamaisVerifie->fresh()->secondary_phone_on_listings);
     }
 
     /**
@@ -72,7 +115,7 @@ class PublicContactEndpointTest extends TestCase
      */
     public function test_un_principal_non_verifie_ne_sort_pas(): void
     {
-        $owner = User::factory()->create(['phone' => '+221770000841', 'phone_verified_at' => null, 'phone_whatsapp' => true]);
+        $owner = User::factory()->hoteIndividuel()->create(['phone' => '+221770000841', 'phone_verified_at' => null, 'phone_whatsapp' => true]);
         $bien = $this->bienDe($owner);
 
         $this->getJson("/api/public/properties/{$bien->slug}/contact")->assertOk()->assertExactJson(['data' => []]);
@@ -93,7 +136,7 @@ class PublicContactEndpointTest extends TestCase
     /** Le contact change de numéro : le nouveau, non vérifié, ne sort pas tant qu'il ne l'est pas. */
     public function test_un_numero_change_ne_sort_qu_une_fois_verifie(): void
     {
-        $owner = User::factory()->create(['phone' => '+221770000851', 'phone_verified_at' => now()]);
+        $owner = User::factory()->hoteIndividuel()->create(['phone' => '+221770000851', 'phone_verified_at' => now()]);
         $bien = $this->bienDe($owner);
         $this->getJson("/api/public/properties/{$bien->slug}/contact")->assertOk()
             ->assertJsonPath('data.0.phone', '+221770000851');
@@ -138,7 +181,7 @@ class PublicContactEndpointTest extends TestCase
 
     public function test_sans_numero_la_liste_est_vide(): void
     {
-        $owner = User::factory()->create(['phone' => null]);
+        $owner = User::factory()->hoteIndividuel()->create(['phone' => null]);
 
         $this->getJson("/api/public/properties/{$this->bienDe($owner)->slug}/contact")
             ->assertOk()->assertExactJson(['data' => []]);
@@ -147,7 +190,7 @@ class PublicContactEndpointTest extends TestCase
     /** WhatsApp : le bouton public s'affiche s'il existe au moins un numéro déclaré WhatsApp. */
     public function test_has_whatsapp(): void
     {
-        $owner = User::factory()->create(['phone' => '+221770000821', 'phone_verified_at' => now()]);
+        $owner = User::factory()->hoteIndividuel()->create(['phone' => '+221770000821', 'phone_verified_at' => now()]);
         $bien = $this->bienDe($owner)->load(['contacts', ...PrimaryPropertyContact::eagerLoads()]);
         $this->assertFalse(PropertyContactNumbers::hasWhatsApp($bien, $owner));
 
@@ -164,7 +207,7 @@ class PublicContactEndpointTest extends TestCase
 
     public function test_la_fiche_dit_has_whatsapp_sans_reveler_le_numero(): void
     {
-        $owner = User::factory()->create(['phone' => '+221770000831', 'phone_verified_at' => now(), 'phone_whatsapp' => true]);
+        $owner = User::factory()->hoteIndividuel()->create(['phone' => '+221770000831', 'phone_verified_at' => now(), 'phone_whatsapp' => true]);
         $bien = $this->bienDe($owner);
 
         $fiche = $this->getJson("/api/public/properties/{$bien->slug}")->assertOk()

@@ -28,6 +28,7 @@ import type {
 } from '@/types/super-admin';
 
 import type { Jours } from '../payments';
+import { DoublonRembourse } from './DoublonRembourse';
 
 /**
  * TCK-3042 — l'onglet « À suivre » de « Paiements » : quatre chiffres-filtres, la barre (motif actif, « Fournisseur :
@@ -40,7 +41,7 @@ import type { Jours } from '../payments';
  */
 
 const PAR_PAGE = 20;
-const MOTIFS = ['late', 'failed', 'refund_due'] as const;
+const MOTIFS = ['late', 'failed', 'refund_due', 'duplicate_refund'] as const;
 type Motif = (typeof MOTIFS)[number];
 /** Les fournisseurs que la console connaît ; `none` : « sans fournisseur ». */
 const FOURNISSEURS = ['wave', 'orange_money', 'lemon_squeezy', 'none'] as const;
@@ -53,7 +54,7 @@ interface FileASuivreProps {
   readonly jours: Jours;
   readonly telephone: boolean;
   readonly resume: Resume | undefined;
-  readonly resumeEtat: { readonly chargement: boolean; readonly erreur: unknown; readonly onRetry: () => void };
+  readonly resumeEtat: { readonly chargement: boolean; readonly erreur: unknown; readonly donnee: unknown; readonly onRetry: () => void };
   readonly aJourA: string | null;
 }
 
@@ -163,27 +164,31 @@ export function FileASuivre({ jours, telephone, resume, resumeEtat, aJourA }: Fi
   const libelleFournisseur = (p: string | null) =>
     p === null || p === 'none' ? t('fournisseur.none') : (FOURNISSEURS as readonly string[]).includes(p) ? t(`fournisseur.${p}`) : p;
 
-  // Le compte d'un fournisseur pour le motif courant (le résumé ne ventile pas les restitutions).
+  // Le compte d'un fournisseur pour le motif courant (le résumé ne ventile ni les restitutions ni les trop-payés).
+  const ventile = motif !== 'refund_due' && motif !== 'duplicate_refund';
   const compteDuFournisseur = (p: string): number | null => {
     const c = parFournisseur?.[p];
-    if (!c || motif === 'refund_due') return null;
+    if (!c || !ventile) return null;
     return motif === 'late' ? c.late : motif === 'failed' ? c.failed : c.late + c.failed;
   };
   const compteTous =
-    totaux && motif !== 'refund_due'
+    totaux && ventile
       ? motif === 'late' ? totaux.late.count : motif === 'failed' ? totaux.failed.count : totaux.late.count + totaux.failed.count
       : null;
 
   const metrique = (m: PaymentMetric | undefined) => m?.count ?? 0;
+  // Le chiffre des trop-payés ne paraît que s'il y en a : la grille garde ses quatre chiffres le reste du temps.
+  const avecTropPayes = motif === 'duplicate_refund' || metrique(totaux?.duplicate_refund) > 0;
   const chiffres = (
     <EtatDeLecture
       chargement={resumeEtat.chargement}
       erreur={resumeEtat.erreur}
+      donnee={resumeEtat.donnee}
       onRetry={resumeEtat.onRetry}
       quoi="compte"
       lignesDeSquelette={0}
     >
-      <div className="grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-3" role="group" aria-label={t('chiffres.aria')} data-testid="paiements-chiffres">
+      <div className={cn('grid grid-cols-2 gap-2 md:gap-3', avecTropPayes ? 'md:grid-cols-5' : 'md:grid-cols-4')} role="group" aria-label={t('chiffres.aria')} data-testid="paiements-chiffres">
         <ChiffreFiltre
           testid="chiffre-late"
           libelle={t('chiffres.late')}
@@ -216,6 +221,17 @@ export function FileASuivre({ jours, telephone, resume, resumeEtat, aJourA }: Fi
           valeur={fmt.nombre(metrique(totaux?.refund_due))}
           detail={metrique(totaux?.refund_due) > 0 ? montantsDe(fmt, totaux?.refund_due.amount) : t('chiffres.aucuneRestitution')}
         />
+        {avecTropPayes ? (
+          <ChiffreFiltre
+            testid="chiffre-duplicate_refund"
+            libelle={t('chiffres.duplicate_refund')}
+            ton={metrique(totaux?.duplicate_refund) > 0 ? 'danger' : undefined}
+            actif={motif === 'duplicate_refund'}
+            onClick={() => basculer('duplicate_refund')}
+            valeur={fmt.nombre(metrique(totaux?.duplicate_refund))}
+            detail={metrique(totaux?.duplicate_refund) > 0 ? montantsDe(fmt, totaux?.duplicate_refund?.amount) : t('chiffres.aucunTropPaye')}
+          />
+        ) : null}
         <ChiffreFiltre
           testid="chiffre-unmatched"
           libelle={t('chiffres.unmatched')}
@@ -321,18 +337,20 @@ export function FileASuivre({ jours, telephone, resume, resumeEtat, aJourA }: Fi
     },
     { id: 'type', header: t('colonnes.type'), className: 'w-[6.75rem] truncate text-muted-foreground', cell: typeDe },
     { id: 'echeance', header: t('colonnes.echeance'), className: 'w-[7rem] truncate tabular-nums', cell: echeanceDe },
-    {
+    ...(motif === 'duplicate_refund'
+      ? [{ id: 'rembourse', header: t('colonnes.rembourse'), headerSrOnly: true, className: 'w-[11rem]', cell: (r: PaymentSupervisionRow) => <DoublonRembourse ligne={r} /> }]
+      : [{
       id: 'retard',
       header: t('colonnes.retard'),
       align: 'end',
       className: 'w-[4.5rem] tabular-nums',
-      cell: (r) =>
+      cell: (r: PaymentSupervisionRow) =>
         r.days_late ? (
           <span className="font-semibold text-warning">{t('retard', { jours: r.days_late })}</span>
         ) : (
           <span className="text-muted-foreground">{VALEUR_ABSENTE}</span>
         ),
-    },
+    }] satisfies DataTableColumn<PaymentSupervisionRow>[]),
     {
       id: 'fournisseur',
       header: t('colonnes.fournisseur'),
@@ -392,7 +410,7 @@ export function FileASuivre({ jours, telephone, resume, resumeEtat, aJourA }: Fi
 
   // L'état vide dit ce qui a été cherché : « Rien à suivre » sous « Tout » seulement.
   const sousTout = motif === null && fournisseur === null;
-  const restes = (totaux?.refund_due.count ?? 0) + (totaux?.unmatched.count ?? 0);
+  const restes = (totaux?.refund_due.count ?? 0) + (totaux?.unmatched.count ?? 0) + metrique(totaux?.duplicate_refund);
   const etatVide = sousTout ? (
     <EmptyState
       variant="nue"
@@ -437,6 +455,7 @@ export function FileASuivre({ jours, telephone, resume, resumeEtat, aJourA }: Fi
       <EtatDeLecture
         chargement={liste.isPending}
         erreur={liste.error}
+        donnee={liste.data}
         onRetry={() => void liste.refetch()}
         quoi="liste"
         lignesDeSquelette={5}
@@ -458,6 +477,7 @@ export function FileASuivre({ jours, telephone, resume, resumeEtat, aJourA }: Fi
               density="compact"
               pied={pied}
               // Maquette : lignes de 40 px, en-tête de 36 px, colonnes à largeur fixe ; « Bien · locataire » tronque.
+              colonneLibre={10.5}
               className="hidden md:block [&_table]:table-fixed [&_thead_tr]:h-[2.25rem] [&_thead]:bg-transparent [&_th]:text-[0.6875rem] [&_th]:font-semibold [&_th]:tracking-[0.05em] [&_th]:uppercase [&_th]:leading-normal [&_tbody_td]:text-ui [&_td]:leading-normal [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:last-child]:pr-4"
               data-testid="paiements-table"
             />
@@ -478,6 +498,7 @@ export function FileASuivre({ jours, telephone, resume, resumeEtat, aJourA }: Fi
                         detail={sousLigne(r)}
                         fin={<MontantDeLigne>{fmt.montantCourt(r.amount, r.currency)}</MontantDeLigne>}
                       />
+                      {r.reason === 'duplicate_refund' ? <div className="px-4 pb-3"><DoublonRembourse ligne={r} /></div> : null}
                     </li>
                   ))}
                 </ul>

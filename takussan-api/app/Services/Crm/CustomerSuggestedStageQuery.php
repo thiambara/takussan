@@ -2,6 +2,7 @@
 
 namespace App\Services\Crm;
 
+use App\Console\Commands\PruneActivityLog;
 use App\Models\Customer;
 use App\Models\Enums\BookingKind;
 use App\Models\Enums\BookingStatus;
@@ -158,9 +159,12 @@ final class CustomerSuggestedStageQuery
     {
         $since = $this->lastStageChanges($ids);
         $best = [];
+        // TCK-4093 (P393.04, ADR-0175) — l'écart et le changement d'étape se lisent au journal, gardé 12 mois : un fait plus
+        // ancien ne peut plus être jugé, il ne propose rien. Sans cette borne, un fait écarté revenait après la purge.
+        $lisible = now()->subMonths(PruneActivityLog::DEFAULT_RETENTION_MONTHS);
         foreach ($this->facts($ids) as $fact) {
             $customerId = $fact['customer_id'];
-            if (! isset($since[$customerId]) || ! self::after($fact['at'], $since[$customerId])) {
+            if ($fact['at'] <= $lisible || ! isset($since[$customerId]) || ! self::after($fact['at'], $since[$customerId])) {
                 continue;
             }
             $rank = array_search($fact['to']->value, self::ORDER, true);

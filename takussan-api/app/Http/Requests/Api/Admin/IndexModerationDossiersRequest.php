@@ -9,7 +9,7 @@ use Illuminate\Validation\Rule;
 /**
  * TCK-3050 — `GET /api/admin/moderation/dossiers` : la file en dossiers, un par objet jugé.
  * `filter[type]` est l'onglet ; `filter[source]` le filtre « Source » des biens ; `filter[status]`
- * le filtre « État » des avis.
+ * le filtre « État » des avis, dont `hidden`, les avis masqués que la file ne montre pas d'elle-même (TCK-3674).
  */
 class IndexModerationDossiersRequest extends BaseFormRequest
 {
@@ -25,7 +25,7 @@ class IndexModerationDossiersRequest extends BaseFormRequest
         return [
             'filter.type' => ['nullable', Rule::in(['property', 'review'])],
             'filter.source' => ['nullable', Rule::in(['pending_review', 'report', 'duplicate'])],
-            'filter.status' => ['nullable', Rule::in(['pending', 'flagged'])],
+            'filter.status' => ['nullable', Rule::in(['pending', 'flagged', 'hidden'])],
             'filter.agency_id' => ['nullable', 'integer', 'min:1'],
             'sort' => ['nullable', Rule::in(UnifiedModerationService::DOSSIER_SORTS)],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],

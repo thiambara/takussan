@@ -18,6 +18,7 @@ use App\Services\Radar\RadarPublisher;
 use App\Services\Radar\RadarReviewFields;
 use App\Services\Radar\Whatsapp\RadarWhatsappInbox;
 use App\Services\Radar\Whatsapp\RadarWhatsappNumber;
+use App\Services\Radar\Whatsapp\RadarWhatsappReceipts;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 
@@ -127,10 +128,13 @@ class RadarAdvertiserResource extends BaseResource
             // TCK-3063 (ADR-0143) — les relances de réclamation de l'accord dont le lien court : dans « Accord reçu » seule.
             'claim_reminders' => $this->when(
                 array_key_exists('claim_reminders_sent', $this->resource->getAttributes()),
-                fn () => app(RadarClaimReminders::class)->summary(
+                fn () => ($reminders = app(RadarClaimReminders::class))->summary(
                     (int) $this->resource->getAttribute('claim_reminders_sent'),
                     $this->resource->claim_reminders_last_at === null ? null : CarbonImmutable::parse($this->resource->claim_reminders_last_at),
-                    $this->resource->claim_link_issued_at === null ? null : CarbonImmutable::parse($this->resource->claim_link_issued_at),
+                    $reminders->usableUntil(
+                        $this->resource->claim_link_issued_at === null ? null : CarbonImmutable::parse($this->resource->claim_link_issued_at),
+                        $this->resource->claim_reminders_purge_at === null ? null : CarbonImmutable::parse($this->resource->claim_reminders_purge_at),
+                    ),
                 ),
             ),
         ];
@@ -266,6 +270,8 @@ class RadarAdvertiserResource extends BaseResource
                     'message' => $reminder->message,
                     'channel' => $this->enumValue($reminder->channel),
                     'provider_status' => $reminder->provider_status,
+                    // TCK-3119 — comme pour un message (TCK-2444) : le code de Meta, avec `failed` seulement.
+                    'provider_error_code' => $reminder->provider_status === RadarWhatsappReceipts::STATUS_FAILED ? $reminder->provider_error_code : null,
                     'sent_at' => $this->iso($reminder->sent_at),
                     'sent_by' => $reminder->sender === null ? null : ['id' => $reminder->sender->id, 'name' => $reminder->sender->nameWithoutContact()],
                 ])

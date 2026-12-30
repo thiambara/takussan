@@ -38,6 +38,9 @@ class KycWorkflowService
 
     public const CODE_NOT_TRANSITIONABLE = 'kyc.not_transitionable';
 
+    /** TCK-3714 — seul un dossier vérifié se rouvre. */
+    public const CODE_NOT_REOPENABLE = 'kyc.not_reopenable';
+
     public const CODE_DOCUMENTS_MISSING = 'kyc.documents_missing';
 
     /**
@@ -72,13 +75,36 @@ class KycWorkflowService
     public function __construct(private readonly NotificationService $notifications) {}
 
     /**
+     * TCK-3172 (P254.01, ADR-0055 §3) — le dossier d'une agence, LU sans être créé : une lecture n'écrit
+     * rien. Sans dossier enregistré, rend un dossier `pending` non enregistré, `id` nul, de même forme.
+     * Le dossier naît par {@see self::dossierForAgency()}, au premier envoi de pièce ou à la soumission.
+     */
+    public function readDossierForAgency(Agency $agency): KycDossier
+    {
+        $dossier = KycDossier::query()
+            ->where('subject_type', Agency::class)
+            ->where('subject_id', $agency->id)
+            ->first() ?? new KycDossier([
+                'subject_type' => Agency::class,
+                'subject_id' => $agency->id,
+                'status' => KycDossierStatus::Pending,
+                'metadata' => [],
+            ]);
+
+        return $dossier->setRelation('subject', $agency);
+    }
+
+    /**
+     * Le dossier d'une agence, CRÉÉ s'il n'existe pas : pour une écriture seulement. Une lecture passe
+     * par {@see self::readDossierForAgency()}.
+     *
      * ⚠ `->load('subject')` n'est pas décoratif — TCK-362.
      *
-     * Cette méthode sert `GET /api/admin/agencies/{a}/kyc` et `GET /api/agencies/{a}/kyc`, qui ne
-     * passent PAS par `buildQuery` : l'`include=subject` que le front envoie sur ces deux routes
-     * n'y a aucun effet, et `KycDossierResource::whenLoaded('subject')` omettait le champ **en
-     * silence**. Un `include` ignoré sans erreur est un piège posé pour le prochain appelant : il
-     * lit `subject`, obtient `undefined`, et cherche le défaut côté front.
+     * Les routes du dossier d'une agence (`…/agencies/{a}/kyc`, lecture et écriture) ne passent PAS
+     * par `buildQuery` : l'`include=subject` que le front envoie n'y a aucun effet, et
+     * `KycDossierResource::whenLoaded('subject')` omettait le champ **en silence**. Un `include`
+     * ignoré sans erreur est un piège posé pour le prochain appelant : il lit `subject`, obtient
+     * `undefined`, et cherche le défaut côté front.
      */
     public function dossierForAgency(Agency $agency): KycDossier
     {
@@ -104,7 +130,9 @@ class KycWorkflowService
             abort_code(422, self::CODE_UNKNOWN_DOCUMENT_TYPE);
         }
 
-        return $this->attach($dossier, $file, $documentType, $expiresAt, $documentNumber);
+        // TCK-3264 (P272.01) — la ligne et son fichier, ou rien : les pièces exigées se comptent sur les
+        // lignes `media`, et une ligne sans fichier laissait soumettre puis vérifier le dossier.
+        return DB::transaction(fn (): Media => $this->attach($dossier, $file, $documentType, $expiresAt, $documentNumber));
     }
 
     /**
@@ -184,10 +212,16 @@ class KycWorkflowService
      */
     public function submit(KycDossier $dossier, User $actor): KycDossier
     {
-        $locked = DB::transaction(function () use ($dossier, $actor): KycDossier {
+        $dejaSoumis = false;
+        $locked = DB::transaction(function () use ($dossier, $actor, &$dejaSoumis): KycDossier {
             $locked = $this->lock($dossier);
             $this->assertNotVerified($locked);
             $this->assertRequiredDocuments($locked);
+
+            // P375.01 (TCK-4075) — un second envoi repoussait la date qui range la file, et prévenait de nouveau la plateforme.
+            if ($dejaSoumis = $locked->status === KycDossierStatus::Submitted) {
+                return $locked;
+            }
 
             $locked->update([
                 'status' => KycDossierStatus::Submitted,
@@ -204,7 +238,9 @@ class KycWorkflowService
             return $locked;
         });
 
-        $this->notifySubmitted($locked);
+        if (! $dejaSoumis) {
+            $this->notifySubmitted($locked);
+        }
 
         return $locked->refresh();
     }
@@ -248,7 +284,7 @@ class KycWorkflowService
             return $locked;
         });
 
-        $this->notifyReviewed($locked, verified: true);
+        $this->notifyReviewed($locked, NotificationCode::KycVerified);
 
         return $locked->refresh();
     }
@@ -276,7 +312,52 @@ class KycWorkflowService
             return $locked;
         });
 
-        $this->notifyReviewed($locked, verified: false);
+        $this->notifyReviewed($locked, NotificationCode::KycRejected);
+
+        return $locked->refresh();
+    }
+
+    /**
+     * TCK-3714 (P314.04, revient sur TCK-3080 § 1) — une vérification donnée à tort se retire : le dossier revient
+     * « à compléter » avec son motif, l'agence perd `is_verified` et `verified_at`. Son statut et ses biens en ligne
+     * ne changent pas. Seule {@see self::verify()} la vérifie de nouveau : ni la suspension ni sa levée n'y touchent.
+     */
+    public function reopen(KycDossier $dossier, User $actor, string $reason): KycDossier
+    {
+        $locked = DB::transaction(function () use ($dossier, $actor, $reason): KycDossier {
+            $locked = $this->lock($dossier);
+            if ($locked->status !== KycDossierStatus::Verified) {
+                abort_code(422, self::CODE_NOT_REOPENABLE);
+            }
+
+            $before = [
+                'reviewed_by_before' => $locked->reviewed_by,
+                'reviewed_at_before' => $locked->reviewed_at?->toIso8601String(),
+                'expires_at_before' => $locked->expires_at?->toIso8601String(),
+            ];
+            $locked->update([
+                'status' => KycDossierStatus::Pending,
+                'reviewed_at' => null,
+                'reviewed_by' => null,
+                'rejection_reason' => $reason,
+                'expires_at' => null,
+            ]);
+
+            if ($locked->subject instanceof Agency) {
+                $locked->subject->update(['is_verified' => false, 'verified_at' => null]);
+            }
+
+            activity('KYC')
+                ->causedBy($actor)
+                ->performedOn($locked)
+                ->event('kyc_reopened')
+                ->withProperties(['reason' => $reason] + $before)
+                ->log('Dossier KYC rouvert');
+
+            return $locked;
+        });
+
+        $this->notifyReviewed($locked, NotificationCode::KycReopened);
 
         return $locked->refresh();
     }
@@ -345,7 +426,7 @@ class KycWorkflowService
             });
     }
 
-    private function notifyReviewed(KycDossier $dossier, bool $verified): void
+    private function notifyReviewed(KycDossier $dossier, NotificationCode $verdict): void
     {
         $agency = $dossier->subject instanceof Agency ? $dossier->subject : null;
         if (! $agency) {
@@ -367,8 +448,8 @@ class KycWorkflowService
         foreach ($recipients as $admin) {
             $this->notifications->send(
                 $admin,
-                $verified ? NotificationCode::KycVerified : NotificationCode::KycRejected,
-                $verified ? [] : ['reason' => $dossier->rejection_reason],
+                $verdict,
+                $verdict === NotificationCode::KycVerified ? [] : ['reason' => $dossier->rejection_reason],
                 NotificationTarget::of('agency_kyc')->forAgency($agency->id),
             );
         }

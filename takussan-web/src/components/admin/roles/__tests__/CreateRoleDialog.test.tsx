@@ -66,17 +66,16 @@ describe('<CreateRoleDialog>', () => {
     mockCreate();
   });
 
-  it('ne propose que les types de profil qui portent réellement un rôle', async () => {
+  // TCK-3707 (P311.03) — aucun écran n'attribue un rôle de bailleur ou de prestataire : le créer
+  // serait une promesse vide.
+  it("ne propose que les types de profil qu'un écran attribue", async () => {
     const user = userEvent.setup();
     renderDialog();
 
     await user.click(screen.getByRole('combobox', { name: 'Type de profil ciblé' }));
     const options = (await screen.findAllByRole('option')).map((o) => o.textContent);
 
-    // `service_provider` en est absent : la table n'a pas d'`agency_role_id`
-    // (profil user-scopé, N agences — TCK-315). Un rôle qu'on ne peut
-    // assigner à personne serait une promesse vide.
-    expect(options).toEqual(['Agents', 'Administrateurs', 'Propriétaires']);
+    expect(options).toEqual(['Agents', 'Administrateurs']);
   });
 
   it('préremplit le nom par une clé traduite, pas par une chaîne en dur', () => {

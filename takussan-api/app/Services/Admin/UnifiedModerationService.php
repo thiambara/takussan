@@ -71,7 +71,7 @@ class UnifiedModerationService
 
         $propertyIds = $rows->where('type', 'property')->pluck('subject_id')->all();
         $reviewIds = $rows->where('type', 'review')->pluck('subject_id')->all();
-        $sources = $rows->isEmpty() ? collect() : DB::query()->fromSub($this->unionQuery(), 'moderation_items')
+        $sources = $rows->isEmpty() ? collect() : DB::query()->fromSub($this->unionQuery(self::asksHidden($filters)), 'moderation_items')
             ->where(fn (Builder $w) => $w
                 ->where(fn (Builder $p) => $p->where('type', 'property')->whereIn('subject_id', $propertyIds ?: [0]))
                 ->orWhere(fn (Builder $r) => $r->where('type', 'review')->whereIn('subject_id', $reviewIds ?: [0])))
@@ -97,6 +97,8 @@ class UnifiedModerationService
         return [
             'counts' => $this->countDossiers($filters),
             'overdue' => $this->dossierQuery($filters)
+                // TCK-3674 — un avis masqué est tranché : il n'attend personne.
+                ->when(self::asksHidden($filters), fn (Builder $q) => $q->where('type', '<>', 'review'))
                 ->where('oldest_at', '<', now()->subDays(self::OVERDUE_DAYS))
                 ->count(),
             'last_decision' => $this->lastDecision(),
@@ -142,7 +144,7 @@ class UnifiedModerationService
      */
     private function dossierQuery(array $filters, bool $byType = true): Builder
     {
-        $grouped = DB::query()->fromSub($this->unionQuery(), 'moderation_items')
+        $grouped = DB::query()->fromSub($this->unionQuery(self::asksHidden($filters)), 'moderation_items')
             ->select('type', 'subject_id')
             ->selectRaw('MIN(reported_at) as oldest_at')
             ->selectRaw('MAX(agency_id) as agency_id')
@@ -168,12 +170,19 @@ class UnifiedModerationService
             $query->where(fn (Builder $w) => $w->where('type', '<>', 'property')->orWhere($column, '>', 0));
         }
 
-        if ($status = $filters['status'] ?? null) {
+        // `hidden` : l'union n'a lu que des avis masqués, il n'y a plus rien à écarter.
+        if (($status = $filters['status'] ?? null) && ! self::asksHidden($filters)) {
             $column = $status === 'flagged' ? 'review_reported' : 'review_pending';
             $query->where(fn (Builder $w) => $w->where('type', '<>', 'review')->orWhere($column, true));
         }
 
         return $query;
+    }
+
+    /** @param  array<string,mixed>  $filters */
+    private static function asksHidden(array $filters): bool
+    {
+        return ($filters['status'] ?? null) === 'hidden';
     }
 
     /** @return array{by:array{id:int,name:string}|null,at:string|null}|null */
@@ -316,6 +325,21 @@ class UnifiedModerationService
         'suspected_duplicate' => ['hide', 'reject'],
     ];
 
+    /** TCK-3674 (ADR-0043 amendé le 2026-12-25) — la seule décision d'un avis MASQUÉ, et de lui seul. */
+    public const HIDDEN_REVIEW_DECISIONS = ['republish'];
+
+    /**
+     * Les décisions offertes par une source de la file, selon son état.
+     *
+     * @return list<string>
+     */
+    public static function decisionsFor(string $sourceType, string $status): array
+    {
+        return $sourceType === 'review' && $status === 'hidden'
+            ? self::HIDDEN_REVIEW_DECISIONS
+            : self::DECISIONS[$sourceType] ?? [];
+    }
+
     /**
      * TCK-597 (ADR-0043 §7) — aucune décision ne se joue deux fois. La ligne source est verrouillée
      * (la ligne, jamais un agrégat : piège PostgreSQL n° 2), puis : déjà tranchée → 409
@@ -329,7 +353,8 @@ class UnifiedModerationService
         [$sourceType, $sourceId] = $this->parseQueueId($queueId);
 
         abort_code_unless(
-            in_array($decision, self::DECISIONS[$sourceType] ?? [], true),
+            in_array($decision, self::DECISIONS[$sourceType] ?? [], true)
+                || in_array($decision, self::decisionsFor($sourceType, 'hidden'), true),
             422,
             'moderation.decision_invalid_for_type'
         );
@@ -353,7 +378,7 @@ class UnifiedModerationService
     private function decideLocked(string $queueId, string $sourceType, int $sourceId, User $actor, string $decision, ?string $reason, ?string $reasonCode): array
     {
         return DB::transaction(function () use ($queueId, $sourceType, $sourceId, $actor, $decision, $reason, $reasonCode): array {
-            abort_code_unless($this->lockSource($sourceType, $sourceId), 409, 'moderation.already_decided');
+            abort_code_unless($this->lockSource($sourceType, $sourceId, $decision), 409, 'moderation.already_decided');
             [$subjectType, $subjectId] = $this->subjectOf($sourceType, $sourceId);
             $dossierKey = self::dossierKey($subjectType, $subjectId);
             $this->assertNotClaimedByOther([$queueId, $dossierKey], $actor);
@@ -509,14 +534,16 @@ class UnifiedModerationService
         });
     }
 
-    /** Verrouille la ligne source et dit si l'élément est encore OUVERT. Absente : 404. */
     /**
+     * Verrouille la ligne source et dit si l'élément est encore OUVERT. Absente : 404. « Republier » attend, elle, un avis
+     * MASQUÉ (TCK-3674).
+     *
      * verif-597 M1 — les verrous se prennent dans UN ordre, **le bien d'abord**, puis la source.
      * `resolveReport` verrouille le bien puis tous ses signalements ouverts : prendre le
      * signalement avant le bien inversait l'ordre entre deux décisions sur deux signalements du
      * même bien, et PostgreSQL rompait le cycle en 40P01.
      */
-    private function lockSource(string $sourceType, int $sourceId): bool
+    private function lockSource(string $sourceType, int $sourceId, ?string $decision = null): bool
     {
         $parentId = match ($sourceType) {
             'property_report' => PropertyReport::query()->whereKey($sourceId)->value('property_id'),
@@ -535,10 +562,13 @@ class UnifiedModerationService
             })(),
             'property_report' => PropertyReport::query()->whereKey($sourceId)->lockForUpdate()->firstOrFail()->resolved_at === null,
             'suspected_duplicate' => DuplicateSuspicion::query()->whereKey($sourceId)->lockForUpdate()->firstOrFail()->resolved_at === null,
-            'review' => (function () use ($sourceId): bool {
+            'review' => (function () use ($sourceId, $decision): bool {
                 $review = Review::withTrashed()->whereKey($sourceId)->lockForUpdate()->firstOrFail();
+                $expected = in_array($decision, self::HIDDEN_REVIEW_DECISIONS, true)
+                    ? [ReviewStatus::Rejected]
+                    : [ReviewStatus::Pending, ReviewStatus::Reported];
 
-                return ! $review->trashed() && in_array($review->status, [ReviewStatus::Pending, ReviewStatus::Reported], true);
+                return ! $review->trashed() && in_array($review->status, $expected, true);
             })(),
         };
     }
@@ -633,7 +663,8 @@ class UnifiedModerationService
         return $this->openSourceKeysOf($subjectType, $subjectId) !== [];
     }
 
-    private function unionQuery(): mixed
+    /** @param  bool  $hiddenReviews  les avis MASQUÉS au lieu des avis ouverts (`filter[status]=hidden`, TCK-3674) */
+    private function unionQuery(bool $hiddenReviews = false): mixed
     {
         $properties = DB::table('properties as p')
             ->selectRaw("'property' as source_type")
@@ -705,18 +736,20 @@ class UnifiedModerationService
             ->selectRaw("'review' as source_type")
             ->selectRaw('r.id as source_id')
             ->selectRaw("'review' as type")
-            ->selectRaw("CASE WHEN r.status = 'reported' THEN 'flagged' ELSE 'pending' END as status")
+            ->selectRaw("CASE r.status WHEN 'reported' THEN 'flagged' WHEN 'rejected' THEN 'hidden' ELSE 'pending' END as status")
             ->selectRaw("'review' as subject_type")
             ->selectRaw('r.id as subject_id')
             ->selectRaw('COALESCE(rp.agency_id, ra.id) as agency_id')
             ->selectRaw('r.author_id as reporter_id')
             ->selectRaw("COALESCE(r.title, CASE WHEN r.status = 'reported' THEN 'reported' ELSE 'pending' END) as reason")
-            ->selectRaw("CASE WHEN r.status = 'reported' THEN 'reported' ELSE 'pending' END as reason_code")
+            ->selectRaw("CASE r.status WHEN 'reported' THEN 'reported' WHEN 'rejected' THEN 'hidden' ELSE 'pending' END as reason_code")
             ->selectRaw('NULL::text as details')
             ->selectRaw('COALESCE(r.updated_at, r.created_at) as reported_at')
             ->selectRaw('r.created_at as created_at')
             ->selectRaw('('.self::SUSPICIOUS_REVIEW_SQL.') as suspicious')
-            ->whereIn('r.status', [ReviewStatus::Pending->value, ReviewStatus::Reported->value])
+            ->whereIn('r.status', $hiddenReviews
+                ? [ReviewStatus::Rejected->value]
+                : [ReviewStatus::Pending->value, ReviewStatus::Reported->value])
             ->whereNull('r.deleted_at')
             // P223.03 (TCK-2173) — l'avis d'un bien supprimé quitte la file, comme les trois branches
             // de biens ; l'avis d'une agence n'a pas de bien joint (`rp` nul) et reste.

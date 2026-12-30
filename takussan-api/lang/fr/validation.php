@@ -180,12 +180,18 @@ return [
         'currency' => 'La devise doit être l’une des suivantes : :allowed.',
         'date_range' => 'La date doit être postérieure ou égale à :start.',
         'strong_password' => 'Le mot de passe doit contenir au moins 8 caractères, dont une majuscule, une minuscule, un chiffre et un caractère spécial.',
+        // TCK-3651 (P301.04) — App\Rules\MotDePasseSansOctetNul.
+        'password_null_byte' => 'Le mot de passe contient un caractère invisible qui n’est pas accepté. Saisissez-le au clavier, sans le coller.',
         // TCK-598 — l'hôte d'une visite virtuelle hors de la liste d'autorisation (`config/catalogue.php`).
         'virtual_tour_host' => "Ce lien de visite virtuelle n'est pas accepté : seuls YouTube, Vimeo, Matterport et Kuula le sont, en https.",
         // TCK-2752 — la forme d'une date-heure reçue (App\Rules\InstantIso).
         'instant' => 'Le champ :attribute doit être une date (AAAA-MM-JJ) ou une date-heure ISO 8601 (AAAA-MM-JJTHH:MM, secondes et décalage facultatifs), entre 1970 et 2100.',
         // TCK-2768 — la forme d'une date reçue qui désigne un jour (App\Rules\JourIso).
         'jour' => 'Le champ :attribute doit être une date au format AAAA-MM-JJ, entre :min et :max.',
+        // TCK-4015 (ADR-0158, point 7) — la date d'un règlement saisi à la main.
+        'encaissement_futur' => 'La date de l’encaissement ne peut pas être dans le futur.',
+        // TCK-4095 — la date d'un fait accompli (virement, clôture, état des lieux, facture émise).
+        'fait_futur' => 'La date ne peut pas être dans le futur.',
     ],
     'max_guarantors_reached' => 'Un bail ne peut pas avoir plus de 3 garants.',
     'bounds_format' => 'Le champ :attribute doit contenir quatre nombres séparés par des virgules : sw_lat,sw_lng,ne_lat,ne_lng.',
@@ -201,6 +207,10 @@ return [
     | repli de Laravel, pas une erreur.
     */
     'attributes' => [
+        // Bail déjà commencé (ADR-0152)
+        'rent_settled_until' => 'dernier mois de loyer réglé',
+        'deposit_settled' => 'caution déjà versée',
+        'arrears_rent' => 'loyer des mois en retard',
         // Réservations
         'start_date' => 'date de début',
         'end_date' => 'date de fin',
@@ -271,6 +281,7 @@ return [
         'effective_date' => ['today' => 'aujourd’hui'],
         'expires_at' => ['now' => 'maintenant'],
         'scheduled_at' => ['now' => 'maintenant'],
+        'ends_at' => ['now' => 'maintenant', 'today' => 'aujourd’hui'],
         'starts_at' => ['now' => 'maintenant'],
         'trial_ends_at' => ['now' => 'maintenant'],
     ],

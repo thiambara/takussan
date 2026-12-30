@@ -11,18 +11,31 @@
  * ses assertions mot pour mot — et s'il rougit, c'est que le libellé a réellement changé à
  * l'écran, ce qui est exactement le signal qu'on veut.
  */
+import { Toast } from '@base-ui/react/toast';
 import { NextIntlClientProvider } from 'next-intl';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import type { ReactNode } from 'react';
-import en from '@/messages/en.json';
-import fr from '@/messages/fr.json';
-import wo from '@/messages/wo.json';
 import { TIMEZONE } from '@/i18n/config';
 
-const DICTIONNAIRES = { fr, en, wo } as const;
-
-export type LocaleDeTest = keyof typeof DICTIONNAIRES;
+export type LocaleDeTest = 'fr' | 'en' | 'wo';
 
 type Arbre = Record<string, unknown>;
+
+const lus = new Map<LocaleDeTest, Arbre>();
+
+/**
+ * Le vrai dictionnaire, lu au premier usage. Un `import` des trois (1,3 Mo chacun) coûtait ~180 ms à
+ * chaque fichier de test, dont presque aucun ne rend l'anglais ni le wolof (TCK-3096).
+ */
+function dictionnaire(locale: LocaleDeTest): Arbre {
+  let arbre = lus.get(locale);
+  if (!arbre) {
+    arbre = JSON.parse(readFileSync(path.join(process.cwd(), 'src/messages', `${locale}.json`), 'utf8')) as Arbre;
+    lus.set(locale, arbre);
+  }
+  return arbre;
+}
 
 /** Même deep-merge qu'en production (`src/i18n/request.ts`) : `fr` sert de repli sous les autres. */
 function fusionne(base: Arbre, surcharge: Arbre): Arbre {
@@ -48,14 +61,17 @@ function fusionne(base: Arbre, surcharge: Arbre): Arbre {
  * render(withIntl(<AppSidebar user={user} />));
  * render(withIntl(<AppSidebar user={user} />, 'en'));   // pour vérifier une traduction anglaise
  * ```
+ *
+ * TCK-3678 — et sous un fournisseur de toasts, comme toute coque qui sert un formulaire : la fin d'un envoi en lève un
+ * (`useFinDEnvoi`). Celui de base-ui, sans passer par `ui/toast`, que des tests doublent ; un `ToastProvider` monté par le
+ * test l'emporte. Sans `<Toaster />`, rien ne s'affiche.
  */
 export function withIntl(ui: ReactNode, locale: LocaleDeTest = 'fr') {
-  const messages = locale === 'fr'
-    ? (fr as Arbre)
-    : fusionne(fr as Arbre, DICTIONNAIRES[locale] as Arbre);
+  const fr = dictionnaire('fr');
+  const messages = locale === 'fr' ? fr : fusionne(fr, dictionnaire(locale));
   return (
     <NextIntlClientProvider locale={locale} messages={messages} timeZone={TIMEZONE} now={new Date()}>
-      {ui}
+      <Toast.Provider>{ui}</Toast.Provider>
     </NextIntlClientProvider>
   );
 }
@@ -80,7 +96,7 @@ export function mockTraductionsServeur() {
       (noeud, cle) => (noeud && typeof noeud === 'object'
         ? (noeud as Record<string, unknown>)[cle]
         : undefined),
-      fr,
+      dictionnaire('fr'),
     );
     return typeof valeur === 'string' ? valeur : chemin;
   };
@@ -88,6 +104,6 @@ export function mockTraductionsServeur() {
     getTranslations: async (namespace?: string) =>
       (cle: string) => resous(namespace ? `${namespace}.${cle}` : cle),
     getLocale: async () => 'fr',
-    getMessages: async () => fr,
+    getMessages: async () => dictionnaire('fr'),
   };
 }

@@ -104,8 +104,23 @@ describe('<IntegrationsManager />', () => {
     renderWithIntl(<IntegrationsManager initialIntegrations={initial} />);
 
     await user.click(screen.getByRole('button', { name: /Tester la connexion/ }));
-    expect(testMock).toHaveBeenCalledWith(42);
+    expect(testMock).toHaveBeenCalledWith(42, null);
     expect(await screen.findByText('Connexion vérifiée.')).toBeInTheDocument();
+  });
+
+  it('TCK-3450 — fournisseur retiré : l’état se dit, ni test ni configuration ; couper et supprimer restent', async () => {
+    const sms = { ...initial[0], id: 45, provider: 'sms', health_status: 'provider_retired' };
+    updateMock.mockResolvedValue({ ok: true, data: { ...sms, is_active: false } });
+    const user = userEvent.setup();
+    renderWithIntl(<IntegrationsManager initialIntegrations={[sms]} />);
+
+    expect(screen.getByText('Fournisseur retiré')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Tester la connexion/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Configurer' })).toBeNull();
+    expect(screen.getByRole('button', { name: /^Supprimer/ })).toBeEnabled();
+    await user.click(screen.getByRole('button', { name: 'Désactiver' }));
+    expect(updateMock).toHaveBeenCalledWith(45, { is_active: false }, null);
+    expect(await screen.findByRole('button', { name: 'Activer' })).toBeInTheDocument();
   });
 
   it('surfaces the backend failure message when the test fails', async () => {

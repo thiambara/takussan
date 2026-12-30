@@ -3,9 +3,11 @@
 namespace App\Services\Admin;
 
 use App\Http\Resources\Bases\BaseResource;
+use App\Models\Booking;
 use App\Models\Enums\LeasePaymentType;
 use App\Models\Enums\PaymentProvider;
 use App\Models\IntegrationWebhookLog;
+use App\Models\Lease;
 use App\Models\LeasePayment;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -18,11 +20,12 @@ use Illuminate\Support\Facades\DB;
  * les webhooks qui n'ont rien apparié. **Une seule définition de « en échec »**, lue par la liste
  * ET par les compteurs :
  *
- * - `lease_payments` : `metadata.gateway.last_failed_at` posé DANS la période, quel que soit le
- *   statut courant — et JAMAIS `status = failed`, qu'une échéance n'écrit plus depuis TCK-593. Une
+ * - `lease_payments` : `metadata.gateway.last_failed_at` posé DANS la période, sur une ligne que rien
+ *   n'a réglée depuis (ADR-0160, point 8) — et JAMAIS `status = failed`, qu'une échéance n'écrit plus depuis TCK-593. Une
  *   ligne rouverte par la migration de 593 (`reopened_from_failed_at`, sans `last_failed_at`) ne
  *   compte pas. Le fournisseur est `metadata.gateway.provider`.
- * - `booking_payments` : `status = failed`, mis à jour dans la période.
+ * - `booking_payments` : la même date, sur l'acompte (ADR-0160, point 8). Un acompte payé depuis, sur la même ligne ou sur
+ *   une autre de même nature, n'est plus à suivre.
  *
  * « En retard » (TCK-1432) : une échéance de loyer que `LeasePayment::overdue()` dit en retard —
  * `late`, ou `pending`/`partially_paid` échue —, dont l'échéance tombe dans la période. Le seul
@@ -34,6 +37,9 @@ use Illuminate\Support\Facades\DB;
  * doit au locataire, pas une échéance à payer (`LeasePayment::isOverdue()`, `features.md`). Échue et
  * non versée, elle paraît sous son propre motif, `refund_due` (« restitution échue »), lu par la même
  * règle d'échéance que `LeasePayment::overdue()`. Aucun motif ne lit une échéance d'un bail supprimé.
+ *
+ * ADR-0159, point 7 — `duplicate_refund` : un doublon que la PLATEFORME a encaissé et n'a pas rendu, sur une échéance, un acompte ou
+ * une facture. Le montant est ce qui reste à rendre. Ces lignes ignorent la période : une somme due ne vieillit pas hors de la file.
  */
 class PaymentSupervisionService
 {
@@ -42,6 +48,8 @@ class PaymentSupervisionService
     public const STATUS_LATE = 'late';
 
     public const STATUS_REFUND_DUE = 'refund_due';
+
+    public const STATUS_DUPLICATE_REFUND = 'duplicate_refund';
 
     /** Les fenêtres des compteurs, en jours. */
     public const SUMMARY_WINDOWS = [7, 30];
@@ -119,6 +127,9 @@ class PaymentSupervisionService
         }
         if ($all || in_array(self::STATUS_REFUND_DUE, $statuses, true)) {
             $parts[] = $this->dueDepositRefunds($from, $to);
+        }
+        if ($all || in_array(self::STATUS_DUPLICATE_REFUND, $statuses, true)) {
+            $parts[] = $this->duplicateRefunds();
         }
 
         $union = array_shift($parts);
@@ -214,6 +225,7 @@ class PaymentSupervisionService
                 'late' => $this->metric($this->lateLeasePayments($from, $now)),
                 'failed' => $this->metric($this->failedLeasePayments($from, $now)->unionAll($this->failedBookingPayments($from, $now))),
                 'refund_due' => $this->metric($this->dueDepositRefunds($from, $now)),
+                'duplicate_refund' => $this->duplicateRefundsQueue(),
                 'unmatched' => [
                     'count' => (int) ($unmatched->n ?? 0),
                     'latest_at' => $unmatched->latest_at !== null ? BaseResource::instantOnWire(CarbonImmutable::parse($unmatched->latest_at)) : null,
@@ -253,21 +265,23 @@ class PaymentSupervisionService
     /**
      * TCK-3038 — la file « Paiements en échec » de l'accueil de la console : le nombre, le plus ancien et le montant
      * des paiements en échec de la fenêtre, par LA définition de la liste ({@see self::list()}, `status=failed`).
+     * Un montant par devise, jamais additionnés (P328.04, TCK-3854).
      *
-     * @return array{count: int, oldest_at: ?string, amount: ?string}
+     * @return array{count: int, amount: array<string, string>, oldest_at: ?string}
      */
     public function failedQueue(CarbonInterface $from, CarbonInterface $to): array
     {
-        $union = $this->failedLeasePayments($from, $to)->unionAll($this->failedBookingPayments($from, $to));
-        $row = DB::query()->fromSub($union, 'p')
-            ->selectRaw('COUNT(*) AS n, MIN(p.event_at) AS oldest_at, SUM(p.amount) AS amount')
-            ->first();
+        return $this->metric($this->failedLeasePayments($from, $to)->unionAll($this->failedBookingPayments($from, $to)));
+    }
 
-        return [
-            'count' => (int) ($row->n ?? 0),
-            'oldest_at' => $row->oldest_at ?? null,
-            'amount' => $row->amount !== null ? (string) $row->amount : null,
-        ];
+    /**
+     * ADR-0159, point 7 — la file « Trop-payés à rembourser » de l'accueil : les doublons encaissés par la plateforme.
+     *
+     * @return array{count: int, amount: array<string, string>, oldest_at: ?string}
+     */
+    public function duplicateRefundsQueue(): array
+    {
+        return $this->metric($this->duplicateRefunds());
     }
 
     /**
@@ -294,6 +308,7 @@ class PaymentSupervisionService
         $failedAt = "NULLIF(lp.metadata->'gateway'->>'last_failed_at', '')::timestamptz";
 
         return $this->leaseBase(self::STATUS_FAILED, $failedAt)
+            ->whereNotIn('lp.status', ['paid', 'refunded'])
             ->whereRaw("{$failedAt} BETWEEN ? AND ?", [$from, $to]);
     }
 
@@ -315,13 +330,38 @@ class PaymentSupervisionService
 
     private function failedBookingPayments(CarbonInterface $from, CarbonInterface $to): Builder
     {
-        return $this->bookingBase(self::STATUS_FAILED)
-            ->where('bp.status', 'failed')
-            ->whereBetween('bp.updated_at', [$from, $to]);
+        $failedAt = "NULLIF(bp.metadata->'gateway'->>'last_failed_at', '')::timestamptz";
+
+        return $this->bookingBase(self::STATUS_FAILED, $failedAt)
+            ->whereRaw("{$failedAt} BETWEEN ? AND ?", [$from, $to])
+            ->whereNotExists(fn (Builder $q) => $q->from('booking_payments as regle')
+                ->whereColumn('regle.booking_id', 'bp.booking_id')
+                ->whereColumn('regle.payment_type', 'bp.payment_type')
+                ->whereNull('regle.deleted_at')
+                ->whereIn('regle.status', ['paid', 'refunded'])
+                // Une encaisse à la main garde sa date effective, parfois antérieure : la création de la ligne compte aussi.
+                ->whereRaw("(regle.id = bp.id OR regle.paid_at >= {$failedAt} OR regle.created_at >= {$failedAt})"));
     }
 
-    private function leaseBase(string $kind, string $eventAt): Builder
+    private function duplicateRefunds(): Builder
     {
+        $avecReste = fn (Builder $base, string $alias): Builder => $base
+            ->joinLateral(DB::query()
+                ->fromRaw("jsonb_array_elements(CASE WHEN jsonb_typeof({$alias}.metadata->'gateway_duplicate_payment') = 'array' THEN {$alias}.metadata->'gateway_duplicate_payment' ELSE '[]'::jsonb END) AS e(v)")
+                ->whereRaw("e.v->>'by_platform' = 'true' AND e.v->>'refunded_at' IS NULL")
+                ->selectRaw("COUNT(*) AS n, MIN((e.v->>'at')::timestamptz) AS depuis, SUM(GREATEST((e.v->>'amount')::numeric - COALESCE((e.v->>'refunded_amount')::numeric, 0), 0)) AS reste"), 'doublon')
+            ->where('doublon.n', '>', 0);
+
+        return $avecReste($this->leaseBase(self::STATUS_DUPLICATE_REFUND, 'doublon.depuis', 'doublon.reste'), 'lp')
+            ->unionAll($avecReste($this->bookingBase(self::STATUS_DUPLICATE_REFUND, 'doublon.depuis', 'doublon.reste'), 'bp'))
+            ->unionAll($avecReste($this->invoiceBase(self::STATUS_DUPLICATE_REFUND, 'doublon.depuis', 'doublon.reste'), 'i'));
+    }
+
+    private function leaseBase(string $kind, string $eventAt, string $amount = 'lp.amount'): Builder
+    {
+        // Un trop-payé n'a pas d'échéance : la date de la ligne n'en ferait pas un retard.
+        $echeance = $kind === self::STATUS_DUPLICATE_REFUND ? 'NULL::date' : 'lp.due_date';
+
         // TCK-3042 — l'agence, le bien et le locataire NOMMÉS, par jointure (aucune requête par ligne). Jointures
         // externes : une fiche absente ne retire pas la ligne du compte.
         return DB::table('lease_payments as lp')
@@ -331,10 +371,10 @@ class PaymentSupervisionService
             ->leftJoin('customers as cu', 'cu.id', '=', 'l.tenant_id')
             ->whereNull('lp.deleted_at')
             ->whereNull('l.deleted_at')
-            ->selectRaw("'lease_payment' AS type, ? AS reason, lp.id, lp.reference_number, lp.status, {$this->provider('lp')} AS provider, lp.amount, lp.currency, l.agency_id, {$eventAt} AS event_at, lp.due_date, {$this->named()}", [$kind]);
+            ->selectRaw("'lease_payment' AS type, ? AS reason, lp.id, lp.reference_number, lp.status, {$this->provider('lp')} AS provider, {$amount} AS amount, lp.currency, l.agency_id, {$eventAt} AS event_at, {$echeance} AS due_date, {$this->named()}", [$kind]);
     }
 
-    private function bookingBase(string $kind): Builder
+    private function bookingBase(string $kind, string $eventAt, string $amount = 'bp.amount'): Builder
     {
         return DB::table('booking_payments as bp')
             ->join('bookings as b', 'b.id', '=', 'bp.booking_id')
@@ -345,7 +385,19 @@ class PaymentSupervisionService
             ->leftJoin('agencies as ag', 'ag.id', '=', 'b.agency_id')
             ->leftJoin('properties as pr', 'pr.id', '=', 'b.property_id')
             ->leftJoin('customers as cu', 'cu.id', '=', 'b.customer_id')
-            ->selectRaw("'booking_payment' AS type, ? AS reason, bp.id, bp.reference_number, bp.status, {$this->provider('bp')} AS provider, bp.amount, bp.currency, b.agency_id, bp.updated_at::timestamptz AS event_at, NULL::date AS due_date, {$this->named()}", [$kind]);
+            ->selectRaw("'booking_payment' AS type, ? AS reason, bp.id, bp.reference_number, bp.status, {$this->provider('bp')} AS provider, {$amount} AS amount, bp.currency, b.agency_id, {$eventAt} AS event_at, NULL::date AS due_date, {$this->named()}", [$kind]);
+    }
+
+    private function invoiceBase(string $kind, string $eventAt, string $amount): Builder
+    {
+        return DB::table('invoices as i')
+            ->whereNull('i.deleted_at')
+            ->leftJoin('agencies as ag', 'ag.id', '=', 'i.agency_id')
+            ->leftJoin('leases as il', fn ($join) => $join->on('il.id', '=', 'i.invoiceable_id')->where('i.invoiceable_type', Lease::class))
+            ->leftJoin('bookings as ib', fn ($join) => $join->on('ib.id', '=', 'i.invoiceable_id')->where('i.invoiceable_type', Booking::class))
+            ->leftJoin('properties as pr', 'pr.id', '=', DB::raw('COALESCE(il.property_id, ib.property_id)'))
+            ->leftJoin('customers as cu', 'cu.id', '=', 'i.customer_id')
+            ->selectRaw("'invoice' AS type, ? AS reason, i.id, i.reference_number, i.status, {$this->provider('i')} AS provider, {$amount} AS amount, i.currency, i.agency_id, {$eventAt} AS event_at, NULL::date AS due_date, {$this->named()}", [$kind]);
     }
 
     /** TCK-3042 — les colonnes nommées : agence, bien, et le NOM seul de la contrepartie (ni téléphone ni e-mail). */

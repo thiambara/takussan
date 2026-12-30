@@ -66,7 +66,6 @@ vi.mock('../components/PropertyMobileBottomBar', () => ({ PropertyMobileBottomBa
 vi.mock('../components/PropertyMobileContact', () => ({ PropertyMobileContact: () => null }));
 vi.mock('../components/PropertyLocationMap', () => ({ PropertyLocationMap: () => null }));
 vi.mock('../components/PropertyPriceHistory', () => ({ PropertyPriceHistory: () => null }));
-vi.mock('../components/PropertyDocuments', () => ({ PropertyDocuments: () => null }));
 vi.mock('../components/PropertyReviews', () => ({ PropertyReviews: () => null }));
 vi.mock('../components/PropertyReportButton', () => ({ PropertyReportButton: () => null }));
 vi.mock('../components/PropertySimilar', () => ({ PropertySimilar: () => null }));
@@ -95,7 +94,6 @@ function bien(contrat: Pick<PropertyDetail, 'contract_type' | 'rent_period'>): P
     reference_number: 'T-7',
     photos: [],
     tags: [],
-    documents: [],
     price_history: [],
     primary_contact: null,
     owner: null,

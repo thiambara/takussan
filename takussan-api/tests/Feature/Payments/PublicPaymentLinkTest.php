@@ -92,6 +92,17 @@ class PublicPaymentLinkTest extends TestCase
         $this->assertSame(1, LeasePaymentLink::query()->sole()->access_count);
     }
 
+    /** P271.05 (TCK-3257) — le bien supprimé, la page dit encore quel logement le loyer réclame ; rien d'autre ne change. */
+    public function test_le_lien_nomme_le_logement_d_un_bien_supprime(): void
+    {
+        [$ctx, $token] = $this->linkFor();
+        $avant = $this->getJson("/api/pay/{$token}")->assertOk()->json('data');
+        $ctx['lease']->property->delete();
+
+        $this->assertSame('Mermoz', $avant['property']['neighborhood']);
+        $this->assertSame($avant, $this->getJson("/api/pay/{$token}")->assertOk()->json('data'));
+    }
+
     /**
      * AC15 — inconnu 404 ; révoqué 410 ; expiré 410 ; `initiate` sur `paid` 409 ; fournisseur non
      * disponible 422. Une caution rendue, une échéance remboursée ou supprimée : 410 — sauf la

@@ -81,8 +81,8 @@ const COMPTES: Record<Persona, ContexteDeMenu> = {
   locataire: { roles: ['customer', 'tenant'], capacites: null },
   bailleur: { roles: ['customer', 'owner'], capacites: null },
   agent: { roles: ['customer', 'agent'], capacites: ['properties.create'] },
-  'admin-agence': { roles: ['customer', 'agency_admin'], capacites: ['properties.create'], cheminsAdmin: PAGES_D_AGENCE },
-  hote: { roles: ['customer', 'agency_admin', 'owner'], capacites: ['properties.create'], cheminsAdmin: PAGES_DE_L_HOTE },
+  'admin-agence': { roles: ['customer', 'agency_admin'], capacites: ['properties.create', 'boost.spend'], cheminsAdmin: PAGES_D_AGENCE },
+  hote: { roles: ['customer', 'agency_admin', 'owner'], capacites: ['properties.create', 'boost.spend'], cheminsAdmin: PAGES_DE_L_HOTE },
   prestataire: { roles: ['customer', 'service_provider'], capacites: [] },
 };
 
@@ -117,6 +117,7 @@ const COMPTES: Record<Persona, ContexteDeMenu> = {
  *  - TCK-2628 — bailleur, agent, admin, hôte : les cinq vues de pilotage (`/app/overview`,
  *    `/agency`, `/kpis`, `/alerts`, `/exports`) sont UNE entrée, « Rapports » (`/app/reports`), dont elles
  *    sont les onglets (`dispositions-validees.test.ts` vérifie que chaque onglet est ouvert).
+ *  - TCK-3883 — prestataire : ses avis reçus (`/app/profile/reviews`), page qui lui était déjà ouverte.
  */
 const ATTENDU: Record<Persona, string[]> = {
   client: [
@@ -170,6 +171,7 @@ const ATTENDU: Record<Persona, string[]> = {
   prestataire: [
     '/app', '/app/maintenance', '/app/messages', '/app/documents',
     '/app/bookings', '/app/visits', '/app/favorites', '/app/saved-searches', '/app/leases', '/app/calendar',
+    '/app/profile/reviews',
   ],
 };
 

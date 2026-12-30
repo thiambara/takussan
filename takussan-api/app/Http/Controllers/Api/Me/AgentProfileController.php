@@ -9,6 +9,7 @@ use App\Http\Requests\Api\Me\UploadKycAgentProfileRequest;
 use App\Models\Document;
 use App\Models\Enums\Capability;
 use App\Models\Profiles\AgentProfile;
+use App\Services\Geo\QuartiersCanoniques;
 use App\Services\Kyc\ProfilePieces;
 use App\Services\Onboarding\AgentFirstLead;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -68,18 +69,8 @@ class AgentProfileController extends Controller
         // file in-place to keep `Document::activeVersion()` semantics
         // intact and avoid orphan files on disk.
         // TCK-1063 (P64.04) — vide aussi `verified_by`/`verified_at`, et journalise la vérification remplacée.
-        $document = app(ProfilePieces::class)->upsert($agent_profile, $type, $request->user(), [
-            'name' => $file->getClientOriginalName() ?: ucfirst($kind),
-            'description' => null,
-            'metadata' => ['kind' => $kind, 'source' => 'agent_onboarding_wizard'],
-        ]);
-
-        // TCK-1026 (P64.05) — pas de `clearMediaCollection()` avant : la collection `singleFile`
-        // retire l'ancien fichier APRÈS l'ajout du nouveau, et un ajout qui échoue garde la pièce.
-        $media = $document->addMedia($file->getRealPath())
-            ->usingFileName($file->hashName())
-            ->usingName($file->getClientOriginalName() ?: $kind)
-            ->toMediaCollection('file');
+        // TCK-3264 (P272.03) — la pièce et son fichier en une transaction.
+        [$document, $media] = app(ProfilePieces::class)->deposer($agent_profile, $type, $request->user(), $file, $kind, ['kind' => $kind, 'source' => 'agent_onboarding_wizard']);
 
         activity('Onboarding')
             ->performedOn($agent_profile)
@@ -201,7 +192,11 @@ class AgentProfileController extends Controller
         foreach (['languages', 'neighborhood_ids'] as $cle) {
             if (array_key_exists($cle, $validated)) {
                 $liste = array_values((array) ($validated[$cle] ?? []));
-                $patch[$cle] = $liste === [] ? null : ($cle === 'neighborhood_ids' ? array_map('intval', $liste) : $liste);
+                if ($cle === 'neighborhood_ids') {
+                    // TCK-3664 — un quartier fusionné se range sous sa cible, une fois.
+                    $liste = array_column(QuartiersCanoniques::liste($liste, QuartiersCanoniques::parId($liste, (int) $agent_profile->user_id)), 'id');
+                }
+                $patch[$cle] = $liste === [] ? null : $liste;
             }
         }
         if ($patch !== []) {
@@ -271,17 +266,13 @@ class AgentProfileController extends Controller
     }
 
     /**
-     * Authorize : only the Agent profile owner (or super_admin) may write.
+     * Authorize : only the Agent profile owner may write.
      */
     protected function assertOwner(Request $request, AgentProfile $agent_profile): void
     {
         $user = $request->user();
         if ($user === null) {
             abort(401);
-        }
-
-        if (method_exists($user, 'agitEnConsole') && $user->agitEnConsole()) {
-            return;
         }
 
         if ((int) $agent_profile->user_id !== (int) $user->id) {

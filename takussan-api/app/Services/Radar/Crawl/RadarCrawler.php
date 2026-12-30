@@ -250,8 +250,7 @@ final class RadarCrawler
      */
     private function listingFor(ListCard $card, RadarCrawlRun $run, User $operator): ?RadarListing
     {
-        $canonical = RadarListingIntake::canonicalUrl($card->url) ?? $card->url;
-        $known = RadarListing::query()->where('content_fingerprint', RadarListingIntake::urlFingerprint($canonical))->first();
+        $known = RadarListingIntake::findByUrl($card->url);
         if ($known !== null) {
             if (RadarSnapshots::silenced($known)) {
                 return null;
@@ -347,8 +346,9 @@ final class RadarCrawler
         // 2026-11-04 (D4) — au plus `max_refresh_per_run`, les `lastmod` les plus récents d'abord ; le reste au passage suivant.
         uasort($refresh, static fn (string $a, string $b): int => CarbonImmutable::parse($b)->getTimestamp() <=> CarbonImmutable::parse($a)->getTimestamp());
         $refresh = array_slice($refresh, 0, max(0, (int) config('radar.crawl.max_refresh_per_run', 300)), true);
+        $rank = 0;
         foreach ($refresh as $listingId => $lastmod) {
-            RefreshRadarListing::dispatch($listingId, $run->id, $lastmod);
+            RefreshRadarListing::dispatch($listingId, $run->id, $lastmod)->delay($rank++ * self::refreshSpacing());
         }
 
         if ($stop !== null) {
@@ -358,6 +358,18 @@ final class RadarCrawler
         $run->save();
 
         return $this->finish($run, RadarCrawlRun::STOP_END);
+    }
+
+    /**
+     * TCK-3117 — l'écart entre deux relectures mises en file : DEUX fois le délai du domaine. Le créneau se compte depuis la
+     * FIN d'une lecture (`UrlFetcher::release()`) et le worker ne regarde une file vide que toutes les 3 s : à un délai
+     * tout juste, chaque relecture trouve la précédente encore en cours, le retard s'accumule et toutes se relâchent en
+     * boucle (mesuré : 370 passages pour 40 pages de 2 s). Au plafond de 300, la dernière part après 50 minutes, dans la
+     * fenêtre du job (`RefreshRadarListing::WINDOW_SECONDS`) ; le domaine reste libre entre deux pour les annonces neuves.
+     */
+    private static function refreshSpacing(): int
+    {
+        return 2 * max(1, (int) config('radar.fetch.min_delay_seconds', 5));
     }
 
     /**
@@ -449,26 +461,38 @@ final class RadarCrawler
     }
 
     /**
-     * Les annonces déjà connues parmi ces URL canoniques, par URL — une requête par lot de 500.
+     * Les annonces déjà connues parmi ces URL canoniques, par URL — une requête par lot de 500 empreintes
+     * ({@see RadarListingIntake::urlFingerprints()} : deux par URL sur un hôte où `www.` est replié).
      *
      * @param  list<string>  $urls
      * @return array<string, RadarListing>
      */
     private function knownListings(array $urls): array
     {
-        $byFingerprint = [];
+        $fingerprints = [];
         foreach ($urls as $url) {
-            $byFingerprint[RadarListingIntake::urlFingerprint($url)] = $url;
+            $fingerprints[$url] = RadarListingIntake::urlFingerprints($url);
         }
 
-        $known = [];
-        foreach (array_chunk(array_keys($byFingerprint), 500) as $chunk) {
+        /** @var array<string, RadarListing> $found empreinte → annonce */
+        $found = [];
+        foreach (array_chunk(array_merge(...array_values($fingerprints)), 500) as $chunk) {
             RadarListing::query()
                 ->whereIn('content_fingerprint', $chunk)
                 ->get(['id', 'content_fingerprint', 'stage', 'radar_advertiser_id', 'extracted', 'source_lastmod', 'created_at'])
-                ->each(function (RadarListing $listing) use ($byFingerprint, &$known): void {
-                    $known[$byFingerprint[$listing->content_fingerprint]] = $listing;
+                ->each(function (RadarListing $listing) use (&$found): void {
+                    $found[$listing->content_fingerprint] = $listing;
                 });
+        }
+
+        $known = [];
+        foreach ($fingerprints as $url => $candidates) {
+            foreach ($candidates as $fingerprint) {
+                if (isset($found[$fingerprint])) {
+                    $known[$url] = $found[$fingerprint];
+                    break;
+                }
+            }
         }
 
         return $known;

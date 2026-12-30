@@ -54,6 +54,14 @@ describe('<ProfileContactSection> — WhatsApp et second numéro (TCK-633)', () 
     expect(screen.getByTestId('secondary-phone-section')).toBeInTheDocument();
   });
 
+  it('TCK-3326 — l’aide du numéro principal dit que le vérifier le montre aux visiteurs', () => {
+    render(withIntl(<ProfileContactSection user={BASE} />));
+
+    expect(screen.getByLabelText('Téléphone')).toHaveAccessibleDescription(
+      expect.stringContaining('il est aussi montré aux visiteurs qui demandent à vous joindre sur vos annonces'),
+    );
+  });
+
   it('numéro non vérifié : ni case, ni second numéro', () => {
     const nonVerifie = { ...BASE, phone_verified_at: null };
     courant.user = nonVerifie;

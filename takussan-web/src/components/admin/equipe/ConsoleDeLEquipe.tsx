@@ -9,7 +9,7 @@ import { CalendarOff, ChevronRight, Mail, SlidersHorizontal, TrendingUp, UserPlu
 
 import { ConfirmSuspendDialog } from '@/components/admin/ConfirmSuspendDialog';
 import { TeamPerformanceTable } from '@/components/admin/team/TeamPerformanceTable';
-import { suspensionOffer } from '@/components/admin/users/team-suspension';
+import { prendLesDeuxAcces, suspensionOffer } from '@/components/admin/users/team-suspension';
 import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-contexte';
 import { DataState, PageHeader } from '@/components/console';
 import { DebouncedSearchInput } from '@/components/console/DebouncedSearchInput';
@@ -29,7 +29,7 @@ import { Radio, RadioGroup } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsCount, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/context/AuthContext';
-import { useCan } from '@/hooks/useCan';
+import { useCan, useCanRead } from '@/hooks/useCan';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { ApiError } from '@/lib/api';
@@ -47,7 +47,7 @@ import { TableDesMembres } from './TableDesMembres';
 import { BandeauDesAbsences } from './BandeauDesAbsences';
 import { CouvrirUneAbsence, type CibleDAbsence } from './CouvrirUneAbsence';
 import { LesInvitations } from './LesInvitations';
-import { clesDeLaPastille, lireLEtat, PAGE_DES_BAILLEURS, requeteDeLaListe, type Pastille } from './etat-de-l-equipe';
+import { clesDeLaPastille, lireLEtat, PAGE_DES_BAILLEURS, requeteDeLaListe, roleDuMembre, type Pastille } from './etat-de-l-equipe';
 
 /**
  * TCK-2667 — « Une personne, une fiche » (maquette `app-equipe`, approche a, retenue le 2026-11-10) :
@@ -70,7 +70,7 @@ interface ConsoleDeLEquipeProps {
   readonly currentUserId: number;
   /** `standard` : les invitations et la performance existent ; `null` : l'agence n'a pas pu être lue. */
   readonly agencyKind?: string | null;
-  /** L'administrateur principal ne se suspend jamais (422 de l'API) : le geste ne lui est pas offert. */
+  /** L'administrateur principal ne se suspend ni ne se retire jamais (422 de l'API) : ces gestes ne sont pas offerts. */
   readonly primaryAdminId?: number | null;
   /** Sans rôle d'administration, la page s'ouvre par capacité : « Retirer » exige `team.remove`. */
   readonly estAdmin?: boolean;
@@ -96,7 +96,7 @@ export function ConsoleDeLEquipe({ agencyId, currentUserId, agencyKind = null, p
   const telephone = useMatchesMedia(REQUETE_DE_LA_BARRE);
   const etat = lireLEtat(searchParams);
 
-  const { can: peutVoirLaPerformance } = useCan('reports.view_agency', agencyId);
+  const { can: peutVoirLaPerformance } = useCanRead('reports.view_agency', agencyId);
   const { can: peutAttribuerLeRole } = useCan('team.assign_role', agencyId);
   const { can: peutGererLesInvitations } = useCan('team.invite', agencyId);
   const { can: peutSuspendre } = useCan('team.suspend', agencyId);
@@ -108,7 +108,12 @@ export function ConsoleDeLEquipe({ agencyId, currentUserId, agencyKind = null, p
   const performanceOfferte = peutVoirLaPerformance && agenceDEquipe;
   const vue = etat.vue === 'performance' && !performanceOfferte ? 'membres' : etat.vue === 'invitations' && !agenceDEquipe ? 'membres' : etat.vue;
   const inviter = (estAdmin || peutGererLesInvitations) && agenceDEquipe;
-  const retraitOffert = estAdmin || peutRetirer;
+  // TCK-3705 (P311.02) — suspendre, retirer ou rétrograder un administrateur est réservé à un administrateur ou à
+  // l'administrateur principal (403 `team.admin_*_reserved`) : ces gestes ne sont offerts à personne d'autre.
+  const peutEcarter = (m: AdminAgencyUserRow) =>
+    estAdmin || primaryAdminId === currentUserId || roleDuMembre(m, agencyId) !== 'agency_admin';
+  // L'API refuse toujours de retirer l'administrateur principal (422 `agency_member.cannot_remove_primary_admin`).
+  const retraitOffertPour = (m: AdminAgencyUserRow) => (estAdmin || peutRetirer) && m.id !== primaryAdminId && peutEcarter(m);
 
   // TCK-2668 — « Inviter » mène à l'écran des invitations, dont le formulaire prend le focus.
   const [appelALInvitation, setAppelALInvitation] = useState(0);
@@ -148,7 +153,7 @@ export function ConsoleDeLEquipe({ agencyId, currentUserId, agencyKind = null, p
   for (const a of liste.data?.meta.role_assignments ?? []) affectations.set(a.user_id, [...(affectations.get(a.user_id) ?? []), a]);
   const ouvert = etat.membre !== null ? (membres.find((m) => m.id === etat.membre) ?? null) : null;
 
-  const suspensionDe = (m: AdminAgencyUserRow) => (peutSuspendre ? suspensionOffer(m, agencyId, currentUserId, primaryAdminId) : null);
+  const suspensionDe = (m: AdminAgencyUserRow) => (peutSuspendre && peutEcarter(m) ? suspensionOffer(m, agencyId, currentUserId, primaryAdminId) : null);
 
   /* ── L'URL ───────────────────────────────────────────────────────────────────────────────── */
 
@@ -208,6 +213,7 @@ export function ConsoleDeLEquipe({ agencyId, currentUserId, agencyKind = null, p
         onCancel={() => setSuspension(null)}
         onConfirm={(member, action) => suspendre.mutate({ member, action })}
         isPending={suspendre.isPending}
+        deuxAcces={suspension !== null && prendLesDeuxAcces(suspension.member, agencyId, suspension.action)}
       />
       {/* TCK-591 § 8 — « Retirer » ouvre la passation du portefeuille, puis retire. */}
       <HandoverWizard
@@ -231,9 +237,11 @@ export function ConsoleDeLEquipe({ agencyId, currentUserId, agencyKind = null, p
       currentUserId={currentUserId}
       affectations={affectations.get(m.id) ?? []}
       peutAttribuerLeRole={peutAttribuerLeRole}
+      affectationVerrouillee={m.id === currentUserId && primaryAdminId !== currentUserId}
+      profilVerrouille={!peutEcarter(m)}
       suspension={suspensionDe(m)}
       onSuspension={(member, action) => setSuspension({ member, action })}
-      onRetirer={retraitOffert ? setRetrait : undefined}
+      onRetirer={retraitOffertPour(m) ? setRetrait : undefined}
       peutDeleguer={peutDeleguer}
       onCouvrir={setCouvrir}
     />
@@ -577,7 +585,8 @@ export function ConsoleDeLEquipe({ agencyId, currentUserId, agencyKind = null, p
               onOuvrir={ouvrir}
               suspensionDe={suspensionDe}
               onSuspension={(member, action) => setSuspension({ member, action })}
-              onRetirer={retraitOffert ? setRetrait : undefined}
+              retraitOffertPour={retraitOffertPour}
+              onRetirer={setRetrait}
             />,
           )}
           {pagination}

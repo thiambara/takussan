@@ -97,6 +97,21 @@ class MembershipCapabilityResolver
     }
 
     /**
+     * TCK-3503 (P291.01 ; ADR-0048, amendement du 2026-12-24) — la même question posée pour LIRE : le verrou de
+     * suspension ne la ferme pas, délégations comprises. Réservée aux lectures que l'ADR nomme (reversements et leur
+     * export, rôles, dossier, relevés bancaires, tableau de bord, crédits), quand une capacité de geste les garde. Un
+     * geste se juge par {@see self::allows()} : `CapaciteEnLectureRecensementTest` tient la liste des appelants.
+     */
+    public function allowsReading(User $user, Capability $capability, ?Agency $agency = null): bool
+    {
+        if ($this->resolveDirect($user, $capability, $agency, enLecture: true)) {
+            return true;
+        }
+
+        return $agency !== null && $this->delegationAllows($user, $capability, $agency, enLecture: true);
+    }
+
+    /**
      * TCK-457 — les capacités accordées parmi `$capabilities`, en UNE passe.
      *
      * **Ce n'est pas un cache : c'est un chargement groupé, et la distinction
@@ -126,9 +141,10 @@ class MembershipCapabilityResolver
      * précisément le cache que ce ticket refuse.
      *
      * @param  iterable<Capability>  $capabilities
+     * @param  bool  $enLecture  la question de {@see self::allowsReading()} plutôt que celle de {@see self::allows()}
      * @return list<Capability>
      */
-    public function filterAllowed(User $user, iterable $capabilities, ?Agency $agency = null): array
+    public function filterAllowed(User $user, iterable $capabilities, ?Agency $agency = null, bool $enLecture = false): array
     {
         $granted = [];
 
@@ -138,7 +154,7 @@ class MembershipCapabilityResolver
         $systemRoleIds = null;
 
         foreach ($capabilities as $capability) {
-            if ($this->resolveDirect($user, $capability, $agency)) {
+            if ($this->resolveDirect($user, $capability, $agency, $enLecture)) {
                 $granted[] = $capability;
 
                 continue;
@@ -155,7 +171,7 @@ class MembershipCapabilityResolver
                     : $this->loadSystemRoleIds((int) $agency->id);
             }
 
-            if ($this->delegationsAllow($delegations, $systemRoleIds ?? [], $capability, $agency)) {
+            if ($this->delegationsAllow($delegations, $systemRoleIds ?? [], $capability, $agency, $enLecture)) {
                 $granted[] = $capability;
             }
         }
@@ -187,7 +203,7 @@ class MembershipCapabilityResolver
      * et deux délégations croisées ne peuvent pas s'entre-accorder un droit
      * que personne ne détient.
      */
-    private function resolveDirect(User $user, Capability $capability, ?Agency $agency): bool
+    private function resolveDirect(User $user, Capability $capability, ?Agency $agency, bool $enLecture = false): bool
     {
         if ($this->resolvePlatform($user, $capability)) {
             return true;
@@ -197,7 +213,7 @@ class MembershipCapabilityResolver
             return false;
         }
 
-        if ($this->lockedBySuspension($capability, $agency)) {
+        if (! $enLecture && $this->lockedBySuspension($capability, $agency)) {
             return false;
         }
 
@@ -261,7 +277,7 @@ class MembershipCapabilityResolver
      * permissive, celle qui autorisait déjà — et les trois l'empruntent.
      * `RoleDelegationActivityWindowTest` les lie aux bornes.
      */
-    private function delegationAllows(User $user, Capability $capability, Agency $agency): bool
+    private function delegationAllows(User $user, Capability $capability, Agency $agency, bool $enLecture = false): bool
     {
         $delegations = $this->loadActiveDelegations($user, $agency);
         if ($delegations->isEmpty()) {
@@ -273,6 +289,7 @@ class MembershipCapabilityResolver
             $this->loadSystemRoleIds((int) $agency->id),
             $capability,
             $agency,
+            $enLecture,
         );
     }
 
@@ -292,6 +309,7 @@ class MembershipCapabilityResolver
         array $systemRoleIds,
         Capability $capability,
         Agency $agency,
+        bool $enLecture = false,
     ): bool {
         // Vérification de TCK-2668 (D3, décision de la session du 2026-11-12) — une délégation ne se
         // redélègue pas (ADR-0035) : `team.delegate_role` ne s'obtient jamais par elle. Le remplaçant
@@ -318,7 +336,7 @@ class MembershipCapabilityResolver
                 continue;
             }
 
-            if ($this->resolveDirect($delegator, $capability, $agency)) {
+            if ($this->resolveDirect($delegator, $capability, $agency, $enLecture)) {
                 return true;
             }
         }
@@ -534,7 +552,7 @@ class MembershipCapabilityResolver
     /**
      * TCK-587 (ADR-0031 §1) — l'utilisateur est-il personnel de cette agence : un `AgentProfile` ou un
      * `AgencyAdminProfile` ACTIF, ou une `RoleDelegation` EN VIGUEUR (`scopeEnVigueur`, TCK-2202 :
-     * active, et le délégué y garde un profil actif) de rôle `agent` / `agency_admin` ?
+     * active, le délégué y garde un profil actif et l'auteur y est encore personnel) de rôle `agent` / `agency_admin` ?
      *
      * La délégation compte : sans elle, déléguer `agent` conférerait des capacités (TCK-395) que le
      * périmètre rendrait inutilisables. Exposée pour juger un TIERS — la cible d'une affectation
@@ -792,6 +810,35 @@ class MembershipCapabilityResolver
      */
     public function agencesDuPersonnelParti(User $user): array
     {
+        $tenues = $this->agencesDuPersonnelTenues($user);
+        if ($tenues->isEmpty()) {
+            return [];
+        }
+
+        return $tenues->diff($this->memberAgencyIds($user))->values()->all();
+    }
+
+    /**
+     * P293.06 (TCK-3581) — a tenu un profil du PERSONNEL de cette agence et n'y agit plus : suspendu, retiré, ou compte
+     * bloqué ({@see User::canOpenSession()}). Resté bailleur, il l'a quitté tout autant ; un auteur qui n'en a jamais
+     * été ne l'a pas quitté, et une délégation finie n'est pas un départ.
+     */
+    public function aQuitteLePersonnel(User $user, int $agencyId): bool
+    {
+        if ($user->canOpenSession() && $this->isStaffAt($user, $agencyId)) {
+            return false;
+        }
+
+        return $this->agencesDuPersonnelTenues($user)->contains($agencyId);
+    }
+
+    /**
+     * Les agences où l'utilisateur a tenu un profil d'agent (hors brouillon) ou d'administrateur, supprimé compris.
+     *
+     * @return Collection<int, int>
+     */
+    private function agencesDuPersonnelTenues(User $user): Collection
+    {
         $tenues = collect();
         foreach ([AgencyRoleBaseType::Agent, AgencyRoleBaseType::AgencyAdmin] as $type) {
             $class = $type->profileClass();
@@ -802,12 +849,7 @@ class MembershipCapabilityResolver
             $tenues = $tenues->merge($query->pluck('agency_id'));
         }
 
-        $tenues = $tenues->filter()->map(fn ($id) => (int) $id)->unique();
-        if ($tenues->isEmpty()) {
-            return [];
-        }
-
-        return $tenues->diff($this->memberAgencyIds($user))->values()->all();
+        return $tenues->filter()->map(fn ($id) => (int) $id)->unique();
     }
 
     /**

@@ -28,14 +28,20 @@ vi.mock('@/lib/access/server-guards', () => ({
 vi.mock('@/components/property-form/PropertyWizard', () => ({
   PropertyWizard: ({
     agenceDuChoixDuBailleur,
+    choixDuBailleurAMoiSeulement,
+    choixDuBailleurIllisible,
     peutInviterUnBailleur,
   }: {
     agenceDuChoixDuBailleur?: number | null;
+    choixDuBailleurAMoiSeulement?: boolean;
+    choixDuBailleurIllisible?: boolean;
     peutInviterUnBailleur?: boolean;
   }) => (
     <div
       data-testid="assistant"
       data-agence-du-choix={String(agenceDuChoixDuBailleur ?? 'aucune')}
+      data-a-moi-seulement={String(Boolean(choixDuBailleurAMoiSeulement))}
+      data-choix-illisible={String(Boolean(choixDuBailleurIllisible))}
       data-invitation={String(Boolean(peutInviterUnBailleur))}
     />
   ),
@@ -65,6 +71,23 @@ describe('/app/properties/new — à qui le choix du bailleur est offert (TCK-99
     capacites.valeur = ['properties.create'];
 
     expect(await agenceDuChoix()).toBe('aucune');
+  });
+
+  // TCK-3982 (P342.01) — la question « à moi ou à l'agence » se pose à tout auteur aussi bailleur de l'agence.
+  it('TCK-3982 — l’agent aussi bailleur, sans `properties.update_any` : le choix réduit à lui et à l’agence', async () => {
+    mockGetMe.mockResolvedValue({ id: 1, roles: ['agent', 'owner'], agency_id: 9 });
+    capacites.valeur = ['properties.create', 'team.invite'];
+
+    expect(await agenceDuChoix()).toBe('9');
+    expect(screen.getByTestId('assistant')).toHaveAttribute('data-a-moi-seulement', 'true');
+    expect(screen.getByTestId('assistant')).toHaveAttribute('data-invitation', 'false');
+  });
+
+  it('TCK-3982 — avec `properties.update_any`, le même garde le choix entier', async () => {
+    mockGetMe.mockResolvedValue({ id: 1, roles: ['agent', 'owner'], agency_id: 9 });
+
+    expect(await agenceDuChoix()).toBe('9');
+    expect(screen.getByTestId('assistant')).toHaveAttribute('data-a-moi-seulement', 'false');
   });
 
   it('un indépendant : pas de choix, le titulaire est le créateur', async () => {
@@ -110,5 +133,42 @@ describe('/app/properties/new — à qui le choix du bailleur est offert (TCK-99
     mockAgence.mockResolvedValue({ id: 9, kind: 'individual' });
     expect(await agenceDuChoix()).toBe('aucune');
     expect(screen.getByTestId('assistant')).toHaveAttribute('data-invitation', 'false');
+  });
+
+  // P286.08 (TCK-3394) — l'absence du choix se dit quand elle vient d'une panne, et là seulement.
+  const choixIllisible = async () => {
+    await agenceDuChoix();
+    return screen.getByTestId('assistant').getAttribute('data-choix-illisible');
+  };
+
+  it('P286.08 — agence illisible, les deux droits tenus : l’assistant le sait', async () => {
+    mockAgence.mockResolvedValue(null);
+    expect(await choixIllisible()).toBe('true');
+  });
+
+  it.each([
+    ['une agence lue', () => {}],
+    ['un indépendant lu', () => mockAgence.mockResolvedValue({ id: 9, kind: 'individual' })],
+    [
+      'une agence illisible, sans `properties.update_any`',
+      () => {
+        mockAgence.mockResolvedValue(null);
+        capacites.valeur = ['properties.create'];
+      },
+    ],
+    [
+      'une proposition',
+      () => {
+        mockAgence.mockResolvedValue(null);
+        mockGetMe.mockResolvedValue({ id: 1, roles: ['owner'], agency_id: 9 });
+      },
+    ],
+    [
+      'un compte sans agence',
+      () => mockGetMe.mockResolvedValue({ id: 1, roles: ['agency_admin'], agency_id: null }),
+    ],
+  ])('P286.08 — %s : rien à dire', async (_cas, poser) => {
+    poser();
+    expect(await choixIllisible()).toBe('false');
   });
 });

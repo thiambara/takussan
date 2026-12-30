@@ -59,6 +59,8 @@ describe('useMarkConversationRead', () => {
     const [url, init] = appelsRead(espion)[0]!;
     expect(String(url)).toMatch(/\/api\/conversations\/42\/read$/);
     expect((init as RequestInit).method).toBe('PUT');
+    // P252.04 (TCK-3106) — « Lu » veut dire affiché : jusqu'où, pas à quelle heure.
+    expect(JSON.parse(String((init as RequestInit).body))).toEqual({ last_seen_message_id: 7 });
     await waitFor(() =>
       expect(invalider).toHaveBeenCalledWith({ queryKey: ['conversations', 'list'] }),
     );

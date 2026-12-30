@@ -1,6 +1,9 @@
+import type { AptitudesDuBien } from '@/lib/biens/gestes-du-bien';
+
 import type { AgencyKind } from './agency';
 import type { ResumeDesInterventions } from './lease';
 import type { TagStatus } from './tag';
+import type { ModerationReasonCode } from '@/lib/moderation-reasons';
 
 export type PropertyType =
   | 'apartment' | 'house' | 'villa' | 'studio' | 'room'
@@ -39,6 +42,8 @@ export interface OccupationDuBien {
     status: string | null;
     start_date: string | null;
     end_date: string | null;
+    /** TCK-4072 — le jour de la sortie : la date du congé d'un bail en préavis, sinon `end_date`. */
+    effective_end_date?: string | null;
   } | null;
   tenant: {
     id: number;
@@ -57,6 +62,13 @@ export interface OccupationDuBien {
    * sans avis à venir. Absente, comme `lease`, pour qui ne lit pas le bail.
    */
   next_due_notice_date?: string | null;
+  /**
+   * TCK-3538 (P300.06) — la première location signée à venir ; `null` sans elle. Sans `id` ni `tenant` pour qui ne lit
+   * pas ce bail.
+   */
+  next_lease?: { start_date: string; id?: number; tenant?: OccupationDuBien['tenant'] } | null;
+  /** TCK-3536 (P300.01) — loué et encore en ligne : à passer « Loué ». Vrai pour le seul personnel de l'agence du bien. */
+  to_mark_rented?: boolean;
   current_month: {
     /** `refunded` : échu, reçu puis remboursé (TCK-2651, décision 18 du porteur). */
     status: 'paid' | 'late' | 'partial' | 'due' | 'none' | 'refunded';
@@ -80,8 +92,13 @@ export interface ResumeDuPortefeuille {
   vacant_over_60_days: number;
   rent_late: number;
   rent_late_amount: number;
+  /** P268.10 — la devise de `rent_late_amount` ; une autre devise suit dans `other_currencies`. */
+  currency?: string;
+  other_currencies?: readonly { readonly currency: string; readonly rent_late_amount: number }[];
   notice: number;
   online: number;
+  /** TCK-3328 — les annonces en ligne où le numéro NON vérifié du lecteur est servi quand même, en contact sur place. */
+  unverified_phone_on_site?: number;
   /**
    * TCK-2638 (lot B) — le mode Annonces : `online + pending_validation + drafts + offline = total`
    * (`filter[listing]`), puis les onglets du bureau « Vendus, loués » (`status=sold,rented`) et
@@ -107,6 +124,8 @@ export interface PropertyListItem {
   rent_period: RentPeriod | null;
   status: string | null;
   visibility: string | null;
+  /** P257.03 (ADR-0139) — les gestes du lecteur sur ce bien : sur la fiche, et sur la ligne avec `include=abilities`. */
+  abilities?: AptitudesDuBien;
   views_count?: number;
   favorites_count?: number;
   /**
@@ -277,15 +296,6 @@ export interface PropertyMediaExtra {
   virtual_tour_url: string | null;
 }
 
-export interface PropertyDocument {
-  id: number;
-  name: string;
-  type: string;
-  size: number;
-  url: string;
-  public: boolean;
-}
-
 export interface PropertyPriceHistoryItem {
   id: number;
   old_price: number;
@@ -358,7 +368,6 @@ export interface PropertyDetail extends PropertyListItem {
    */
   primary_contact_source?: PrimaryContactSource | null;
   agency: PropertyAgencyLite | null;
-  documents: PropertyDocument[];
   price_history: PropertyPriceHistoryItem[];
   location: {
     full: string;
@@ -387,15 +396,17 @@ export interface PropertyDetail extends PropertyListItem {
    * depuis une session : il continue de les recevoir.
    */
   rejection_reason?: string | null;
+  /** TCK-4020 — le bien retiré par la plateforme : le motif de la liste (`MODERATION_REASON_CODES`), nul sans motif. */
+  platform_hold?: { readonly reason_code: ModerationReasonCode | null } | null;
   submitted_at?: string | null;
   approved_at?: string | null;
   rejected_at?: string | null;
   /**
    * TCK-999 — les gestes que la fiche pro offre à l'appelant, émis sur `properties.show` seulement
    * (absents ailleurs) : `transfer_owner`, « Changer le titulaire » (l'admin de l'agence, sur un bien
-   * que le personnel tient encore).
+   * que le personnel tient encore). P257.03 : la fiche y ajoute les gestes du bien.
    */
-  abilities?: { transfer_owner?: boolean };
+  abilities?: AptitudesDuBien & { transfer_owner?: boolean };
   /**
    * TCK-1000 (P15.06, Q2) — le bailleur invité pour qui le bien a été saisi, tant que l'invitation
    * court. Émis sur `properties.show` au seul personnel de l'agence du bien.

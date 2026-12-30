@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * TCK-2968 — la puce de file part au SERVEUR (`filter[file]`, TCK-2967), entre dans la clé de requête (un
  * compte par file, jamais la page d'une autre), et la liste demande les champs de la boîte.

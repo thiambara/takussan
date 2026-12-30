@@ -65,7 +65,7 @@ final class SujetsDuFil
             'projection' => [
                 'id', 'title', 'status', 'category', 'priority', 'scheduled_at', 'completed_at',
                 'property_id', 'lease_id', 'requester_id', 'assigned_to', 'file', 'waiting_on',
-                'quote_amount', 'quote_currency', 'estimated_cost', 'actual_cost',
+                'quote_amount', 'quote_currency', 'quote_version', 'estimated_cost', 'actual_cost',
                 'property.id', 'property.title', 'assignee.id', 'assignee.name', 'requester.id', 'requester.name',
                 'abilities',
             ],
@@ -75,8 +75,8 @@ final class SujetsDuFil
         'lease' => [
             'modele' => Lease::class, 'lecture' => 'view', 'sujet' => true,
             'projection' => [
-                'id', 'reference_number', 'type', 'status', 'start_date', 'end_date', 'monthly_rent',
-                'monthly_charges', 'currency', 'payment_frequency', 'property_id', 'landlord_id', 'agent_id',
+                'id', 'reference_number', 'type', 'status', 'start_date', 'end_date',
+                'early_termination_effective_date', 'monthly_rent', 'monthly_charges', 'currency', 'payment_frequency', 'property_id', 'landlord_id', 'agent_id',
                 'property.id', 'property.title', 'landlord.id', 'landlord.full_name', 'agent.id', 'agent.full_name',
                 'abilities',
             ],
@@ -89,7 +89,7 @@ final class SujetsDuFil
                 'response_deadline', 'awaiting', 'property.id', 'property.title',
                 'customer.id', 'customer.first_name', 'customer.last_name', 'abilities',
             ],
-            'charger' => ['property', 'customer', 'latestCounterOffer'],
+            'charger' => ['property', 'customer', 'latestCounterOffer', 'piecesDemandees'],
         ],
         // TCK-2958 — trois types d'objets de CARTE, qui ne sont pas sujets d'un fil.
         'lease_payment' => [

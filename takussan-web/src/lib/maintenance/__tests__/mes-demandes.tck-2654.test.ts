@@ -38,6 +38,11 @@ describe('mes demandes du locataire — TCK-2654', () => {
 });
 
 describe('lecture des demandes du locataire — TCK-2654', () => {
+  it('lit l’acceptation, dont dépend la phrase du passage (TCK-4046)', async () => {
+    const { PARAMETRES_DES_DEMANDES_DU_LOCATAIRE: p } = await import('@/lib/queries/maintenance-signalement');
+    expect(p.fields.maintenance_requests).toContain('accepted_at');
+  });
+
   it('aucune colonne de coût ni de devis, ni le demandeur inclus', async () => {
     const { PARAMETRES_DES_DEMANDES_DU_LOCATAIRE: p } = await import('@/lib/queries/maintenance-signalement');
     expect(p.fields.maintenance_requests.filter((c) => /cost|quote/.test(c))).toEqual([]);

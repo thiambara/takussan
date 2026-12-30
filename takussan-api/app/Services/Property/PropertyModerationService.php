@@ -5,6 +5,7 @@ namespace App\Services\Property;
 use App\Domain\Notifications\NotificationCode;
 use App\Domain\Notifications\NotificationTarget;
 use App\Models\DuplicateSuspicion;
+use App\Models\Enums\Capability;
 use App\Models\Enums\PropertyStatus;
 use App\Models\Enums\PropertyVisibility;
 use App\Models\ModerationClaim; // TCK-3053
@@ -14,6 +15,7 @@ use App\Models\User;
 use App\Notifications\PropertyApprovedNotification;
 use App\Notifications\PropertyRejectedNotification;
 use App\Services\Admin\UnifiedModerationService; // TCK-3053
+use App\Services\Membership\AdminsDeLAgence;
 use App\Services\Model\NotificationService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -57,6 +59,7 @@ class PropertyModerationService
                 'platform_hold_at' => null,
                 'platform_hold_by_id' => null,
                 'platform_hold_reason' => null,
+                ...($this->premiereMiseEnLigne($property) ? ['published_at' => now()] : []),
             ])->save();
 
             activity('Property')
@@ -67,12 +70,31 @@ class PropertyModerationService
                 ->log('Bien approuvé');
         }));
 
+        // TCK-3357 (P279.01, P279.02) — approuver n'est pas publier : un bien privé, ou dont le verrou vient
+        // d'être levé (ADR-0043 § 4), reste hors ligne. L'avis et la réponse (`is_online`) le disent.
+        $online = $property->isOnline();
         $owner = $property->owner;
         if ($owner) {
-            $owner->notify(new PropertyApprovedNotification($property));
+            // P357.01 — hors ligne, l'avis ne demande de publier qu'à qui le peut (`PropertyPolicy::publish`).
+            $peutPublier = $property->agency === null || $owner->canActAt(Capability::PropertiesPublish, $property->agency);
+            $owner->notify(new PropertyApprovedNotification($property, $online, $peutPublier));
         }
 
-        return $property->refresh();
+        $property->refresh();
+        $property->markOnline($online);
+
+        return $property;
+    }
+
+    /**
+     * TCK-3359 (P279.05, ADR-0050 amendé) — l'approbation met-elle en ligne, pour la première fois, un bien déjà
+     * daté ? `publish` a daté l'envoi en file : gardée, cette date tenait le bien hors des alertes parties entre-temps.
+     * Seul le statut le retient, et il n'a jamais quitté le public : une retouche réapprouvée ne rajeunit pas.
+     */
+    private function premiereMiseEnLigne(Property $property): bool
+    {
+        return $property->left_public_at === null
+            && $property->offlineReasons() === ['status_'.PropertyStatus::PendingReview->value];
     }
 
     /**
@@ -208,7 +230,7 @@ class PropertyModerationService
             return [$property, $reports];
         });
 
-        $this->notifyOutcome($property, $closed, $decision, $reasonCode, $reason);
+        $this->notifyOutcome($property, $closed, $decision, $reasonCode);
 
         return $report->refresh();
     }
@@ -257,7 +279,7 @@ class PropertyModerationService
         });
 
         if ($decision === 'hide') {
-            $this->notifyOutcome($property, $closedReports, 'hide', $reasonCode, $reason);
+            $this->notifyOutcome($property, $closedReports, 'hide', $reasonCode);
         }
 
         return $property;
@@ -311,7 +333,7 @@ class PropertyModerationService
             return [$locked, $reports];
         });
 
-        $this->notifyOutcome($property, $closed, $decision, $reasonCode, $reason);
+        $this->notifyOutcome($property, $closed, $decision, $reasonCode);
 
         return $property;
     }
@@ -382,19 +404,27 @@ class PropertyModerationService
      */
     /**
      * verif-597 m5 — le motif part CODÉ (`reason_code`), traduit au rendu dans la langue du
-     * destinataire ; `reason` ne porte que le texte libre. Avant, le code tenait lieu de texte et
-     * le propriétaire lisait « Motif : personal_data. » en français, en anglais et en wolof.
+     * destinataire. Avant, le code tenait lieu de texte et le propriétaire lisait « Motif :
+     * personal_data. » en français, en anglais et en wolof.
+     *
+     * TCK-4020 (P348.01, ADR-0044) — la précision libre n'en sort plus : l'écran la dit gardée au journal.
+     * Sans motif de la liste, l'avis dit le retrait sans motif (`body_unnamed`).
+     *
+     * TCK-3531 (P297.04) — l'agence du bien le reçoit aussi : ses administrateurs actifs, une fois chacun. Le titulaire
+     * d'un bien confié est le bailleur, et l'agence qui le gère n'apprenait rien.
      */
-    private function notifyOutcome(Property $property, Collection $closed, string $decision, ?string $reasonCode, ?string $reason): void
+    private function notifyOutcome(Property $property, Collection $closed, string $decision, ?string $reasonCode): void
     {
-        $owner = $property->owner;
-        if ($owner !== null && in_array($decision, ['hide', 'remove'], true)) {
-            $this->notifications->send(
-                $owner,
+        if (in_array($decision, ['hide', 'remove'], true)) {
+            $recipients = collect([$property->owner])->filter()
+                ->concat(AdminsDeLAgence::destinataires($property->agency_id))
+                ->unique('id');
+            $recipients->each(fn (User $recipient) => $this->notifications->send(
+                $recipient,
                 $decision === 'hide' ? NotificationCode::ModerationPropertyHidden : NotificationCode::ModerationPropertyRemoved,
-                ['property' => $property->title, 'reason_code' => $reasonCode, 'reason' => $reason !== '' ? $reason : null],
+                ['property' => $property->title, 'reason_code' => $reasonCode],
                 $decision === 'hide' ? NotificationTarget::of('property', $property->id) : null,
-            );
+            ));
         }
 
         $code = $decision === 'reject' ? NotificationCode::ModerationReportDismissed : NotificationCode::ModerationReportUpheld;

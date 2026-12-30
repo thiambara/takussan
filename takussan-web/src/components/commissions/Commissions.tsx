@@ -4,14 +4,11 @@ import { useSyncExternalStore } from 'react';
 
 import { RouteSkeleton } from '@/components/console/RouteSkeleton';
 import { REQUETE_DE_LA_BARRE } from '@/components/layout/plein-ecran';
-import { useCanAll } from '@/hooks/useCan';
+import { useCan, useCanRead } from '@/hooks/useCan';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 
 import { VueAdmin } from './VueAdmin';
 import { VueAgent } from './VueAgent';
-
-/** Les capacités qui ouvrent tout le grand livre : celles de `CommissionEntry::readsWholeLedger`. */
-const LIT_TOUT_LE_GRAND_LIVRE = ['reports.view_agency', 'payouts.approve'] as const;
 
 const sAbonnerARien = () => () => {};
 const auNavigateur = () => true;
@@ -35,7 +32,10 @@ const auServeur = () => false;
  */
 export function Commissions() {
   const telephone = useMatchesMedia(REQUETE_DE_LA_BARRE);
-  const { can: litTout, isLoading } = useCanAll(LIT_TOUT_LE_GRAND_LIVRE, { mode: 'any' });
+  // Celles de `CommissionEntry::readsWholeLedger`. TCK-3503 — `reports.view_agency` en lecture (`AgencyPolicy::viewReports`) : une agence suspendue lit encore.
+  const { can: litLesRapports, isLoading } = useCanRead('reports.view_agency');
+  const { can: solde } = useCan('payouts.approve');
+  const litTout = litLesRapports || solde;
   const hydrate = useSyncExternalStore(sAbonnerARien, auNavigateur, auServeur);
   if (!hydrate || isLoading) return <RouteSkeleton variant="list" />;
   return litTout ? <VueAdmin telephone={telephone} /> : <VueAgent telephone={telephone} />;

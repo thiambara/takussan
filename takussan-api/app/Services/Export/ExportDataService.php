@@ -5,7 +5,6 @@ namespace App\Services\Export;
 use App\Models\CommissionEntry;
 use App\Models\Customer;
 use App\Models\Enums\LeasePaymentType;
-use App\Models\Enums\PaymentStatus;
 use App\Models\Invoice;
 use App\Models\Lease;
 use App\Models\LeasePayment;
@@ -18,6 +17,7 @@ use App\Services\Lecture\ClientsLisibles;
 use App\Services\Lecture\FacturesLisibles;
 use App\Services\Lecture\ReversementsLisibles;
 use App\Services\Payments\PaymentHistory;
+use App\Services\Payout\FacturesDuBailleur;
 use App\Services\Property\BailleurDuBien;
 use App\Services\Reporting\AgingBalanceService;
 use App\Support\DayRange;
@@ -246,6 +246,9 @@ class ExportDataService
             'gross_amount' => (float) $p->gross_amount,
             'commission_amount' => (float) $p->commission_amount,
             'fees_amount' => (float) $p->fees_amount,
+            // TCK-4016 (ADR-0039) — la reprise imputée : brut − commission − frais − reprise = net.
+            'clawback_amount' => (float) $p->clawback_amount,
+            'credit_amount' => (float) $p->credit_amount,
             'net_amount' => (float) $p->net_amount,
             'currency' => $p->currency?->value,
             'status' => $p->status?->value,
@@ -257,7 +260,7 @@ class ExportDataService
 
         return [
             // TCK-2052 — les deux dernières colonnes désignent le payable d'un `Payout` constaté.
-            'columns' => ['id', 'reference', 'payee_role', 'payee', 'lease', 'period_start', 'period_end', 'gross_amount', 'commission_amount', 'fees_amount', 'net_amount', 'currency', 'status', 'approved_at', 'processed_at', 'refunded_payment_type', 'refunded_payment_id'],
+            'columns' => ['id', 'reference', 'payee_role', 'payee', 'lease', 'period_start', 'period_end', 'gross_amount', 'commission_amount', 'fees_amount', 'clawback_amount', 'credit_amount', 'net_amount', 'currency', 'status', 'approved_at', 'processed_at', 'refunded_payment_type', 'refunded_payment_id'],
             'rows' => $rows,
             'filename' => 'payouts-'.now()->format('Ymd-His'),
         ];
@@ -362,34 +365,47 @@ class ExportDataService
     }
 
     /**
-     * TCK-2866 — les cautions détenues par bail (encaissées moins restituées, non nulles), sous le
+     * TCK-2866 — les cautions détenues par bail (encaissées ou déclarées versées, moins restituées et retenues réglées, non nulles), sous le
      * cloisonnement de l'acteur : la sélection du fichier des cautions et de son compte.
      *
      * @return Collection<int|string, object>
      */
     protected function depositSums(User $actor): Collection
     {
-        $query = LeasePayment::query()
-            ->where('status', PaymentStatus::Paid->value)
-            ->whereIn('payment_type', [LeasePaymentType::Deposit->value, LeasePaymentType::DepositRefund->value]);
+        $query = LeasePayment::query()->heldDepositMovements();
 
         $this->scopeToActor($query, $actor, 'lease_payment');
+        // P351.02 (ADR-0159, point 4) — l'agence n'y lit pas la caution que le bailleur détient.
+        $query->when($actor->staffAgencyId() !== null, fn ($q) => $q->where('received_by_landlord', false));
 
         $sums = $query->toBase()
             ->selectRaw(
-                'lease_id, SUM(CASE WHEN payment_type = ? THEN amount ELSE 0 END) AS collected, SUM(CASE WHEN payment_type = ? THEN amount ELSE 0 END) AS refunded',
-                [LeasePaymentType::Deposit->value, LeasePaymentType::DepositRefund->value],
+                'lease_id, SUM(CASE WHEN payment_type = ? THEN 0 ELSE amount END) AS collected, SUM(CASE WHEN payment_type = ? THEN amount ELSE 0 END) AS refunded',
+                [LeasePaymentType::DepositRefund->value, LeasePaymentType::DepositRefund->value],
             )
             ->groupBy('lease_id')
             ->get()
-            ->filter(fn ($row) => round((float) $row->collected - (float) $row->refunded, 2) != 0.0)
             ->keyBy('lease_id');
 
-        return $sums;
+        // ADR-0152 (TCK-3756) — la caution déclarée versée avant Takussan est détenue sans échéance.
+        $reprises = Lease::query()->cautionReprise();
+        $this->scopeToActor($reprises, $actor, 'lease');
+        foreach ($reprises->toBase()->get(['leases.id', 'leases.deposit_amount']) as $bail) {
+            $sum = $sums[$bail->id] ?? (object) ['lease_id' => $bail->id, 'collected' => 0, 'refunded' => 0];
+            $sum->collected = (float) $sum->collected + (float) $bail->deposit_amount;
+            $sums[$bail->id] = $sum;
+        }
+
+        // P355.04 — la part retenue, sa facture réglée, revient au bailleur : elle n'est plus détenue.
+        $retenues = FacturesDuBailleur::reglees(FacturesDuBailleur::RETENUE)->whereIn('leases.id', $sums->keys()->all())
+            ->toBase()->select('leases.id')->selectRaw('SUM(invoices.total_amount) AS retained')->groupBy('leases.id')->pluck('retained', 'id');
+        $sums->each(fn ($row, $id) => $row->retained = (float) ($retenues[$id] ?? 0));
+
+        return $sums->filter(fn ($row) => round((float) $row->collected - (float) $row->refunded - $row->retained, 2) != 0.0);
     }
 
     /**
-     * TCK-595 (§7) — les cautions détenues, une ligne par bail : encaissées moins restituées, payées
+     * TCK-595 (§7) — les cautions détenues, une ligne par bail : encaissées moins restituées et retenues réglées, payées
      * (la règle de `AgingBalanceService::depositsHeld`). Un stock, sans borne de dates.
      *
      * @return array{columns: array<int,string>, rows: array<int,array<string,mixed>>, filename: string}
@@ -416,13 +432,14 @@ class ExportDataService
                 'landlord' => $this->fullName($l->landlord),
                 'collected' => round((float) $sum->collected, 2),
                 'refunded' => round((float) $sum->refunded, 2),
-                'held' => round((float) $sum->collected - (float) $sum->refunded, 2),
+                'retained' => round($sum->retained, 2),
+                'held' => round((float) $sum->collected - (float) $sum->refunded - $sum->retained, 2),
                 'currency' => $l->currency?->value,
             ];
         })->all();
 
         return [
-            'columns' => ['lease', 'property', 'tenant', 'landlord', 'collected', 'refunded', 'held', 'currency'],
+            'columns' => ['lease', 'property', 'tenant', 'landlord', 'collected', 'refunded', 'retained', 'held', 'currency'],
             'rows' => $rows,
             'filename' => 'deposits-'.now()->format('Ymd-His'),
         ];
@@ -478,7 +495,7 @@ class ExportDataService
             })(),
             'payouts' => (function () use ($actor, $filters): Builder {
                 $query = Payout::query()
-                    ->select(['id', 'reference_number', 'payee_role', 'landlord_id', 'lease_id', 'period_start', 'period_end', 'gross_amount', 'commission_amount', 'fees_amount', 'net_amount', 'currency', 'status', 'approved_at', 'processed_at', 'refunded_payment_type', 'refunded_payment_id'])
+                    ->select(['id', 'reference_number', 'payee_role', 'landlord_id', 'lease_id', 'period_start', 'period_end', 'gross_amount', 'commission_amount', 'fees_amount', 'clawback_amount', 'credit_amount', 'net_amount', 'currency', 'status', 'approved_at', 'processed_at', 'refunded_payment_type', 'refunded_payment_id'])
                     ->with(['lease:id,reference_number', 'landlord:id,first_name,last_name,username']);
 
                 $this->scopeToActor($query, $actor, 'payout');

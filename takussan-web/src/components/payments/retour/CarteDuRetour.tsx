@@ -9,6 +9,7 @@ import { isReachable, telHref } from '@/components/crm/contact';
 import { BoutonTelechargement } from '@/components/documents/BoutonTelechargement';
 import { Button, buttonVariants } from '@/components/ui/button';
 import type { PaiementVerifie } from '@/hooks/useInitiatePayment';
+import { useMesPaiements } from '@/lib/navigation/mes-paiements';
 import { cheminApi } from '@/lib/chemin-api';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { cn } from '@/lib/utils';
@@ -26,6 +27,7 @@ const DISQUES: Record<IssueDuRetour, { readonly icone: ReactNode; readonly class
   echec: { icone: <CircleX className="size-7" strokeWidth={1.5} aria-hidden="true" />, classe: 'bg-destructive/10 text-destructive' },
   annulee: { icone: <CircleSlash className="size-7" strokeWidth={1.5} aria-hidden="true" />, classe: 'bg-muted text-muted-foreground' },
   rembourse: { icone: <RotateCcw className="size-7" strokeWidth={1.5} aria-hidden="true" />, classe: 'bg-muted text-accent' },
+  dejaRembourse: { icone: <RotateCcw className="size-7" strokeWidth={1.5} aria-hidden="true" />, classe: 'bg-muted text-accent' },
   invalide: { icone: <CircleHelp className="size-7" strokeWidth={1.5} aria-hidden="true" />, classe: 'bg-muted text-muted-foreground' },
 };
 
@@ -42,6 +44,7 @@ const TITRES = {
   confirme: 'confirme.titre',
   echec: 'echec.titre',
   annulee: 'annulee.titre',
+  dejaRembourse: 'dejaRembourse.titre',
   invalide: 'invalide.titre',
 } as const;
 
@@ -66,7 +69,14 @@ export interface CarteDuRetourProps {
   readonly telephoneDeLAgence: string | null;
   /** TCK-608 — la part « pénalité » de ce règlement a été encaissée deux fois : l'agence la rendra. */
   readonly partPenaliteARembourser?: boolean;
+  /** ADR-0160 — une part de ce paiement dépasse ce que devait la réservation : l'agence la rendra. */
+  readonly partEnTropARembourser?: boolean;
+  /** ADR-0160 — le paiement est arrivé sur un séjour déjà réglé, pas sur une réservation annulée. */
+  readonly dejaRegle?: boolean;
 }
+
+const NATURES = ['deposit', 'charges', 'regularization', 'penalty'] as const;
+const estNature = (v: unknown): v is (typeof NATURES)[number] => (NATURES as readonly unknown[]).includes(v);
 
 export function CarteDuRetour({
   issue,
@@ -79,11 +89,18 @@ export function CarteDuRetour({
   onReessayer,
   telephoneDeLAgence,
   partPenaliteARembourser = false,
+  partEnTropARembourser = false,
+  dejaRegle = false,
 }: CarteDuRetourProps) {
+  const mesPaiements = useMesPaiements();
   const t = useTranslations('payments.retour');
   const tPasserelle = useTranslations('payments.gateway');
+  const tNature = useTranslations('payments.retour.natures');
   const f = useFormatteurs();
   const loyer = lien?.type === 'lease-payments';
+  const reservation = lien?.type === 'booking-payments';
+  // TCK-4058 — l'échéance payée peut être une caution, des charges, une régularisation ou une pénalité : pas « ce loyer ».
+  const nature = loyer && estNature(paiement?.payment_type) ? paiement.payment_type : null;
   const fournisseur = estFournisseur(paiement?.provider) ? tPasserelle(`picker.providers.${paiement.provider}`) : null;
   // Le grand montant est celui que le fournisseur débite (`checkout_amount`), la ligne seule à défaut.
   // « dont pénalité de retard » est la part que le serveur a figée pour CE checkout
@@ -95,31 +112,40 @@ export function CarteDuRetour({
     typeof paiement?.checkout_amount === 'number' && typeof partDePenalite === 'number' && partDePenalite > 0
       ? f.montantCourt(partDePenalite, paiement.currency)
       : null;
-  const annulee = (statutServeur ?? '').toLowerCase() === 'cancelled';
+  const annulee = (statutServeur ?? '').toLowerCase() === 'cancelled' && !dejaRegle;
 
   const titre =
-    issue === 'rembourse' ? t(annulee ? 'rembourse.titreAnnulee' : loyer ? 'rembourse.titreLoyer' : 'rembourse.titre') : t(TITRES[issue]);
+    issue === 'rembourse'
+      ? t(annulee ? (reservation ? 'rembourse.titreReservation' : 'rembourse.titreAnnulee') : loyer && nature === null ? 'rembourse.titreLoyer' : 'rembourse.titre')
+      : issue === 'annulee' && reservation
+        ? t('annulee.titreReservation')
+        : t(TITRES[issue]);
 
-  let texte: string;
+  let texte: string | null;
   switch (issue) {
     case 'attente':
+      // TCK-3525 — seul le payeur d'un loyer est prévenu ; pour un acompte ou une facture, rien ne part.
       texte = epuise
         ? t('attente.texteEpuise')
         : fournisseur && montant
-          ? t('attente.texteNomme', { fournisseur, montant })
-          : t('attente.texte');
+          ? t('attente.texteNomme', { fournisseur, montant, loyer: loyer ? 'oui' : 'non' })
+          : t('attente.texte', { loyer: loyer ? 'oui' : 'non' });
       break;
     case 'confirme':
-      texte = t(loyer && paiement?.lease_id ? 'confirme.texteQuittance' : 'confirme.texte');
+      texte = t(loyer && paiement?.lease_id ? (nature === null ? 'confirme.texteQuittance' : 'confirme.texteRecu') : 'confirme.texte');
       break;
     case 'annulee':
-      texte = t('annulee.texte');
+      texte = t(reservation ? 'annulee.texteReservation' : 'annulee.texte');
       break;
     case 'echec':
       texte = fournisseur ? t('echec.texteNomme', { fournisseur }) : t('echec.texte');
       break;
     case 'rembourse':
-      texte = t(annulee ? 'rembourse.texteAnnulee' : 'rembourse.texte');
+      texte = t(annulee ? (reservation ? 'rembourse.texteReservation' : 'rembourse.texteAnnulee') : reservation ? 'rembourse.texteSejourRegle' : 'rembourse.texte');
+      break;
+    case 'dejaRembourse':
+      // Le titre dit tout : l'argent est rendu, il ne reste rien à promettre.
+      texte = null;
       break;
     default:
       texte = t('invalide.texte');
@@ -127,7 +153,7 @@ export function CarteDuRetour({
 
   const mois = loyer && paiement?.period_start ? f.date(paiement.period_start, { month: 'long', year: 'numeric', dateStyle: undefined }) : null;
   // « Loyer de décembre », mais « Loyer d'avril » : l'élision devant une voyelle (fr).
-  const libelleDuMontant = mois ? t('detail.loyerDe', { mois, voyelle: /^[aeiouéèêh]/i.test(mois) ? 'oui' : 'non' }) : t('detail.montant');
+  const libelleDuMontant = nature ? tNature(nature) : mois ? t('detail.loyerDe', { mois, voyelle: /^[aeiouéèêh]/i.test(mois) ? 'oui' : 'non' }) : t('detail.montant');
   const statut =
     issue === 'attente'
       ? fournisseur
@@ -140,8 +166,8 @@ export function CarteDuRetour({
         : issue === 'echec'
           ? t('detail.statut.echec')
           : issue === 'annulee'
-            ? t('detail.statut.annulee')
-            : t('detail.statut.rembourse');
+            ? t(reservation ? 'detail.statut.reservationAnnulee' : 'detail.statut.annulee')
+            : t(issue === 'dejaRembourse' ? 'detail.statut.dejaRembourse' : 'detail.statut.rembourse');
 
   const disque = DISQUES[issue];
   const lignes: { readonly cle: string; readonly libelle: string; readonly valeur: string; readonly fort?: boolean }[] = [];
@@ -151,10 +177,23 @@ export function CarteDuRetour({
   if (paiement?.reference_number) lignes.push({ cle: 'reference', libelle: t('detail.reference'), valeur: paiement.reference_number });
   if (lignes.length > 0) lignes.push({ cle: 'statut', libelle: t('detail.statutLibelle'), valeur: statut });
 
-  const quittance =
-    issue === 'confirme' && loyer && lien && typeof paiement?.lease_id === 'number'
-      ? { chemin: cheminApi`/api/leases/${paiement.lease_id}/receipts/${lien.id}/pdf`, nom: `quittance-${paiement.reference_number ?? lien.id}.pdf` }
-      : null;
+  // La quittance d'un loyer, le reçu d'un paiement de réservation (TCK-3682) ; une facture n'a ni l'une ni l'autre.
+  const justificatif =
+    issue !== 'confirme' || !lien
+      ? null
+      : loyer && typeof paiement?.lease_id === 'number'
+        ? {
+            chemin: cheminApi`/api/leases/${paiement.lease_id}/receipts/${lien.id}/pdf`,
+            nom: `${nature === null ? 'quittance' : 'recu'}-${paiement.reference_number ?? lien.id}.pdf`,
+            libelle: t(nature === null ? 'actions.telechargerQuittance' : 'actions.telechargerRecu'),
+          }
+        : reservation
+          ? {
+              chemin: cheminApi`/api/booking-payments/${lien.id}/receipt`,
+              nom: `recu-${paiement?.reference_number ?? lien.id}.pdf`,
+              libelle: t('actions.telechargerRecu'),
+            }
+          : null;
   const telephone = isReachable(telephoneDeLAgence) ? telephoneDeLAgence : null;
   const grand = 'w-full';
 
@@ -162,10 +201,16 @@ export function CarteDuRetour({
     <div className="flex flex-col items-center text-center" data-slot="carte-du-retour" data-issue={issue}>
       <span className={cn('inline-flex size-16 items-center justify-center rounded-full', disque.classe)}>{disque.icone}</span>
       <h1 className="mt-5 font-display text-affiche-22 font-semibold leading-tight tracking-titre text-foreground">{titre}</h1>
-      <p className="mt-2 text-corps leading-snug text-muted-foreground">{texte}</p>
+      {texte ? <p className="mt-2 text-corps leading-snug text-muted-foreground">{texte}</p> : null}
       {issue === 'confirme' && partPenaliteARembourser ? (
         <p className="mt-2 text-corps leading-snug text-foreground" data-slot="part-penalite-a-rembourser">
           {t('confirme.partPenalite')}
+        </p>
+      ) : null}
+
+      {issue === 'confirme' && partEnTropARembourser ? (
+        <p className="mt-2 text-corps leading-snug text-foreground" data-slot="part-en-trop-a-rembourser">
+          {t('confirme.partEnTrop')}
         </p>
       ) : null}
 
@@ -188,12 +233,12 @@ export function CarteDuRetour({
       ) : null}
 
       <div className="mt-6 w-full space-y-2.5">
-        {quittance ? (
+        {justificatif ? (
           // L'enveloppe de `BoutonTelechargement` est `inline-flex items-start` : étirée ici, le bouton prend la
           // largeur de la carte comme les autres gestes (maquette : « Bouton taille grand w-full »).
           <div className="*:w-full *:items-stretch">
-            <BoutonTelechargement chemin={quittance.chemin} nomFichier={quittance.nom} variant="default" size="xl" className={grand}>
-              {t('actions.telechargerQuittance')}
+            <BoutonTelechargement chemin={justificatif.chemin} nomFichier={justificatif.nom} variant="default" size="xl" className={grand}>
+              {justificatif.libelle}
             </BoutonTelechargement>
           </div>
         ) : null}
@@ -203,13 +248,13 @@ export function CarteDuRetour({
               {t('actions.reessayer')}
             </Button>
             {loyer ? (
-              <Link href="/app/payments?moyen=agence" className={cn(LIEN_CONTOUR, grand)}>
+              <Link href={`${mesPaiements.href}?moyen=agence`} className={cn(LIEN_CONTOUR, grand)}>
                 {t('actions.payerALAgence')}
               </Link>
             ) : null}
           </>
         ) : null}
-        {(issue === 'rembourse' || issue === 'annulee') && telephone ? (
+        {(issue === 'rembourse' || issue === 'dejaRembourse' || issue === 'annulee') && telephone ? (
           <a href={telHref(telephone)} className={cn(LIEN_CONTOUR, grand)}>
             <MessageSquare className="size-icone" strokeWidth={1.75} aria-hidden="true" />
             {t('actions.contacterLAgence')}
@@ -222,7 +267,7 @@ export function CarteDuRetour({
         ) : null}
         {issue === 'echec' ? null : (
           <Link
-            href="/app/payments"
+            href={mesPaiements.href}
             className={cn(issue === 'invalide' ? LIEN_PRINCIPAL : issue === 'attente' ? LIEN_CONTOUR : LIEN_DISCRET, grand)}
           >
             {t(issue === 'invalide' ? 'actions.voirMesPaiements' : 'actions.retourAuxPaiements')}

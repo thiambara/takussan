@@ -11,6 +11,7 @@ use App\Models\MessageRelay;
 use App\Models\User;
 use App\Services\Messaging\EquipeDuFil;
 use App\Services\Messaging\SystemMessageFactory;
+use App\Support\TelephoneSaisi;
 
 /**
  * TCK-2981 (ADR-0132 § 3) — « Joindre par WhatsApp » un participant du fil.
@@ -28,6 +29,8 @@ final class InvitationsDuPont
         private readonly RelaisSortant $relais,
         private readonly JointsParLePont $joints,
         private readonly SystemMessageFactory $avis,
+        private readonly AccordDuPont $accord,
+        private readonly PersonneDuPont $personnes,
     ) {}
 
     public function joindre(Conversation $fil, User $cible): ?string
@@ -36,14 +39,16 @@ final class InvitationsDuPont
         if (! $participant) {
             return 'pont.not_participant';
         }
-        if ((string) $cible->phone === '') {
-            return 'pont.no_phone';
+        // TCK-3223 (P263.03) — un compte bloqué ne reçoit rien ; l'agence le lit sans que le blocage soit nommé.
+        if (PersonneDuPont::coupee($cible)) {
+            return 'pont.unreachable';
         }
-        $telephone = self::telephone($cible);
+        // TCK-3171 — le numéro par lequel le pont la connaît déjà ; sinon, à inviter à son numéro principal.
+        $telephone = $this->personnes->numero($cible) ?? self::telephone($cible);
         if ($telephone === null) {
-            return 'pont.invalid_phone';
+            return (string) $cible->phone === '' ? 'pont.no_phone' : 'pont.invalid_phone';
         }
-        if ($this->relais->oppose($telephone)) {
+        if ($this->relais->oppose($telephone) || $this->personnes->oppose($cible)) {
             return 'pont.opted_out';
         }
         if ($this->joints->etat($fil, $cible->id) === JointsParLePont::JOINT) {
@@ -70,15 +75,16 @@ final class InvitationsDuPont
                 $this->avis->avisDuPont($fil, SystemMessageFactory::AVIS_PONT_ACCORD, ['user_id' => $cible->id, 'channel' => $canal->nom()]);
                 // TCK-2982 (ADR-0132 § 5) — joint d'emblée : les gestes que ce fil attend d'elle émettent leur lien.
                 EmettreLesLiensALaJonction::dispatch((int) $fil->id, $cible->id)->afterCommit();
+                // TCK-3101 (ADR-0132 § 3) — ce qui attendait son accord dans ce fil part, comme à l'accord.
+                $this->accord->viderLAttente((int) $cible->id);
 
                 return null;
             }
         }
 
         $invitation = MessageRelay::query()->create($base + ['status' => MessageRelay::STATUS_NON_ENVOYE]);
-        $this->envoyerLInvitation($invitation, $fil, $telephone, $agence, $cible->preferredLocale() ?? (string) config('app.locale'));
 
-        return null;
+        return $this->envoyerLInvitation($invitation, $fil, $telephone, $agence, $cible->preferredLocale() ?? (string) config('app.locale'));
     }
 
     /**
@@ -122,26 +128,37 @@ final class InvitationsDuPont
             'phone' => $telephone,
             'status' => MessageRelay::STATUS_NON_ENVOYE,
         ]);
-        $this->envoyerLInvitation($invitation, $fil, $telephone, $agence, (string) config('app.locale'));
 
-        return null;
+        return $this->envoyerLInvitation($invitation, $fil, $telephone, $agence, (string) config('app.locale'));
     }
 
-    private function envoyerLInvitation(MessageRelay $invitation, Conversation $fil, string $telephone, ?int $agence, string $langue): void
+    /**
+     * TCK-3105 — `null` : partie. Sinon le code de ce qui n'est pas confirmé : `invitation_refused` (le canal l'a
+     * refusée), `invitation_uncertain` (échec ambigu : elle est peut-être partie), `invitation_unavailable` (rien n'a
+     * été tenté : ni fenêtre ouverte, ni gabarit approuvé).
+     */
+    private function envoyerLInvitation(MessageRelay $invitation, Conversation $fil, string $telephone, ?int $agence, string $langue): ?string
     {
         $nomDAgence = $agence === null ? 'Takussan' : (string) (Agency::query()->whereKey($agence)->value('name') ?? 'Takussan');
         $sujet = (string) ($fil->subject ?? '');
         $texte = __('pont.invitation', ['agence' => $nomDAgence, 'sujet' => $sujet], $langue);
         $envoi = $this->relais->envoyer($telephone, $agence, $texte, 'pont_invitation', $langue, [$nomDAgence, $sujet], AccordDuPont::charge($invitation), exigeBoutons: true);
-        if ($envoi !== null) {
-            $this->relais->tracer($invitation, $envoi['canal'], $envoi['resultat']);
+        if ($envoi === null) {
+            return 'pont.invitation_unavailable';
         }
+        $this->relais->tracer($invitation, $envoi['canal'], $envoi['resultat']);
+
+        return match (true) {
+            $envoi['resultat']->envoye() => null,
+            $envoi['resultat']->ambigu => 'pont.invitation_uncertain',
+            default => 'pont.invitation_refused',
+        };
     }
 
-    /** Un numéro saisi, ramené à E.164 s'il en a déjà la forme (séparateurs retirés) ; sinon `null`. */
+    /** Un numéro saisi, ramené à E.164 s'il en a déjà la forme (séparateurs et marques invisibles retirés) ; sinon `null`. */
     public static function normaliser(string $saisi): ?string
     {
-        $telephone = preg_replace('/[\s.\-]/', '', $saisi);
+        $telephone = preg_replace('/[\s.\-]/', '', TelephoneSaisi::sansMarques($saisi));
 
         return preg_match('/^\+[1-9]\d{6,14}$/', (string) $telephone) === 1 ? (string) $telephone : null;
     }

@@ -4,22 +4,25 @@ namespace App\Services\Account;
 
 use App\Models\Agency;
 use App\Models\Enums\AgencyKind;
+use App\Models\Enums\AgencyRoleBaseType;
 use App\Models\Enums\AgencyStatus;
 use App\Models\Profiles\AgencyAdminProfile;
-use App\Models\Profiles\AgentProfile;
-use App\Models\Profiles\OwnerProfile;
 use App\Models\User;
+use App\Services\Agency\PresenceDansLAgence;
+use App\Services\Membership\MembresJoignables;
 use Illuminate\Support\Collection;
 
 /**
  * TCK-2166 (P204.02, décision du porteur du 2026-10-24) — l'agence dont le compte effacé est un
  * administrateur actif ou l'administrateur principal (`primary_admin_id`) :
  *
- *  - espace `individual`, ou agence sans autre membre actif (personnel ou bailleur, la règle de
- *    `MembershipCapabilityResolver::isMemberAt()`) : l'agence passe `inactive` à l'exécution ;
- *  - un autre administrateur actif : `primary_admin_id` lui passe à l'exécution, si c'était le
- *    compte effacé ;
- *  - d'autres membres, mais aucun autre administrateur : une OBLIGATION, qui retient la demande
+ *  - espace `individual`, ou agence sans autre personnel actif (administrateur ou agent), qu'il y reste
+ *    ou non des bailleurs : l'agence passe `inactive` à l'exécution, depuis `active` seulement. Promouvoir
+ *    un bailleur lui donnerait l'agence entière : le geste ne s'impose pas au compte qui part (P313.06,
+ *    TCK-3661 ; ADR-0048, amendement du 2026-10-24, point 1) ;
+ *  - un autre administrateur joignable ({@see MembresJoignables}, TCK-3723) : `primary_admin_id` passe au
+ *    plus ancien à l'exécution, si c'était le compte effacé ;
+ *  - du personnel actif, mais aucun autre administrateur joignable : une OBLIGATION, qui retient la demande
  *    comme le retrait retient `cannot_remove_last_admin`. Le compte la lève en promouvant un membre.
  */
 class ErasedAgencyAdmin
@@ -43,14 +46,12 @@ class ErasedAgencyAdmin
             ->get()
             ->map(function (Agency $agency) use ($user): ?array {
                 $isPrimary = (int) $agency->primary_admin_id === (int) $user->id;
-                $otherAdmin = AgencyAdminProfile::query()
-                    ->where('agency_id', $agency->id)
+                $otherAdmin = MembresJoignables::profils(AgencyRoleBaseType::AgencyAdmin, (int) $agency->id)
                     ->where('user_id', '!=', $user->id)
-                    ->active()
                     ->orderBy('id')
                     ->value('user_id');
 
-                if ($agency->kind === AgencyKind::Individual || ! $this->hasOtherMember($agency, $user)) {
+                if ($agency->kind === AgencyKind::Individual || ! PresenceDansLAgence::reste((int) $agency->id, (int) $user->id)) {
                     return ['agency' => $agency, 'outcome' => self::DEACTIVATE, 'successor' => null];
                 }
                 if ($otherAdmin !== null) {
@@ -72,20 +73,39 @@ class ErasedAgencyAdmin
     }
 
     /**
+     * P318.05 (TCK-3680) — les agences que l'effacement ferait passer `inactive`, à dire AVANT la demande.
+     * Une succession n'y est pas : elle retient la demande, donc rien ne ferme tant qu'elle est due. Sauf `$parLaPlateforme`,
+     * que la succession ne retient pas : l'agence ferme avec le compte (P345.06, TCK-3983).
+     *
+     * @return Collection<int, Agency>
+     */
+    public function closing(User $user, bool $parLaPlateforme = false): Collection
+    {
+        return $this->plan($user)
+            ->whereIn('outcome', $parLaPlateforme ? [self::DEACTIVATE, self::SUCCESSION] : [self::DEACTIVATE])->pluck('agency')
+            ->filter(fn (Agency $agency) => $this->canDeactivate($agency))->values();
+    }
+
+    /**
      * À l'exécution, AVANT la fin des profils du compte. Une succession encore due à cette date
-     * (un autre admin retiré pendant le délai de grâce) ne bloque plus rien : elle est journalisée.
+     * (l'autre admin parti pendant le délai de grâce) ne retarde pas l'effacement : l'agence, sans plus
+     * aucun administrateur, passe `inactive` (P313.04, TCK-3659 ; ADR-0048, même amendement, point 4).
      */
     public function settle(User $user): void
     {
         foreach ($this->plan($user) as $step) {
-            /** @var Agency $agency */
-            $agency = $step['agency'];
+            // P313.05 (TCK-3657) — l'agence est relue sous le verrou que prendra son écriture : une suspension
+            // posée depuis `plan()` tient. Pas un `for update`, qui heurterait la clé étrangère du journal.
+            $agency = Agency::query()->whereKey($step['agency']->id)->lock('for no key update')->first();
+            if ($agency === null) {
+                continue;
+            }
             $previous = ['status' => $agency->status?->value, 'primary_admin_id' => $agency->primary_admin_id];
 
-            if ($step['outcome'] === self::DEACTIVATE) {
-                $agency->forceFill(['status' => AgencyStatus::Inactive])->save();
-            } elseif ($step['outcome'] === self::TRANSFER) {
+            if ($step['outcome'] === self::TRANSFER) {
                 $agency->forceFill(['primary_admin_id' => $step['successor']])->save();
+            } else {
+                $this->deactivate($agency);
             }
 
             activity('Agency')
@@ -96,14 +116,19 @@ class ErasedAgencyAdmin
         }
     }
 
-    private function hasOtherMember(Agency $agency, User $user): bool
+    /**
+     * ADR-0048, amendement du 2026-10-24, point 1 — depuis `active` seulement : passer `inactive` une
+     * agence `suspended` lèverait le verrou d'écriture posé par la plateforme.
+     */
+    private function deactivate(Agency $agency): void
     {
-        foreach ([AgencyAdminProfile::class, AgentProfile::class, OwnerProfile::class] as $class) {
-            if ($class::query()->where('agency_id', $agency->id)->where('user_id', '!=', $user->id)->active()->exists()) {
-                return true;
-            }
+        if ($this->canDeactivate($agency)) {
+            $agency->forceFill(['status' => AgencyStatus::Inactive])->save();
         }
+    }
 
-        return false;
+    private function canDeactivate(Agency $agency): bool
+    {
+        return $agency->status === AgencyStatus::Active;
     }
 }

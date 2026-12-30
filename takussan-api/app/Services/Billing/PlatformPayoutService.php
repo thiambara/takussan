@@ -2,30 +2,51 @@
 
 namespace App\Services\Billing;
 
+use App\Domain\Notifications\NotificationCode;
+use App\Domain\Notifications\NotificationTarget;
 use App\Exceptions\ApiError;
 use App\Http\Resources\Bases\BaseResource;
 use App\Models\Agency;
+use App\Models\Booking;
 use App\Models\BookingPayment;
+use App\Models\Enums\AgencyAdminProfileStatus;
 use App\Models\Enums\AgencyKind;
 use App\Models\Enums\AgencyStatus;
+use App\Models\Enums\AgentProfileStatus;
 use App\Models\Enums\Currency;
+use App\Models\Enums\InvoiceKind;
+use App\Models\Enums\InvoiceStatus;
 use App\Models\Enums\LeasePaymentType;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Enums\PlatformPayoutStatus;
 use App\Models\Integration;
+use App\Models\Invoice;
+use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\PlatformPayout;
+use App\Models\Profiles\AgencyAdminProfile;
+use App\Models\Profiles\AgentProfile;
 use App\Models\User;
+use App\Services\Auth\SuperAdminCooptationService;
 use App\Services\Membership\MembershipCapabilityResolver;
+use App\Services\Model\NotificationService;
+use App\Services\Payments\DuplicatePayments;
+use App\Services\Payout\FacturesDuBailleur;
 use App\Support\SegregationOfDuties;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class PlatformPayoutService
 {
     /** TCK-1214 (P76.02) — le montant d'une ligne que la plateforme garde : payé moins rendu. */
     private const NET_SQL = 'amount - COALESCE(refund_amount, 0)';
+
+    /** TCK-4098 — le même, pour une facture ({@see FacturesDuBailleur::gardee()}). */
+    private const INVOICE_NET_SQL = 'GREATEST(0, '.FacturesDuBailleur::GARDE_SQL.')';
 
     /**
      * Allowed transitions matrix for PlatformPayoutStatus.
@@ -71,7 +92,10 @@ class PlatformPayoutService
                 abort_code(409, 'platform_payout.already_exists');
             }
 
-            return ['created' => array_values(array_filter([$payout])), 'excluded' => []];
+            $created = array_values(array_filter([$payout]));
+            $this->notifyApprovers($created);
+
+            return ['created' => $created, 'excluded' => []];
         }
 
         $created = [];
@@ -109,7 +133,52 @@ class PlatformPayoutService
             }
         }
 
+        $this->notifyApprovers($created);
+
         return ['created' => $created, 'excluded' => $excluded];
+    }
+
+    /**
+     * TCK-3455 (P293.08) — les super-admins qui peuvent approuver ce reversement aujourd'hui : un compte
+     * qui ouvre une session, et la règle même du geste ({@see self::mayHold()}).
+     *
+     * @return Collection<int, User>
+     */
+    private function approversOf(PlatformPayout $payout): Collection
+    {
+        // L'agence est relue : la console charge la relation sans `primary_admin_id`, que la règle lit.
+        $agency = Agency::withTrashed()->findOrFail($payout->agency_id, ['id', 'primary_admin_id']);
+
+        return app(SuperAdminCooptationService::class)->superAdmins()->filter(
+            fn (User $user): bool => $user->canOpenSession()
+                && $this->mayHold($user, $payout, $agency, SegregationOfDuties::STEP_APPROVE),
+        );
+    }
+
+    /** Personne ne peut approuver ce reversement en attente : la console cite la sortie (coopter). */
+    public function noApproverLeft(PlatformPayout $payout): bool
+    {
+        return $payout->status === PlatformPayoutStatus::Pending && $this->approversOf($payout)->isEmpty();
+    }
+
+    /**
+     * TCK-3455 (P293.08) — un avis par personne et par clôture, avec le nombre de reversements qu'ELLE
+     * peut approuver. L'auteur n'en reçoit aucun : `mayHold` l'écarte de ce qu'il a clôturé.
+     *
+     * @param  list<PlatformPayout>  $created
+     */
+    private function notifyApprovers(array $created): void
+    {
+        $approvers = collect($created)->flatMap(fn (PlatformPayout $payout) => $this->approversOf($payout));
+
+        foreach ($approvers->groupBy('id') as $payouts) {
+            app(NotificationService::class)->send(
+                $payouts->first(),
+                NotificationCode::PlatformPayoutAwaitingApproval,
+                ['count' => $payouts->count()],
+                NotificationTarget::of('platform_payouts'),
+            );
+        }
     }
 
     /**
@@ -177,6 +246,7 @@ class PlatformPayoutService
                 $plan['booking_ids'],
                 $plan['lease_ids'],
                 $plan['late_fee_alone_ids'],
+                $plan['invoice_ids'],
             ], $plans),
             'excluded' => $excluded,
         ];
@@ -194,11 +264,29 @@ class PlatformPayoutService
      * TCK-3043 (ADR-0039 §4) — la règle des quatre yeux de la chaîne plateforme, côté ACTEUR, écrite
      * une fois : `approve` et `markPaid` l'appellent en levant, le résumé des étapes en comptant
      * (`actionable_by_me`). Jamais le geste précédent (la clôture pour approuver, l'approbation pour
-     * payer), jamais le bénéficiaire (l'administrateur principal ou un membre de l'agence).
+     * payer), jamais le bénéficiaire (l'administrateur principal ou un membre de l'agence, même suspendu :
+     * {@see self::isMemberAt()}).
      *
-     * @param  (callable(int): bool)|null  $isStaffAt  mémoïsation de l'appartenance par agence
+     * @param  (callable(int): bool)|null  $isMemberAt  mémoïsation de l'appartenance par agence
      */
-    public function mayHold(User $actor, PlatformPayout $payout, Agency $agency, string $step, ?callable $isStaffAt = null): bool
+    public function mayHold(User $actor, PlatformPayout $payout, Agency $agency, string $step, ?callable $isMemberAt = null): bool
+    {
+        $isMemberAt ??= fn (int $agencyId): bool => $this->isMemberAt($actor, $agencyId);
+
+        return ! $this->heldPriorStepOrBenefits($actor, $payout, $agency, $step) && ! $isMemberAt((int) $agency->id);
+    }
+
+    /** Le refus du geste, avec le motif qui est celui de l'acteur (TCK-3471, P293.09). */
+    private function assertMayHold(User $actor, PlatformPayout $payout, Agency $agency, string $step): void
+    {
+        if ($this->heldPriorStepOrBenefits($actor, $payout, $agency, $step)) {
+            SegregationOfDuties::refuse($step);
+        }
+
+        abort_code_if($this->isMemberAt($actor, (int) $agency->id), 403, 'platform_payout.agency_member');
+    }
+
+    private function heldPriorStepOrBenefits(User $actor, PlatformPayout $payout, Agency $agency, string $step): bool
     {
         $prior = match ($step) {
             SegregationOfDuties::STEP_APPROVE => $payout->closed_by_id,
@@ -207,13 +295,25 @@ class PlatformPayoutService
 
         foreach ([$prior, $agency->primary_admin_id] as $id) {
             if ($id !== null && (int) $id === (int) $actor->id) {
-                return false;
+                return true;
             }
         }
 
-        $isStaffAt ??= fn (int $agencyId): bool => app(MembershipCapabilityResolver::class)->isStaffAt($actor, $agencyId);
+        return false;
+    }
 
-        return ! $isStaffAt((int) $agency->id);
+    /**
+     * TCK-3471 (P293.09, amendement du 2026-12-24) — membre de l'agence payée : son personnel, ou un profil d'agent ou
+     * d'administrateur SUSPENDU. La suspension est temporaire, le lien avec l'agence demeure. `isStaffAt` ne change
+     * pas : il juge ailleurs qui agit pour l'agence, ce qu'un suspendu ne fait pas.
+     */
+    private function isMemberAt(User $user, int $agencyId): bool
+    {
+        return app(MembershipCapabilityResolver::class)->isStaffAt($user, $agencyId)
+            || AgencyAdminProfile::query()->where('user_id', $user->id)->where('agency_id', $agencyId)
+                ->where('status', AgencyAdminProfileStatus::Suspended)->exists()
+            || AgentProfile::query()->where('user_id', $user->id)->where('agency_id', $agencyId)
+                ->where('status', AgentProfileStatus::Suspended)->exists();
     }
 
     /**
@@ -247,9 +347,9 @@ class PlatformPayoutService
             ];
         }
 
-        $staff = [];
-        $isStaffAt = function (int $agencyId) use ($actor, &$staff): bool {
-            return $staff[$agencyId] ??= app(MembershipCapabilityResolver::class)->isStaffAt($actor, $agencyId);
+        $member = [];
+        $isMemberAt = function (int $agencyId) use ($actor, &$member): bool {
+            return $member[$agencyId] ??= $this->isMemberAt($actor, $agencyId);
         };
         $actionable = ['to_approve' => 0, 'to_pay' => 0];
         $open = PlatformPayout::query()
@@ -263,7 +363,7 @@ class PlatformPayoutService
             [$key, $step] = $payout->status === PlatformPayoutStatus::Pending
                 ? ['to_approve', SegregationOfDuties::STEP_APPROVE]
                 : ['to_pay', SegregationOfDuties::STEP_PAY];
-            if ($this->mayHold($actor, $payout, $payout->agency, $step, $isStaffAt)) {
+            if ($this->mayHold($actor, $payout, $payout->agency, $step, $isMemberAt)) {
                 $actionable[$key]++;
             }
         }
@@ -294,17 +394,25 @@ class PlatformPayoutService
             ->with(['lease' => fn ($q) => $q->withTrashed()->select(['id', 'property_id']), 'lease.property' => $property])
             ->orderBy('late_fee_paid_at')->orderBy('id')->limit($limit)->get();
 
+        $invoiceRows = Invoice::query()->where('platform_payout_id', $payout->id)
+            ->with(['invoiceable' => fn (MorphTo $q) => $q->withTrashed()->morphWith([Lease::class => ['property' => $property], Booking::class => ['property' => $property]])])
+            ->orderBy('paid_at')->orderBy('id')->limit($limit)->get();
+
         $count = BookingPayment::query()->where('platform_payout_id', $payout->id)->count()
+            + Invoice::query()->where('platform_payout_id', $payout->id)->count()
             + LeasePayment::query()->where('platform_payout_id', $payout->id)->count()
             + (clone $lateFeeAloneQuery)->count();
 
         $currency = $payout->currency;
         $global = $this->globalIntegrationIds($bookingRows->concat($leaseRows)->concat($lateFeeRows));
-        $line = function (string $type, BookingPayment|LeasePayment $row, mixed $paidAt, float $base, float $lateFee, bool $lateFeeOnly) use ($currency): array {
-            $pct = (float) ($row->platform_fee_pct_at_payment ?? 0);
-            $fee = Currency::roundAmount($base * $pct / 100, $currency) + Currency::roundAmount($lateFee * $pct / 100, $currency);
+        $line = function (string $type, BookingPayment|LeasePayment|Invoice $row, mixed $paidAt, float $base, float $lateFee, bool $lateFeeOnly) use ($currency): array {
+            $fee = array_sum(PlatformCommission::of($row, $base, $lateFee, $currency));
             $gross = $base + $lateFee;
-            $property = $row instanceof BookingPayment ? $row->booking?->property : $row->lease?->property;
+            $property = match (true) {
+                $row instanceof BookingPayment => $row->booking?->property,
+                $row instanceof LeasePayment => $row->lease?->property,
+                default => $row->invoiceable instanceof Lease || $row->invoiceable instanceof Booking ? $row->invoiceable->property : null,
+            };
 
             return [
                 'type' => $type,
@@ -330,6 +438,9 @@ class PlatformPayoutService
         }
         foreach ($lateFeeRows as $row) {
             $items[] = $line('lease_payment', $row, $row->late_fee_paid_at, 0.0, $this->lateFeeAloneNet($row, $this->lateFeeAloneByPlatform($row, $global)), true);
+        }
+        foreach ($invoiceRows as $row) {
+            $items[] = $line('invoice', $row, $row->paid_at, FacturesDuBailleur::gardee($row), 0.0, false);
         }
 
         usort($items, fn (array $a, array $b) => [$a['paid_at'] ?? '', $a['type'], $a['id']] <=> [$b['paid_at'] ?? '', $b['type'], $b['id']]);
@@ -357,9 +468,7 @@ class PlatformPayoutService
             );
 
             // TCK-3043 — la règle que le résumé des étapes compte (`actionable_by_me`), écrite une fois.
-            if (! $this->mayHold($actor, $locked, $agency, SegregationOfDuties::STEP_APPROVE)) {
-                SegregationOfDuties::refuse(SegregationOfDuties::STEP_APPROVE);
-            }
+            $this->assertMayHold($actor, $locked, $agency, SegregationOfDuties::STEP_APPROVE);
 
             $locked->update([
                 'status' => PlatformPayoutStatus::Approved,
@@ -388,9 +497,7 @@ class PlatformPayoutService
             $this->assertItemsStillPaid($locked);
             $agency = $this->payableAgency($locked);
 
-            if (! $this->mayHold($actor, $locked, $agency, SegregationOfDuties::STEP_PAY)) {
-                SegregationOfDuties::refuse(SegregationOfDuties::STEP_PAY);
-            }
+            $this->assertMayHold($actor, $locked, $agency, SegregationOfDuties::STEP_PAY);
 
             $reference = trim($reference);
             abort_code_if($reference === '', 422, 'payout.reference_required');
@@ -421,7 +528,8 @@ class PlatformPayoutService
         // (`late_fee_platform_payout_id`) n'y entre pas par son loyer : son statut n'en juge pas, la
         // part rendue de sa pénalité si (`refundedSinceClosing`).
         $changed = BookingPayment::query()->where('platform_payout_id', $payout->id)->where('status', '!=', PaymentStatus::Paid->value)->exists()
-            || LeasePayment::query()->where('platform_payout_id', $payout->id)->where('status', '!=', PaymentStatus::Paid->value)->exists();
+            || LeasePayment::query()->where('platform_payout_id', $payout->id)->where('status', '!=', PaymentStatus::Paid->value)->exists()
+            || Invoice::query()->where('platform_payout_id', $payout->id)->where('status', '!=', InvoiceStatus::Paid->value)->exists();
 
         abort_code_if($changed || $this->refundedSinceClosing($payout), 422, 'platform_payout.items_changed');
     }
@@ -439,7 +547,9 @@ class PlatformPayoutService
         $lateFeeRefunded = LeasePayment::query()
             ->where(fn ($q) => $q->where('platform_payout_id', $payout->id)->orWhere('late_fee_platform_payout_id', $payout->id))
             ->where('late_fee_refund_amount', '>', 0)->exists();
-        if (! $refunded(BookingPayment::class) && ! $refunded(LeasePayment::class) && ! $lateFeeRefunded) {
+        // TCK-4098 — une facture note son remboursement dans `metadata` (TCK-3746).
+        $invoiceRefunded = Invoice::query()->where('platform_payout_id', $payout->id)->whereNotNull('metadata->gateway->refund->amount')->exists();
+        if (! $refunded(BookingPayment::class) && ! $refunded(LeasePayment::class) && ! $lateFeeRefunded && ! $invoiceRefunded) {
             return false;
         }
 
@@ -448,6 +558,7 @@ class PlatformPayoutService
             : (float) (($payout->metadata ?? [])['late_fees_gross'] ?? 0);
         $gross = (float) BookingPayment::query()->where('platform_payout_id', $payout->id)->sum(DB::raw(self::NET_SQL))
             + (float) LeasePayment::query()->where('platform_payout_id', $payout->id)->sum(DB::raw(self::NET_SQL))
+            + (float) Invoice::query()->where('platform_payout_id', $payout->id)->sum(DB::raw(self::INVOICE_NET_SQL))
             + $lateFees;
 
         return Currency::roundAmount($gross, $payout->currency) < (float) $payout->gross_amount;
@@ -468,6 +579,8 @@ class PlatformPayoutService
                 ->update(['platform_payout_id' => null]);
             LeasePayment::query()->where('platform_payout_id', $locked->id)
                 ->update(['platform_payout_id' => null]);
+            Invoice::query()->where('platform_payout_id', $locked->id)
+                ->update(['platform_payout_id' => null]);
             // TCK-2793 — la pénalité payée seule qu'il avait prise redevient éligible, elle aussi.
             LeasePayment::query()->where('late_fee_platform_payout_id', $locked->id)
                 ->update(['late_fee_platform_payout_id' => null]);
@@ -485,9 +598,9 @@ class PlatformPayoutService
 
     /**
      * Single SQL aggregation per payment type — returns the breakdown without
-     * loading individual payment rows. AC: ≤ 2 queries.
+     * loading individual payment rows. AC: ≤ 2 queries, one more when it carries invoices.
      *
-     * @return array{booking: array, lease: array}
+     * @return array{booking: array, lease: array, invoice: array}
      */
     public function breakdown(PlatformPayout $payout): array
     {
@@ -497,16 +610,24 @@ class PlatformPayoutService
         $places = Currency::decimalPlacesOf($currency);
         // TCK-1214 (P76.02) — une ligne remboursée en partie compte pour `montant − refund_amount`.
         $net = self::NET_SQL;
-        $aggregate = "COUNT(*) as count, COALESCE(SUM({$net}), 0) as gross, COALESCE(SUM(ROUND(({$net}) * platform_fee_pct_at_payment / 100, ?)), 0) as fees";
+        // TCK-4098 — chaque commission s'arrête au plafond figé avec le taux.
+        $aggregate = fn (string $net, string $table): string => "COUNT(*) as count, COALESCE(SUM({$net}), 0) as gross, COALESCE(SUM("
+            .PlatformCommission::capSql("ROUND(({$net}) * {$table}.platform_fee_pct_at_payment / 100, ?)", $table).'), 0) as fees';
 
         $booking = BookingPayment::query()
             ->where('platform_payout_id', $payout->id)
-            ->selectRaw($aggregate, [$places])
+            ->selectRaw($aggregate($net, 'booking_payments'), [$places])
             ->first();
 
         $lease = LeasePayment::query()
             ->where('platform_payout_id', $payout->id)
-            ->selectRaw($aggregate, [$places])
+            ->selectRaw($aggregate($net, 'lease_payments'), [$places])
+            ->first();
+
+        // Un reversement sans facture n'en cherche pas : la clôture a figé leur compte.
+        $invoice = (int) (($payout->metadata ?? [])['invoices_count'] ?? 0) === 0 ? null : Invoice::query()
+            ->where('platform_payout_id', $payout->id)
+            ->selectRaw($aggregate(self::INVOICE_NET_SQL, 'invoices'), [$places])
             ->first();
 
         // TCK-733 (P04.05) — la pénalité encaissée avec le loyer vit dans le `metadata` du paiement,
@@ -523,6 +644,11 @@ class PlatformPayoutService
                 'count' => (int) ($lease->count ?? 0),
                 'gross' => Currency::roundAmount((float) ($lease->gross ?? 0) + (float) ($meta['late_fees_gross'] ?? 0), $currency),
                 'fees' => Currency::roundAmount((float) ($lease->fees ?? 0) + (float) ($meta['late_fees_fee'] ?? 0), $currency),
+            ],
+            'invoice' => [
+                'count' => (int) ($invoice->count ?? 0),
+                'gross' => Currency::roundAmount((float) ($invoice->gross ?? 0), $currency),
+                'fees' => Currency::roundAmount((float) ($invoice->fees ?? 0), $currency),
             ],
         ];
     }
@@ -550,6 +676,7 @@ class PlatformPayoutService
             'metadata' => [
                 'booking_payments_count' => count($plan['booking_ids']),
                 'lease_payments_count' => count($plan['lease_ids']),
+                'invoices_count' => count($plan['invoice_ids']),
                 'late_fees_gross' => $plan['late_fees_gross'],
                 'late_fees_fee' => $plan['late_fees_fee'],
                 'late_fee_alone_count' => count($plan['late_fee_alone_ids']),
@@ -567,6 +694,10 @@ class PlatformPayoutService
             ->whereNull('late_fee_platform_payout_id')
             ->update(['late_fee_platform_payout_id' => $payout->id]);
 
+        Invoice::query()
+            ->whereIn('id', $plan['invoice_ids'])
+            ->update(['platform_payout_id' => $payout->id]);
+
         $this->logAction($payout, $actor, 'super_admin_payout_period_closed', [
             'period_end' => $periodEnd->toDateString(),
             'agency_id' => $agencyId,
@@ -583,7 +714,7 @@ class PlatformPayoutService
      * (`$lock`) quand la clôture l'écrit, sans verrou pour l'aperçu. `null` : rien à reverser. Lève
      * `platform_payout.already_exists` (409) et `payout.mixed_currencies` (422).
      *
-     * @return array{agency_id: int, period_start: Carbon, currency: string, gross: float, fee: float, net: float, raw_gross: float, raw_fee: float, late_fees_gross: float, late_fees_fee: float, booking_ids: list<int>, lease_ids: list<int>, late_fee_alone_ids: list<int>, payments_count: int}|null
+     * @return array{agency_id: int, period_start: Carbon, currency: string, gross: float, fee: float, net: float, raw_gross: float, raw_fee: float, late_fees_gross: float, late_fees_fee: float, booking_ids: list<int>, lease_ids: list<int>, late_fee_alone_ids: list<int>, invoice_ids: list<int>, payments_count: int}|null
      */
     private function planForAgency(int $agencyId, Carbon $periodEnd, bool $lock): ?array
     {
@@ -605,7 +736,7 @@ class PlatformPayoutService
             ->where('paid_at', '<=', $periodEnd)
             ->whereNull('platform_payout_id')
             ->when($lock, fn ($q) => $q->lockForUpdate())
-            ->get(['id', 'amount', 'refund_amount', 'platform_fee_pct_at_payment', 'paid_at', 'currency', 'transaction_id', 'metadata']);
+            ->get(['id', 'amount', 'refund_amount', 'platform_fee_pct_at_payment', 'platform_fee_cap_at_payment', 'paid_at', 'currency', 'transaction_id', 'metadata']);
 
         // VERIF-594 passe 3, P3-2 — une ligne `deposit_refund` payée est une caution RENDUE au
         // locataire, une sortie : elle n'entre jamais dans ce que la plateforme reverse à l'agence.
@@ -617,7 +748,7 @@ class PlatformPayoutService
             ->where('paid_at', '<=', $periodEnd)
             ->whereNull('platform_payout_id')
             ->when($lock, fn ($q) => $q->lockForUpdate())
-            ->get(['id', 'amount', 'refund_amount', 'platform_fee_pct_at_payment', 'paid_at', 'currency', 'transaction_id', 'metadata', 'late_fee_amount', 'late_fee_refund_amount']);
+            ->get(['id', 'amount', 'refund_amount', 'platform_fee_pct_at_payment', 'platform_fee_cap_at_payment', 'paid_at', 'currency', 'transaction_id', 'metadata', 'late_fee_amount', 'late_fee_refund_amount']);
 
         // TCK-733 (P04.05) — la plateforme ne reverse que ce qu'elle a encaissé : un paiement soldé
         // par une intégration GLOBALE. Espèces, virement, intégration propre à l'agence : l'argent
@@ -635,16 +766,29 @@ class PlatformPayoutService
             ->whereNull('late_fee_platform_payout_id')
             ->whereRaw("(metadata->'gateway'->>'late_fee_settled_by') IS NOT NULL")
             ->when($lock, fn ($q) => $q->lockForUpdate())
-            ->get(['id', 'platform_fee_pct_at_payment', 'late_fee_paid_at', 'currency', 'metadata', 'late_fee_amount', 'late_fee_refund_amount']);
+            ->get(['id', 'platform_fee_pct_at_payment', 'platform_fee_cap_at_payment', 'late_fee_paid_at', 'currency', 'metadata', 'late_fee_amount', 'late_fee_refund_amount']);
 
-        $globalIntegrations = $this->globalIntegrationIds($bookingPayments->concat($leasePayments)->concat($lateFeeAlone));
+        // TCK-4098 (porteur, 2026-12-27) — les factures de l'agence payées en ligne à la plateforme, comme les loyers. Un
+        // avoir n'encaisse rien ; une facture entièrement remboursée n'a plus rien à verser.
+        $invoices = Invoice::query()
+            ->where('agency_id', $agencyId)
+            ->where('kind', InvoiceKind::Invoice->value)
+            ->where('status', InvoiceStatus::Paid->value)
+            ->whereNotNull('paid_at')
+            ->where('paid_at', '<=', $periodEnd)
+            ->whereNull('platform_payout_id')
+            ->when($lock, fn ($q) => $q->lockForUpdate())
+            ->get(['id', 'total_amount', 'platform_fee_pct_at_payment', 'platform_fee_cap_at_payment', 'paid_at', 'currency', 'transaction_id', 'metadata']);
+
+        $globalIntegrations = $this->globalIntegrationIds($bookingPayments->concat($leasePayments)->concat($lateFeeAlone)->concat($invoices));
+        $invoices = $invoices->filter(fn (Invoice $i) => $this->settledBy($i, $globalIntegrations) !== null && FacturesDuBailleur::gardee($i) > 0)->values();
         $bookingPayments = $bookingPayments->filter(fn ($p) => $this->settledBy($p, $globalIntegrations) !== null)->values();
         $leasePayments = $leasePayments->filter(fn ($p) => $this->settledBy($p, $globalIntegrations) !== null)->values();
         // Une pénalité rendue en entier avant la clôture n'a plus rien à verser : elle n'est pas prise
         // (aucun reversement à 0 pour elle seule).
         $lateFeeAlone = $lateFeeAlone->filter(fn (LeasePayment $p) => $this->lateFeeAloneNet($p, $this->lateFeeAloneByPlatform($p, $globalIntegrations)) > 0)->values();
 
-        $eligible = $bookingPayments->concat($leasePayments);
+        $eligible = $bookingPayments->concat($leasePayments)->concat($invoices);
         if ($eligible->isEmpty() && $lateFeeAlone->isEmpty()) {
             return null;
         }
@@ -662,20 +806,18 @@ class PlatformPayoutService
         $lateFeesGross = 0.0;
         $lateFeesFee = 0.0;
         foreach ($eligible as $row) {
-            $pct = (float) ($row->platform_fee_pct_at_payment ?? 0);
             // TCK-1214 (P76.02, option (b)) — un remboursement partiel laisse la ligne `paid` : la
             // plateforme reverse ce qu'elle garde, `montant − refund_amount`, commission comprise.
-            $amount = max(0.0, (float) $row->amount - (float) ($row->refund_amount ?? 0));
+            $amount = $row instanceof Invoice ? FacturesDuBailleur::gardee($row) : max(0.0, (float) $row->amount - (float) ($row->refund_amount ?? 0));
             $gross += $amount;
-            $fees += Currency::roundAmount($amount * $pct / 100, $currencyValue);
 
             // La pénalité réglée DANS le checkout qui a soldé le loyer est encaissée par la
             // plateforme : elle entre au brut, et la commission la frappe comme le loyer.
             $lateFee = $row instanceof LeasePayment ? $this->lateFeeSettledWith($row, $this->settledBy($row, $globalIntegrations)) : 0.0;
-            if ($lateFee > 0) {
-                $lateFeesGross += $lateFee;
-                $lateFeesFee += Currency::roundAmount($lateFee * $pct / 100, $currencyValue);
-            }
+            $commission = PlatformCommission::of($row, $amount, $lateFee, $currencyValue);
+            $fees += $commission['base'];
+            $lateFeesGross += $lateFee;
+            $lateFeesFee += $commission['late_fee'];
         }
         // TCK-2793 — la pénalité payée seule, à son montant figé moins la part rendue, au taux de
         // sa ligne : la règle de la pénalité réglée avec le loyer.
@@ -683,7 +825,7 @@ class PlatformPayoutService
             $lateFee = $this->lateFeeAloneNet($row, $this->lateFeeAloneByPlatform($row, $globalIntegrations));
             if ($lateFee > 0) {
                 $lateFeesGross += $lateFee;
-                $lateFeesFee += Currency::roundAmount($lateFee * (float) ($row->platform_fee_pct_at_payment ?? 0) / 100, $currencyValue);
+                $lateFeesFee += PlatformCommission::of($row, 0.0, $lateFee, $currencyValue)['late_fee'];
             }
         }
         $gross += $lateFeesGross;
@@ -712,7 +854,8 @@ class PlatformPayoutService
             'booking_ids' => $ids($bookingPayments),
             'lease_ids' => $ids($leasePayments),
             'late_fee_alone_ids' => $ids($lateFeeAlone),
-            'payments_count' => $bookingPayments->count() + $leasePayments->count() + $lateFeeAlone->count(),
+            'invoice_ids' => $ids($invoices),
+            'payments_count' => $eligible->count() + $lateFeeAlone->count(),
         ];
     }
 
@@ -720,7 +863,7 @@ class PlatformPayoutService
      * TCK-1160 (P76.04) — ce paiement a-t-il été soldé en ligne par une intégration globale, donc
      * encaissé par la plateforme ? La lecture même de la clôture.
      */
-    public function isSettledByPlatform(BookingPayment|LeasePayment $payment): bool
+    public function isSettledByPlatform(BookingPayment|LeasePayment|Invoice $payment): bool
     {
         return $this->settledBy($payment, $this->globalIntegrationIds([$payment])) !== null;
     }
@@ -748,6 +891,55 @@ class PlatformPayoutService
     public function platformSettledLateFee(LeasePayment $payment): float
     {
         return $this->platformSettledLateFees([$payment])[(int) $payment->id] ?? 0.0;
+    }
+
+    /**
+     * TCK-4098 — la commission de la plateforme sur ces pénalités, celle de la clôture : réglée avec le loyer, elle n'a du
+     * plafond que ce que le loyer en a laissé ; payée seule, elle a le sien.
+     *
+     * @param  iterable<LeasePayment>  $payments
+     * @return array<int, float> par id de ligne
+     */
+    public function platformFeesOnLateFees(iterable $payments): array
+    {
+        $globalIntegrations = $this->globalIntegrationIds($payments);
+        $fees = [];
+        foreach ($payments as $payment) {
+            $rent = max(0.0, (float) $payment->amount - (float) ($payment->refund_amount ?? 0));
+            $fees[(int) $payment->id] = PlatformCommission::of($payment, $rent, $this->lateFeeSettledWith($payment, $this->settledBy($payment, $globalIntegrations)), $payment->currency)['late_fee']
+                + PlatformCommission::of($payment, 0.0, $this->lateFeeAloneNet($payment, $this->lateFeeAloneByPlatform($payment, $globalIntegrations)), $payment->currency)['late_fee'];
+        }
+
+        return $fees;
+    }
+
+    /**
+     * TCK-4099 (ADR-0057, amendement du 2026-12-27) — les factures d'agence payées en ligne à la plateforme sur la fenêtre :
+     * ce qu'il en reste après remboursement, et la commission. Le jeu et les montants de la clôture.
+     *
+     * @return Collection<int, array{currency: string, gmv: float, fees: float}>
+     */
+    public function platformSettledInvoiceFlows(?CarbonInterface $from, CarbonInterface $to): Collection
+    {
+        $invoices = Invoice::query()
+            ->where('kind', InvoiceKind::Invoice->value)
+            ->where('status', InvoiceStatus::Paid->value)
+            ->whereNotNull('agency_id')
+            ->when($from !== null, fn ($q) => $q->where('paid_at', '>=', $from))
+            ->where('paid_at', '<=', $to)
+            ->whereRaw("(metadata->'gateway'->>'settled_by') IS NOT NULL")
+            ->get(['id', 'total_amount', 'platform_fee_pct_at_payment', 'platform_fee_cap_at_payment', 'currency', 'metadata']);
+        $globalIntegrations = $this->globalIntegrationIds($invoices);
+
+        return $invoices
+            ->filter(fn (Invoice $i) => $this->settledBy($i, $globalIntegrations) !== null)
+            ->map(fn (Invoice $i): array => [
+                'currency' => $i->currency instanceof Currency ? $i->currency->value : (string) ($i->currency ?? 'XOF'),
+                'gmv' => $kept = FacturesDuBailleur::gardee($i),
+                'fees' => PlatformCommission::of($i, $kept, 0.0, $i->currency)['base'],
+            ])
+            ->values()
+            ->toBase();
     }
 
     /**
@@ -842,7 +1034,7 @@ class PlatformPayoutService
      * Les intégrations GLOBALES (`agency_id` nul, supprimées comprises) parmi celles qui ont initié
      * le règlement de ces paiements. Une requête pour toute la clôture.
      *
-     * @param  iterable<BookingPayment|LeasePayment>  $payments
+     * @param  iterable<BookingPayment|LeasePayment|Invoice>  $payments
      * @return array<int, true>
      */
     private function globalIntegrationIds(iterable $payments): array
@@ -877,7 +1069,7 @@ class PlatformPayoutService
      * @param  array<int, true>  $globalIntegrations
      * @return array<string, mixed>|null
      */
-    private function settledBy(BookingPayment|LeasePayment $payment, array $globalIntegrations): ?array
+    private function settledBy(BookingPayment|LeasePayment|Invoice $payment, array $globalIntegrations): ?array
     {
         $settlement = $this->settlement($payment);
 
@@ -896,7 +1088,7 @@ class PlatformPayoutService
      *
      * @return array{integration_id: int|null, entry: array<string, mixed>}
      */
-    private function settlement(BookingPayment|LeasePayment $payment): array
+    private function settlement(BookingPayment|LeasePayment|Invoice $payment): array
     {
         $meta = is_array($payment->metadata ?? null) ? $payment->metadata : [];
         $gateway = is_array($meta['gateway'] ?? null) ? $meta['gateway'] : [];
@@ -941,6 +1133,8 @@ class PlatformPayoutService
         $fee = is_numeric($entry['late_fee_amount'] ?? null)
             ? (float) $entry['late_fee_amount']
             : (float) ($payment->late_fee_amount ?? 0);
+        // ADR-0159, point 12 — la pénalité payée deux fois n'est pas à l'agence : la plateforme la rend au payeur, sans commission.
+        $fee -= DuplicatePayments::penaliteEnDouble($payment->metadata, $payment->metadata['gateway']['settled_by'] ?? null);
 
         // P206.04 (ADR-0039, amendement du 2026-10-24, point 7) — la part rendue par un remboursement.
         return max(0.0, $fee - (float) ($payment->late_fee_refund_amount ?? 0));
@@ -984,8 +1178,19 @@ class PlatformPayoutService
             ->distinct()
             ->pluck('leases.agency_id');
 
+        $invoiceAgencies = Invoice::query()
+            ->where('kind', InvoiceKind::Invoice->value)
+            ->where('status', InvoiceStatus::Paid->value)
+            ->whereNotNull('paid_at')
+            ->where('paid_at', '<=', $periodEnd)
+            ->whereNull('platform_payout_id')
+            ->whereNotNull('agency_id')
+            ->whereRaw("(metadata->'gateway'->>'settled_by') IS NOT NULL")
+            ->distinct()
+            ->pluck('agency_id');
+
         // TCK-3043 — triées : l'aperçu et la clôture parcourent les agences dans le même ordre.
-        return $bookingAgencies->concat($leaseAgencies)->concat($lateFeeAloneAgencies)->map(fn ($id) => (int) $id)->unique()->sort()->values()->all();
+        return $bookingAgencies->concat($leaseAgencies)->concat($lateFeeAloneAgencies)->concat($invoiceAgencies)->map(fn ($id) => (int) $id)->unique()->sort()->values()->all();
     }
 
     private function assertTransition(PlatformPayout $payout, PlatformPayoutStatus $next): void

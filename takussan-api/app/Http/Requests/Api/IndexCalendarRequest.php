@@ -52,6 +52,8 @@ class IndexCalendarRequest extends BaseFormRequest
             'types.*' => ['string', Rule::in(CalendarEventCollector::TYPES)],
             // TCK-591 — « Mes rendez-vous » : ce qui m'est assigné (visite, tâche, intervention).
             'mine' => ['sometimes', 'boolean'],
+            // TCK-3958 (P342.09) — l'espace de bailleur du personnel : ses seuls biens.
+            'as_landlord' => ['sometimes', 'boolean'],
         ];
     }
 

@@ -20,6 +20,7 @@ import { BookingDetail } from '../BookingDetail';
 const MAINTENANT = new Date('2026-11-12T10:00:00Z');
 const ecran = vi.hoisted(() => ({ telephone: false, personnel: true }));
 // TCK-2963 — le bloc de la salle ouvre sa conversation (React Query) : hors du propos de ce test.
+vi.mock('next/navigation', async () => (await import('@/test/navigation-url')).moduleNavigation);
 vi.mock('@/components/messages/salle/BlocDeLaSalle', () => ({ BlocDeLaSalle: () => null }));
 vi.mock('@/hooks/useMatchesMedia', () => ({ useMatchesMedia: () => ecran.telephone }));
 vi.mock('@/hooks/usePersonnelActif', () => ({ usePersonnelActif: () => ecran.personnel, useAgenceDuPersonnelActif: () => 5 }));
@@ -206,6 +207,15 @@ describe('BookingDetail — candidature, conditions et dossier (TCK-2875)', () =
     expect(geste).toBeDisabled();
   });
 
+  it('TCK-3316 — sous impersonation, une pièce reçue sans son document reste « reçue » : ni « Ouvrir », ni « Demander »', () => {
+    lu.pieces[0] = { ...lu.pieces[0]!, document: null };
+    rendre(OUSMANE);
+    const ligne = document.querySelector<HTMLElement>('[data-slot="piece-du-dossier"][data-piece="identity"]')!;
+    expect(texte(ligne)).toContain('Reçue le 10 nov.');
+    expect(within(ligne).queryByRole('link')).toBeNull();
+    expect(within(ligne).queryByRole('button')).toBeNull();
+  });
+
   it('une pièce demandée il y a 3 h garde son geste tu, avec son âge', () => {
     lu.pieces[3] = { ...lu.pieces[3]!, requested_at: '2026-11-12T07:00:00Z' };
     rendre(OUSMANE);
@@ -280,6 +290,24 @@ describe('BookingDetail — candidature, conditions et dossier (TCK-2875)', () =
     // TCK-2879 — ni « Demander » : ses seuls boutons sont le dépôt de ses pièces manquantes.
     expect(within(pieces).queryByRole('button', { name: /Demander/ })).toBeNull();
     for (const b of within(pieces).queryAllByRole('button')) expect(b.getAttribute('aria-label')).toMatch(/^(Prendre une photo|Déposer un fichier) : /);
+  });
+
+  it('TCK-3542 (P300.08) — accepter sur un bien « Loué » prévient et laisse le geste ; pas sur un bien libre', async () => {
+    const ouvrir = (status: string) => {
+      const vue = rendre({ ...OUSMANE, property: { ...OUSMANE.property, status } });
+      const carte = document.querySelector<HTMLElement>('[data-slot="decision-de-la-candidature"]')!;
+      fireEvent.click(within(carte).getByRole('button', { name: 'Accepter' }));
+      return vue;
+    };
+    const avis = fr.bookings.detail.decision.bienLoue;
+    const loue = ouvrir('rented');
+    const feuille = await screen.findByRole('dialog');
+    expect(within(feuille).getByText(avis)).toBeInTheDocument();
+    expect(within(feuille).getByRole('button', { name: 'Accepter' })).toBeEnabled();
+    loue.unmount();
+    ouvrir('published');
+    await screen.findByRole('dialog');
+    expect(screen.queryByText(avis)).toBeNull();
   });
 
   it('une offre (TCK-2876) n’a ni section Dossier ni pastille Garant', () => {

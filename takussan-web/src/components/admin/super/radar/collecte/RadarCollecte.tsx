@@ -35,6 +35,7 @@ export function RadarCollecte() {
       lecture={{
         chargement: sources.isPending,
         erreur: sources.error,
+        donnee: sources.data,
         onRetry: () => void sources.refetch(),
         lignesDeSquelette: 3,
         classeDeLigne: 'h-14',

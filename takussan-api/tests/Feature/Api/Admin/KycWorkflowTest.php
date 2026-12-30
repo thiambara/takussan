@@ -11,6 +11,7 @@ use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
 
@@ -310,6 +311,69 @@ class KycWorkflowTest extends TestCase
         $this->getJson("/api/agencies/{$agency->id}/kyc")
             ->assertOk()
             ->assertJsonPath('data.subject.name', 'Thies Habitat');
+    }
+
+    /**
+     * TCK-3172 (P254.01) — lire le dossier d'une agence qui n'en a pas ne le crée pas : même forme, `id`
+     * nul, aucune consultation journalisée, et l'agence n'entre pas dans « À compléter ». Il naît au
+     * premier envoi de pièce.
+     */
+    public function test_lire_le_dossier_d_une_agence_sans_dossier_n_ecrit_rien(): void
+    {
+        $agency = Agency::factory()->create(['name' => 'Thies Habitat']);
+        $temoin = Agency::factory()->create();
+        KycDossier::query()->create(['subject_type' => Agency::class, 'subject_id' => $temoin->id, 'status' => KycDossierStatus::Pending]);
+
+        $this->actingAsRole('super_admin');
+        $forme = array_keys($this->getJson("/api/admin/agencies/{$temoin->id}/kyc")->assertOk()->json('data'));
+        $activites = Activity::query()->count();
+        $console = $this->getJson("/api/admin/agencies/{$agency->id}/kyc")
+            ->assertOk()
+            ->assertJsonPath('data.id', null)
+            ->assertJsonPath('data.status', 'pending')
+            ->assertJsonPath('data.subject_type', 'Agency')
+            ->assertJsonPath('data.subject_id', $agency->id)
+            ->assertJsonPath('data.subject.name', 'Thies Habitat')
+            ->assertJsonPath('data.metadata', [])
+            ->assertJsonPath('data.documents', []);
+        $this->assertSame($forme, array_keys($console->json('data')));
+        $this->assertSame($activites, Activity::query()->count());
+        $this->getJson('/api/admin/kyc')->assertOk()->assertJsonPath('meta.counts.pending', 1);
+
+        $this->actingAsRole('agency_admin', ['agency' => $agency]);
+        $activites = Activity::query()->count();
+        $this->getJson("/api/agencies/{$agency->id}/kyc")->assertOk()->assertJsonPath('data.id', null)->assertJsonPath('data.status', 'pending');
+        $this->assertSame($activites, Activity::query()->count());
+        $this->assertFalse(KycDossier::query()->where('subject_id', $agency->id)->exists());
+
+        $id = $this->post("/api/agencies/{$agency->id}/kyc/documents", [
+            'document_type' => 'rccm',
+            'document' => UploadedFile::fake()->create('rccm.pdf', 20, 'application/pdf'),
+        ], ['Accept' => 'application/json'])->assertCreated()->json('data.id');
+        $this->assertSame($id, KycDossier::query()->where('subject_id', $agency->id)->sole()->id);
+        $this->getJson("/api/agencies/{$agency->id}/kyc")->assertOk()->assertJsonPath('data.id', $id);
+
+        $this->actingAsRole('super_admin');
+        $this->getJson('/api/admin/kyc')->assertOk()->assertJsonPath('meta.counts.pending', 2);
+    }
+
+    /**
+     * P375.01 (TCK-4075) — « Soumettre » deux fois : le dossier garde sa place dans la file, et la plateforme n'est
+     * prévenue qu'une fois.
+     */
+    public function test_un_second_envoi_ne_change_ni_la_date_ni_les_avis(): void
+    {
+        $agency = Agency::factory()->create();
+        $dossier = $this->submittedDossierWithDocuments($agency, now()->subDays(3)->startOfSecond());
+        $this->actingAsRole('super_admin');
+        $this->actingAsRole('agency_admin', ['agency' => $agency]);
+        Notification::fake();
+
+        $this->postJson("/api/agencies/{$agency->id}/kyc/submit")->assertOk()->assertJsonPath('data.status', 'submitted');
+
+        $this->assertTrue($dossier->submitted_at->equalTo($dossier->fresh()->submitted_at));
+        Notification::assertNothingSent();
+        $this->assertSame(0, Activity::query()->where('event', 'kyc_submitted')->where('subject_id', $dossier->id)->count());
     }
 
     private function submittedDossierWithDocuments(Agency $agency, mixed $submittedAt = null): KycDossier

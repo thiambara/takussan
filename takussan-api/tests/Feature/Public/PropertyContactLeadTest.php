@@ -3,11 +3,14 @@
 namespace Tests\Feature\Public;
 
 use App\Domain\Notifications\NotificationCode;
+use App\Models\Agency;
 use App\Models\AgencyRole;
 use App\Models\AppNotification;
+use App\Models\Enums\AgencyRoleBaseType;
 use App\Models\Enums\Capability;
 use App\Models\Enums\CollaboratorRole;
 use App\Models\Profiles\AgencyAdminProfile;
+use App\Models\Profiles\AgentProfile;
 use App\Models\Property;
 use App\Models\PropertyCollaborator;
 use App\Models\PropertyContactLead;
@@ -19,6 +22,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
 use Tests\Support\EnvoisParCode;
 use Tests\Support\FabriqueDemandesEtVisites;
@@ -63,11 +67,11 @@ class PropertyContactLeadTest extends TestCase
         $owner = User::factory()->create();
         $agent = User::factory()->create();
         $property = Property::factory()->published()->create(['user_id' => $owner->id]);
+        AgentProfile::factory()->create(['user_id' => $agent->id, 'agency_id' => $property->agency_id]);
         PropertyCollaborator::create([
             'property_id' => $property->id,
             'user_id' => $agent->id,
             'role' => CollaboratorRole::Agent->value,
-            'accepted_at' => now(),
         ]);
 
         $this->postJson("/api/public/properties/{$property->slug}/contact-lead", [
@@ -136,6 +140,20 @@ class PropertyContactLeadTest extends TestCase
     }
 
     // ── TCK-590 ─────────────────────────────────────────────────────────────────────────────
+
+    /** TCK-3547 (P301.01) — un numéro copié avec ses marques invisibles rendait 422, sans rien qui l'explique. */
+    public function test_un_numero_colle_avec_une_marque_invisible_est_accepte(): void
+    {
+        $property = Property::factory()->published()->create(['user_id' => User::factory()->create()->id]);
+
+        $this->postJson("/api/public/properties/{$property->slug}/contact-lead", [
+            'name' => 'Awa Diop',
+            'phone' => "\u{202A}+221 77 123\u{2011}45\u{2011}67\u{202C}",
+            'message' => 'Disponible ce samedi ?',
+        ])->assertCreated();
+
+        $this->assertSame('+221771234567', PropertyContactLead::query()->sole()->phone);
+    }
 
     /** AC3 — le téléphone seul suffit ; ni téléphone ni e-mail → 422 ; un numéro sans indicatif → 422. */
     public function test_un_telephone_seul_suffit_et_il_faut_l_un_des_deux(): void
@@ -433,7 +451,7 @@ class PropertyContactLeadTest extends TestCase
         $property = $this->bienDe($agency, User::factory()->create(['status' => 'blocked']));
         $delegue = $this->bailleur($agency, ['phone' => '+221770000016']);
         RoleDelegation::factory()->create([
-            'user_id' => $delegue->id, 'delegator_id' => $this->client()->id, 'agency_id' => $agency->id,
+            'user_id' => $delegue->id, 'delegator_id' => $this->personnel($agency)->id, 'agency_id' => $agency->id,
             'role' => 'agency_admin', 'status' => 'active', 'starts_at' => now()->subDay(), 'ends_at' => now()->addDays(5),
         ]);
 
@@ -454,9 +472,12 @@ class PropertyContactLeadTest extends TestCase
         $agency = $this->agence();
         AgencyAdminProfile::query()->where('agency_id', $agency->id)->delete();
         $property = $this->bienDe($agency, User::factory()->create(['status' => 'blocked']));
+        // L'auteur est du personnel, sans lire la boîte lui-même : seul le statut écarte la délégation.
+        $auteur = $this->personnel($agency, agencyRole: AgencyRole::factory()->ofType(AgencyRoleBaseType::Agent)
+            ->withCapabilities([])->create(['agency_id' => $agency->id]));
         foreach ([['status' => 'revoked', 'ends_at' => now()->addDays(5)], ['status' => 'active', 'ends_at' => now()->subMinute()]] as $d) {
             RoleDelegation::factory()->create($d + [
-                'user_id' => $this->bailleur($agency)->id, 'delegator_id' => $this->client()->id,
+                'user_id' => $this->bailleur($agency)->id, 'delegator_id' => $auteur->id,
                 'agency_id' => $agency->id, 'role' => 'agency_admin', 'starts_at' => now()->subDays(2),
             ]);
         }
@@ -464,6 +485,88 @@ class PropertyContactLeadTest extends TestCase
         $this->postJson("/api/public/properties/{$property->slug}/contact-lead", [
             'name' => 'Awa Diop', 'phone' => '+221771231002', 'message' => 'Disponible ce samedi ?',
         ])->assertStatus(409)->assertJsonPath('code', 'lead.contact_unavailable');
+    }
+
+    /** Un rôle personnalisé d'admin ou d'agent, aux seules capacités données. */
+    private function roleAvec(Agency $agency, AgencyRoleBaseType $type, Capability ...$capacites): AgencyRole
+    {
+        return AgencyRole::factory()->ofType($type)->withCapabilities($capacites)->create(['agency_id' => $agency->id]);
+    }
+
+    private function deposer(Property $property): TestResponse
+    {
+        return $this->postJson("/api/public/properties/{$property->slug}/contact-lead", [
+            'name' => 'Awa Diop', 'phone' => '+221771234567', 'message' => 'Disponible ce samedi ?',
+        ]);
+    }
+
+    /**
+     * TCK-3439 (P291.03) AC1, AC4 — un admin qui ne peut pas lire la demande n'est pas un destinataire :
+     * l'agent qui la lit est prévenu à sa place. La visite, que tout le personnel traite, va toujours à l'admin.
+     */
+    public function test_tck3439_la_demande_va_a_l_agent_qui_la_lit_et_non_a_l_admin_qui_ne_le_peut_pas(): void
+    {
+        Notification::fake();
+        $agency = $this->agence();
+        $admin = $this->personnel($agency, 'agency_admin', $this->roleAvec($agency, AgencyRoleBaseType::AgencyAdmin, Capability::AgencyUpdate));
+        $agent = $this->personnel($agency);
+        $property = $this->bienDe($agency, User::factory()->create(['status' => 'blocked']));
+
+        $this->deposer($property)->assertCreated();
+
+        $lead = PropertyContactLead::query()->sole();
+        $this->assertNull($lead->recipient_user_id);
+        Notification::assertSentTo($agent, CodedNotification::class, self::deCode(NotificationCode::LeadReceived));
+        Notification::assertNotSentTo($admin, CodedNotification::class, self::deCode(NotificationCode::LeadReceived));
+        Sanctum::actingAs($agent);
+        $this->getJson("/api/contact-leads/{$lead->id}")->assertOk();
+        Sanctum::actingAs($admin);
+        $this->getJson("/api/contact-leads/{$lead->id}")->assertForbidden();
+
+        $this->postJson("/api/public/properties/{$property->slug}/visit-request", [
+            'visitor_name' => 'Awa Diop', 'visitor_phone' => '+221771234567', 'scheduled_at' => $this->creneau(),
+        ])->assertCreated();
+        Notification::assertSentTo($admin, CodedNotification::class, self::deCode(NotificationCode::VisitRequested));
+        Notification::assertNotSentTo($agent, CodedNotification::class, self::deCode(NotificationCode::VisitRequested));
+    }
+
+    /** TCK-3439 AC2 — personne ne la lirait : 409, rien d'écrit ; la visite reste acceptée. */
+    public function test_tck3439_un_admin_qui_ne_lit_pas_les_demandes_ne_suffit_pas_a_l_accepter(): void
+    {
+        $agency = $this->agence();
+        $this->personnel($agency, 'agency_admin', $this->roleAvec($agency, AgencyRoleBaseType::AgencyAdmin, Capability::AgencyUpdate));
+        $this->personnel($agency, agencyRole: $this->roleAvec($agency, AgencyRoleBaseType::Agent, Capability::PropertiesCreate));
+        $property = $this->bienDe($agency, User::factory()->create(['status' => 'blocked']));
+
+        $this->deposer($property)->assertStatus(409)->assertJsonPath('code', 'lead.contact_unavailable');
+        $this->assertDatabaseCount('property_contact_leads', 0);
+
+        $this->postJson("/api/public/properties/{$property->slug}/visit-request", [
+            'visitor_name' => 'Awa Diop', 'visitor_phone' => '+221771234567', 'scheduled_at' => $this->creneau(),
+        ])->assertCreated();
+    }
+
+    /**
+     * TCK-3439 AC3 — `crm.assign` seule fait un lecteur, admin ou agent, comme dans
+     * `PropertyContactLeadPolicy::view` ; un admin qui lit garde la priorité sur les agents.
+     */
+    public function test_tck3439_qui_attribue_les_demandes_est_un_lecteur(): void
+    {
+        Notification::fake();
+        $agency = $this->agence();
+        $admin = $this->personnel($agency, 'agency_admin', $this->roleAvec($agency, AgencyRoleBaseType::AgencyAdmin, Capability::CrmAssign));
+        $agent = $this->personnel($agency, agencyRole: $this->roleAvec($agency, AgencyRoleBaseType::Agent, Capability::CrmAssign));
+        $property = $this->bienDe($agency, User::factory()->create(['status' => 'blocked']));
+
+        $this->deposer($property)->assertCreated();
+        Notification::assertSentTo($admin, CodedNotification::class, self::deCode(NotificationCode::LeadReceived));
+        Notification::assertNotSentTo($agent, CodedNotification::class, self::deCode(NotificationCode::LeadReceived));
+        Sanctum::actingAs($admin);
+        $this->getJson('/api/contact-leads/'.PropertyContactLead::query()->sole()->id)->assertOk();
+
+        AgencyAdminProfile::query()->where('agency_id', $agency->id)->delete();
+        $this->deposer($property)->assertCreated();
+        Notification::assertSentTo($agent, CodedNotification::class, self::deCode(NotificationCode::LeadReceived));
     }
 
     /** P124.03 (TCK-1256) — même borne, en caractères, sur le formulaire de contact. */

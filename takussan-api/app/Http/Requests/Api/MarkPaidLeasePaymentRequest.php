@@ -66,13 +66,20 @@ class MarkPaidLeasePaymentRequest extends BaseFormRequest
     public function rules(): array
     {
         return [
-            'paid_at' => ['nullable', 'date', new InstantIso],
+            // TCK-4015 (ADR-0158, point 7) — un encaissement ne se date pas dans le futur ; aucune borne basse.
+            'paid_at' => ['nullable', 'date', new InstantIso, 'before_or_equal:now'],
             'payment_method' => ['nullable', Rule::enum(PaymentMethod::class)],
             'transaction_id' => ['nullable', 'string', 'max:255'],
             // Passe 2, M5 — passer outre au checkout ouvert, motif obligatoire.
             'override_open_checkout' => ['sometimes', 'boolean'],
             'override_reason' => ['nullable', 'string', 'max:500', 'required_if_accepted:override_open_checkout'],
         ];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return ['paid_at.before_or_equal' => __('validation.rules.encaissement_futur')];
     }
 
     /** TCK-2743 — {@see ConvertitLesInstantsRecus}. */

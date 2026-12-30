@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ArrowUpRight, ChevronRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+import { direLeChiffre } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import type { ChiffreDuRapport } from '@/lib/rapports/chiffres';
 import { pourcentMesure, pourcentSaisi } from '@/lib/rapports/pourcentages';
@@ -30,7 +31,7 @@ export function useTexteDuChiffreDuRapport() {
     c.valeur === null
       ? '—'
       : c.forme === 'montant'
-        ? f.montantAbrege(c.valeur, 'XOF')
+        ? direLeChiffre(c.valeur, c.montants, f.montantAbrege)
         : c.forme === 'pourcent'
           ? pourcentMesure(f, c.valeur)
           : c.forme === 'biens'
@@ -49,7 +50,7 @@ export function useTexteDuChiffreDuRapport() {
       case 'surAttendus':
       case 'cetteAnnee':
         return t(`contextes.${x.cle}`, {
-          montant: f.montantAbrege(x.montant, 'XOF'),
+          montant: direLeChiffre(x.montant, x.montants, f.montantAbrege),
         });
       case 'echeances':
       case 'bauxCetteAnnee':
@@ -57,7 +58,7 @@ export function useTexteDuChiffreDuRapport() {
       case 'bauxDuMoisDernier':
         return t('contextes.bauxDuMoisDernier', { n: x.n, annee: x.annee });
       case 'enAnnee':
-        return t('contextes.enAnnee', { montant: f.montantAbrege(x.montant, 'XOF'), annee: x.annee });
+        return t('contextes.enAnnee', { montant: direLeChiffre(x.montant, x.montants, f.montantAbrege), annee: x.annee });
       case 'loues':
         return t('contextes.loues', {
           occupes: x.occupes,
@@ -104,7 +105,8 @@ export function TuilesDuRapport({ chiffres, colonnes = 4, visiblesAuTelephone, c
     <>
       <ul
         data-slot="tuiles-du-rapport"
-        className={cn('grid grid-cols-2 gap-3', colonnes === 4 ? 'xl:grid-cols-4' : colonnes === 5 ? 'lg:grid-cols-3 xl:grid-cols-5' : 'lg:grid-cols-3 xl:grid-cols-6', className)}
+        // TCK-4081 — une par ligne sous 18 rem : 390 px à grande police, où deux tuiles coupaient le montant.
+        className={cn('grid gap-3 min-[18rem]:grid-cols-2', colonnes === 4 ? 'xl:grid-cols-4' : colonnes === 5 ? 'lg:grid-cols-3 xl:grid-cols-5' : 'lg:grid-cols-3 xl:grid-cols-6', className)}
       >
         {chiffres.map((c, i) => {
           const cache = replie && !deplie && i >= (visiblesAuTelephone ?? 0);

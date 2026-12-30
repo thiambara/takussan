@@ -5,6 +5,7 @@ namespace Tests\Feature\Api;
 use App\Models\AppNotification;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Integration;
+use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\User;
 use App\Services\Payments\PaymentGatewayService;
 use Carbon\Carbon;
@@ -91,7 +92,7 @@ class PaymentCheckoutReuseTest extends TestCase
         $this->assertCount(1, $spy->checkouts);
     }
 
-    public function test_un_checkout_expire_ou_en_echec_n_est_plus_reutilise(): void
+    public function test_apres_un_echec_la_meme_session_est_rendue_puis_une_neuve_une_fois_expiree(): void
     {
         $ctx = $this->leaseDue();
         $spy = $this->fakeWave();
@@ -99,18 +100,18 @@ class PaymentCheckoutReuseTest extends TestCase
 
         $this->initiate($ctx['payment']->id)->assertOk();
 
-        // Échec rapporté : un nouveau checkout s'ouvre aussitôt.
+        // Échec rapporté : la même session est rendue (ADR-0160, point 7).
         $this->waveWebhook('spy_txn_1', null, 'checkout.session.payment_failed')->assertOk();
-        $this->initiate($ctx['payment']->id)->assertOk();
-        $this->assertCount(2, $spy->checkouts);
+        $this->initiate($ctx['payment']->id)->assertOk()->assertJsonPath('data.transaction_id', 'spy_txn_1');
+        $this->assertCount(1, $spy->checkouts);
 
         // Au-delà de la durée de vie : de même.
         $this->travel(config('payments.checkout_reuse_minutes') + 1)->minutes();
         $this->initiate($ctx['payment']->id)->assertOk();
-        $this->assertCount(3, $spy->checkouts);
+        $this->assertCount(2, $spy->checkouts);
 
         $history = array_column($ctx['payment']->refresh()->metadata['gateway']['transactions'], 'transaction_id');
-        $this->assertSame(['spy_txn_1', 'spy_txn_2', 'spy_txn_3'], $history);
+        $this->assertSame(['spy_txn_1', 'spy_txn_2'], $history);
     }
 
     public function test_l_echec_d_un_ancien_checkout_ne_ferme_pas_le_checkout_courant(): void
@@ -137,10 +138,9 @@ class PaymentCheckoutReuseTest extends TestCase
         Sanctum::actingAs($ctx['agent']);
         $this->postJson("/api/lease-payments/{$ctx['payment']->id}/mark-paid", [])->assertStatus(409);
 
-        // L'échec du checkout COURANT, lui, le ferme.
+        // L'échec du checkout COURANT, lui, ne la refuse plus.
         $this->waveWebhook('spy_txn_2', null, 'checkout.session.payment_failed')->assertOk();
-        Sanctum::actingAs($ctx['tenant']);
-        $this->assertSame('spy_txn_3', $this->initiate($ctx['payment']->id)->assertOk()->json('data.transaction_id'));
+        $this->postJson("/api/lease-payments/{$ctx['payment']->id}/mark-paid", [])->assertOk();
     }
 
     public function test_le_webhook_d_un_checkout_anterieur_retrouve_son_echeance(): void
@@ -163,7 +163,7 @@ class PaymentCheckoutReuseTest extends TestCase
     {
         $ctx = $this->leaseDue();
         $admin = User::factory()->create(['agency_id' => $ctx['agency']->id]);
-        $ctx['agency']->update(['primary_admin_id' => $admin->id]);
+        AgencyAdminProfile::factory()->create(['user_id' => $admin->id, 'agency_id' => $ctx['agency']->id]);
         $this->fakeWave();
         Sanctum::actingAs($ctx['tenant']);
 
@@ -198,7 +198,7 @@ class PaymentCheckoutReuseTest extends TestCase
     {
         $ctx = $this->leaseDue();
         $admin = User::factory()->create(['agency_id' => $ctx['agency']->id]);
-        $ctx['agency']->update(['primary_admin_id' => $admin->id]);
+        AgencyAdminProfile::factory()->create(['user_id' => $admin->id, 'agency_id' => $ctx['agency']->id]);
         $this->fakeWave();
         Sanctum::actingAs($ctx['tenant']);
 
@@ -230,7 +230,7 @@ class PaymentCheckoutReuseTest extends TestCase
 
         Sanctum::actingAs($ctx['tenant']);
         $this->initiate($ctx['payment']->id)->assertOk();
-        $this->getJson("/api/lease-payments/{$ctx['payment']->id}/verify")->assertOk()
+        $this->postJson("/api/lease-payments/{$ctx['payment']->id}/verify")->assertOk()
             ->assertJsonPath('data.refund_pending', false);
         $this->assertSame(PaymentStatus::Paid, $ctx['payment']->refresh()->status);
 
@@ -241,7 +241,7 @@ class PaymentCheckoutReuseTest extends TestCase
             ['transaction_id' => 'spy_txn_1', 'amount' => 7_500, 'at' => now()->toIso8601String(), 'kind' => 'late_fee'],
         ];
         $ctx['payment']->forceFill(['metadata' => $meta])->saveQuietly();
-        $this->getJson("/api/lease-payments/{$ctx['payment']->id}/verify")->assertOk()
+        $this->postJson("/api/lease-payments/{$ctx['payment']->id}/verify")->assertOk()
             ->assertJsonPath('data.refund_pending', false)
             ->assertJsonPath('data.late_fee_refund_pending', true);
 
@@ -249,7 +249,7 @@ class PaymentCheckoutReuseTest extends TestCase
         // AUTRE règlement inscrit en doublon a débité le locataire, et l'agence le lui rend (N2, N4).
         $meta['gateway_duplicate_payment'][] = ['transaction_id' => 'autre_txn', 'amount' => 150_000, 'at' => now()->toIso8601String()];
         $ctx['payment']->forceFill(['metadata' => $meta])->saveQuietly();
-        $this->getJson("/api/lease-payments/{$ctx['payment']->id}/verify")->assertOk()
+        $this->postJson("/api/lease-payments/{$ctx['payment']->id}/verify")->assertOk()
             ->assertJsonPath('data.refund_pending', true);
         // Le rejeu n'ajoute aucun doublon : seuls ceux posés à la main restent.
         $this->assertSame(['spy_txn_1', 'autre_txn'], array_column($ctx['payment']->refresh()->metadata['gateway_duplicate_payment'], 'transaction_id'));
@@ -343,7 +343,7 @@ class PaymentCheckoutReuseTest extends TestCase
         // le checkout aboutit. `late_fee_paid_at ??=` gardait le premier règlement sans rien dire.
         $ctx = $this->leaseDue(['late_fee_online_collection' => true]);
         $admin = User::factory()->create(['agency_id' => $ctx['agency']->id]);
-        $ctx['agency']->update(['primary_admin_id' => $admin->id]);
+        AgencyAdminProfile::factory()->create(['user_id' => $admin->id, 'agency_id' => $ctx['agency']->id]);
         $this->fakeWave();
         Sanctum::actingAs($ctx['tenant']);
         $this->initiate($ctx['payment']->id)->assertOk();
@@ -385,7 +385,7 @@ class PaymentCheckoutReuseTest extends TestCase
         // checkout entier (157 500). La part en double est la pénalité réglée à l'agence.
         $ctx = $this->leaseDue(['late_fee_online_collection' => true]);
         $admin = User::factory()->create(['agency_id' => $ctx['agency']->id]);
-        $ctx['agency']->update(['primary_admin_id' => $admin->id]);
+        AgencyAdminProfile::factory()->create(['user_id' => $admin->id, 'agency_id' => $ctx['agency']->id]);
         $this->fakeWave();
         Sanctum::actingAs($ctx['tenant']);
         $this->initiate($ctx['payment']->id)->assertOk();

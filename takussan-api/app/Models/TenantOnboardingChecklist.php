@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Console\Commands\RemindTenantOnboarding;
 use App\Listeners\Lease\CreateTenantOnboardingChecklist;
 use App\Models\Bases\AbstractModel;
+use App\Models\Contracts\HasAuditAgency;
+use App\Models\Enums\LeaseType;
 use App\Services\Tenant\TenantOnboardingService;
 use Database\Factories\TenantOnboardingChecklistFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -27,7 +29,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * `{type: 'inventory_reopened', sent_at: ISO}` quand l'EDL d'entrée est contesté après sa
  * signature (TCK-2368).
  */
-class TenantOnboardingChecklist extends AbstractModel
+class TenantOnboardingChecklist extends AbstractModel implements HasAuditAgency
 {
     /** @use HasFactory<TenantOnboardingChecklistFactory> */
     use HasFactory;
@@ -100,6 +102,14 @@ class TenantOnboardingChecklist extends AbstractModel
         'created_at', 'updated_at',
     ];
 
+    /** TCK-4024 (ADR-0044) — l'agence d'une activité sur cette liste est celle du bail, supprimé compris. */
+    public function auditAgencyId(): ?int
+    {
+        $agence = $this->lease()->withTrashed()->value('agency_id');
+
+        return $agence !== null ? (int) $agence : null;
+    }
+
     public function lease(): BelongsTo
     {
         return $this->belongsTo(Lease::class);
@@ -120,8 +130,10 @@ class TenantOnboardingChecklist extends AbstractModel
     }
 
     /**
-     * TCK-2642 — une entrée EN ATTENTE : ouverte, et créée il y a plus de {@see self::PENDING_AFTER_DAYS}
-     * jours. Une seule règle, que lisent la file de l'agence (`GET /api/agencies/{agency}/tenant-onboarding-pending`,
+     * TCK-2642 — une entrée EN ATTENTE : ouverte, créée il y a plus de {@see self::PENDING_AFTER_DAYS}
+     * jours, et dont le bail a commencé depuis autant de jours (TCK-3545, P299.07) : un bail signé cinq
+     * semaines avant l'entrée n'est pas en retard sur elle. Jamais celle d'une vente, née avant TCK-3776. Une seule règle, que lisent le rappel J+7
+     * (`tenant-onboarding:remind`), la file de l'agence (`GET /api/agencies/{agency}/tenant-onboarding-pending`,
      * TCK-266), le filtre `filter[onboarding_pending]` de la liste des baux et le motif
      * `onboarding_incomplete` de sa file « À traiter » (`LeaseAttention`).
      *
@@ -130,7 +142,14 @@ class TenantOnboardingChecklist extends AbstractModel
      */
     public function scopePending(Builder $query): Builder
     {
-        return $query->incomplete()->where($query->qualifyColumn('created_at'), '<', now()->subDays(self::PENDING_AFTER_DAYS));
+        $seuil = now()->subDays(self::PENDING_AFTER_DAYS);
+
+        return $query->incomplete()
+            ->where($query->qualifyColumn('created_at'), '<', $seuil)
+            // `start_date` est un jour : le septième jour après l'entrée est atteint dès son matin.
+            ->whereDoesntHave('lease', fn (Builder $bail) => $bail->where(fn (Builder $q) => $q
+                ->where('start_date', '>', $seuil->toDateString())
+                ->orWhere('type', LeaseType::Sale->value)));
     }
 
     /**

@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { CalendarClock, Check, ChevronRight, MapPin, Phone } from 'lucide-react';
@@ -20,12 +21,14 @@ import { useMinuteCourante } from '@/hooks/useMinuteCourante';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { initiales } from '@/lib/fiche-publique';
 import { nomAffichable } from '@/lib/identite';
+import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import { useCancelVisit, useDelaiDeReponse, useVisitesDuClient } from '@/lib/queries/visits';
 import { avisDonne, avisOuvert } from '@/lib/visites/fenetre-d-avis';
 import { cn } from '@/lib/utils';
 import type { PropertyVisit } from '@/types/visit';
 
 import { ProposerUnCreneau, VisitActionDialog } from '../dialogues-de-la-visite';
+import { dureeAppliquee } from '@/lib/visites/duree';
 import { debutDeLaMinute } from '../onglet-des-visites';
 import { bienEtQuartier, CARTE, GesteItineraire, useDureeEnClair } from '../par-le-temps/pieces';
 import { VISIT_STATUS_LABEL_KEY, VISIT_STATUS_TONE } from '../visit-status';
@@ -65,7 +68,8 @@ export function MesVisites({ titre }: { readonly titre: string }) {
   const passees = useVisitesDuClient({ scheduled_at_max: borne }, '-scheduled_at', page, 20, { garderLaPage: true });
   const lectures = [confirmees, demandees, terminees, closesAVenir, passees];
 
-  if (lectures.some((q) => q.isError)) {
+  // P284.08 (TCK-3370) — une seule relecture en panne sur cinq ne démonte pas l'avis en cours d'écriture.
+  if (lectures.some(erreurRemplaceLEcran)) {
     return (
       <Cadre titre={titre}>
         <ErrorState message={t('erreur')} onRetry={() => lectures.forEach((q) => void q.refetch())} retryLabel={tCommon('actions.retry')} />
@@ -237,22 +241,24 @@ function ProchaineVisite({ v }: { readonly v: PropertyVisit }) {
   const jour = useJour();
   const duree = useDureeEnClair();
   const toast = useToast();
+  const router = useRouter();
   const annulation = useCancelVisit(v.id);
   const [dialogue, setDialogue] = useState<'cancel' | null>(null);
   const [proposer, setProposer] = useState(false);
 
   const titre = v.property?.title?.trim() || tVisits('fallbackTitle', { id: String(v.id) });
   const adresse = v.property?.address?.line?.trim() || null;
-  const lieu = [adresse, t('dureeEtType', { duree: duree(v.duration_minutes ?? 30), type: tVisits(`type.${v.type ?? 'in_person'}`).toLocaleLowerCase(f.locale) })]
+  const lieu = [adresse, t('dureeEtType', { duree: duree(dureeAppliquee(v)), type: tVisits(`type.${v.type ?? 'in_person'}`).toLocaleLowerCase(f.locale) })]
     .filter(Boolean)
     .join(' · ');
   const agent = v.agent ? nomAffichable(v.agent, '') : '';
-  const slug = v.property?.slug ?? null;
 
   async function annuler(motif: string) {
     await annulation.mutateAsync({ reason: motif });
     toast.add({ title: tDetail('toasts.cancelled.title'), description: tDetail('toasts.cancelled.description'), type: 'success' });
     setDialogue(null);
+    // P322.03 — l'accueil, gardé par Next, dirait encore « Confirmée » au retour.
+    router.refresh();
   }
 
   return (
@@ -294,14 +300,16 @@ function ProchaineVisite({ v }: { readonly v: PropertyVisit }) {
         <div className="mt-3 flex flex-col gap-2 md:flex-row md:flex-wrap">
           {/* « Itinéraire », le seul geste plein, à la hauteur des deux autres (44 px, maquette a-7). */}
           <GesteItineraire v={v} className="border-0 bg-foreground text-background md:px-5" />
-          {slug ? (
+          {v.property && v.abilities?.propose ? (
             <Button type="button" variant="outline" size="lg" onClick={() => setProposer(true)} className="px-3.5">
               {t('proposer')}
             </Button>
           ) : null}
-          <Button type="button" variant="ghost" size="lg" onClick={() => setDialogue('cancel')} className="px-3.5 text-destructive">
-            {t('annuler')}
-          </Button>
+          {v.abilities?.cancel ? (
+            <Button type="button" variant="ghost" size="lg" onClick={() => setDialogue('cancel')} className="px-3.5 text-destructive">
+              {t('annuler')}
+            </Button>
+          ) : null}
         </div>
       </div>
 
@@ -315,7 +323,7 @@ function ProchaineVisite({ v }: { readonly v: PropertyVisit }) {
         onCancel={annuler}
         onReschedule={async () => undefined}
       />
-      {proposer && slug ? <ProposerUnCreneau visitId={v.id} slug={slug} onClose={() => setProposer(false)} /> : null}
+      {proposer ? <ProposerUnCreneau visitId={v.id} onClose={() => setProposer(false)} onPropose={() => router.refresh()} /> : null}
     </article>
   );
 }

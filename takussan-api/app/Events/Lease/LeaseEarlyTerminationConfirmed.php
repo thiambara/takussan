@@ -3,6 +3,7 @@
 namespace App\Events\Lease;
 
 use App\Models\Lease;
+use App\Models\User;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
@@ -16,5 +17,6 @@ class LeaseEarlyTerminationConfirmed
 
     public function __construct(
         public Lease $lease,
+        public ?User $actor = null,
     ) {}
 }

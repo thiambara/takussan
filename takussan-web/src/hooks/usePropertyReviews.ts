@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { espaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import { apiFetch } from '@/lib/api';
 import { submitReview, submitReviewReply } from '@/app/actions/property';
 import type { PropertyReviewsResponse } from '@/types/review';
@@ -40,7 +41,7 @@ export function usePropertyReviews(slug: string, propertyId: number, actif = tru
 
   const submit = useCallback(
     async (payload: { rating: number; title?: string; content?: string }) => {
-      const res = await submitReview(propertyId, payload);
+      const res = await submitReview(propertyId, payload, espaceDeLOnglet());
       if (!res.ok) throw new Error(res.message);
       refetch();
     },
@@ -49,7 +50,7 @@ export function usePropertyReviews(slug: string, propertyId: number, actif = tru
 
   const reply = useCallback(
     async (reviewId: number, replyContent: string) => {
-      const res = await submitReviewReply(reviewId, replyContent);
+      const res = await submitReviewReply(reviewId, replyContent, espaceDeLOnglet());
       if (!res.ok) throw new Error(res.message);
       refetch();
     },

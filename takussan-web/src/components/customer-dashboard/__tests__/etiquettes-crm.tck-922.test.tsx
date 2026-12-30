@@ -10,6 +10,7 @@ import wo from '@/messages/wo.json';
 import { slugDuCatalogue } from '@/lib/libelle-equipement';
 import { TAG_FIELDS } from '@/lib/queries/customers';
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 
 import { CustomerListFilters } from '../CustomerListFilters';
 import { CustomerTagChips, CustomerTagPicker } from '../CustomerTagPicker';
@@ -64,7 +65,7 @@ describe('le catalogue CRM est traduit par slug (fr, en, wo)', () => {
 describe('les écrans CRM affichent l’étiquette du catalogue dans la langue de l’écran', () => {
   it('pastilles de la liste : traduites en anglais, le clic filtre toujours par le nom en base', () => {
     const surClic = vi.fn();
-    render(withIntl(<CustomerTagChips tags={[PROSPECT, LIBRE]} onTagClick={surClic} />, 'en'));
+    render(avecRequetes(withIntl(<CustomerTagChips tags={[PROSPECT, LIBRE]} onTagClick={surClic} />, 'en')));
 
     expect(screen.getByText('Hot lead')).toBeInTheDocument();
     expect(screen.queryByText('Prospect chaud')).not.toBeInTheDocument();
@@ -74,10 +75,10 @@ describe('les écrans CRM affichent l’étiquette du catalogue dans la langue d
   });
 
   it('fiche client : la pastille et sa suggestion sont traduites', () => {
-    render(withIntl(
+    render(avecRequetes(withIntl(
       <CustomerTagPicker customerId={1} initialTags={[PROSPECT]} suggestions={[{ id: 3, name: 'Étudiant', slug: 'etudiant', color: null }]} />,
       'en',
-    ));
+    )));
 
     expect(screen.getByText('Hot lead')).toBeInTheDocument();
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'stud' } });
@@ -86,7 +87,7 @@ describe('les écrans CRM affichent l’étiquette du catalogue dans la langue d
 
   it('filtres de la liste : l’option est traduite, la valeur reste le nom en base', () => {
     mockReplace.mockReset();
-    render(withIntl(<CustomerListFilters crmTags={[PROSPECT]} />, 'en'));
+    render(avecRequetes(withIntl(<CustomerListFilters crmTags={[PROSPECT]} />, 'en')));
 
     fireEvent.click(screen.getByRole('button', { name: 'Tags' }));
     fireEvent.click(screen.getByText('Hot lead'));

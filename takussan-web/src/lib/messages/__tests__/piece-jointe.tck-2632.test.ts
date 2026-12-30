@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * TCK-2632 — la pièce jointe avant l'envoi : le refus se dit AVANT (un PDF de 11 Mo ne part pas),
  * une photo de 48 Mpx est réduite sous la borne de 20 Mpx de l'API (`PixelsAuPlus`), et le poids

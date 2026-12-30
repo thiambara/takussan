@@ -51,9 +51,10 @@ export interface CompareToggleButtonProps {
   /**
    * Ce sur quoi le bouton est posé. `media` (défaut) : une photo — pastille translucide floutée,
    * encre claire. `page` : la surface de la carte, sous la photo (TCK-555) — une encre claire sur
-   * un voile n'y a plus de sens, le bouton prend un fond et une bordure de carte.
+   * un voile n'y a plus de sens, le bouton prend un fond et une bordure de carte. `pastille` : la photo
+   * qui ouvre une fiche (TCK-3850) — la plaque pleine du retour, du partage et du favori voisins.
    */
-  readonly surface?: 'media' | 'page';
+  readonly surface?: 'media' | 'page' | 'pastille';
 }
 
 export function CompareToggleButton({
@@ -93,7 +94,12 @@ export function CompareToggleButton({
         'cursor-pointer focus-visible:outline-none',
         'focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
         'transition-[background-color,color,box-shadow,scale] duration-200 active:scale-[0.96]',
-        surface === 'media'
+        surface === 'pastille'
+          ? cn(
+              'bg-card shadow-bouton-photo hover:text-primary',
+              isSelected ? 'text-primary' : 'text-foreground',
+            )
+          : surface === 'media'
           ? isSelected
             ? 'backdrop-blur-md bg-card text-primary shadow-md'
             : 'backdrop-blur-md bg-scrim/50 text-primary-foreground hover:bg-card hover:text-primary'

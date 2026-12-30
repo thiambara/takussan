@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { withIntl } from '@/test/intl';
 import { MaintenanceDetail } from '../MaintenanceDetail';
 import type { MaintenanceAbilities, MaintenanceRequest } from '@/types/maintenance';
@@ -18,6 +19,7 @@ const maintenanceQuery = {
   error: null,
 };
 
+vi.mock('next/navigation', async () => (await import('@/test/navigation-url')).moduleNavigation);
 vi.mock('@/lib/queries/maintenance', async () => {
   const actual = await vi.importActual<typeof import('@/lib/queries/maintenance')>(
     '@/lib/queries/maintenance',
@@ -27,6 +29,7 @@ vi.mock('@/lib/queries/maintenance', async () => {
     useMaintenanceRequest: () => maintenanceQuery,
     useRequestMaintenanceQuote: () => mutation,
     useApproveMaintenanceQuote: () => mutation,
+    useReopenMaintenanceQuote: () => mutation,
     useStartMaintenance: () => mutation,
     useSubmitMaintenanceQuote: () => mutation,
     useRejectMaintenanceQuote: () => mutation,
@@ -141,6 +144,12 @@ describe('<MaintenanceDetail>', () => {
     updateMutation.mutateAsync.mockClear();
   });
 
+  it('P328.07 (TCK-3856) — le coût réel se dit dans la devise de l’agence', () => {
+    maintenanceQuery.data = { data: makeRequest({ actual_cost: 120, property: { id: 44, title: 'Villa Ngor', slug: null, agency: { id: 1, name: 'Dakar Immo', currency: 'EUR' } } }) };
+    render(wrap(<MaintenanceDetail id={7} />));
+    expect(screen.getByText(/^120,00\s€$/)).toBeInTheDocument();
+  });
+
   it('renders property and people with readable labels instead of raw ids', () => {
     render(wrap(<MaintenanceDetail id={7} />));
 
@@ -204,7 +213,7 @@ describe('<MaintenanceDetail>', () => {
       expect(transitionMutation.mutateAsync).not.toHaveBeenCalled();
     });
 
-    it("agence : pas de formulaire de devis, et un bloc d'assignation qui PATCH assigned_to et scheduled_at", async () => {
+    it("agence : pas de formulaire de devis, et un bloc d'assignation qui PATCH le champ changé, lui seul (TCK-3961)", async () => {
       maintenanceQuery.data = {
         data: makeRequest({
           status: 'open',
@@ -217,12 +226,13 @@ describe('<MaintenanceDetail>', () => {
       expect(screen.queryByRole('heading', { name: /soumettre un/i })).not.toBeInTheDocument();
       expect(screen.getByRole('heading', { name: 'Prestataire et créneau' })).toBeInTheDocument();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+      const user = userEvent.setup();
+      await user.click(screen.getByRole('combobox', { name: 'Prestataire' }));
+      await user.click(await screen.findByRole('option', { name: 'Aucun prestataire' }));
+      await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
       expect(updateMutation.mutateAsync).toHaveBeenCalledTimes(1);
-      const payload = updateMutation.mutateAsync.mock.calls[0][0];
-      expect(payload.assigned_to).toBe(13);
-      expect(new Date(payload.scheduled_at).toISOString()).toBe('2026-05-08T09:00:00.000Z');
+      expect(updateMutation.mutateAsync).toHaveBeenCalledWith({ assigned_to: null });
     });
 
     // verif-592, mineur 9 (F1) — sans `can_assign`, pas de bloc d'assignation : seul un test de
@@ -327,5 +337,61 @@ describe('<MaintenanceDetail> — le message vocal (TCK-2902)', () => {
     maintenanceQuery.data = { data: makeRequest() };
     render(wrap(<MaintenanceDetail id={7} />));
     expect(screen.queryByRole('button', { name: 'Écouter le message vocal' })).toBeNull();
+  });
+});
+
+describe('<MaintenanceDetail> — le créneau, lu et proposé (TCK-4052)', () => {
+  const CRENEAUX = { id: 3, proposed_slots: ['2026-12-01T09:00:00Z', '2099-01-05T09:30:00Z', '2099-01-06T15:00:00Z'], note: 'Je travaille le matin.', requested_at: '2026-11-30T10:00:00Z' };
+  const bloc = () => document.querySelector<HTMLElement>('[data-slot="le-locataire-propose"]');
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-27T10:00:00Z'));
+    updateMutation.mutate.mockClear();
+    mutation.mutate.mockClear();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const monter = (abilities: Partial<MaintenanceAbilities>, extra: Partial<MaintenanceRequest> = {}) => {
+    maintenanceQuery.data = { data: makeRequest({ status: 'assigned', pending_reschedule_request: CRENEAUX, abilities: { ...NO_ABILITIES, ...abilities }, ...extra }) };
+    render(wrap(<MaintenanceDetail id={7} />));
+  };
+
+  it('qui peut poser l’heure lit les dates et le mot, et fixe un créneau à venir', () => {
+    monter({ can_set_schedule: true });
+    const b = within(bloc()!);
+    expect(b.getByText(/Je travaille le matin\./)).toBeInTheDocument();
+    expect(b.getByText(/lundi 5 janvier 2099.*09:30/)).toBeInTheDocument();
+    expect(b.getByText(/mardi 6 janvier 2099.*15:00/)).toBeInTheDocument();
+    expect(b.getByText(/1 décembre 2026.*\(déjà passé\)/)).toBeInTheDocument();
+    const boutons = b.getAllByRole('button', { name: /^Fixer ce créneau/ });
+    expect(boutons).toHaveLength(2);
+    fireEvent.click(boutons[1]!);
+    expect(updateMutation.mutate).toHaveBeenCalledExactlyOnceWith({ scheduled_at: '2099-01-06T15:00:00Z' });
+  });
+
+  it('le prestataire qui n’a pas accepté lit les dates sans bouton', () => {
+    monter({ can_accept: true, can_decline: true });
+    expect(within(bloc()!).getByText(/lundi 5 janvier 2099/)).toBeInTheDocument();
+    expect(within(bloc()!).queryByRole('button')).toBeNull();
+  });
+
+  it('sans demande, ou pour le locataire qui l’a faite : aucun bloc', () => {
+    monter({ can_set_schedule: true }, { pending_reschedule_request: null });
+    expect(bloc()).toBeNull();
+    monter({ can_request_reschedule: true }, { requester_id: 99 });
+    expect(bloc()).toBeNull();
+  });
+
+  it('la fiche propose un créneau avec l’acceptation, et « J’accepte » dit la date lue', () => {
+    monter({ can_accept: true, can_decline: true }, { pending_reschedule_request: null });
+    fireEvent.click(screen.getByRole('button', { name: /^J.accepte$/ }));
+    expect(mutation.mutate).toHaveBeenLastCalledWith({ expected_scheduled_at: '2026-05-08T09:00:00.000Z' });
+    fireEvent.click(screen.getByRole('button', { name: 'Proposer un créneau' }));
+    fireEvent.change(screen.getByLabelText('Date et heure de passage'), { target: { value: '2026-12-29T09:00' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Accepter avec ce créneau' }));
+    expect(mutation.mutate).toHaveBeenLastCalledWith({ scheduled_at: '2026-12-29T09:00:00Z', expected_scheduled_at: '2026-05-08T09:00:00.000Z' });
   });
 });

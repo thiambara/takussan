@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Middleware\RefuseUnreadableLemonSqueezyBody;
 use App\Http\Middleware\RequireLemonSqueezySigningSecret;
 use Illuminate\Support\Facades\Route;
 use LemonSqueezy\Laravel\Http\Controllers\WebhookController;
+use LemonSqueezy\Laravel\Http\Middleware\VerifyWebhookSignature;
 
 /**
  * TCK-602 (ADR-0051 §4) — la route du paquet `lemonsqueezy/laravel`, reprise à l'URL et au nom
@@ -17,10 +19,13 @@ use LemonSqueezy\Laravel\Http\Controllers\WebhookController;
  *
  * P98.08 (TCK-1172) — sans `lemon-squeezy.signing_secret`, le paquet ne vérifie rien : la route
  * refuse alors tout, après le journal (`RequireLemonSqueezySigningSecret`).
+ *
+ * TCK-3649 (P301.02) — la signature du paquet est nommée ici aussi (Laravel ne la joue qu'une fois) : un corps signé
+ * et illisible se refuse juste après elle (`RefuseUnreadableLemonSqueezyBody`).
  */
 Route::prefix((string) config('lemon-squeezy.path'))
     ->as('lemon-squeezy.')
-    ->middleware(['throttle:60,1,lemon-squeezy-webhook', 'webhook.journal:payment,lemon_squeezy', RequireLemonSqueezySigningSecret::class])
+    ->middleware(['throttle:60,1,lemon-squeezy-webhook', 'webhook.journal:payment,lemon_squeezy', RequireLemonSqueezySigningSecret::class, VerifyWebhookSignature::class, RefuseUnreadableLemonSqueezyBody::class])
     ->group(function (): void {
         Route::post('webhook', WebhookController::class)->name('webhook');
     });

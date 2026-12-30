@@ -5,13 +5,12 @@ import type { ComponentType, ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { Vignette } from '@/components/visits/planification/PiecesDeLaPlanification';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 /**
- * TCK-2624 (ADR-0096, maquette `app-accueil` a) — les pièces de « À faire maintenant », communes aux
- * personas qui décident (admin d'agence, bailleur, hôte) :
+ * TCK-2624 (ADR-0096, maquette `app-accueil` a) — les pièces de « À faire maintenant » du
+ * bailleur et de l'hôte (l'admin d'agence a son panneau, `admin/PanneauAFaire`, TCK-3852) :
  *
  *  - au TÉLÉPHONE, une carte par file : la tête de file (`CarteAFaire`, deux boutons de 44 px) ou la
  *    file entière (`CarteFile`, son verbe à droite) ;
@@ -73,7 +72,6 @@ export function LienTonal({ href, children, className }: { readonly href: string
 export function CarteAFaire({
   icone,
   ton,
-  vignette,
   titre,
   quand,
   detail,
@@ -82,8 +80,6 @@ export function CarteAFaire({
 }: {
   readonly icone: Icone;
   readonly ton?: Ton;
-  /** La photo de l'objet (le bien à valider), à la place du disque. */
-  readonly vignette?: string | null;
   readonly titre: ReactNode;
   readonly quand?: ReactNode;
   readonly detail: ReactNode;
@@ -94,7 +90,7 @@ export function CarteAFaire({
   return (
     <li data-slot="carte-a-faire" className="rounded-2xl border border-border bg-card p-4">
       <div className="flex items-start gap-3">
-        {vignette !== undefined ? <Vignette src={vignette} className="size-12" /> : <Disque icone={icone} ton={ton} />}
+        <Disque icone={icone} ton={ton} />
         <div className="min-w-0 flex-1">
           <p className="flex items-baseline gap-2">
             <span className="min-w-0 truncate text-corps font-semibold">{titre}</span>
@@ -138,9 +134,6 @@ export function CarteFile({
     </li>
   );
 }
-
-/** Le verbe d'une file en danger (« Relancer ») : bordé de rouge sur la carte. */
-export const ACTION_DANGER = 'h-11 flex-none border-bord-danger bg-card px-3.5 font-semibold text-destructive hover:bg-destructive/6 hover:text-destructive';
 
 /** Bureau : une famille de la file (« Demandes non attribuées 3 »), en carte à rangées de 56 px. */
 export function GroupeAFaire({
@@ -187,29 +180,25 @@ export function GroupeAFaire({
   );
 }
 
-/** Bureau : une rangée de 56 px — le disque ou la vignette, deux lignes, le temps, les gestes. */
+/** Bureau : une rangée de 56 px — le disque, deux lignes, le temps, les gestes. */
 export function RangeeAFaire({
   icone,
   ton,
-  vignette,
   titre,
   detail,
   quand,
   gestes,
-  danger = false,
 }: {
   readonly icone: Icone;
   readonly ton?: Ton;
-  readonly vignette?: string | null;
   readonly titre: ReactNode;
   readonly detail: ReactNode;
   readonly quand?: ReactNode;
   readonly gestes?: ReactNode;
-  readonly danger?: boolean;
 }) {
   return (
-    <li data-slot="rangee-a-faire" className={cn('flex min-h-14 items-center gap-3 px-4 py-1.5', danger && 'bg-destructive/5')}>
-      {vignette !== undefined ? <Vignette src={vignette} className="size-9 rounded-md" /> : <Disque icone={icone} ton={danger ? 'danger' : ton} className="size-8" />}
+    <li data-slot="rangee-a-faire" className="flex min-h-14 items-center gap-3 px-4 py-1.5">
+      <Disque icone={icone} ton={ton} className="size-8" />
       <div className="min-w-0 flex-1 leading-tight">
         <p className="line-clamp-2 text-sm font-semibold">{titre}</p>
         <p className="mt-0.5 line-clamp-2 text-ui text-muted-foreground">{detail}</p>

@@ -9,7 +9,7 @@ const routeur = { push: vi.fn(), back: vi.fn() };
 vi.mock('next/navigation', () => ({ useRouter: () => routeur }));
 
 const create = { mutateAsync: vi.fn(), isPending: false };
-const upload = { mutateAsync: vi.fn(), isPending: false };
+const upload = { mutateAsync: vi.fn(), relire: vi.fn(), isPending: false };
 
 vi.mock('@/lib/queries/maintenance', () => ({
   useCreateMaintenanceRequest: () => create,

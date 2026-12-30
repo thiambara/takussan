@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * TCK-650 (ADR-0055 §6) — **la console agit au jeton de l'opérateur, même pendant une impersonation.**
  *

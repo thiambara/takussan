@@ -3,10 +3,46 @@
 namespace App\Http\Resources;
 
 use App\Http\Resources\Bases\BaseResource;
+use App\Models\User;
+use App\Services\Payout\ActeursDuReversement;
+use App\Services\Payout\GestesDuReversement;
 use Illuminate\Http\Request;
 
 class PayoutResource extends BaseResource
 {
+    /** @var array{abilities: array<string, bool>, held_by_segregation: ?string}|null */
+    private ?array $gestes = null;
+
+    /** @var array{no_approver_left?: bool, other_preparer_available?: bool} */
+    private array $approbateurManquant = [];
+
+    /** @var array{issuer?: ?array<string, mixed>, approver?: ?array<string, mixed>} */
+    private array $acteurs = [];
+
+    /** P257.11 (TCK-3209, ADR-0139) — la fiche et les réponses de ses gestes : `abilities` se juge pour ce lecteur. */
+    public function forViewer(User $lecteur): static
+    {
+        $gestes = app(GestesDuReversement::class);
+        // P293.02 (TCK-3451) — sur la fiche seule : une liste ne cherche pas les approbateurs de chaque ligne.
+        $this->approbateurManquant = $gestes->approbateurManquant($lecteur, $this->resource);
+        // P293.06 (TCK-3581) — de même : l'approbateur nommé et les départs, au personnel, sur la fiche.
+        $this->acteurs = app(ActeursDuReversement::class)->projection($lecteur, $this->resource);
+
+        return $this->avecGestes($gestes->projection($lecteur, $this->resource));
+    }
+
+    /**
+     * ADR-0139 § 5 — une ligne de liste ne les porte que demandés (`include=abilities`), jugés pour la page.
+     *
+     * @param  array{abilities: array<string, bool>, held_by_segregation: ?string}|null  $gestes
+     */
+    public function avecGestes(?array $gestes): static
+    {
+        $this->gestes = $gestes;
+
+        return $this;
+    }
+
     public function toArray(Request $request): array
     {
         return [
@@ -39,6 +75,10 @@ class PayoutResource extends BaseResource
             'gross_amount' => $this->whenHas('gross_amount', fn () => (float) $this->gross_amount),
             'commission_amount' => $this->whenHas('commission_amount', fn () => (float) $this->commission_amount),
             'fees_amount' => $this->fees_amount !== null ? (float) $this->fees_amount : null,
+            // P281.01 (TCK-3473) — la reprise imputée : sans elle, un net plus bas que le calcul n'avait pas de raison.
+            'clawback_amount' => $this->whenHas('clawback_amount', fn () => $this->clawback_amount !== null ? (float) $this->clawback_amount : null),
+            // P351.03 (ADR-0159, point 5) — ce que l'agence devait au bailleur hors d'une pièce, compris dans le net.
+            'credit_amount' => $this->whenHas('credit_amount', fn () => $this->credit_amount !== null ? (float) $this->credit_amount : null),
             'net_amount' => $this->whenHas('net_amount', fn () => (float) $this->net_amount),
             'currency' => $this->currency?->value,
             'payment_method' => $this->payment_method?->value,
@@ -61,6 +101,12 @@ class PayoutResource extends BaseResource
             'failed_reason' => $this->failed_reason,
             'notes' => $this->notes,
             'created_at' => $this->iso($this->created_at),
+            // P257.11 (TCK-3209) — chaque geste que l'API accepterait maintenant, et celui que seuls les
+            // quatre yeux retiennent (`approve` ou `pay`), que l'écran grise en disant pourquoi.
+            'abilities' => $this->when($this->gestes !== null, fn (): array => $this->droits($this->gestes['abilities'])),
+            'held_by_segregation' => $this->when($this->gestes !== null, fn (): ?string => $this->gestes['held_by_segregation']),
+            ...$this->approbateurManquant,
+            ...$this->acteurs,
         ];
     }
 }

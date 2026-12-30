@@ -47,20 +47,30 @@ class AccountDeletionRequestedNotification extends Notification implements Shoul
         $scheduledFor = $this->dateDeSuppression($notifiable);
         $cancelUrl = LienFront::vers('/app/profile');
 
+        $textes = $this->textes();
+
         return (new MailMessage)
-            ->subject(__('notifications.account_deletion_requested.subject'))
-            ->greeting(__('notifications.account_deletion_requested.greeting'))
-            ->line(__('notifications.account_deletion_requested.intro', ['date' => $scheduledFor]))
-            ->line(__('notifications.account_deletion_requested.consequences'))
-            ->action(__('notifications.account_deletion_requested.action'), $cancelUrl)
-            ->line(__('notifications.account_deletion_requested.ignore'))
+            ->subject(__("{$textes}.subject"))
+            ->greeting(__("{$textes}.greeting"))
+            ->line(__("{$textes}.intro", ['date' => $scheduledFor]))
+            ->line(__("{$textes}.consequences"))
+            ->action(__("{$textes}.action"), $cancelUrl)
+            ->line(__("{$textes}.ignore"))
             ->salutation(__('notifications.salutation'));
     }
 
     /** P193.04 (TCK-2051) — un compte sans e-mail : SMS au numéro vérifié. */
     public function toSms(object $notifiable): string
     {
-        return __('notifications.account_deletion_requested.sms', ['date' => $this->dateDeSuppression($notifiable)]);
+        return __($this->textes().'.sms', ['date' => $this->dateDeSuppression($notifiable)]);
+    }
+
+    /** TCK-3908 (P334.04) — décidée par la plateforme, elle ne se dit pas « votre demande » et dit comment la contester. */
+    private function textes(): string
+    {
+        return $this->request->decidedByPlatform()
+            ? 'notifications.account_deletion_decided'
+            : 'notifications.account_deletion_requested';
     }
 
     /** TCK-2325 (P128.03) — la date de suppression en `LL`, celle du fuseau du destinataire. */

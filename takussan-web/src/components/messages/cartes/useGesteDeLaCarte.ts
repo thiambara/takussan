@@ -3,6 +3,7 @@
 import type { QueryKey } from '@tanstack/react-query';
 
 import { useApiMutation } from '@/hooks/useApiQuery';
+import { agencyReportingKeys } from '@/lib/queries/agency-reporting';
 import { messagesInfiniteQueryKey, nouveauxMessagesQueryKey } from '@/lib/queries/conversations-cles';
 
 /** Un geste de carte : la route DE L'OBJET (jamais une route de la messagerie), et son corps éventuel. */
@@ -42,6 +43,8 @@ export const clesDeLObjet = {
   reservation: (id: number): QueryKey[] => [['bookings', 'detail', id], ['bookings', 'list']],
   visite: (id: number): QueryKey[] => [['visits', 'list'], ['visits', 'detail', id]],
   echeance: (leaseId: number | null | undefined): QueryKey[] =>
-    leaseId ? [['leases', 'detail', leaseId], ['leases', 'payments', leaseId], ['leases', 'list'], ['payments', 'history']] : [['payments', 'history']],
+    leaseId
+      ? [['leases', 'detail', leaseId], ['leases', 'payments', leaseId], ['leases', 'list'], ['payments', 'history'], agencyReportingKeys.finance]
+      : [['payments', 'history'], agencyReportingKeys.finance],
 };
 

@@ -89,4 +89,74 @@ class SearchAlertClaimTest extends TestCase
         $this->postJson('/api/saved-searches/claim')->assertOk()->assertJsonPath('data.claimed', 1);
         $this->assertSame(['Dakar'], SavedSearch::where('user_id', $oui->id)->pluck('name')->all(), 'une demande non confirmée ne se rattache pas');
     }
+
+    /**
+     * TCK-3313 (P271.03) — une alerte quotidienne rattachée au compte d'Awa, et le jeton de ses courriels d'avant.
+     *
+     * @return array{0: SavedSearch, 1: string}
+     */
+    private function alerteRattachee(): array
+    {
+        $abonne = $this->abonne('email', 'awa@exemple.sn');
+        $jeton = $abonne->unsubscribeToken();
+        $recherche = $abonne->savedSearches()->sole();
+        $recherche->update(['notification_frequency' => 'daily']);
+        $awa = User::factory()->create(['email' => 'awa@exemple.sn', 'email_verified_at' => now()]);
+        // Une autre recherche du compte, née dans le compte : aucun ancien lien ne la touche.
+        SavedSearch::create(['user_id' => $awa->id, 'name' => 'Saly', 'criteria' => ['city' => 'Saly'], 'notification_frequency' => 'daily']);
+        Sanctum::actingAs($awa);
+        $reponse = $this->postJson('/api/saved-searches/claim')->assertOk()->assertJsonPath('data.claimed', 1);
+        $liste = $this->getJson('/api/saved-searches')->assertOk()->assertJsonCount(2, 'data');
+        foreach ([$jeton, AlertSubscriber::tokenHash($jeton), 'token'] as $secret) {
+            $this->assertStringNotContainsString($secret, $reponse->getContent().$liste->getContent());
+        }
+        $this->assertStringNotContainsString('token', $recherche->fresh()->toJson());
+        $this->app['auth']->forgetGuards();
+
+        return [$recherche, $jeton];
+    }
+
+    private function frequences(): array
+    {
+        return SavedSearch::query()->orderBy('id')->pluck('notification_frequency', 'name')->all();
+    }
+
+    public function test_le_lien_d_un_ancien_courriel_coupe_l_alerte_rattachee_puis_l_espace(): void
+    {
+        [$recherche, $jeton] = $this->alerteRattachee();
+        $this->assertSame(AlertSubscriber::tokenHash($jeton), $recherche->fresh()->unsubscribe_token_hash);
+
+        $this->getJson("/api/public/search-alerts/by-token?token={$jeton}")->assertOk()
+            ->assertJsonPath('data.kind', 'unsubscribe')
+            ->assertJsonPath('data.name', 'Dakar')
+            ->assertJsonPath('data.frequency', 'daily');
+
+        $this->postJson('/api/public/search-alerts/unsubscribe', ['token' => $jeton])->assertOk()->assertExactJson(['data' => ['status' => 'unsubscribed']]);
+        $this->assertSame(['Dakar' => 'off', 'Saly' => 'daily'], $this->frequences());
+
+        $this->postJson('/api/public/search-alerts/frequency', ['token' => $jeton, 'frequency' => 'weekly'])->assertOk()->assertExactJson(['data' => ['status' => 'weekly']]);
+        $this->assertSame(['Dakar' => 'weekly', 'Saly' => 'daily'], $this->frequences());
+    }
+
+    public function test_un_jeton_inconnu_garde_la_reponse_neutre_et_ne_touche_rien(): void
+    {
+        $this->alerteRattachee();
+        $inconnu = AlertSubscriber::newToken();
+
+        $this->getJson("/api/public/search-alerts/by-token?token={$inconnu}")->assertNotFound();
+        $this->postJson('/api/public/search-alerts/unsubscribe', ['token' => $inconnu])->assertOk()->assertExactJson(['data' => ['status' => 'unsubscribed']]);
+        $this->postJson('/api/public/search-alerts/frequency', ['token' => $inconnu, 'frequency' => 'weekly'])->assertOk()->assertExactJson(['data' => ['status' => 'weekly']]);
+
+        $this->assertSame(['Dakar' => 'daily', 'Saly' => 'daily'], $this->frequences());
+    }
+
+    public function test_l_empreinte_part_avec_la_recherche(): void
+    {
+        [$recherche, $jeton] = $this->alerteRattachee();
+        Sanctum::actingAs($recherche->fresh()->user);
+        $this->deleteJson("/api/saved-searches/{$recherche->id}")->assertNoContent();
+
+        $this->getJson("/api/public/search-alerts/by-token?token={$jeton}")->assertNotFound();
+        $this->assertDatabaseMissing('saved_searches', ['unsubscribe_token_hash' => AlertSubscriber::tokenHash($jeton)]);
+    }
 }

@@ -47,7 +47,8 @@ class StoreLeasePaymentRequest extends BaseFormRequest
             // PostgreSQL rendait `numeric field overflow`, une 500.
             'amount' => ['required', 'numeric', 'gt:0', 'max:'.CurrencyUnit::MAX_COLUMN],
             'payment_method' => ['nullable', Rule::enum(PaymentMethod::class)],
-            'payment_type' => ['required', Rule::enum(LeasePaymentType::class)->except(LeasePaymentType::DepositRefund)],
+            // TCK-4062 — une part du prix d'une vente se saisit reçue, par `sale-payments`.
+            'payment_type' => ['required', Rule::enum(LeasePaymentType::class)->except([LeasePaymentType::DepositRefund, LeasePaymentType::SalePrice])],
             'period_start' => ['required', 'date', new JourIso],
             'period_end' => ['required', 'date', new JourIso, 'after_or_equal:period_start'],
             'due_date' => ['nullable', 'date', new JourIso],

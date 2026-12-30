@@ -249,8 +249,8 @@ class PropertyReassignmentKeepsOwnerTest extends ApiTestCase
         }
     }
 
-    /** ADR-0059 §1 — sans agence déterminée (bien de particulier, acteur sans agence), aucune cible n'est admise. */
-    public function test_sans_agence_aucune_cible_n_est_admise(): void
+    /** ADR-0059 §1 — sur le bien d'un hôte individuel, un compte étranger à son espace n'est pas admis. */
+    public function test_un_compte_etranger_a_l_espace_de_l_hote_n_est_pas_admis(): void
     {
         $particulier = User::factory()->create();
         $bien = $this->bienDe(null, $particulier);

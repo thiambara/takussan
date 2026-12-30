@@ -16,12 +16,15 @@
  *    autre (403) : « lien invalide », sans requête dans le premier cas, sans relance dans les deux autres ;
  *  · une erreur serveur ou réseau n'est ni « invalide » ni « confirmé » : on attend, et on réessaie ;
  *  · TCK-608 — une échéance `cancelled` sans doublon connu n'est pas un échec : « annulée », sans jamais
- *    proposer de réessayer (le locataire a pu être débité : l'agence le remboursera).
+ *    proposer de réessayer (le locataire a pu être débité : l'agence le remboursera) ;
+ *  · ADR-0160 — l'échec de l'essai courant (`attempt_failed`) se dit « non abouti », et l'interrogation continue : plusieurs
+ *    échecs peuvent précéder une réussite ;
+ *  · TCK-3691 — `refunded` sans remboursement en attente : l'argent est rendu, rien n'est plus promis.
  */
 export const TYPES_DE_PAIEMENT = ['booking-payments', 'lease-payments', 'invoices'] as const;
 export type TypeDePaiement = (typeof TYPES_DE_PAIEMENT)[number];
 
-export type IssueDuRetour = 'attente' | 'confirme' | 'echec' | 'annulee' | 'rembourse' | 'invalide';
+export type IssueDuRetour = 'attente' | 'confirme' | 'echec' | 'annulee' | 'rembourse' | 'dejaRembourse' | 'invalide';
 
 export interface LienDeRetour {
   readonly type: TypeDePaiement;
@@ -42,7 +45,7 @@ export function lireLeLien(params: { get(nom: string): string | null }): LienDeR
 export interface EntreeDuRetour {
   readonly lien: LienDeRetour | null;
   /** La réponse de `verify`, quand il y en a une. */
-  readonly serveur: { readonly status: string | null; readonly refund_pending?: boolean } | null;
+  readonly serveur: { readonly status: string | null; readonly refund_pending?: boolean; readonly attempt_failed?: boolean } | null;
   /** Le statut HTTP de la dernière erreur de `verify`, ou `null` (une erreur réseau n'en a pas : `0`). */
   readonly erreur: number | null;
   /** `status=` de l'adresse de retour : un indice du fournisseur, jamais une preuve. */
@@ -64,10 +67,13 @@ export function issueDuRetour({ lien, serveur, erreur, indice }: EntreeDuRetour)
   const statut = (serveur?.status ?? '').toLowerCase();
   // TCK-596 — débité sur une échéance annulée ou déjà réglée : ni un échec, qui inviterait à payer une
   // seconde fois, ni un succès. L'agence rembourse.
-  if (serveur?.refund_pending === true || statut === 'refunded') return { issue: 'rembourse', terminale: true };
+  if (serveur?.refund_pending === true) return { issue: 'rembourse', terminale: true };
+  if (statut === 'refunded') return { issue: 'dejaRembourse', terminale: true };
   if (statut === 'paid') return { issue: 'confirme', terminale: true };
   if (statut === 'cancelled') return { issue: 'annulee', terminale: true };
   if (statut === 'failed') return { issue: 'echec', terminale: true };
+
+  if (serveur?.attempt_failed === true) return { issue: 'echec', terminale: false };
 
   const indiceDEchec = INDICES_D_ECHEC.has((indice ?? '').toLowerCase());
   return { issue: indiceDEchec ? 'echec' : 'attente', terminale: false };

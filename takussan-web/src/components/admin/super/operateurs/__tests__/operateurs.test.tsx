@@ -77,8 +77,8 @@ const LISTE = {
     operateur(4, { level: 'viewer', first_name: 'Khady', last_name: 'Sy', email: 'khady.sy@takussan.sn', last_login_at: null }),
   ],
   pending_invitations: [
-    { id: 7, email: 'ndeye.sall@takussan.sn', role: 'super_admin', status: 'sent', agency_id: null, invited_by: 1, expires_at: '2026-12-05T10:00:00Z', created_at: '2026-11-28T10:00:00Z', is_expired: false, metadata: null },
-    { id: 8, email: 'ancien@takussan.sn', role: 'super_admin', status: 'expired', agency_id: null, invited_by: 99, expires_at: '2026-11-20T10:00:00Z', created_at: '2026-11-13T10:00:00Z', is_expired: true, metadata: null },
+    { id: 7, email: 'ndeye.sall@takussan.sn', role: 'super_admin', status: 'sent', agency_id: null, invited_by: 1, expires_at: '2026-12-05T10:00:00Z', created_at: '2026-11-28T10:00:00Z', is_expired: false },
+    { id: 8, email: 'ancien@takussan.sn', role: 'super_admin', status: 'expired', agency_id: null, invited_by: 99, expires_at: '2026-11-20T10:00:00Z', created_at: '2026-11-13T10:00:00Z', is_expired: true },
   ],
 };
 
@@ -199,6 +199,45 @@ describe('AC3 — le refus « dernier super-admin » se lit traduit, le dialogue
     expect(await screen.findByTestId('refus-du-niveau')).toHaveTextContent('La console doit garder au moins un super-administrateur.');
     expect(screen.getByTestId('recapitulatif-du-geste')).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent('MESSAGE BRUT');
+  });
+});
+
+describe('TCK-3455 (P293.08) — le départ qui laisse l’appelant seul super-admin', () => {
+  const seulAvec = (n: number) => ({
+    ...LISTE,
+    super_admins: LISTE.super_admins.map((o) => (o.id === 2 ? { ...o, leaves_you_sole_super_admin: { payouts_to_approve: n } } : { ...o, leaves_you_sole_super_admin: null })),
+  });
+  const PHRASE = 'Vous serez le seul super-administrateur : aucun reversement que vous aurez clôturé ne pourra être approuvé.';
+
+  it('retirer : la phrase et le nombre de reversements à approuver ; rien pour un autre opérateur', async () => {
+    const u = userEvent.setup();
+    monter(SUPER_ADMIN, undefined, seulAvec(3));
+    await u.click(within(await ouvrirLeMenu(u, 2)).getByText('Retirer…'));
+    expect(await screen.findByRole('dialog')).toHaveTextContent(`${PHRASE} 3 reversements attendent une approbation aujourd’hui.`);
+    await u.keyboard('{Escape}');
+    await u.click(within(await ouvrirLeMenu(u, 3)).getByText('Retirer…'));
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Retirer Pape Ndiaye');
+    expect(document.body).not.toHaveTextContent('Vous serez le seul');
+  });
+
+  it('changer le niveau : la phrase se lit une fois le niveau choisi, compte nul compris', async () => {
+    const u = userEvent.setup();
+    monter(SUPER_ADMIN, undefined, seulAvec(0));
+    await u.click(within(await ouvrirLeMenu(u, 2)).getByText('Changer le niveau…'));
+    const dialogue = await screen.findByTestId('recapitulatif-du-geste');
+    expect(dialogue).not.toHaveTextContent('Vous serez le seul');
+    await u.click(within(dialogue).getByRole('radio', { name: 'Support' }));
+    expect(dialogue).toHaveTextContent(`${PHRASE} Aucun reversement n’attend d’approbation aujourd’hui.`);
+  });
+
+  it('de trois à deux : aucun avertissement', async () => {
+    const u = userEvent.setup();
+    monter();
+    await u.click(within(await ouvrirLeMenu(u, 2)).getByText('Changer le niveau…'));
+    const dialogue = await screen.findByTestId('recapitulatif-du-geste');
+    await u.click(within(dialogue).getByRole('radio', { name: 'Support' }));
+    expect(dialogue).toHaveTextContent('S’il a une consultation en cours');
+    expect(dialogue).not.toHaveTextContent('Vous serez le seul');
   });
 });
 
@@ -350,6 +389,40 @@ describe('AC7 — non-régression de l’inventaire de l’audit', () => {
     expect(await screen.findByText('Invitation annulée pour ndeye.sall@takussan.sn.')).toBeInTheDocument();
     expect(garde).toHaveBeenCalledWith('two_factor_step_up_required');
     expect(api.appels('/api/admin/super-admins/invitations/7/revoke')).toHaveLength(2);
+  });
+
+  it('annuler l’invitation, refusé : la raison dans le dialogue resté ouvert ; nouvel essai et fermeture l’effacent (P287.06)', async () => {
+    const CHEMIN = '/api/admin/super-admins/invitations/7/revoke';
+    const RAISON = 'Cette invitation vient d’être acceptée.';
+    api.refuser('POST', CHEMIN, 409, { message: RAISON });
+    const u = userEvent.setup();
+    monter();
+    const ouvrir = async () => {
+      await u.click(within(await screen.findByTestId('invitation-7')).getByRole('button', { name: 'Annuler l’invitation' }));
+      return screen.findByRole('dialog');
+    };
+    const dialogue = await ouvrir();
+    await u.click(within(dialogue).getByRole('button', { name: 'Annuler l’invitation' }));
+
+    const alerte = await within(dialogue).findByRole('alert');
+    expect(alerte).toHaveTextContent('L’annulation a échoué.');
+    expect(alerte).toHaveTextContent(RAISON);
+    const bouton = within(dialogue).getByRole('button', { name: 'Annuler l’invitation' });
+    expect(alerte.compareDocumentPosition(bouton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getAllByText(RAISON)).toHaveLength(1);
+
+    const { promise, reject } = Promise.withResolvers<object>();
+    api.sur('POST', CHEMIN, () => promise);
+    await u.click(bouton);
+    await waitFor(() => expect(within(dialogue).queryByRole('alert')).toBeNull());
+    await waitFor(() => expect(api.appels(CHEMIN)).toHaveLength(2));
+    await u.keyboard('{Escape}');
+    reject(new ApiError(409, { message: RAISON }));
+    expect(await within(dialogue).findByText(RAISON)).toBeInTheDocument();
+
+    await u.click(within(dialogue).getByRole('button', { name: 'Conserver' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(within(await ouvrir()).queryByRole('alert')).toBeNull();
   });
 
   it('« Conserver » renonce sans rien envoyer', async () => {

@@ -111,7 +111,9 @@ class ClaimLinksTest extends TestCase
         $purge = RadarAdvertiser::factory()->create();
         $jetonPurge = $this->links->token($purge, now());
         $purge->forceFill(['phone' => null])->save();
-        $this->assertSame('radar.claim.revoked', $this->refus($jetonPurge)->errorCode);
+        $this->assertSame('radar.claim.purged', $this->refus($jetonPurge)->errorCode);
+        // TCK-3185 — pour le refus seul, le lien désigne encore l'annonceur.
+        $this->assertTrue($this->links->resolveForRefusal($jetonPurge)->is($purge));
 
         $annonceur = RadarAdvertiser::factory()->create();
         $jeton = $this->links->token($annonceur, now());

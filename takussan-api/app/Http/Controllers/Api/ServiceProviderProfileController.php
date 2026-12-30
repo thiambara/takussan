@@ -47,6 +47,11 @@ class ServiceProviderProfileController extends Controller
 
         $statuses = $this->collaborationStatuses($request);
         $base = $this->scopeForAgency($agency, $statuses);
+        // TCK-3367 (P281.03) — `filter[assignable]=1` : la liste où l'on CHOISIT un prestataire ne propose que
+        // ceux que l'assignation accepte. Sans lui, le carnet montre tout le monde, comptes bloqués compris.
+        if (filter_var(ParametreUnique::valeur($request->input('filter.assignable')), FILTER_VALIDATE_BOOLEAN)) {
+            $base->assignableAt((int) $agency->id);
+        }
         $profils = ServiceProviderProfile::buildQuery($base, $request)
             ->defaultSort('-created_at')
             // TCK-597 (ADR-0043 §2) — la note moyenne des seuls avis approuvés, lue à la demande.
@@ -120,13 +125,19 @@ class ServiceProviderProfileController extends Controller
             ksort($tradeCounts);
         }
 
+        // TCK-4052 — les prestataires que l'agence a mis en pause, hors du carnet par défaut : le filtre qui permet de les
+        // reprendre n'existe que s'il y en a. Le brouillon `paused` est une invitation, pas une pause.
+        $enPause = $this->scopeForAgency($agency, [CollaborationStatus::Paused->value])
+            ->where('service_provider_profiles.status', ServiceProviderProfileStatus::Active->value)
+            ->count();
+
         return $this->paginated(
             $paginator,
             [
                 ...$invitationsDeLaPage->all(),
                 ...ServiceProviderDirectoryResource::collection($modeles)->toArray($request),
             ],
-            ['zones' => $zones, 'trade_counts' => (object) $tradeCounts],
+            ['zones' => $zones, 'trade_counts' => (object) $tradeCounts, 'paused_count' => $enPause],
         );
     }
 

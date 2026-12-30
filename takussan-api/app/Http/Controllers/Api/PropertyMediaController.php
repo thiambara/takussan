@@ -12,10 +12,13 @@ use App\Services\Property\PropertyRewriteModeration;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Spatie\Image\Exceptions\CouldNotLoadImage;
+use Spatie\Image\Exceptions\UnsupportedImageFormat;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class PropertyMediaController extends Controller
@@ -44,8 +47,8 @@ class PropertyMediaController extends Controller
         foreach (array_values($request->file('photos', [])) as $index => $photo) {
             $media = $this->addPhoto($property, $photo);
 
-            if ($media === null) {
-                $failed["photos.{$index}"] = [__('errors.media.photo_unprocessable')];
+            if (is_string($media)) {
+                $failed["photos.{$index}"] = [__('errors.media.'.$media)];
 
                 continue;
             }
@@ -83,8 +86,14 @@ class PropertyMediaController extends Controller
      * Le répertoire temporaire de conversion (une copie de l'original privé) n'est supprimé par
      * Spatie qu'en cas de succès (`FileManipulator::performConversions`), sous un nom aléatoire :
      * on le loge dans un parent propre à cette photo, qu'on supprime quoi qu'il arrive.
+     *
+     * TCK-3272 (P272.07) — `photo_unprocessable` ne dit que le refus du décodeur. Toute autre erreur est
+     * une panne d'enregistrement : dite comme telle, et rapportée, sans quoi l'équipe ignorait que le
+     * disque refusait les écritures.
+     *
+     * @return Media|string le média, ou le code de l'échec (`errors.media.*`)
      */
-    private function addPhoto(Property $property, UploadedFile $photo): ?Media
+    private function addPhoto(Property $property, UploadedFile $photo): Media|string
     {
         $uuid = (string) Str::uuid();
         $previousTemp = config('media-library.temporary_directory_path');
@@ -95,10 +104,16 @@ class PropertyMediaController extends Controller
             return $property->addMedia($photo)
                 ->withProperties(['uuid' => $uuid])
                 ->toMediaCollection('photos');
-        } catch (\Throwable) {
-            Media::query()->where('uuid', $uuid)->first()?->delete();
+        } catch (\Throwable $e) {
+            // Le disque en panne peut refuser l'effacement aussi : la ligne est déjà partie, le lot continue.
+            rescue(fn () => Media::query()->where('uuid', $uuid)->first()?->delete());
 
-            return null;
+            if ($e instanceof CouldNotLoadImage || $e instanceof UnsupportedImageFormat) {
+                return 'photo_unprocessable';
+            }
+            report($e);
+
+            return 'photo_storage_failed';
         } finally {
             config(['media-library.temporary_directory_path' => $previousTemp]);
             File::deleteDirectory($temp);
@@ -165,18 +180,35 @@ class PropertyMediaController extends Controller
         return $this->json(['message' => 'deleted'], 204);
     }
 
+    /**
+     * TCK-3822 (P330.09) — le geste (`media_id`, `position`) s'applique à l'ordre enregistré, jamais à celui que
+     * l'écran a lu : la photo qu'un autre vient de mettre en tête y reste. L'ordre entier (`order`) reste admis, et
+     * les photos qu'il ne nomme pas passent à la suite. Les rangs sont refaits de 1 à n dans les deux cas.
+     */
     public function reorder(ReorderPropertyMediaRequest $request, Property $property): JsonResponse
     {
-
         $data = $request->validated();
 
-        // TCK-892 (P10.09) — sans toucher `updated_at` : `version_urls` en fait le `?v=` de chaque
-        // URL, et déplacer une photo en changeait l'URL sans changer le fichier (défaut de cache).
-        $mediaCollection = $property->getMedia('photos');
-        Media::withoutTimestamps(function () use ($data, $mediaCollection): void {
-            foreach ($data['order'] as $position => $mediaId) {
-                $mediaCollection->firstWhere('id', $mediaId)?->update(['order_column' => $position + 1]);
+        DB::transaction(function () use ($data, $property): void {
+            Property::query()->whereKey($property->getKey())->lockForUpdate()->first();
+            $photos = $property->media()->where('collection_name', 'photos')->orderBy('order_column')->orderBy('id')->get()->keyBy('id');
+
+            $ordre = $photos->keys();
+            if (isset($data['order'])) {
+                $nommees = collect($data['order'])->map(intval(...))->unique()->intersect($ordre);
+                $ordre = $nommees->concat($ordre->diff($nommees));
+            } elseif ($ordre->contains((int) $data['media_id'])) {
+                $ordre = $ordre->reject(fn (int $id): bool => $id === (int) $data['media_id'])->values();
+                $ordre->splice((int) $data['position'] - 1, 0, [(int) $data['media_id']]);
             }
+
+            // TCK-892 (P10.09) — sans toucher `updated_at` : `version_urls` en fait le `?v=` de chaque
+            // URL, et déplacer une photo en changeait l'URL sans changer le fichier (défaut de cache).
+            Media::withoutTimestamps(function () use ($ordre, $photos): void {
+                foreach ($ordre->values() as $rang => $id) {
+                    $photos[$id]->update(['order_column' => $rang + 1]);
+                }
+            });
         });
 
         return $this->json(['message' => 'reordered']);

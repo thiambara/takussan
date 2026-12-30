@@ -18,13 +18,16 @@ use App\Models\PlatformPayout;
 use App\Models\Property;
 use App\Models\PropertyBoost;
 use App\Models\User;
+use App\Services\Admin\NominationDAdministrateur;
 use App\Services\Agency\AgencyAttention;
+use App\Services\Agency\TempsDeSuspension;
 use App\Services\Audit\ActivityLabels;
 use App\Services\Billing\QuotaResolver;
 use App\Services\Credits\CreditLedger;
 use App\Services\Dashboard\AgencyRevenue;
 use App\Services\Dashboard\CollectedPayments;
 use App\Services\Kyc\AgencyKycState;
+use App\Services\Payout\PayoutCalculator;
 use App\Services\Privacy\PersonalDataAccessLogger;
 use App\Support\Http\ParametreUnique;
 use App\Support\Masking;
@@ -118,12 +121,13 @@ class AgencyDetailController extends Controller
             'plan' => $plan,
             'pending_decisions' => $decisions,
             'legal' => $legal,
-        ];
+            // TCK-3738 — aucun administrateur ne peut ouvrir de session : la console peut en nommer un.
+        ] + ($superAdmin ? ['without_administrator' => NominationDAdministrateur::attendue($agency)] : []);
     }
 
     /**
      * TCK-600 (ADR-0048) — une agence suspendue l'affiche avec son motif et sa date : ceux de la
-     * dernière suspension journalisée. `null` hors suspension.
+     * suspension en cours. `null` hors suspension.
      *
      * @return array{reason: string|null, suspended_at: string|null}|null
      */
@@ -133,16 +137,11 @@ class AgencyDetailController extends Controller
             return null;
         }
 
-        $activite = Activity::query()
-            ->where('subject_type', $agency->getMorphClass())
-            ->where('subject_id', $agency->getKey())
-            ->where('event', 'super_admin_agency_suspended')
-            ->latest('id')
-            ->first();
+        $enCours = app(TempsDeSuspension::class)->enCours($agency);
 
         return [
-            'reason' => $activite?->properties['reason'] ?? null,
-            'suspended_at' => $this->instant($activite?->created_at),
+            'reason' => $enCours?->reason,
+            'suspended_at' => $this->instant($enCours?->started_at),
         ];
     }
 
@@ -188,7 +187,10 @@ class AgencyDetailController extends Controller
                 'transactions_30d' => $this->transactionsDepuis($agencyId, $since),
                 // TCK-3080 — la MÊME fonction que la colonne `revenue_30d` de la liste des agences ({@see AgencyRevenue}) :
                 // loyers, réservations et pénalités réglées (P206.02), une seule définition.
+                // P268.06 — dans la devise de l'agence ; une autre devise suit dans `other_currencies`.
+                'currency' => PayoutCalculator::agencyCurrency($agency)->value,
                 'revenue_30d' => round((float) AgencyRevenue::last30DaysOf($agencyId), 2),
+                ...(AgencyRevenue::otherCurrencies([$agencyId], $since, 'revenue_30d')[$agencyId] ?? []),
                 // TCK-1116 (P94.01) — `MAX(paid_at)` sort de PostgreSQL sans fuseau (`2026-10-18 21:54:01`),
                 // que le front lirait dans le fuseau du navigateur : un instant ADR-0018.
                 'last_platform_payment_at' => $lastPaidAt?->utc()->format(DATE_ATOM),
@@ -203,10 +205,10 @@ class AgencyDetailController extends Controller
      */
     private function transactionsDepuis(int $agencyId, DateTimeInterface $since): int
     {
-        $loyers = CollectedPayments::leaseIncome($this->leasePaymentsOf($agencyId))
+        $loyers = CollectedPayments::recuesParLAgence(CollectedPayments::leaseIncome($this->leasePaymentsOf($agencyId)))
             ->where('lease_payments.paid_at', '>=', $since)
             ->count();
-        $reservations = CollectedPayments::bookingIncome($this->bookingPaymentsOf($agencyId))
+        $reservations = CollectedPayments::recuesParLAgence(CollectedPayments::bookingIncome($this->bookingPaymentsOf($agencyId)))
             ->where('booking_payments.paid_at', '>=', $since)
             ->count();
 
@@ -228,17 +230,25 @@ class AgencyDetailController extends Controller
         $enAttente = PlatformPayout::query()
             ->where('agency_id', $agencyId)
             ->whereIn('status', [PlatformPayoutStatus::Pending->value, PlatformPayoutStatus::Approved->value, PlatformPayoutStatus::Processing->value])
-            ->sum('net_amount');
+            ->toBase()
+            ->selectRaw('currency, SUM(net_amount) AS total')
+            ->groupBy('currency')
+            ->pluck('total', 'currency');
+        $currency = PayoutCalculator::agencyCurrency($agency)->value;
         $dernierVersement = PlatformPayout::query()->where('agency_id', $agencyId)->paid()->max('processed_at');
 
         return $this->json([
             'data' => [
+                // P268.06 — chaque montant dans la devise de l'agence ; une autre devise suit dans `other_currencies`.
+                'currency' => $currency,
                 'payments_30d' => [
                     'count' => $this->transactionsDepuis($agencyId, $since),
                     'amount' => AgencyRevenue::last30DaysOf($agencyId),
+                    ...(AgencyRevenue::otherCurrencies([$agencyId], $since, 'amount')[$agencyId] ?? []),
                 ],
                 'payouts' => [
-                    'pending_amount' => AgencyRevenue::decimal($enAttente),
+                    'pending_amount' => AgencyRevenue::decimal($enAttente[$currency] ?? 0),
+                    ...AgencyRevenue::others($enAttente->all(), $currency, 'pending_amount'),
                     'last_paid_at' => $this->instant($dernierVersement ? Carbon::parse($dernierVersement) : null),
                 ],
                 'credits_balance' => app(CreditLedger::class)->balance($agency),
@@ -309,6 +319,7 @@ class AgencyDetailController extends Controller
         'kyc_submitted' => 'kyc',
         'kyc_verified' => 'all',
         'kyc_rejected' => 'kyc',
+        'kyc_reopened' => 'kyc',
         'kyc_expired' => 'all',
         'super_admin_kyc_reminded' => 'kyc',
         // Passages en agence.
@@ -320,6 +331,9 @@ class AgencyDetailController extends Controller
         // Suspensions et levées ; vérifications passées (TCK-3080 : leurs routes sont retirées, l'histoire reste).
         'super_admin_agency_suspended' => 'all',
         'super_admin_agency_reinstated' => 'all',
+        // TCK-3738 — rouverte, et l'administrateur que la console lui a donné.
+        'super_admin_agency_reopened' => 'all',
+        'super_admin_agency_admin_named' => 'super_admin',
         'super_admin_agency_verified' => 'all',
         'super_admin_agency_unverified' => 'all',
         // Plans et clôtures.
@@ -332,6 +346,8 @@ class AgencyDetailController extends Controller
     private const HISTORY_DETAIL = [
         'super_admin_agency_suspended' => ['reason'],
         'super_admin_agency_reinstated' => ['reason'],
+        'super_admin_agency_reopened' => ['reason'],
+        'super_admin_agency_admin_named' => ['reason'],
         'super_admin_subscription_cancelled' => ['reason'],
         'super_admin_subscription_assigned' => ['plan_id'],
         'kyc_expired' => ['expires_at'],

@@ -13,9 +13,11 @@ use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
 use App\Models\User;
 use App\Services\Inventory\GestesDeLEtatDesLieux;
+use App\Services\Inventory\InventorySignatureService;
 use App\Services\Model\InventoryService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
+use Tests\Concerns\CreatesAgencyMembers;
 use Tests\TestCase;
 
 /**
@@ -26,7 +28,7 @@ use Tests\TestCase;
  */
 class InventoryGestesTest extends TestCase
 {
-    use RefreshDatabase;
+    use CreatesAgencyMembers, RefreshDatabase;
 
     private User $bailleur;
 
@@ -123,7 +125,7 @@ class InventoryGestesTest extends TestCase
         Inventory::query()->whereKey($etat->id)->update(['status' => InventoryStatus::Disputed->value]);
 
         try {
-            app(InventoryService::class)->submit($perime);
+            app(InventoryService::class)->submit($perime, $this->locataire);
             $this->fail('Un état des lieux contesté ne s\'envoie pas en signature.');
         } catch (ApiError $e) {
             $this->assertSame(422, $e->getStatusCode());
@@ -149,5 +151,24 @@ class InventoryGestesTest extends TestCase
 
         $this->assertFalse($this->fiche($this->bailleur, $etat)['abilities']['update']);
         $this->postJson("/api/inventories/{$etat->id}/submit")->assertForbidden();
+    }
+
+    /** P386.04 (TCK-4086) — l'état des lieux du logement qu'il loue : un membre de l'agence le signe en locataire, et ne le rédige ni ne signe pour le bailleur. */
+    public function test_le_personnel_locataire_ne_redige_pas_son_propre_etat_des_lieux(): void
+    {
+        $admin = $this->agencyAdmin($this->bail->agency);
+        $collegue = $this->agencyAdmin($this->bail->agency);
+        $this->bail->tenant->update(['user_id' => $admin->id]);
+        $etat = $this->etat(['conducted_by' => $admin->id])->fresh();
+        $signature = app(InventorySignatureService::class);
+
+        $this->assertFalse($admin->can('update', $etat));
+        $this->assertFalse($admin->can('returnToDraft', $etat));
+        Sanctum::actingAs($admin);
+        $this->assertSame([true, false], [$signature->canSignAs($etat, $admin, 'tenant'), $signature->canSignAs($etat, $admin, 'landlord')]);
+
+        Sanctum::actingAs($collegue);
+        $this->assertTrue($collegue->can('update', $etat));
+        $this->assertTrue($signature->canSignAs($etat, $collegue, 'landlord'));
     }
 }

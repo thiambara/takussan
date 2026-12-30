@@ -2,8 +2,11 @@
 
 namespace Tests\Feature\Public;
 
+use App\Models\Agency;
 use App\Models\Enums\CollaboratorRole;
 use App\Models\Enums\PropertyStatus;
+use App\Models\Profiles\AgencyAdminProfile;
+use App\Models\Profiles\AgentProfile;
 use App\Models\Property;
 use App\Models\PropertyCollaborator;
 use App\Models\User;
@@ -104,11 +107,11 @@ class PropertyConversationResolveTest extends TestCase
         $owner = User::factory()->create();
         $agent = User::factory()->create();
         $property = Property::factory()->published()->create(['user_id' => $owner->id]);
+        AgentProfile::factory()->create(['user_id' => $agent->id, 'agency_id' => $property->agency_id]);
         PropertyCollaborator::create([
             'property_id' => $property->id,
             'user_id' => $agent->id,
             'role' => CollaboratorRole::Agent->value,
-            'accepted_at' => now(),
         ]);
         Sanctum::actingAs(User::factory()->create());
 
@@ -129,6 +132,76 @@ class PropertyConversationResolveTest extends TestCase
             ->assertJsonPath('data.conversation_id', null);
     }
 
+    /** @return array{0: Agency, 1: User, 2: Property} */
+    private function bienDAgence(): array
+    {
+        $agency = Agency::factory()->create();
+        $bailleur = User::factory()->withOwnerProfile($agency)->create();
+        $property = Property::factory()->published()->create(['user_id' => $bailleur->id, 'agency_id' => $agency->id]);
+
+        return [$agency, $bailleur, $property];
+    }
+
+    private function placeDe(User $user, Property $property): array
+    {
+        Sanctum::actingAs($user);
+
+        return $this->getJson("/api/public/properties/{$property->slug}/conversation")
+            ->assertOk()->json('data');
+    }
+
+    public function test_the_owner_is_told_the_property_is_his(): void
+    {
+        [, $bailleur, $property] = $this->bienDAgence();
+
+        $place = $this->placeDe($bailleur, $property);
+        $this->assertTrue($place['is_owner']);
+        $this->assertFalse($place['can_record_booking']);
+    }
+
+    /** L'hôte individuel est bailleur ET personnel de son agence : le bien est le sien d'abord, la réservation l'y refuse. */
+    public function test_an_individual_host_is_the_owner_before_being_staff(): void
+    {
+        [$agency, $bailleur, $property] = $this->bienDAgence();
+        AgencyAdminProfile::factory()->create(['user_id' => $bailleur->id, 'agency_id' => $agency->id]);
+
+        $place = $this->placeDe($bailleur, $property);
+        $this->assertTrue($place['is_owner']);
+        $this->assertFalse($place['can_record_booking']);
+    }
+
+    public function test_the_staff_of_the_agency_is_told_it_can_record_a_booking(): void
+    {
+        [$agency, , $property] = $this->bienDAgence();
+
+        $place = $this->placeDe(User::factory()->withAgentProfile($agency)->create(), $property);
+        $this->assertFalse($place['is_owner']);
+        $this->assertTrue($place['can_record_booking']);
+    }
+
+    /** `properties.user_id` est le créateur (TCK-1718) : l'agent qui a saisi le bien n'en est pas le propriétaire. */
+    public function test_the_agent_who_created_the_property_is_not_told_it_is_his(): void
+    {
+        $agency = Agency::factory()->create();
+        $agent = User::factory()->withAgentProfile($agency)->create();
+        $property = Property::factory()->published()->create(['user_id' => $agent->id, 'agency_id' => $agency->id]);
+
+        $place = $this->placeDe($agent, $property);
+        $this->assertFalse($place['is_owner']);
+        $this->assertTrue($place['can_record_booking']);
+    }
+
+    public function test_any_other_account_is_neither(): void
+    {
+        [, , $property] = $this->bienDAgence();
+
+        foreach ([User::factory()->create(), User::factory()->withAgentProfile(Agency::factory()->create())->create()] as $autre) {
+            $place = $this->placeDe($autre, $property);
+            $this->assertFalse($place['is_owner']);
+            $this->assertFalse($place['can_record_booking']);
+        }
+    }
+
     /**
      * AC6 — la résolution et la livraison doivent nommer le MÊME destinataire. Deux calculs
      * séparés ouvriraient un fil et déposeraient le message dans un autre ; c'est le motif
@@ -139,11 +212,11 @@ class PropertyConversationResolveTest extends TestCase
         $owner = User::factory()->create();
         $agent = User::factory()->create();
         $property = Property::factory()->published()->create(['user_id' => $owner->id]);
+        AgentProfile::factory()->create(['user_id' => $agent->id, 'agency_id' => $property->agency_id]);
         PropertyCollaborator::create([
             'property_id' => $property->id,
             'user_id' => $agent->id,
             'role' => CollaboratorRole::Agent->value,
-            'accepted_at' => now(),
         ]);
         $user = User::factory()->create();
         Sanctum::actingAs($user);

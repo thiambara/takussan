@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /** TCK-2621 — `patchActiveProfile` envoie `remember` quand l'appelant le donne, et rien sinon. */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 

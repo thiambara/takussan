@@ -11,9 +11,12 @@ use App\Models\Enums\PaymentStatus;
 use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\User;
+use App\Services\Admin\TempsDeMaintenance;
 use App\Services\Dashboard\CollectedPayments;
+use App\Services\Lease\LateFeeCalculator;
 use App\Services\Messaging\FilDeLObjet;
 use App\Services\Model\LeasePaymentService;
+use App\Services\Model\LeaseService;
 use App\Services\Model\NotificationService;
 use App\Services\Notifications\ContactSansCompte;
 use App\Services\Notifications\NotificationRenderer;
@@ -22,6 +25,7 @@ use App\Services\Payments\LeasePaymentLinkService;
 use App\Services\Payments\NextDueNotice;
 use App\Services\Payments\PaymentGatewayService;
 use App\Services\Property\PrimaryPropertyContact;
+use App\Services\Webhooks\PaiementsEnAttenteDeRejeu;
 use Carbon\CarbonInterface;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -31,6 +35,7 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * Relances d'échéances de loyer — chaque jour à 08:00 (`routes/console.php`).
@@ -42,6 +47,9 @@ use Illuminate\Support\Facades\Log;
  *     bail sans pénalité n'était jamais relancé, et un bail à délai de grâce manquait J+1.
  *     J-3 sur `due_date = today + 3` ; retard sur `due_date ∈ {today - 1, today - 7}`. Un jalon
  *     manqué se rattrape pendant `CATCH_UP_DAYS` jours (TCK-739).
+ *     P324.08 (ADR-0152 § 6, TCK-3764) — un loyer échu AVANT le jour de la signature n'a ni J+1 ni J+7 : le locataire
+ *     ne pouvait pas le payer à temps. Le dernier d'entre eux se relance une fois, `AFTER_SIGNATURE_DAYS` jours après
+ *     la signature ; les plus anciens restent sans relance automatique.
  *   · **Montant.** Le solde (`remaining_amount`), pas `amount` — une échéance partiellement
  *     payée annonçait la somme entière. Au locataire, ce que son lien encaisse
  *     (`PaymentGatewayService::amountDue()`, pénalité comprise si l'agence l'encaisse en ligne —
@@ -53,6 +61,10 @@ use Illuminate\Support\Facades\Log;
  *     (`overdue_digest`, TCK-2806).
  *   · **Pas de doublon.** Un marqueur par jalon dans `metadata`, posé sous verrou de ligne
  *     comme `SendPropertyVisitReminders` : un second passage le même jour n'envoie rien.
+ *
+ * TCK-3344 (P282.02) — un échec ne coûte que l'envoi qui l'a levé ({@see isoler()}) : les autres
+ * destinataires, les échéances suivantes et les récapitulatifs partent au même passage, puis la tâche
+ * finit en échec. Le nouvel essai ne reprend que ce qui n'a pas pu être réservé.
  *
  * TCK-2679 (ADR-0100 § 6) — les charges du bail sont appelées à côté du loyer, à la même date : les
  * échéances d'un même bail et d'une même date partent dans UNE relance, pour leur solde cumulé. Un
@@ -76,17 +88,43 @@ class SendLeasePaymentReminders implements ShouldQueue
      */
     public const CATCH_UP_DAYS = 3;
 
+    /** ADR-0152 § 6 — le seul jalon d'un loyer échu avant la signature, compté depuis elle. */
+    public const AFTER_SIGNATURE_DAYS = 7;
+
+    public const AFTER_SIGNATURE_MILESTONE = 'signed_'.self::AFTER_SIGNATURE_DAYS;
+
+    /** Échue avant le jour de la signature du bail. Nul (bail sans signature datée) : non. */
+    private const ECHUE_AVANT_LA_SIGNATURE_SQL = 'lease_payments.due_date < CAST(leases.signed_at AS date)';
+
+    private ?Throwable $premierEchec = null;
+
+    /**
+     * Les échéances dont le paiement, reçu, n'est pas encore traité (TCK-3486, TCK-3737).
+     *
+     * @var list<int>
+     */
+    private array $payeesEnAttente = [];
+
     public function handle(NotificationService $notifications): void
     {
+        $this->premierEchec = null;
+
+        // TCK-3486 (P294.01, ADR-0147) — payer est refusé pendant la fenêtre : on n'y invite personne. Un jalon manqué part
+        // au passage suivant ({@see CATCH_UP_DAYS}).
+        if (app(TempsDeMaintenance::class)->fenetreOuverte()) {
+            return;
+        }
+        $this->payeesEnAttente = app(PaiementsEnAttenteDeRejeu::class)->echeances();
+
         foreach ($this->claim(now()->addDays(self::DUE_SOON_DAYS), 'due_soon') as $dues) {
             $payment = $dues[0];
             // TCK-2961 — l'échéance parle dans la salle du bail, sous le même marqueur que la relance.
             self::parlerDansLeFil($payment, 'lease_payment.due_soon', ['due_date' => $payment->due_date?->toDateString()]);
-            $this->notifyTenant($notifications, $dues, NotificationCode::LeasePaymentDueSoon, [
+            $this->isoler($dues, fn () => $this->notifyTenant($notifications, $dues, NotificationCode::LeasePaymentDueSoon, [
                 'amount' => $this->remaining($dues, $this->payableAmount(...)),
                 'due_date' => $payment->due_date?->toDateString(),
                 'property' => $payment->lease?->property?->title,
-            ] + $this->detail($dues, $this->payableAmount(...)));
+            ] + $this->detail($dues, $this->payableAmount(...))));
         }
 
         /**
@@ -94,11 +132,12 @@ class SendLeasePaymentReminders implements ShouldQueue
          * agences en reçoit deux, chacun avec le compte, le total et l'agence de sa page `/app/payments`
          * (qui filtre sur `leases.agency_id`). Indexé par agent seul, il mêlait les deux agences.
          *
-         * @var array<string, array{agent: User, agency: int, count: int, total: float, currency: ?Currency}> $digests
+         * @var array<string, array{agent: User, agency: int, count: int, totals: array<string, float>}> $digests
          */
         $digests = [];
-        foreach (self::OVERDUE_DAYS as $offset) {
-            foreach ($this->claim(now()->subDays($offset), "overdue_{$offset}") as $dues) {
+        foreach ([...self::OVERDUE_DAYS, null] as $offset) {
+            $retards = $offset === null ? $this->claimAfterSignature() : $this->claim(now()->subDays($offset), "overdue_{$offset}");
+            foreach ($retards as $dues) {
                 $payment = $dues[0];
                 $days = (int) $payment->due_date->diffInDays(now(), true);
                 $lease = $payment->lease;
@@ -109,44 +148,90 @@ class SendLeasePaymentReminders implements ShouldQueue
                 // TCK-2961 — une fois par jalon : `claim()` ne rend l'échéance qu'à son premier passage.
                 self::parlerDansLeFil($payment, 'lease_payment.overdue', ['due_date' => $payment->due_date->toDateString(), 'days_late' => $days]);
 
-                $this->notifyTenant($notifications, $dues, NotificationCode::LeasePaymentOverdue, [
+                // Compté AVANT les envois (TCK-3344) : l'échéance est réservée, aucun essai suivant ne la reverra.
+                $this->isoler($dues, function () use ($dues, $amount, &$digests): void {
+                    $this->compterAuRecapitulatif($dues, (float) $amount['amount'], $digests);
+                });
+
+                $this->isoler($dues, fn () => $this->notifyTenant($notifications, $dues, NotificationCode::LeasePaymentOverdue, [
                     'amount' => $this->remaining($dues, $this->payableAmount(...)),
                     'days' => $days,
                     'due_date' => $payment->due_date->toDateString(),
                     'property' => $lease?->property?->title,
-                ] + $this->detail($dues, $this->payableAmount(...)));
+                ] + $this->detail($dues, $this->payableAmount(...))));
 
                 $landlord = $lease?->landlord;
                 if ($landlord) {
-                    $notifications->send($landlord, NotificationCode::LeasePaymentOverdueLandlord, [
+                    $this->isoler($dues, fn () => $notifications->send($landlord, NotificationCode::LeasePaymentOverdueLandlord, [
                         'amount' => $amount,
                         'days' => $days,
                         'property' => $lease->property?->title,
                         'tenant' => trim(($lease->tenant?->first_name ?? '').' '.($lease->tenant?->last_name ?? '')),
-                    ] + $detail, NotificationTarget::of('lease', $lease->id), agencyId: self::agenceDuBail($lease));
-                }
-
-                // L'agent : le contact principal du bien, quand ce n'est pas le bailleur lui-même.
-                // TCK-2806 — un bail sans agence (bailleur direct) n'a pas de page de section
-                // d'agence où mener : pas de récapitulatif.
-                $agence = self::agenceDuBail($lease);
-                $agent = $agence !== null && $lease?->property ? PrimaryPropertyContact::for($lease->property) : null;
-                if ($agent && $agent->id !== $landlord?->id) {
-                    $cle = $agent->id.'|'.$agence;
-                    $digests[$cle] ??= ['agent' => $agent, 'agency' => $agence, 'count' => 0, 'total' => 0.0, 'currency' => $payment->currency];
-                    // Le récapitulatif compte des ÉCHÉANCES : une relance fusionnée (TCK-2679) en porte
-                    // plusieurs.
-                    $digests[$cle]['count'] += count($dues);
-                    $digests[$cle]['total'] += (float) $amount['amount'];
+                    ] + $detail, NotificationTarget::of('lease', $lease->id), agencyId: self::agenceDuBail($lease)));
                 }
             }
         }
 
         foreach ($digests as $digest) {
-            $notifications->send($digest['agent'], NotificationCode::LeasePaymentOverdueDigest, [
+            $this->isoler([], fn () => $notifications->send($digest['agent'], NotificationCode::LeasePaymentOverdueDigest, [
                 'count' => $digest['count'],
-                'total' => NotificationRenderer::money($digest['total'], $digest['currency']),
-            ], NotificationTarget::of('payments')->forAgency($digest['agency']));
+                'total' => NotificationRenderer::moneyByCurrency($digest['totals'], isset($digest['totals'][Currency::default()->value]) ? Currency::default()->value : (string) array_key_first($digest['totals'])),
+            ], NotificationTarget::of('payments')->forAgency($digest['agency'])));
+        }
+
+        if ($this->premierEchec !== null) {
+            throw $this->premierEchec;
+        }
+    }
+
+    /**
+     * L'agent : le contact principal du bien, quand ce n'est pas le bailleur lui-même. TCK-2806 — un bail
+     * sans agence (bailleur direct) n'a pas de page de section d'agence où mener : pas de récapitulatif.
+     *
+     * @param  non-empty-list<LeasePayment>  $dues
+     * @param  array<string, array{agent: User, agency: int, count: int, totals: array<string, float>}>  $digests
+     */
+    private function compterAuRecapitulatif(array $dues, float $amount, array &$digests): void
+    {
+        $lease = $dues[0]->lease;
+        $agence = self::agenceDuBail($lease);
+        $agent = $agence !== null && $lease?->property ? PrimaryPropertyContact::for($lease->property) : null;
+        if ($agent === null || $agent->id === $lease->landlord?->id) {
+            return;
+        }
+
+        $cle = $agent->id.'|'.$agence;
+        $digests[$cle] ??= ['agent' => $agent, 'agency' => $agence, 'count' => 0, 'totals' => []];
+        // Le récapitulatif compte des ÉCHÉANCES : une relance fusionnée (TCK-2679) en porte plusieurs.
+        $digests[$cle]['count'] += count($dues);
+        // TCK-4065 — chaque devise à part : 900 € et 300 000 F faisaient « 300 900 ».
+        $devise = ($dues[0]->currency ?? Currency::default())->value;
+        $digests[$cle]['totals'][$devise] = ($digests[$cle]['totals'][$devise] ?? 0.0) + $amount;
+    }
+
+    /**
+     * TCK-3344 (P282.02) — joue un envoi ou une réservation sans laisser son échec arrêter la suite :
+     * rapporté avec ses échéances, il est gardé pour mettre la tâche en échec une fois tout parti.
+     *
+     * @template T
+     *
+     * @param  list<LeasePayment>  $dues
+     * @param  \Closure(): T  $geste
+     * @return T|null
+     */
+    private function isoler(array $dues, \Closure $geste): mixed
+    {
+        try {
+            return $geste();
+        } catch (Throwable $e) {
+            $this->premierEchec ??= $e;
+            report($e);
+            Log::error('[lease-reminders] étape en échec, la suite continue', [
+                'lease_payment_ids' => array_map(fn (LeasePayment $due): int => $due->id, $dues),
+                'exception' => $e::class,
+            ]);
+
+            return null;
         }
     }
 
@@ -178,6 +263,8 @@ class SendLeasePaymentReminders implements ShouldQueue
      * Les échéances ouvertes dont le jalon tombait aujourd'hui (`$dueDate`) ou dans les
      * `CATCH_UP_DAYS` jours précédents (TCK-739), et pas encore relancées pour ce jalon.
      *
+     * ADR-0152 § 6 (TCK-3764) — au jalon de retard, jamais une échéance d'avant la signature ({@see claimAfterSignature()}).
+     *
      * TCK-740 (P05.03) — rendues UNE À UNE, chacune réservée sous verrou de ligne juste avant
      * d'être rendue : deux passages concurrents ne relancent pas deux fois la même échéance, et
      * un envoi qui lève ne laisse pas marquées, sans envoi, celles qui le suivent.
@@ -190,29 +277,72 @@ class SendLeasePaymentReminders implements ShouldQueue
      */
     private function claim(CarbonInterface $dueDate, string $milestone): \Generator
     {
-        $key = "reminder_{$milestone}_sent_at";
-        $candidates = self::remindable()
+        return $this->reserver(self::remindable()
             ->whereDate('due_date', '<=', $dueDate->toDateString())
             ->whereDate('due_date', '>=', $dueDate->copy()->subDays(self::CATCH_UP_DAYS)->toDateString())
+            ->when($milestone !== 'due_soon', fn (Builder $q) => $q
+                ->whereDoesntHave('lease', fn (Builder $bail) => $bail->whereRaw(self::ECHUE_AVANT_LA_SIGNATURE_SQL))), $milestone);
+    }
+
+    /**
+     * ADR-0152 § 6 (P324.08, TCK-3764) — la dernière échéance d'avant la signature (le loyer et ses charges de même date), si
+     * elle est encore ouverte, une fois, sept jours après la signature. Payée, elle ne laisse pas sa place à une plus ancienne.
+     *
+     * @return \Generator<int, non-empty-list<LeasePayment>>
+     */
+    private function claimAfterSignature(): \Generator
+    {
+        $jour = now()->subDays(self::AFTER_SIGNATURE_DAYS);
+        $derniere = LeasePayment::query()->from('lease_payments as d')
+            ->selectRaw('MAX(d.due_date)')
+            ->whereColumn('d.lease_id', 'leases.id')
+            ->whereIn('d.payment_type', [LeasePaymentType::Rent->value, LeasePaymentType::Charges->value])
+            ->where('d.status', '!=', PaymentStatus::Cancelled->value)
+            ->whereNull('d.deleted_at')
+            ->whereRaw('d.due_date < CAST(leases.signed_at AS date)')
+            ->withoutGlobalScopes();
+
+        return $this->reserver(self::remindable()
+            ->whereHas('lease', fn (Builder $bail) => $bail
+                ->whereDate('signed_at', '<=', $jour->toDateString())
+                ->whereDate('signed_at', '>=', $jour->copy()->subDays(self::CATCH_UP_DAYS)->toDateString())
+                ->where('lease_payments.due_date', '=', $derniere)), self::AFTER_SIGNATURE_MILESTONE);
+    }
+
+    /**
+     * @param  Builder<LeasePayment>  $echeances
+     * @return \Generator<int, non-empty-list<LeasePayment>>
+     */
+    private function reserver(Builder $echeances, string $milestone): \Generator
+    {
+        $key = "reminder_{$milestone}_sent_at";
+        $candidates = $this->isoler([], fn () => $echeances
             ->with([
                 'lease.tenant.user',
                 'lease.landlord',
                 ...array_map(fn (string $relation) => "lease.property.{$relation}", PrimaryPropertyContact::eagerLoads()),
             ])
+            ->whereNotIn('id', $this->payeesEnAttente)
             ->orderBy('id')
-            ->get();
+            ->get()) ?? [];
+
+        // TCK-3488 (P294.05) — un retard ne se relance pas dans le jour de grâce qu'une maintenance a rendu : le jalon part après.
+        $calculateur = app(LateFeeCalculator::class);
+        $candidates = collect($candidates)->reject(fn (LeasePayment $payment): bool => $milestone !== 'due_soon'
+            && empty(($payment->metadata ?? [])[$key])
+            && $calculateur->dansUnJourDeGraceRendu($payment, now()));
 
         $groups = $candidates->groupBy(fn (LeasePayment $payment) => $payment->lease_id.'|'.$payment->due_date?->toDateString());
 
         foreach ($groups as $group) {
             $claimed = $group
-                ->filter(fn (LeasePayment $payment) => $this->claimOne($payment, $key))
+                ->filter(fn (LeasePayment $payment) => $this->isoler([$payment], fn () => $this->claimOne($payment, $key)) === true)
                 ->sortBy(fn (LeasePayment $payment) => $payment->payment_type === LeasePaymentType::Rent ? 0 : 1)
                 ->values()
                 ->all();
 
             if ($claimed !== []) {
-                yield $claimed;
+                yield from self::parRelance($claimed);
             }
         }
     }
@@ -253,34 +383,43 @@ class SendLeasePaymentReminders implements ShouldQueue
      * TCK-2706 (voie 2 du porteur, 2026-11-11) — le détail d'une relance qui porte des charges : le
      * solde du loyer (`rent`) et celui des charges (`charges`), qui font choisir le texte « loyer et
      * charges » ou « charges » ({@see NotificationCode::variant()}). Vide — le texte du loyer
-     * d'aujourd'hui, octet pour octet — pour un loyer seul, et pour un groupe qui porte autre chose
-     * que le loyer et les charges, ou deux échéances d'un même type : ces textes ne sauraient pas le
-     * dire, ni la relance donner un lien à chacune.
+     * d'aujourd'hui, octet pour octet — pour un loyer seul. TCK-4058 — toute autre échéance (une
+     * régularisation, une pénalité posée à la main) part seule ({@see parRelance()}) et dit sa nature.
      *
-     * @param  non-empty-list<LeasePayment>  $dues
+     * @param  non-empty-list<LeasePayment>  $dues  un groupe de {@see parRelance()}
      * @param  \Closure(LeasePayment): float  $montant  {@see dueAmount()} ou {@see payableAmount()}
-     * @return array<string, array{amount: string, currency: string}>
+     * @return array<string, array{amount: string, currency: string}|string>
      */
     private function detail(array $dues, \Closure $montant): array
     {
-        $byType = [];
-        foreach ($dues as $due) {
-            $type = $due->payment_type;
-            if (! in_array($type, [LeasePaymentType::Rent, LeasePaymentType::Charges], true) || isset($byType[$type->value])) {
-                return [];
-            }
-            $byType[$type->value] = $due;
-        }
-        if (! isset($byType[LeasePaymentType::Charges->value])) {
-            return [];
-        }
-
         $detail = [];
-        foreach ($byType as $type => $due) {
-            $detail[$type] = NotificationRenderer::money($montant($due), $due->currency);
+        foreach ($dues as $due) {
+            if (! in_array($due->payment_type, [LeasePaymentType::Rent, LeasePaymentType::Charges], true)) {
+                return NotificationCode::natureDe($due->payment_type);
+            }
+            $detail[$due->payment_type->value] = NotificationRenderer::money($montant($due), $due->currency);
         }
 
-        return $detail;
+        return isset($detail[LeasePaymentType::Charges->value]) ? $detail : [];
+    }
+
+    /**
+     * TCK-4058 — les échéances d'un même jour en relances que leurs textes savent dire : le loyer et ses charges
+     * ensemble, chaque autre ligne à part. Réunies, une régularisation et un loyer se lisaient « votre loyer » pour
+     * leur total, avec le seul lien du loyer.
+     *
+     * @param  non-empty-list<LeasePayment>  $dues  le loyer en tête
+     * @return list<non-empty-list<LeasePayment>>
+     */
+    private static function parRelance(array $dues): array
+    {
+        // La première échéance de chaque type du terme (loyer, charges) ; toutes les autres partent seules.
+        $terme = collect($dues)
+            ->filter(fn (LeasePayment $due): bool => in_array($due->payment_type?->value, LeaseService::SCHEDULED_PERIOD_TYPES, true))
+            ->unique(fn (LeasePayment $due): string => $due->payment_type->value);
+        $seules = collect($dues)->diffKeys($terme)->map(fn (LeasePayment $due): array => [$due]);
+
+        return $seules->when($terme->isNotEmpty(), fn ($groupes) => $groupes->prepend($terme->values()->all()))->values()->all();
     }
 
     /**
@@ -386,7 +525,7 @@ class SendLeasePaymentReminders implements ShouldQueue
      */
     private static function parlerDansLeFil(LeasePayment $payment, string $code, array $data): void
     {
-        app(FilDeLObjet::class)->parler($payment, $code, $data, LeasePaymentService::locataireDe($payment));
+        app(FilDeLObjet::class)->parler($payment, $code, $data + NotificationCode::natureDe($payment->payment_type), LeasePaymentService::locataireDe($payment));
     }
 
     private static function agenceDuBail(?Lease $lease): ?int

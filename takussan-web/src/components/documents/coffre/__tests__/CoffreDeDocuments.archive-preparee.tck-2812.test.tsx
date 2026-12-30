@@ -167,10 +167,53 @@ describe('TCK-2812 — au-delà du seuil, « Tout télécharger » demande une a
     rendre();
     const quittances = dossier('Quittances 2026');
 
-    expect(within(quittances).getByRole('status')).toHaveTextContent('L’archive « Quittances 2026 » est prête. Elle reste disponible 24 heures.');
+    expect(within(quittances).getByRole('status')).toHaveTextContent(
+      'L’archive « Quittances 2026 », préparée le 14 nov. à 10:00, est prête. Elle reste disponible 24 heures.',
+    );
     fireEvent.click(within(quittances).getByRole('button', { name: 'Télécharger l’archive : Quittances 2026' }));
     expect(lArchive.telecharger).toHaveBeenCalledWith(LIEN, 'Quittances 2026.zip');
     expect(demande.mutate).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['téléphone', false],
+    ['bureau', true],
+  ])('TCK-3152 — prête, « Préparer à nouveau » en redemande une sans télécharger l’ancienne (%s)', (_, bureau) => {
+    ecran.bureau = bureau;
+    preparees.data = { data: [preparation('ready', { download_path: LIEN, entries_count: 12 })] };
+    rendre();
+    const quittances = dossier('Quittances 2026');
+    const telecharger = within(quittances).getByRole('button', { name: 'Télécharger l’archive : Quittances 2026' });
+    const refaire = within(quittances).getByRole('button', { name: 'Préparer à nouveau : Quittances 2026' });
+
+    expect(refaire).toHaveTextContent('Préparer à nouveau');
+    // Au téléphone, sous le téléchargement ; au bureau, avec la note, hors du titre où deux gestes ne tiennent pas.
+    if (bureau) expect(within(quittances).getByRole('status').nextElementSibling).toBe(refaire);
+    else {
+      expect(telecharger.nextElementSibling).toBe(refaire);
+      expect(refaire.parentElement).toHaveClass('flex-col');
+    }
+    fireEvent.click(refaire);
+    expect(demande.mutate).toHaveBeenCalledWith({ folder: 'receipts:2026' });
+    expect(lArchive.telecharger).not.toHaveBeenCalled();
+  });
+
+  it('TCK-3152 — « Préparer à nouveau » n’existe que sur une archive prête, et attend la demande d’un autre dossier', () => {
+    for (const status of ['pending', 'failed'] as const) {
+      preparees.data = { data: [preparation(status)] };
+      const { unmount } = rendre();
+      expect(screen.queryByRole('button', { name: /Préparer à nouveau/ })).not.toBeInTheDocument();
+      unmount();
+    }
+    preparees.data = { data: [] };
+    const { unmount } = rendre();
+    expect(screen.queryByRole('button', { name: /Préparer à nouveau/ })).not.toBeInTheDocument();
+    unmount();
+
+    preparees.data = { data: [preparation('ready', { download_path: LIEN })] };
+    Object.assign(demande, { isPending: true, variables: { folder: 'receipts:2025' } });
+    rendre();
+    expect(screen.getByRole('button', { name: 'Préparer à nouveau : Quittances 2026' })).toBeDisabled();
   });
 
   it('AC7 — un échec se dit, avec « Réessayer », qui relance la préparation', () => {

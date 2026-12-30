@@ -22,6 +22,8 @@ export type Review = {
     title: string;
     slug: string | null;
     subtitle: string | null;
+    /** TCK-4064 — sur « mes avis publiés » ; faux : la page publique du bien ne s'ouvre pas. */
+    has_public_page?: boolean;
   } | null;
   author_id: number;
   author: {
@@ -217,7 +219,11 @@ export function usePostReview() {
           : {}),
       }),
     },
-    { invalidate: [['profile-reviews']] },
+    {
+      // Le formulaire s'efface quand l'opportunité notée n'est plus lue : il resterait à envoyer.
+      attendreLaRelecture: true,
+      invalidate: [['profile-reviews']],
+    },
   );
 }
 
@@ -228,6 +234,10 @@ export function useReplyReview() {
       method: 'POST',
       body: ({ reply_content }) => ({ reply_content }),
     },
-    { invalidate: [['received-reviews']] },
+    {
+      // La réponse se referme sur la lecture : elle remontrerait l'ancienne.
+      attendreLaRelecture: true,
+      invalidate: [['received-reviews']],
+    },
   );
 }

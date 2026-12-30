@@ -41,6 +41,8 @@ export type TradesMultiSelectProps = {
   value: string[];
   onChange: (next: string[]) => void;
   className?: string;
+  /** L'`id` de la première case : où va le focus quand on renvoie au champ. */
+  premiereCaseId?: string;
 };
 
 const TRADE_ICONS: Record<TradeOption, React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>> = {
@@ -55,7 +57,7 @@ const TRADE_ICONS: Record<TradeOption, React.ComponentType<{ className?: string;
   other: Drill,
 };
 
-export function TradesMultiSelect({ value, onChange, className }: TradesMultiSelectProps) {
+export function TradesMultiSelect({ value, onChange, className, premiereCaseId }: TradesMultiSelectProps) {
   const t = useTranslations('serviceProviders.onboarding.trades');
 
   const toggle = (trade: TradeOption) => {
@@ -68,7 +70,7 @@ export function TradesMultiSelect({ value, onChange, className }: TradesMultiSel
     <fieldset className={cn('flex flex-col gap-2', className)}>
       <legend className="sr-only">{t('legend')}</legend>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {TRADE_OPTIONS.map((trade) => {
+        {TRADE_OPTIONS.map((trade, i) => {
           const Icon = TRADE_ICONS[trade];
           const checked = value.includes(trade);
           return (
@@ -84,6 +86,7 @@ export function TradesMultiSelect({ value, onChange, className }: TradesMultiSel
               )}
             >
               <input
+                id={i === 0 ? premiereCaseId : undefined}
                 type="checkbox"
                 className="sr-only"
                 checked={checked}

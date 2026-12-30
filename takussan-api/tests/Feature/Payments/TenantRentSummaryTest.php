@@ -318,4 +318,57 @@ class TenantRentSummaryTest extends TestCase
         $this->assertNull($data['lease']);
         $this->assertEquals(0, $data['total_due']);
     }
+
+    /**
+     * TCK-4077 (P377.01) — deux agences, un dû chez chacune : chaque montant va avec SON agence et SES moyens.
+     * Avant, la réponse portait le total des deux et le numéro Wave d'une seule.
+     */
+    public function test_deux_agences_rendent_chacune_leur_montant_et_leurs_moyens(): void
+    {
+        $agencyA = $this->agency(provider: false);
+        $agencyB = $this->agency(provider: false);
+        $agencyB->update(['phone' => '+221339990000', 'settings' => ['offline_payment_wave_number' => '+221770000002']]);
+        $a = $this->lease($agencyA, ['start_date' => '2026-06-01']);
+        $b = $this->lease($agencyB, ['start_date' => '2025-06-01']);
+        $this->due($a, ['amount' => 100_000, 'status' => PaymentStatus::Pending, 'due_date' => '2026-11-01', 'period_start' => '2026-11-01']);
+        $this->due($b, ['amount' => 250_000, 'status' => PaymentStatus::Pending, 'due_date' => '2026-11-01', 'period_start' => '2026-11-01']);
+
+        $data = $this->summary();
+
+        $this->assertEquals(350000, $data['parts']['payable_at_agency']);
+        $agencies = collect($data['agencies'])->keyBy('id');
+        $this->assertCount(2, $agencies);
+        $this->assertEquals(100000, $agencies[$agencyA->id]['payable_at_agency']);
+        $this->assertSame('+221770000001', $agencies[$agencyA->id]['offline_payment']['wave_number']);
+        $this->assertEquals(250000, $agencies[$agencyB->id]['payable_at_agency']);
+        $this->assertSame('+221770000002', $agencies[$agencyB->id]['offline_payment']['wave_number']);
+        $this->assertSame([$b->id], $agencies[$agencyB->id]['lease_ids']);
+        $this->assertTrue($agencies[$agencyB->id]['ongoing']);
+        $titres = array_column($data['items'], 'property_title', 'lease_id');
+        $this->assertSame($b->property->title, $titres[$b->id]);
+    }
+
+    /** TCK-4077 — « pas encore programmé » porte sur le bail sans échéancier, et nomme SON agence. */
+    public function test_le_premier_loyer_pas_programme_nomme_le_bail_sans_echeancier(): void
+    {
+        $recent = $this->lease($this->agency(), ['start_date' => '2026-06-01']);
+        $sansEcheancier = $this->lease($this->agency(), ['start_date' => '2025-06-01']);
+        $this->due($recent, ['amount' => 100_000, 'status' => PaymentStatus::Pending, 'due_date' => '2026-12-01', 'period_start' => '2026-12-01']);
+
+        $data = $this->summary();
+
+        $this->assertSame('none', $data['schedule_state']);
+        $this->assertSame($sansEcheancier->id, $data['lease']['id']);
+        $this->assertSame($sansEcheancier->agency_id, $data['lease']['agency']['id']);
+    }
+
+    /** TCK-4077 — les moyens en ligne sont ceux de l'échéance à payer, pas ceux du bail le plus récent. */
+    public function test_les_moyens_en_ligne_sont_ceux_de_l_agence_de_l_echeance_a_payer(): void
+    {
+        $this->lease($this->agency(provider: false), ['start_date' => '2026-06-01']);
+        $b = $this->lease($this->agency(), ['start_date' => '2025-06-01']);
+        $this->due($b, ['amount' => 100_000, 'status' => PaymentStatus::Pending, 'due_date' => '2026-11-01', 'period_start' => '2026-11-01']);
+
+        $this->assertSame(['wave'], $this->summary()['online_means']);
+    }
 }

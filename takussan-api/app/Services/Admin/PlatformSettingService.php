@@ -8,6 +8,7 @@ use App\Models\Enums\SettingScope;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\Ai\AiMoney;
+use App\Services\Radar\RadarMandate;
 use App\Support\ReglesDElementBornees;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
@@ -60,9 +61,51 @@ class PlatformSettingService
 
     public function getValue(string $key): mixed
     {
-        $definition = EditablePlatformSettings::get($key);
+        $stored = $this->cachedValues()[$key] ?? null;
+        $lue = self::valeurOuDefaut(EditablePlatformSettings::get($key), $stored);
+        if (($stored['value'] ?? null) === null) {
+            return $lue;
+        }
 
-        return $this->cachedValues()[$key]['value'] ?? $definition['default'];
+        $admise = EditablePlatformSettings::ramener($key, $lue);
+        if ($admise !== $lue) {
+            self::avertirHorsCatalogue($key, $lue, $admise);
+        }
+
+        return $admise;
+    }
+
+    /**
+     * P292.08 (TCK-3502) — un avertissement par clé et par écart, pas un par lecture : certaines clés se lisent à chaque
+     * appel IA. Sans cache pour s'en souvenir, rien ne s'écrit ici ; `cachedValues()` a déjà dit la panne.
+     */
+    private static function avertirHorsCatalogue(string $key, mixed $lue, mixed $admise): void
+    {
+        try {
+            $premiere = Cache::add('platform_settings.hors_catalogue:'.$key.':'.md5((string) json_encode([$lue, $admise])), true);
+        } catch (Throwable) {
+            return;
+        }
+
+        if ($premiere) {
+            Log::warning('platform_settings.hors_catalogue', ['key' => $key, 'stored' => $lue, 'used' => $admise]);
+        }
+    }
+
+    /**
+     * P292.02 (TCK-3496) — sur une clé `nullable`, une ligne vide est un réglage (« aucun plafond ») : seule l'absence
+     * de ligne rend le défaut. Sur les autres, une ligne vide ne dit rien.
+     *
+     * @param  array<string,mixed>  $definition
+     * @param  array<string,mixed>|null  $stored
+     */
+    private static function valeurOuDefaut(array $definition, ?array $stored): mixed
+    {
+        if ($stored !== null && ($definition['nullable'] ?? false)) {
+            return $stored['value'];
+        }
+
+        return $stored['value'] ?? $definition['default'];
     }
 
     /**
@@ -148,7 +191,7 @@ class PlatformSettingService
             'key' => $key,
             'category' => $definition['category'],
             'type' => $definition['type'],
-            'value' => $stored['value'] ?? $definition['default'],
+            'value' => self::valeurOuDefaut($definition, $stored),
             'default_value' => $definition['default'],
             'options' => $definition['options'] ?? null,
             'nullable' => (bool) ($definition['nullable'] ?? false),
@@ -179,6 +222,11 @@ class PlatformSettingService
                 && ! in_array('XOF', array_map(static fn (mixed $v): mixed => is_string($v) ? strtoupper($v) : $v, $value), true)) {
                 $validator->errors()->add('value', 'xof_required');
             }
+            // TCK-3295 — un espace où rien ne se publierait se refuse ici, pas à la première publication. 0 : aucun espace.
+            if ($key === 'radar.mandate_agency_id' && $validator->errors()->isEmpty()
+                && (int) $value > 0 && RadarMandate::usableSpace((int) $value) === null) {
+                $validator->errors()->add('value', __('errors.setting.mandate_space_unusable'));
+            }
         });
 
         if ($validator->fails()) {
@@ -201,6 +249,7 @@ class PlatformSettingService
             default => match (EditablePlatformSettings::get($key)['type']) {
                 'integer' => (int) $value,
                 'decimal' => $value === null || $value === '' ? null : (float) $value,
+                'text' => is_string($value) && trim($value) !== '' ? trim($value) : null,
                 'boolean' => filter_var($value, FILTER_VALIDATE_BOOL),
                 'integer_list' => collect($value)->map(fn ($v) => (int) $v)->unique()->sort()->values()->all(),
                 default => $value,

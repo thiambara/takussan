@@ -4,14 +4,18 @@ namespace App\Http\Controllers\Api;
 
 use App\Domain\Settings\AgencySettings;
 use App\Http\Controllers\Base\Controller;
+use App\Http\Requests\Agency\RetirerUnMembreRequest;
 use App\Http\Requests\AgencyUpdateRequest;
 use App\Http\Requests\Api\ConfirmPayoutThresholdRequest;
 use App\Http\Resources\AgencyResource;
 use App\Http\Resources\UserResource;
 use App\Models\Agency;
+use App\Models\Customer;
 use App\Models\Enums\CollaborationStatus;
 use App\Models\User;
 use App\Services\Agency\AgencyMemberRemovalService;
+use App\Services\Agency\TracesDuPartant;
+use App\Services\Lecture\ClientsLisibles;
 use App\Services\Payout\PayoutApprovalThreshold;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -37,7 +41,7 @@ class AgencyController extends Controller
     {
         abort_unless($this->canViewAgency($request->user(), $agency), 404);
 
-        return $this->json(['data' => AgencyResource::make($agency)->resolve($request)]);
+        return $this->json(['data' => AgencyResource::make($agency)->commeFiche()->resolve($request)]);
     }
 
     public function update(AgencyUpdateRequest $request, Agency $agency): JsonResponse
@@ -56,6 +60,14 @@ class AgencyController extends Controller
         abort_unless($request->user()->can('configure', $agency), 403);
 
         $data = $request->validated();
+
+        // P268.04 (TCK-3232, ADR-0039) — la devise ne se change plus ; la valeur courante renvoyée
+        // passe. Jugé avant toute écriture, le seuil compris.
+        abort_code_if(
+            isset($data['currency']) && $data['currency'] !== $agency->currency->value,
+            422,
+            'agency.currency_locked',
+        );
 
         // TCK-594 (ADR-0039 §4) — le seuil ne passe jamais par `fill()` : il a sa propre capacité,
         // sa règle des deux approbateurs et sa trace. Jugé AVANT l'écriture du reste : un 422 sur le
@@ -102,7 +114,7 @@ class AgencyController extends Controller
         });
 
         return $this->json(
-            ['data' => AgencyResource::make($agency->refresh())->resolve($request)],
+            ['data' => AgencyResource::make($agency->refresh())->commeFiche()->resolve($request)],
             $thresholdOutcome === PayoutApprovalThreshold::PENDING ? 202 : 200,
         );
     }
@@ -116,7 +128,7 @@ class AgencyController extends Controller
         // VERIF-594 passe 2, N-5 — la valeur lue et confirmée (`ConfirmPayoutThresholdRequest`).
         app(PayoutApprovalThreshold::class)->confirm($agency, $request->user(), $request->validated('expected_threshold'));
 
-        return $this->json(['data' => AgencyResource::make($agency->refresh())->resolve($request)]);
+        return $this->json(['data' => AgencyResource::make($agency->refresh())->commeFiche()->resolve($request)]);
     }
 
     /**
@@ -161,14 +173,16 @@ class AgencyController extends Controller
             'agencyAdminProfiles',
             'serviceProviderProfile',
             'platformProfile',
-            'tenantLeases' => fn ($q) => $q->whereIn('leases.status', User::ACTIVE_TENANT_LEASE_STATUSES),
+            'tenantLeases' => fn ($q) => $q->locationsEnCours(),
             'media',
         ]);
+
+        $lit = $this->lecteursDeLaFiche($request, $agency, $paginator->getCollection());
 
         return $this->json([
             // TCK-2004 (P176.04) — `roles` rapporté à l'agence de la route, pas à toutes celles du membre.
             'data' => $paginator->getCollection()
-                ->map(fn (User $user): array => UserResource::dansLAgence($user, (int) $agency->id)->resolve($request))
+                ->map(fn (User $user): array => UserResource::dansLAgence($user, (int) $agency->id)->resolve($request) + $lit($user))
                 ->all(),
             'meta' => $this->paginationMeta($paginator),
         ]);
@@ -195,11 +209,32 @@ class AgencyController extends Controller
 
         $paginator = $query->paginate($this->tailleDePage($request, 20));
 
+        $lit = $this->lecteursDeLaFiche($request, $agency, $paginator->getCollection());
+
         return $this->paginated($paginator, $paginator->getCollection()->map(fn (User $user): array => [
             'id' => $user->id,
             'first_name' => $user->first_name,
             'last_name' => $user->last_name,
-        ])->all());
+        ] + $lit($user))->all());
+    }
+
+    /**
+     * TCK-3701 (P309.05) — `reads_customer=<id>` : chaque membre dit s'il lit cette fiche, pour signaler la personne à qui
+     * l'on confierait une tâche sans qu'elle l'ouvre. Fiche inconnue, d'une autre agence ou fermée à l'appelant : pas de clé.
+     *
+     * @param  iterable<User>  $membres
+     * @return \Closure(User): array{reads_customer?: bool}
+     */
+    private function lecteursDeLaFiche(Request $request, Agency $agency, iterable $membres): \Closure
+    {
+        $id = filter_var($request->query('reads_customer'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $fiche = $id === false ? null : Customer::query()->where('agency_id', $agency->id)->find($id);
+        if ($fiche === null || ! $request->user()->can('view', $fiche)) {
+            return fn (User $user): array => [];
+        }
+        $lecteurs = ClientsLisibles::lecteursParmi($fiche, $membres);
+
+        return fn (User $user): array => ['reads_customer' => $lecteurs[(int) $user->id] ?? false];
     }
 
     /**
@@ -211,15 +246,16 @@ class AgencyController extends Controller
      * (`lib/queries/agent-crm.ts`) : `boolean()` lisait aussi la query, et une URL réécrite
      * (`…?leave_unassigned=1`) faisait retirer un membre sans passation que personne n'avait choisi.
      */
-    public function removeAgent(Request $request, Agency $agency, User $user, AgencyMemberRemovalService $removal): JsonResponse
+    public function removeAgent(RetirerUnMembreRequest $request, Agency $agency, User $user, AgencyMemberRemovalService $removal, TracesDuPartant $traces): JsonResponse
     {
         $this->authorize('removeMember', $agency);
 
-        $corps = $request->isJson() ? $request->json() : $request->request;
-        $leaveUnassigned = filter_var($corps->get('leave_unassigned'), FILTER_VALIDATE_BOOLEAN);
-        $removed = $removal->remove($agency, $user, $request->user(), $leaveUnassigned);
+        [$removed, $bilan] = DB::transaction(fn () => [
+            $removal->remove($agency, $user, $request->user(), (bool) $request->validated('leave_unassigned')),
+            $traces->solder($agency, $user, $request->user(), $request->validated('open_invitations'), (bool) $request->validated('revoke_share_links')),
+        ]);
 
-        return $this->json(['data' => ['user_id' => $user->id, 'removed' => true, 'removed_profiles' => $removed]]);
+        return $this->json(['data' => ['user_id' => $user->id, 'removed' => true, 'removed_profiles' => $removed, 'traces' => $bilan]]);
     }
 
     /**
@@ -235,10 +271,6 @@ class AgencyController extends Controller
 
     private function visibleAgencyQuery(User $user): Builder
     {
-        if ($user->agitEnConsole()) {
-            return Agency::query();
-        }
-
         $ids = $this->visibleAgencyIds($user);
 
         return Agency::query()->whereIn('id', $ids);
@@ -246,10 +278,6 @@ class AgencyController extends Controller
 
     private function canViewAgency(User $user, Agency $agency): bool
     {
-        if ($user->agitEnConsole()) {
-            return true;
-        }
-
         return in_array($agency->id, $this->visibleAgencyIds($user), true);
     }
 

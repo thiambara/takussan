@@ -3,7 +3,7 @@
  * `OAuthButtons` avec son dernier appelant. Ces tests reprennent ceux d'`OAuthButtons` (TCK-589) :
  * seuls les fournisseurs configurés paraissent, et l'intention est posée AVANT de quitter la page.
  */
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -24,7 +24,6 @@ vi.mock('@/lib/auth', () => ({
 const GOOGLE_SEUL = [
   { provider: 'google', configured: true, missing: [] },
   { provider: 'facebook', configured: false, missing: ['client_id'] },
-  { provider: 'apple', configured: false, missing: ['client_id'] },
 ];
 
 beforeEach(() => {
@@ -43,7 +42,40 @@ describe('AutresVoies', () => {
 
     expect(await screen.findByRole('button', { name: /Google/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Facebook/ })).toBeNull();
+  });
+
+  // TCK-3365 (P277.05) — même dite configurée par une API d'avant le retrait, la connexion Apple n'est pas offerte.
+  it('n’offre jamais Apple ; Google et Facebook restent', async () => {
+    oauthProvidersMock.mockResolvedValue(
+      ['google', 'facebook', 'apple'].map((provider) => ({ provider, configured: true, missing: [] })),
+    );
+    render(withIntl(<AutresVoies redirect={null} onEmail={() => undefined} />));
+
+    expect(await screen.findByRole('button', { name: /Google/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Facebook/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Apple/ })).toBeNull();
+  });
+
+  // P296.10 (TCK-3592) — « Précédent » depuis chez Google rend la page figée au départ (cache d'historique).
+  it.each([
+    [true, 'rendu'],
+    [false, 'laissé en attente'],
+  ])('pageshow, persisted=%s : le bouton est %s', async (persisted, etat) => {
+    const user = userEvent.setup();
+    oauthProvidersMock.mockResolvedValue(GOOGLE_SEUL);
+    oauthRedirectMock.mockResolvedValue({ redirect_url: 'https://accounts.google.com/oauth' });
+    render(withIntl(<AutresVoies redirect={null} onEmail={() => undefined} />));
+    await user.click(await screen.findByRole('button', { name: /Google/ }));
+    await waitFor(() => expect(assignMock).toHaveBeenCalled());
+    expect(screen.getByRole('button', { name: /Google/ })).toBeDisabled();
+
+    act(() => {
+      window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted }));
+    });
+
+    const bouton = screen.getByRole('button', { name: /Google/ });
+    if (etat === 'rendu') expect(bouton).toBeEnabled();
+    else expect(bouton).toBeDisabled();
   });
 
   // TCK-589 — le rappel du fournisseur ne transporte pas `redirect` : l'intention doit être posée

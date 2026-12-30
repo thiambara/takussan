@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { NextRequest } from 'next/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 

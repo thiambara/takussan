@@ -1,13 +1,14 @@
 'use client';
 
 import { useRef, useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { ImagePlus, Loader2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { uploadAgencyLogoAction } from '@/app/actions/admin-agency';
 import { useTraducteurValidation } from '@/hooks/useApiForm';
+import { useEcriture } from '@/hooks/useEcriture';
+import { espaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import { idDuChamp } from '@/lib/agence/fiche';
 import { reduirePhotoSousPlafond } from '@/lib/reduire-photo';
 import { AGENCY_LOGO_ACCEPT, AGENCY_LOGO_MAX_BYTES, validateAgencyLogoFile } from '@/lib/schemas/agency';
@@ -36,7 +37,7 @@ export function SectionIdentite() {
   // grille de deux colonnes de la maquette le réordonne (`md:order-*`) — sans dupliquer un champ.
   return (
     <section aria-labelledby="titre-section-identite" data-section="identite">
-      <TitreDeSection id="titre-section-identite" titre={tFiche('titre')} texte={tFiche('texte')} texteAuBureauSeulement />
+      <TitreDeSection id="titre-section-identite" titre={tFiche('titre')} texte={individuelle ? tFiche('texteIndividuelle') : tFiche('texte')} texteAuBureauSeulement />
       <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start md:gap-x-5">
         <div className="mb-1 md:order-8 md:col-span-2 md:mb-0">
           <BlocDuLogo />
@@ -69,7 +70,13 @@ export function SectionIdentite() {
           aide={tFiche('descriptionAide')}
           className="md:order-7 md:col-span-2"
         />
-        <EnTeteDeGroupe titre={t('contact.title')} texte={t('contact.description')} separe />
+        {/* TCK-3306 — où ces coordonnées paraissent vraiment : ni dans les e-mails, ni sur les annonces, qui donnent
+            le numéro de leur contact. Une agence `individual` n'a pas de fiche publique d'agence. */}
+        <EnTeteDeGroupe
+          titre={t('contact.title')}
+          texte={individuelle ? t('contact.descriptionIndividuelle') : t('contact.description')}
+          separe
+        />
         <ChampDeLaFiche name="email" libelle={t('fields.email')} profil="courriel" placeholder={tExemple('courriel')} className="md:order-4" />
         <ChampDeLaFiche name="phone" libelle={t('fields.phone')} profil="telephone" autoComplete="tel" placeholder="+221 77 123 45 67" className="md:order-5" />
         {/* TCK-2576 — le numéro que la fiche publique offre en WhatsApp, au premier rang ; vide, pas de bouton.
@@ -130,7 +137,7 @@ function BlocDuLogo() {
   const t = useTranslations('admin.agencyConfig');
   const tFiche = useTranslations('admin.agencyConfig.fiche.identite');
   const tValidation = useTraducteurValidation();
-  const router = useRouter();
+  const ecrire = useEcriture('agence');
   const { agence, surAgenceRelue, annoncer } = useFiche();
   const { manque } = useEtatDuChamp('logo');
   const [apercu, setApercu] = useState<string | null>(agence.logo_url);
@@ -156,7 +163,7 @@ function BlocDuLogo() {
     demarrer(async () => {
       const donnees = new FormData();
       donnees.append('file', reduit);
-      const resultat = await uploadAgencyLogoAction(agence.id, donnees);
+      const resultat = await ecrire(() => uploadAgencyLogoAction(agence.id, donnees, espaceDeLOnglet()), { ids: [agence.id] });
       if (!resultat.ok) {
         setErreur(resultat.message);
         setApercu(agence.logo_url);
@@ -164,7 +171,6 @@ function BlocDuLogo() {
         setApercu(resultat.data.logo_url);
         surAgenceRelue(resultat.data);
         annoncer(t('logoUpdated'));
-        router.refresh();
       }
       input.value = '';
     });

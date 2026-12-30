@@ -4,8 +4,18 @@ namespace App\Models;
 
 use App\Http\Filters\TypedExactFilter;
 use App\Models\Bases\AbstractModel;
+use App\Models\Enums\AgencyStatus;
 use App\Models\Enums\InvitationStatus;
+use App\Models\Enums\UserStatus;
+use App\Models\Profiles\AgencyAdminProfile;
+use App\Models\Profiles\AgentProfile;
+use App\Services\Admin\TempsDeMaintenance;
+use App\Services\Agency\PresenceDansLAgence;
+use App\Services\Invitation\AgentInvitationService;
+use App\Services\Invitation\InvitationService;
+use App\Support\CanonicalPhone;
 use App\Support\CaseInsensitive;
+use Carbon\CarbonInterface;
 use Database\Factories\InvitationFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -29,7 +39,7 @@ use Spatie\QueryBuilder\AllowedFilter;
  *  - un état (`InvitationStatus`) et une expiration glissante (defaut +7j)
  *
  * Toute la logique métier (envoi, acceptation, expiration, rappel, révocation)
- * vit dans {@see \App\Services\Invitation\InvitationService} — ce modèle
+ * vit dans {@see InvitationService} — ce modèle
  * reste un simple porteur de données + scopes de lookup.
  */
 class Invitation extends AbstractModel
@@ -137,22 +147,34 @@ class Invitation extends AbstractModel
                         ->where(fn (Builder $q) => $q
                             ->where($q->qualifyColumn('status'), '!=', InvitationStatus::Sent->value)
                             ->orWhereNull($q->qualifyColumn('expires_at'))
-                            ->orWhere($q->qualifyColumn('expires_at'), '>', now()));
+                            ->orWhere(fn (Builder $a) => app(TempsDeMaintenance::class)->whereAVenir($a, $a->qualifyColumn('expires_at'))));
             }),
         ];
     }
 
     /**
      * « Expirée » : marquée `expired` par le balayage horaire, ou encore `sent` mais dont `expires_at`
-     * est passé. UNE écriture pour la purge des expirées et `filter[expired]` : le nombre que l'écran
+     * est passé ({@see self::terme()}). UNE écriture pour la purge des expirées et `filter[expired]` : le nombre que l'écran
      * annonce est ce que la purge efface.
      */
     public static function expiree(Builder $query): void
     {
         $query->where($query->qualifyColumn('status'), InvitationStatus::Expired->value)
-            ->orWhere(fn (Builder $sent) => $sent
-                ->where($sent->qualifyColumn('status'), InvitationStatus::Sent->value)
-                ->where($sent->qualifyColumn('expires_at'), '<=', now()));
+            ->orWhere(fn (Builder $sent) => $sent->expired());
+    }
+
+    /**
+     * TCK-3524 (P294.06, ADR-0147) — l'instant où l'invitation cesse de servir : `expires_at`, repoussé du temps d'une
+     * fenêtre de maintenance où il est tombé. Calculé, jamais écrit : l'envoi se relit `expires_at` − TTL. En requête :
+     * {@see self::scopePending()} et {@see self::scopeExpired()}.
+     */
+    public function terme(): ?CarbonInterface
+    {
+        if ($this->expires_at === null || $this->status !== InvitationStatus::Sent) {
+            return $this->expires_at;
+        }
+
+        return app(TempsDeMaintenance::class)->echeanceRendue($this->expires_at);
     }
 
     protected static array $requestLoadable = ['inviter', 'invitedUser', 'agency', 'invitable'];
@@ -172,9 +194,9 @@ class Invitation extends AbstractModel
      */
     public function scopePending(Builder $query): Builder
     {
-        return $query
-            ->where('status', InvitationStatus::Sent->value)
-            ->where('expires_at', '>', now());
+        $query->where($query->qualifyColumn('status'), InvitationStatus::Sent->value);
+
+        return app(TempsDeMaintenance::class)->whereAVenir($query, $query->qualifyColumn('expires_at'));
     }
 
     /**
@@ -197,14 +219,14 @@ class Invitation extends AbstractModel
     }
 
     /**
-     * Stale `sent` invitations whose `expires_at` is in the past. Driven
-     * by the `invitations:expire` cron.
+     * Stale `sent` invitations whose `expires_at` is in the past. Drives
+     * the `invitations:expire` cron.
      */
     public function scopeExpired(Builder $query): Builder
     {
-        return $query
-            ->where('status', InvitationStatus::Sent->value)
-            ->where('expires_at', '<=', now());
+        $query->where($query->qualifyColumn('status'), InvitationStatus::Sent->value);
+
+        return app(TempsDeMaintenance::class)->whereEchue($query, $query->qualifyColumn('expires_at'));
     }
 
     /**
@@ -227,6 +249,118 @@ class Invitation extends AbstractModel
     public function estPartagee(): bool
     {
         return data_get($this->metadata, 'delivery') === self::DELIVERY_SHARE;
+    }
+
+    /**
+     * TCK-3225 (P263.04) — l'émetteur est bloqué : l'invitation est suspendue, ni rappelée, ni relancée, ni acceptée.
+     * Rien n'est écrit sur la ligne : elle resert si l'émetteur est rétabli avant l'échéance, et une autre personne de
+     * l'agence peut la révoquer.
+     *
+     * P275.06 (TCK-3339) — une invitation d'ÉQUIPE l'est aussi quand son émetteur, membre du personnel de l'agence, y
+     * est suspendu (levée à la réactivation) ou en a été retiré (l'agence la reprend, {@see self::emetteurParti()}).
+     * Un émetteur qui n'en a jamais été membre (la plateforme) ne la suspend pas.
+     *
+     * TCK-3609 (P295.08 ; ADR-0048, amendement du 2026-12-25) — et celle d'une agence suspendue, jusqu'à la levée.
+     * P318.08 (TCK-3736, même amendement) — et, sauf une invitation d'équipe, celle d'une agence fermée sans personnel.
+     */
+    public function estSuspendue(): bool
+    {
+        return static::query()->whereKey($this->getKey())->suspendue()->exists();
+    }
+
+    /** La règle de {@see self::estSuspendue()}, pour le balayage des rappels. */
+    public function scopeSuspendue(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $q) => $q
+            ->whereHas('inviter', fn (Builder $inviter) => $inviter->where('status', UserStatus::Blocked->value))
+            ->orWhereHas('agency', fn (Builder $agence) => $agence->where('agencies.status', AgencyStatus::Suspended))
+            ->orWhere(fn (Builder $q) => $q->agenceFermee())
+            ->orWhere(fn (Builder $equipe) => $equipe
+                ->dEquipe()
+                ->where(fn (Builder $membre) => $membre
+                    ->whereExists(self::profilDeLEmetteur(AgentProfile::class)->withTrashed())
+                    ->orWhereExists(self::profilDeLEmetteur(AgencyAdminProfile::class)->withTrashed()))
+                ->whereNotExists(self::profilDeLEmetteur(AgentProfile::class)->active())
+                ->whereNotExists(self::profilDeLEmetteur(AgencyAdminProfile::class)->active())));
+    }
+
+    /**
+     * TCK-3736 — l'agence est fermée et n'a plus de personnel ({@see PresenceDansLAgence}) : un bailleur n'y trouverait
+     * personne. L'invitation d'équipe passe, elle rend du personnel à l'agence.
+     */
+    public function scopeAgenceFermee(Builder $query): Builder
+    {
+        return $query->whereNot(fn (Builder $q) => $q->dEquipe())
+            ->whereHas('agency', fn (Builder $agence) => PresenceDansLAgence::fermeesSansPersonnel($agence));
+    }
+
+    /** P275.06 — les invitations au personnel de l'agence : agent ou administrateur. */
+    public function scopeDEquipe(Builder $query): Builder
+    {
+        return $query->whereNotNull($query->qualifyColumn('agency_id'))
+            ->whereIn($query->qualifyColumn('role'), AgentInvitationService::ALLOWED_ROLES);
+    }
+
+    /** P275.06 — l'émetteur a été retiré de l'agence : il n'y a plus de profil de personnel, même suspendu. */
+    public function emetteurParti(): bool
+    {
+        return $this->estSuspendue() && static::query()->whereKey($this->getKey())->dEquipe()
+            ->whereNotExists(self::profilDeLEmetteur(AgentProfile::class))
+            ->whereNotExists(self::profilDeLEmetteur(AgencyAdminProfile::class))
+            ->where(fn (Builder $membre) => $membre
+                ->whereExists(self::profilDeLEmetteur(AgentProfile::class)->withTrashed())
+                ->orWhereExists(self::profilDeLEmetteur(AgencyAdminProfile::class)->withTrashed()))
+            ->exists();
+    }
+
+    /** @param  class-string<AgentProfile|AgencyAdminProfile>  $classe */
+    private static function profilDeLEmetteur(string $classe): Builder
+    {
+        $profil = new $classe;
+
+        return $classe::query()
+            ->whereColumn($profil->qualifyColumn('user_id'), 'invitations.invited_by')
+            ->whereColumn($profil->qualifyColumn('agency_id'), 'invitations.agency_id');
+    }
+
+    /**
+     * P271.01 (TCK-3259), P271.04 (TCK-3315) — la fiche client ou le profil invité n'existe plus : l'invitation ne rattache
+     * plus à rien, elle vaut révoquée. Une cooptation de super-admin n'a pas de cible : rien ne lui manque.
+     */
+    public function cibleDisparue(): bool
+    {
+        return $this->invitable_type !== null && $this->invitable_id !== null && $this->invitable === null;
+    }
+
+    /**
+     * P208.02, P339.02 (TCK-4009) — le profil visé n'est ni un brouillon ni actif : personne n'entre par lui tant qu'il n'est
+     * pas rétabli. Une fiche client n'est pas un profil : son statut est celui du CRM.
+     */
+    public function profilFerme(): bool
+    {
+        $cible = $this->invitable;
+        if ($cible === null || $cible instanceof Customer || ! array_key_exists('status', $cible->getAttributes())) {
+            return false;
+        }
+
+        return ! in_array($cible->status instanceof \BackedEnum ? $cible->status->value : $cible->status, ['draft', 'active'], true);
+    }
+
+    /**
+     * P339.02 (TCK-4009) — la fiche invitée est déjà liée à un compte qui n'a ni le numéro ni l'adresse de l'invitation : elle
+     * n'est plus à prendre. Liée au compte de l'invité, elle s'accepte ({@see InvitationService::lierLaFiche()}).
+     */
+    public function ficheDUnAutreCompte(): bool
+    {
+        $fiche = $this->invitable;
+        if (! $fiche instanceof Customer || $fiche->user_id === null) {
+            return false;
+        }
+        $compte = $fiche->user;
+        $memeAdresse = $this->email !== null && CaseInsensitive::fold(trim((string) $compte?->email)) === CaseInsensitive::fold($this->email);
+        $memeNumero = $this->phone !== null && CanonicalPhone::fold((string) $compte?->phone) === CanonicalPhone::fold($this->phone);
+
+        return ! $memeAdresse && ! $memeNumero;
     }
 
     public function inviter(): BelongsTo

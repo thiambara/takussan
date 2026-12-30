@@ -1,6 +1,8 @@
 import type { PropertyFormPayload } from '@/lib/schemas/property';
 
 import {
+  estConditionnelle,
+  isFieldRelevant,
   sanitizeByType,
   type ConditionalFieldKey,
   type RelevanceContext,
@@ -109,7 +111,8 @@ export type PropertyCreatePayload = PropertyBodyFields &
     pending_owner_profile_id?: number;
   };
 
-export type PropertyUpdatePayload = PropertyBodyFields &
+/** TCK-3633 — chaque clé est facultative : seules partent celles que la personne a modifiées. */
+export type PropertyUpdatePayload = Partial<PropertyBodyFields> &
   ClesInterditesAuPremierNiveau & {
     address?: PropertyAddressBlock;
   };
@@ -245,4 +248,46 @@ export function toUpdatePayload(values: PropertyFormPayload): PropertyUpdatePayl
     ...corpsDuBien(values, 'erase'),
     ...(adresse ? { address: adresse } : {}),
   };
+}
+
+/** Les champs qui décident des autres : en changer un efface ceux qui n'ont plus lieu d'être (TCK-469). */
+const CLES_DU_CONTEXTE = ['type', 'contract_type', 'rent_period'] as const;
+
+/**
+ * TCK-3633 (P303.04) — le corps de l'édition, réduit aux champs MODIFIÉS (`dirtyFields`) : renvoyé sans avoir été touché,
+ * un prix changé entre-temps par un collègue reprenait son ancienne valeur.
+ *
+ * Changer le type, le contrat ou la période efface encore ce que le nouveau contexte ne justifie plus, touché ou non.
+ * Un lieu et son identifiant ne disent qu'une chose, une position aussi : ils partent ensemble.
+ */
+export function corpsDesChampsModifies(
+  values: PropertyFormPayload,
+  dirtyFields: Readonly<Partial<Record<string, unknown>>>,
+): PropertyUpdatePayload {
+  const { address, ...bien } = toUpdatePayload(values);
+  const modifie = (...cles: readonly string[]) => cles.some((cle) => Boolean(dirtyFields[cle]));
+  const ctx = contexte(values);
+  const contexteModifie = modifie(...CLES_DU_CONTEXTE);
+
+  const corps = Object.fromEntries(
+    Object.entries(bien).filter(([cle]) => modifie(cle) || (contexteModifie && estConditionnelle(cle) && !isFieldRelevant(cle, ctx))),
+  );
+
+  const partDeLAdresse: Record<keyof PropertyAddressBlock, boolean> = {
+    street: modifie('street'),
+    neighborhood: modifie('quarter'),
+    city: modifie('city'),
+    region: modifie('region'),
+    country: modifie('country'),
+    postal_code: modifie('postal_code'),
+    latitude: modifie('latitude', 'longitude'),
+    longitude: modifie('latitude', 'longitude'),
+    geo_city_id: modifie('city', 'geo_city_id'),
+    geo_neighborhood_id: modifie('quarter', 'geo_neighborhood_id'),
+  };
+  const adresse = Object.fromEntries(
+    Object.entries(address ?? {}).filter(([cle]) => partDeLAdresse[cle as keyof PropertyAddressBlock]),
+  ) as PropertyAddressBlock;
+
+  return { ...(corps as Partial<PropertyBodyFields>), ...(Object.keys(adresse).length > 0 ? { address: adresse } : {}) };
 }

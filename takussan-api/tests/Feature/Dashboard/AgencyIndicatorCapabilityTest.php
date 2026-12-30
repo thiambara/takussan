@@ -126,6 +126,24 @@ class AgencyIndicatorCapabilityTest extends ApiTestCase
         $this->assertSame(array_fill_keys(array_keys(self::ACCEPTES), 403), $this->sixGestes($agency));
     }
 
+    /**
+     * TCK-3647 (P311.07, ADR-0031 § 1) — l'écriture suit la lecture : les indicateurs sont ceux du
+     * personnel. Un bailleur qui tient `agency.update` créait et supprimait des alertes dont la liste
+     * lui était refusée.
+     */
+    public function test_un_bailleur_qui_tient_agency_update_est_refuse_comme_en_lecture(): void
+    {
+        $agency = Agency::factory()->create();
+        $this->actingAsApi($this->ownerWith($agency, Capability::AgencyUpdate));
+
+        $this->assertSame(array_fill_keys(array_keys(self::ACCEPTES), 403), $this->sixGestes($agency));
+        $this->assertSame(2, KpiConfig::query()->count());
+        $this->assertSame(2, ThresholdAlert::query()->count());
+
+        $this->getJson('/api/kpi-configs')->assertForbidden();
+        $this->getJson('/api/threshold-alerts')->assertForbidden();
+    }
+
     public function test_un_agent_qui_tient_agency_update_ne_touche_pas_une_autre_agence(): void
     {
         $agency = Agency::factory()->create();

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * TCK-591 — le 409 de doublon se reconnaît à son CODE, `customer.duplicate` depuis TCK-588
  * (ADR-0032 : une erreur est un code `<domaine>.<clé>`). Le formulaire ne sait présenter la fiche
@@ -34,7 +35,7 @@ describe('createCustomerAction — doublon', () => {
       throw err;
     });
 
-    const result = await createCustomerAction({ first_name: 'Awa' } as never);
+    const result = await createCustomerAction({ first_name: 'Awa' } as never, null);
 
     expect(result).toMatchObject({ ok: false, status: 409, duplicates: EXISTING });
   });
@@ -45,7 +46,7 @@ describe('createCustomerAction — doublon', () => {
       throw err;
     });
 
-    const result = await createCustomerAction({ first_name: 'Awa' } as never);
+    const result = await createCustomerAction({ first_name: 'Awa' } as never, null);
 
     expect(result).toMatchObject({ ok: false, status: 409 });
     expect((result as { duplicates?: unknown }).duplicates).toBeUndefined();

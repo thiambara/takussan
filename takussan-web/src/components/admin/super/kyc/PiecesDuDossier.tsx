@@ -18,6 +18,27 @@ export const DOCUMENTS_REQUIS = ['rccm', 'ninea', 'director_id'] as const;
 const estImage = (piece: PieceKyc) => (piece.mime_type ?? '').startsWith('image/');
 
 /**
+ * TCK-3433 (P289.07) — l'image d'une pièce ; qui ne se charge pas (fichier perdu, lien expiré, panne) laisse place à un
+ * texte qui constate sans dire pourquoi. L'échec est celui d'un LIEN : renouvelé par la file, il fait réessayer.
+ */
+function ImageDePiece({ lien, alt, testid, sombre = false }: { readonly lien: string; readonly alt: string; readonly testid?: string; readonly sombre?: boolean }) {
+  const t = useTranslations('superAdmin.pages.kyc');
+  const [lienEnEchec, setLienEnEchec] = useState<string | null>(null);
+  if (lienEnEchec === lien) {
+    return (
+      <span className={cn('flex flex-col items-center gap-1 px-1 text-center text-detail', sombre ? 'opacity-70' : 'text-muted-foreground')}>
+        <FileText className="size-6 flex-none" strokeWidth={1.5} aria-hidden="true" />
+        {t('pieceIllisible')}
+      </span>
+    );
+  }
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- lien signé de 15 min, servi par le relais : pas d'optimiseur.
+    <img src={lien} alt={alt} onError={() => setLienEnEchec(lien)} className="max-h-full max-w-full object-contain" data-testid={testid} />
+  );
+}
+
+/**
  * TCK-3085 — une pièce, lue DANS la console : une image en `<img>`, un PDF par `PdfViewer` (sans lien vers un nouvel
  * onglet). Le lien passe toujours par le relais du front (`lienPieceKyc`, TCK-1519) : l'API garde la pièce sous
  * `auth:sanctum`, une navigation directe rendrait 401. Le lien signé vit 15 min ; la file le renouvelle (TCK-1024).
@@ -29,8 +50,7 @@ export function ApercuDePiece({ piece, hauteur, sombre = false, className }: { r
   if (estImage(piece)) {
     return (
       <div className={cn('flex items-center justify-center overflow-hidden rounded-md', sombre ? '' : 'bg-muted', className)} style={{ height: hauteur }}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- lien signé de 15 min, servi par le relais : pas d'optimiseur. */}
-        <img src={lien} alt={t('pieceAlt', { piece: tDocuments(piece.document_type) })} className="max-h-full max-w-full object-contain" data-testid={`apercu-${piece.document_type}`} />
+        <ImageDePiece lien={lien} alt={t('pieceAlt', { piece: tDocuments(piece.document_type) })} testid={`apercu-${piece.document_type}`} sombre={sombre} />
       </div>
     );
   }
@@ -67,8 +87,7 @@ function VignetteDePiece({ type, piece, onOuvrir }: { readonly type: string; rea
         className="flex h-[6rem] w-full items-center justify-center overflow-hidden rounded-lg border border-border bg-muted/40 p-2 outline-none transition-colors hover:border-primary focus-visible:ring-3 focus-visible:ring-ring max-md:h-28"
       >
         {estImage(piece) ? (
-          // eslint-disable-next-line @next/next/no-img-element -- lien signé de 15 min, servi par le relais.
-          <img src={lienPieceKyc(piece.signed_url)} alt="" className="max-h-full max-w-full object-contain" />
+          <ImageDePiece lien={lienPieceKyc(piece.signed_url)} alt="" />
         ) : (
           <span className="flex flex-col items-center gap-1 text-detail text-muted-foreground">
             <FileText className="size-6 text-primary" strokeWidth={1.5} aria-hidden="true" />

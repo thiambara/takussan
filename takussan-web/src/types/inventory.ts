@@ -43,6 +43,8 @@ export const INVENTORY_ELEMENT_STATES: readonly InventoryElementState[] = [
 ] as const;
 
 export interface InventoryElement {
+  /** TCK-3812 — son identité, posée par l'API et gardée d'une écriture à l'autre : un renommage n'en change pas. */
+  readonly id?: string;
   readonly label: string;
   /**
    * TCK-2647 — `null` tant que l'élément n'est pas qualifié : un brouillon de terrain part des éléments
@@ -62,6 +64,8 @@ export interface InventoryElement {
 }
 
 export interface InventoryRoom {
+  /** TCK-3812 — son identité, que ses photos gardent (`room_photos.*.room_id`). */
+  readonly id?: string;
   readonly name: string;
   readonly condition: InventoryCondition;
   readonly notes?: string | null;
@@ -75,6 +79,8 @@ export interface InventoryPropertyLite {
   readonly id: number;
   readonly title: string | null;
   readonly slug: string | null;
+  /** TCK-4064 — au détail seul ; faux : la page publique ne s'ouvre pas. */
+  readonly has_public_page?: boolean;
 }
 
 export interface InventoryLeaseLite {
@@ -94,10 +100,14 @@ export interface InventoryRoomPhoto {
   readonly room_name: string;
   /** TCK-2646 — la photo d'un ÉLÉMENT de la pièce (un élément abîmé), absente pour une photo de la pièce. */
   readonly element_label?: string | null;
+  /** TCK-3812 — l'identifiant de cet élément. */
+  readonly element_id?: string | null;
 }
 
 /** TCK-596 — `show` seulement : les photos groupées dans l'ordre des pièces. */
 export interface InventoryRoomPhotoGroup {
+  /** TCK-3812 — l'identifiant de la pièce ; `null` pour les photos d'une pièce disparue. */
+  readonly room_id?: string | null;
   readonly room_name: string;
   readonly photos: readonly InventoryRoomPhoto[];
 }
@@ -140,6 +150,8 @@ export interface Inventory {
    * SMS. Ce n'est PAS un rôle de `POST …/sign` (c'est `tenant` + `code`) : {@link InventorySignatureRole}
    * ne le contient pas.
    */
+  /** P367.01 — l'empreinte de ce contenu, renvoyée avec la signature (`expected_version`). Au détail seulement. */
+  readonly content_version?: string | null;
   readonly can_sign_as?: readonly InventoryCanSignAs[];
   /**
    * TCK-1869 (P189.02) — le verdict d'`InventoryPolicy::update` pour l'utilisateur courant, qui garde
@@ -154,6 +166,8 @@ export interface Inventory {
     readonly update: boolean;
     readonly edit?: boolean;
     readonly submit?: boolean;
+    /** TCK-3553 — le personnel, tant que les deux parties n'ont pas signé (`GestesDeLEtatDesLieux`). */
+    readonly return_to_draft?: boolean;
     readonly dispute?: boolean;
   };
   // TCK-2648 — `show` seulement : les personnes que la fiche nomme (le locataire, le bailleur, et qui a

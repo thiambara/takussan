@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 import { PageHeader, type PageHeaderProps } from '@/components/console/PageHeader';
 import { Skeleton } from '@/components/ui/skeleton';
 import { routeDeConsole } from '@/lib/navigation/inventaire-console';
-import { natureDeLErreurDeConsole } from '@/lib/nature-de-l-erreur';
+import { erreurRemplaceLEcran, natureDeLErreurDeConsole } from '@/lib/nature-de-l-erreur';
 import { useTitresDeLaBarreDeConsole } from '@/components/layout/console/titre-de-la-barre';
 import { cn } from '@/lib/utils';
 
@@ -23,6 +23,11 @@ export interface EtatDeLectureProps {
   readonly chargement: boolean;
   /** L'erreur BRUTE (`query.error`) : c'est elle qui sépare « Réservé » d'« indisponible ». `null` sinon. */
   readonly erreur?: unknown;
+  /**
+   * P284.04 (TCK-3372) — la dernière réponse (`query.data`). Obligatoire : sans elle, la brique ne distingue pas un
+   * premier chargement en échec d'une relecture en panne, et efface la saisie en cours. `null` quand il n'y a rien à garder.
+   */
+  readonly donnee: unknown;
   /** Relance la lecture (« Réessayer »). */
   readonly onRetry?: () => void;
   /** `true` quand la lecture a réussi et n'a rien rendu : `etatVide` est montré à la place des enfants. */
@@ -47,12 +52,16 @@ export interface EtatDeLectureProps {
  *    entre la garde et la lecture) rend l'état « Réservé » de la page courante ;
  *  · **toute autre erreur** rend « momentanément indisponible » et « Réessayer », en gris ; un 404, sans reprise.
  *
+ * P284.04 (TCK-3372) — une panne ne remplace pas une réponse déjà lue (`donnee`) : la règle des fiches
+ * (`erreurRemplaceLEcran`), écrite ici une fois pour toute la console. Un refus ou un 404 la remplace.
+ *
  * Jamais `text-destructive`, jamais le `message` de l'API. Le `DataState` de `/app` reste ce qu'il est : ses
  * appelants n'ont pas à changer.
  */
 export function EtatDeLecture({
   chargement,
   erreur = null,
+  donnee,
   onRetry,
   vide = false,
   etatVide,
@@ -98,7 +107,7 @@ export function EtatDeLecture({
       </div>
     );
   }
-  if (erreur !== null && erreur !== undefined) {
+  if (erreurRemplaceLEcran({ isError: erreur !== null && erreur !== undefined, error: erreur, data: donnee })) {
     const nature = natureDeLErreurDeConsole(erreur);
     if (nature === 'reservee') {
       const page = routeDeConsole(chemin);
@@ -140,7 +149,7 @@ interface PageDeConsoleProps
  *
  * ```tsx
  * const lecture = useQuery(…);
- * <PageDeConsole title={t('title')} sousNavigation lecture={{ chargement: lecture.isPending, erreur: lecture.error, onRetry: () => lecture.refetch() }}>
+ * <PageDeConsole title={t('title')} sousNavigation lecture={{ chargement: lecture.isPending, erreur: lecture.error, donnee: lecture.data, onRetry: () => lecture.refetch() }}>
  *   <Table … />
  * </PageDeConsole>
  * ```

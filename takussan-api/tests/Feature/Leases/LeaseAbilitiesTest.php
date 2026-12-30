@@ -8,6 +8,7 @@ use App\Models\Customer;
 use App\Models\Enums\AgencyRoleBaseType;
 use App\Models\Enums\Capability;
 use App\Models\Enums\LeaseStatus;
+use App\Models\Enums\LeaseType;
 use App\Models\Enums\OwnerProfileStatus;
 use App\Models\Lease;
 use App\Models\Profiles\AgentProfile;
@@ -87,6 +88,16 @@ class LeaseAbilitiesTest extends ApiTestCase
             'give_notice' => false,
             // TCK-2645 (décision 3) — « Passer outre » le plafond de révision : capacité dédiée.
             'rent_review_force' => false,
+            'mark_property_rented' => false,
+            'mark_property_sold' => false,
+            // TCK-3578 — les termes ne se modifient que sur un brouillon : ce bail est en cours.
+            'edit_terms' => false,
+            // TCK-3758 — aucun mois signalé sans loyer.
+            'issue_missing_rents' => false,
+            'complete_commission' => false,
+            'waive_exit_penalty' => false,
+            'relist_property' => false,
+            'record_sale_payment' => false,
         ], $this->abilitiesOfAgent([Capability::CrmViewAll]));
     }
 
@@ -116,6 +127,16 @@ class LeaseAbilitiesTest extends ApiTestCase
             'give_notice' => false,
             // TCK-2645 (décision 3) — « Passer outre » le plafond de révision : capacité dédiée.
             'rent_review_force' => false,
+            'mark_property_rented' => false,
+            'mark_property_sold' => false,
+            // TCK-3578 — les termes ne se modifient que sur un brouillon : ce bail est en cours.
+            'edit_terms' => false,
+            // TCK-3758 — aucun mois signalé sans loyer.
+            'issue_missing_rents' => false,
+            'complete_commission' => false,
+            'waive_exit_penalty' => false,
+            'relist_property' => false,
+            'record_sale_payment' => false,
         ], $this->abilitiesOfAgent([Capability::LeasesRenew, Capability::PaymentsRecord]));
     }
 
@@ -152,6 +173,16 @@ class LeaseAbilitiesTest extends ApiTestCase
                 'give_notice' => false,
                 // TCK-2645 (décision 3) — sans `leases.rent_review_force`, le bailleur ne passe pas outre.
                 'rent_review_force' => false,
+                // TCK-3536 — ce bien n'est pas en ligne : rien à passer « Loué ».
+                'mark_property_rented' => false,
+                'mark_property_sold' => false,
+                // TCK-3578 — les termes ne se modifient que sur un brouillon : ce bail est en cours.
+                'edit_terms' => false,
+                'issue_missing_rents' => false,
+                'complete_commission' => false,
+                'waive_exit_penalty' => false,
+                'relist_property' => false,
+                'record_sale_payment' => false,
             ]);
     }
 
@@ -291,5 +322,45 @@ class LeaseAbilitiesTest extends ApiTestCase
         $this->apiGet("/api/leases/{$lease->id}")->assertOk()->assertJsonPath('data.abilities.leave_review', false);
         $this->apiPost("/api/properties/{$lease->property_id}/reviews", ['rating' => 5, 'content' => 'Un second avis sur le même bien.'])
             ->assertStatus(422);
+    }
+
+    /**
+     * TCK-3578 (P304.03) — « Modifier les termes » : un brouillon, à qui peut déjà modifier le bail ; plus après
+     * l'envoi en signature, jamais au locataire. Une vente a une caution et un jour de paiement (TCK-3624).
+     */
+    public function test_les_termes_se_modifient_sur_un_brouillon_par_qui_gere_le_bail(): void
+    {
+        $agency = Agency::factory()->create();
+        $tenantUser = User::factory()->create();
+        $landlord = User::factory()->withOwnerProfile($agency)->create();
+        $draft = Lease::factory()->create([
+            'landlord_id' => $landlord->id,
+            'agency_id' => $agency->id,
+            'type' => LeaseType::ResidentialRent,
+            'status' => LeaseStatus::Draft,
+            'late_fee_percent' => null,
+            'tenant_id' => Customer::factory()->create(['user_id' => $tenantUser->id])->id,
+        ]);
+        $offre = fn (User $lecteur): bool => $this->actingAs($lecteur, 'sanctum')
+            ->apiGet("/api/leases/{$draft->id}")->assertOk()->json('data.abilities.edit_terms');
+        $admin = $this->agencyAdmin($agency);
+
+        $this->assertTrue($offre($admin));
+        // L'offre dit ce que l'API accepte : les seules clés envoyées changent.
+        $this->apiPatch("/api/leases/{$draft->id}", ['late_fee_percent' => 5, 'monthly_charges' => 25000])->assertOk()
+            ->assertJsonPath('data.late_fee_percent', 5)
+            ->assertJsonPath('data.monthly_charges', 25000);
+
+        $this->app['auth']->forgetGuards();
+        $this->assertTrue($offre($landlord));
+        $this->app['auth']->forgetGuards();
+        $this->assertFalse($offre($tenantUser));
+
+        $this->app['auth']->forgetGuards();
+        $draft->update(['status' => LeaseStatus::PendingSignature]);
+        $this->assertFalse($offre($admin), 'envoyé en signature');
+
+        $draft->update(['status' => LeaseStatus::Draft, 'type' => LeaseType::Sale]);
+        $this->assertTrue($offre($admin), 'une vente');
     }
 }

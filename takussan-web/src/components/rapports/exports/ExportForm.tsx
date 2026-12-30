@@ -18,7 +18,7 @@ import { PREREGLAGES, bornesDuPrereglage, prereglageDe } from '@/lib/rapports/ex
 import { cn } from '@/lib/utils';
 
 import { Segmente } from '../Segmente';
-import { useCompteDeLExport, useExportsPermis, useTelechargement } from './useExports';
+import { useCompteDeLExport, useExportsPermis, usePorteeDeLExport, useTelechargement } from './useExports';
 
 interface ExportFormProps {
   /** Personnel d'une agence (agent, admin) : ses exports sont jugés par capacité. */
@@ -51,6 +51,7 @@ export function ExportForm({ staff, telephone = false, className }: ExportFormPr
   // jamais par `{x, number}` (next-intl grouperait par l'espace fine U+202F).
   const f = useFormatteurs();
   const entities = useExportsPermis(staff);
+  const portee = usePorteeDeLExport(staff);
   const [choix, setEntity] = useState<ExportEntity>('payments');
   // Le choix par défaut peut ne pas être offert (un rôle sans `payments.export`).
   const entity = entities.includes(choix) ? choix : entities[0];
@@ -92,6 +93,11 @@ export function ExportForm({ staff, telephone = false, className }: ExportFormPr
           ))}
         </div>
         <p className="mt-1.5 text-xs text-pretty text-muted-foreground">{t('scopeNotice')}</p>
+        {portee(entity) ? (
+          <p className="mt-1 text-xs font-medium text-pretty text-foreground" data-testid="exports-portee">
+            {portee(entity)}
+          </p>
+        ) : null}
       </div>
       <div>
         <p id={idFormat} className="mb-1.5 text-sm font-medium text-foreground">

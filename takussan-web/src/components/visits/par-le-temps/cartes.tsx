@@ -16,6 +16,8 @@ import { decalerJour } from '@/lib/jour-de-l-api';
 import type { Verdict } from '@/lib/visites/compte-rendu';
 import { cn } from '@/lib/utils';
 import type { PropertyVisit, VisitType } from '@/types/visit';
+import { dureeAppliquee } from '@/lib/visites/duree';
+import { heureDeVisitePassee, lienAutreHeure } from '@/lib/visites/heure-passee';
 
 import {
   Adresse,
@@ -99,7 +101,7 @@ export function CarteProchaine({ v, maintenant }: { readonly v: PropertyVisit; r
         <div className="flex items-baseline gap-3">
           <p className="font-display text-affiche-40 leading-none font-semibold tracking-titre tabular-nums text-foreground">{f.heure(v.scheduled_at)}</p>
           <p className="text-sm text-muted-foreground">
-            {duree(v.duration_minutes ?? 30)} · {tVisits(`type.${v.type ?? 'in_person'}`).toLocaleLowerCase()}
+            {duree(dureeAppliquee(v))} · {tVisits(`type.${v.type ?? 'in_person'}`).toLocaleLowerCase()}
           </p>
         </div>
         <p className="mt-3 text-titre-court leading-snug font-semibold text-foreground">
@@ -139,7 +141,7 @@ export function CarteDuJour({ v }: { readonly v: PropertyVisit }) {
       <div className="relative flex gap-3">
         <div className="w-15 flex-none">
           <p className="font-display text-affiche-22 leading-none font-semibold tracking-titre tabular-nums text-foreground">{f.heure(v.scheduled_at)}</p>
-          <p className="mt-1.5 text-ui text-muted-foreground">{duree(v.duration_minutes ?? 30)}</p>
+          <p className="mt-1.5 text-ui text-muted-foreground">{duree(dureeAppliquee(v))}</p>
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-base leading-snug font-semibold text-foreground">
@@ -290,7 +292,7 @@ export function CarteDemande({ v, gestes }: { readonly v: PropertyVisit; readonl
             ) : (
               <>
                 <span className="font-semibold tabular-nums text-foreground">{f.heure(v.scheduled_at)}</span>
-                <span className="text-muted-foreground">{duree(v.duration_minutes ?? 30)}</span>
+                <span className="text-muted-foreground">{duree(dureeAppliquee(v))}</span>
               </>
             )}
             {v.type && v.type !== 'in_person' ? <TypeDeVisite type={v.type} className="ml-auto" /> : null}
@@ -335,6 +337,8 @@ export function ConfirmerALHeure({
   enCours,
   onConfirmer,
   taille = 'carte',
+  className,
+  classeDUneHeure,
 }: {
   readonly v: PropertyVisit;
   readonly proposees: readonly HeureProposee[];
@@ -342,6 +346,9 @@ export function ConfirmerALHeure({
   readonly enCours: boolean;
   readonly onConfirmer: (v: PropertyVisit, heure: HeureProposee) => void;
   readonly taille?: 'carte' | 'table';
+  /** TCK-3852 — la pilule et chaque heure du choix, à la taille de la surface qui les monte. */
+  readonly className?: string;
+  readonly classeDUneHeure?: string;
 }) {
   const t = useTranslations('visits.parLeTemps');
   const [ouvert, setOuvert] = useState(false);
@@ -351,6 +358,17 @@ export function ConfirmerALHeure({
     taille === 'carte'
       ? 'ml-auto inline-flex h-11 items-stretch overflow-hidden rounded-lg bg-primary/10 text-sm font-semibold text-primary-deep'
       : 'inline-flex h-8 items-stretch overflow-hidden rounded-lg border border-border bg-card text-sm font-medium text-foreground';
+  if (heureDeVisitePassee(v)) {
+    // TCK-3763 — l'heure fixée est passée : la carte porte déjà « Autre heure » ; la ligne du tableau y mène.
+    return taille === 'carte' ? null : (
+      <Link
+        href={lienAutreHeure(v.id)}
+        className="inline-flex h-8 items-center rounded-lg border border-border bg-card px-3 text-sm font-medium text-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring"
+      >
+        {t('autreHeure')}
+      </Link>
+    );
+  }
   if (etat === 'agent-indisponible') {
     // Suivi du lot A : l'agent de la visite est parti ou suspendu — dit, sans heures de repli.
     return (
@@ -363,7 +381,7 @@ export function ConfirmerALHeure({
     return <span className={cn(taille === 'carte' ? 'ml-auto px-2' : '', 'text-ui text-muted-foreground')}>{t('aucuneHeureLibre')}</span>;
   }
   return (
-    <span className={pilule} data-slot="confirmer-a-l-heure">
+    <span className={cn(pilule, className)} data-slot="confirmer-a-l-heure">
       <button
         type="button"
         disabled={!premiere || enCours}
@@ -396,7 +414,7 @@ export function ConfirmerALHeure({
                   setOuvert(false);
                   onConfirmer(v, h);
                 }}
-                className="flex min-h-9 w-full items-center rounded-md px-2.5 text-left text-sm tabular-nums outline-none hover:bg-muted focus-visible:bg-muted"
+                className={cn('flex min-h-9 w-full items-center rounded-md px-2.5 text-left text-sm tabular-nums outline-none hover:bg-muted focus-visible:bg-muted', classeDUneHeure)}
               >
                 {t('confirmerA', { heure: h.label })}
               </button>

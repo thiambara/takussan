@@ -42,7 +42,7 @@ function fiche(visite: Partial<CustomerUpcomingVisit> | null, extra: Partial<Cus
     phone: '+221778103538',
     visits_count: 1,
     next_action: visite ? { type: 'visit', id: 31, at: DEMAIN, label: 'Pièce indépendante' } : null,
-    upcoming_visits: visite ? [{ id: 31, property_id: 4, status: 'confirmed', scheduled_at: DEMAIN, manage: true, ...visite }] : [],
+    upcoming_visits: visite ? [{ id: 31, property_id: 4, status: 'confirmed', scheduled_at: DEMAIN, abilities: { confirm: false }, ...visite }] : [],
     ...extra,
   } as unknown as CustomerDetail;
 }
@@ -83,6 +83,17 @@ describe('TCK-2761 — « Prochaine action », la veille', () => {
   it('une visite à confirmer le dit après l’adresse', () => {
     rendre(<ProchaineActionDuClient customer={fiche({ status: 'scheduled', address: ADRESSE })} />);
     expect(screen.getByText('Rue OU-48 · à confirmer')).toBeInTheDocument();
+  });
+
+  it('TCK-3763 — l’heure passée ne se confirme plus : « Fixer l’heure » ouvre le choix d’une autre', () => {
+    const base = fiche({ status: 'scheduled', abilities: { confirm: true } } as Partial<CustomerUpcomingVisit>);
+    const { unmount } = rendre(<ProchaineActionDuClient customer={base} />);
+    expect(screen.getByRole('button', { name: 'Confirmer' })).toBeInTheDocument();
+    unmount();
+
+    rendre(<ProchaineActionDuClient customer={{ ...base, next_action: { ...base.next_action!, at: new Date(Date.now() - 60_000).toISOString() } }} />);
+    expect(screen.queryByRole('button', { name: 'Confirmer' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Fixer l’heure' })).toHaveAttribute('href', '/app/visits/31?heure=autre');
   });
 
   it('AC4 — sans adresse servie (lecteur hors du bien), ni ligne d’adresse ni « Itinéraire »', () => {

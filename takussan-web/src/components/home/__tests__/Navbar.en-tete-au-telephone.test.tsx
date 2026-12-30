@@ -78,7 +78,7 @@ describe('Navbar — la barre du site au téléphone suit la maquette (TCK-2568)
     (chemin) => {
       const { classesNav, classesCale } = rendre(chemin);
       expect(masqueeAuTelephone(classesNav)).toBe(false);
-      expect(classesCale).toContain('h-[69px]');
+      expect(classesCale).toContain('h-[var(--en-tete-public-hauteur)]');
       expect(classesCale).not.toContain('h-0');
     },
   );
@@ -93,16 +93,16 @@ describe('Navbar — la barre du site au téléphone suit la maquette (TCK-2568)
       expect(within(nav).queryByRole('link', { name: 'Retour' })).toBeNull();
       expect(masqueeEnBureau(classesNav)).toBe(false);
       expect(classesCale).toContain('h-0');
-      expect(classesCale).not.toContain('h-[69px]');
+      expect(classesCale).not.toContain('h-[var(--en-tete-public-hauteur)]');
       // La cale de bureau ne change pas.
-      expect(classesCale).toContain('lg:h-[calc(var(--spacing)*6+53px)]');
+      expect(classesCale).toContain('lg:h-[var(--en-tete-public-hauteur)]');
     },
   );
 
   it('la liste : un retour remplace la marque au téléphone, la recherche reste', () => {
     const { nav, classesNav, classesCale } = rendre('/fr/properties');
     expect(masqueeAuTelephone(classesNav)).toBe(false);
-    expect(classesCale).toContain('h-[69px]');
+    expect(classesCale).toContain('h-[var(--en-tete-public-hauteur)]');
     const retour = within(nav).getByRole('link', { name: 'Retour' });
     expect(retour.className).toContain('lg:hidden');
     // La marque ne quitte que le téléphone : en bureau, elle ouvre toujours la barre.
@@ -134,9 +134,9 @@ describe('Navbar — la barre du site au téléphone suit la maquette (TCK-2568)
     expect(marque.className).toContain('max-lg:mt-0');
     expect(marque.querySelector('.max-sm\\:hidden')).toBeNull();
     expect((nav.querySelector('nav > div') as HTMLElement).className).toContain('max-lg:h-14');
-    expect(classesCale).toContain('h-[57px]');
-    expect(classesCale).not.toContain('h-[69px]');
-    expect(classesCale).toContain('lg:h-[calc(var(--spacing)*6+53px)]');
+    expect(classesCale).toContain('h-[var(--en-tete-de-marque-hauteur)]');
+    expect(classesCale).not.toContain('h-[var(--en-tete-public-hauteur)]');
+    expect(classesCale).toContain('lg:h-[var(--en-tete-public-hauteur)]');
     expect(within(nav).queryByRole('link', { name: 'Retour' })).toBeNull();
   });
 
@@ -150,7 +150,7 @@ describe('Navbar — la barre du site au téléphone suit la maquette (TCK-2568)
   it('une page qui sait mieux que son chemin (404, bien retiré) force la barre — sur la barre ET la cale', () => {
     const { classesNav, classesCale } = rendre('/fr/properties/un-bien-retire', 'barre-du-site');
     expect(masqueeAuTelephone(classesNav)).toBe(false);
-    expect(classesCale).toContain('h-[69px]');
+    expect(classesCale).toContain('h-[var(--en-tete-public-hauteur)]');
     expect(screen.queryByRole('link', { name: 'Retour' })).toBeNull();
   });
 });

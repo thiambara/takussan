@@ -58,7 +58,7 @@ const GESTES: [string, () => Promise<Response>, RegExp][] = [
   ['stop', () => terminer(requete('/api/impersonation/stop', { method: 'POST' })), /\/api\/admin\/impersonate\/stop$/],
   ['current', () => courante(requete('/api/impersonation/current')), /\/api\/impersonation\/current$/],
   ['relais', () => relaiGet(requete('/api/impersonation/proxy/leases?page=2'), { params: Promise.resolve({ path: ['leases'] }) }), /\/api\/leases\?page=2$/],
-  ['logout', () => deconnecter(), /\/api\/admin\/impersonate\/stop$/],
+  ['logout', () => deconnecter(requete('/api/auth/logout', { method: 'POST' })), /\/api\/admin\/impersonate\/stop$/],
 ];
 
 function appel(motif: RegExp): [string, Record<string, string>] {

@@ -9,9 +9,7 @@ import {
   entreesARemplir,
   erreursSurLeurChamp,
   etatDesSections,
-  rebaserLaSaisie,
   referenceApresEnregistrement,
-  champsModifies,
   numerosDuDossier,
   repriseDesNumeros,
   sectionDeLaCle,
@@ -394,18 +392,5 @@ describe('verification illisible', () => {
     expect(c.elements).toHaveLength(11);
     expect(c.elements).not.toContain('verification');
     expect(c.pourcentage).toBe(27);
-  });
-});
-
-describe('rebaserLaSaisie — une agence relue pendant la saisie', () => {
-  it('les champs non touchés suivent la nouvelle référence, les champs modifiés gardent la saisie', () => {
-    const ancienne = agence({ logo_url: null, phone: '+221338000000' });
-    const nouvelle = agence({ logo_url: 'https://media.example/neuf.png', phone: '+221338000000', website: 'https://autre.sn' });
-    const saisie = { ...valeursDeLAgence(ancienne), tagline: 'En cours', offline_payment_wave_number: '771234567' };
-    const rebasee = rebaserLaSaisie(saisie, ancienne, nouvelle, avec());
-    expect(rebasee.tagline).toBe('En cours');
-    expect(rebasee.offline_payment_wave_number).toBe('771234567');
-    expect(rebasee.website).toBe('https://autre.sn');
-    expect(champsModifies(corpsDeLaFiche(rebasee, nouvelle, avec()).corps)).toEqual(new Set(['tagline', 'offline_payment_wave_number']));
   });
 });

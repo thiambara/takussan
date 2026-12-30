@@ -8,6 +8,7 @@ use App\Models\Enums\Capability;
 use App\Models\Enums\OwnerProfileStatus;
 use App\Models\Enums\RoleDelegationStatus;
 use App\Models\Enums\UserStatus;
+use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\RoleDelegation;
@@ -128,6 +129,8 @@ class AgencyMembersListTest extends TestCase
     public function test_assignable_ne_propose_un_delegue_que_si_sa_delegation_est_en_vigueur(): void
     {
         [$admin, $agency] = $this->createAdminWithAgency();
+        // P275.04 — l'auteur d'une délégation en vigueur est personnel de l'agence par un profil actif.
+        AgencyAdminProfile::factory()->create(['user_id' => $admin->id, 'agency_id' => $agency->id]);
         $delegation = fn (User $delegue) => RoleDelegation::factory()->create([
             'user_id' => $delegue->id, 'delegator_id' => $admin->id, 'agency_id' => $agency->id, 'role' => 'agent',
             'status' => RoleDelegationStatus::Active, 'starts_at' => now()->subDay(), 'ends_at' => now()->addWeek(),
@@ -286,16 +289,12 @@ class AgencyMembersListTest extends TestCase
         [$admin, $agency] = $this->createAdminWithAgency();
 
         // Sole agency_admin of the agency. Attempting to downgrade to `agent`
-        // must fail — the DELETE path already guards this; the PATCH/PUT role
+        // must fail — the DELETE path already guards this; the role
         // endpoint must apply the same invariant.
         $onlyAdmin = User::factory()->create(['agency_id' => $agency->id]);
         $this->materializeRoleProfile($onlyAdmin, 'agency_admin', $agency);
 
         Sanctum::actingAs($admin);
-
-        $this->patchJson("/api/agencies/{$agency->id}/members/{$onlyAdmin->id}", [
-            'role' => 'agent',
-        ])->assertStatus(422);
 
         $this->putJson("/api/agencies/{$agency->id}/members/{$onlyAdmin->id}/role", [
             'role' => 'agent',
@@ -316,7 +315,7 @@ class AgencyMembersListTest extends TestCase
         Sanctum::actingAs($admin);
 
         // With two agency_admins, demoting one is allowed.
-        $this->patchJson("/api/agencies/{$agency->id}/members/{$adminA->id}", [
+        $this->putJson("/api/agencies/{$agency->id}/members/{$adminA->id}/role", [
             'role' => 'agent',
         ])->assertOk();
     }

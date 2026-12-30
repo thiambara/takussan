@@ -12,6 +12,9 @@ interface PropertyMobileGalleryProps {
   onOpenLightbox: (startIndex: number) => void;
 }
 
+/** Le rond dessiné d'une flèche : 32 px, dans une cible de 44 (TCK-3850). */
+const ROND = 'inline-flex size-8 items-center justify-center rounded-full bg-card shadow-md';
+
 export function PropertyMobileGallery({ photos, title, onOpenLightbox }: PropertyMobileGalleryProps) {
   const t = useTranslations('propertyDetail');
   const [emblaRef, emblaApi] = useEmblaCarousel({ loop: false });
@@ -51,7 +54,7 @@ export function PropertyMobileGallery({ photos, title, onOpenLightbox }: Propert
               key={photo.id}
               type="button"
               onClick={() => onOpenLightbox(i)}
-              className="relative flex-[0_0_100%] aspect-[4/3]"
+              className="relative flex-[0_0_100%] aspect-[4/3] bg-muted"
               aria-label={t('gallery.openPhoto', { index: i + 1 })}
             >
               {/*
@@ -79,21 +82,25 @@ export function PropertyMobileGallery({ photos, title, onOpenLightbox }: Propert
             type="button"
             onClick={() => emblaApi?.scrollPrev()}
             aria-label={t('gallery.previousPhoto')}
-            className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-card/90 p-2 shadow-md disabled:opacity-50"
+            className="absolute left-1 top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center disabled:opacity-50"
             disabled={selected === 0}
           >
-            <ChevronLeft className="size-4" aria-hidden />
+            <span className={ROND}>
+              <ChevronLeft className="size-4" aria-hidden />
+            </span>
           </button>
           <button
             type="button"
             onClick={() => emblaApi?.scrollNext()}
             aria-label={t('gallery.nextPhoto')}
-            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-card/90 p-2 shadow-md disabled:opacity-50"
+            className="absolute right-1 top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center disabled:opacity-50"
             disabled={selected === photos.length - 1}
           >
-            <ChevronRight className="size-4" aria-hidden />
+            <span className={ROND}>
+              <ChevronRight className="size-4" aria-hidden />
+            </span>
           </button>
-          <div className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-scrim/60 px-3 py-1 text-xs text-white">
+          <div className="absolute bottom-3 right-3 rounded-full bg-scrim/60 px-3 py-1 text-xs text-white tabular-nums">
             {selected + 1} / {photos.length}
           </div>
         </>

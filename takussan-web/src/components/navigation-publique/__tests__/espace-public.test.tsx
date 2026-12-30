@@ -25,6 +25,7 @@ const etat = vi.hoisted(() => ({
   compteurs: {} as Record<string, number>,
   rappel: { loyer: null, retard: null, visite: null } as Rappel,
   profils: null as unknown,
+  capacites: [] as string[],
 }));
 
 vi.mock('next/navigation', () => ({
@@ -52,7 +53,7 @@ vi.mock('@/context/AuthContext', () => ({
 }));
 
 vi.mock('@/hooks/useCan', () => ({
-  useMyCapabilities: () => ({ data: { data: { agency_id: 1, capabilities: ['properties.create'] } } }),
+  useMyCapabilities: () => ({ data: { data: { agency_id: 1, capabilities: etat.capacites } } }),
 }));
 
 vi.mock('@/components/layout/useCompteursDuMenu', async (importOriginal) => ({
@@ -107,6 +108,8 @@ beforeEach(() => {
   etat.compteurs = {};
   etat.rappel = { loyer: null, retard: null, visite: null };
   etat.profils = null;
+  // Le rôle système d'admin porte `boost.spend` (TCK-3441) ; seul le personnel est lu.
+  etat.capacites = ['properties.create', 'boost.spend'];
   soldeMock.mockReset();
   soldeMock.mockReturnValue(null);
   largeur.xl = false;
@@ -184,7 +187,7 @@ describe('TCK-2493 — l’écran « Moi » (connecté)', () => {
 
   it('locataire : la ligne Loyer porte le montant dû et l’échéance', () => {
     etat.user = compte(['customer', 'tenant']);
-    etat.rappel = { loyer: { montant: 150000, devise: 'XOF', echeance: '2026-12-05' }, retard: null, visite: null };
+    etat.rappel = { loyer: { montants: [{ montant: 150000, currency: 'XOF' }], echeance: '2026-12-05' }, retard: null, visite: null };
     monter(<EcranDuCompte />);
     const loyer = screen.getAllByRole('link').find((a) => a.getAttribute('href') === '/app/payments' && a.textContent?.includes('dû le'));
     expect(loyer).toBeDefined();
@@ -196,8 +199,8 @@ describe('TCK-2493 — l’écran « Moi » (connecté)', () => {
   it('locataire en retard : la ligne Loyer dit le montant en retard, avant l’échéance à venir', () => {
     etat.user = compte(['customer', 'tenant']);
     etat.rappel = {
-      loyer: { montant: 150000, devise: 'XOF', echeance: '2026-12-05' },
-      retard: { nombre: 6, montant: 6343953 },
+      loyer: { montants: [{ montant: 150000, currency: 'XOF' }], echeance: '2026-12-05' },
+      retard: { nombre: 6, montants: [{ montant: 6343953, currency: 'XOF' }] },
       visite: null,
     };
     monter(<EcranDuCompte />);
@@ -259,6 +262,18 @@ describe('TCK-2493 — l’écran « Moi » (connecté)', () => {
     expect(screen.queryByRole('link', { name: /^Crédits/ })).toBeNull();
   });
 
+  it('TCK-3441 — admin dont le rôle retire `boost.spend` : ni rangée, ni lecture du solde', async () => {
+    etat.user = compte(['customer', 'agency_admin']);
+    etat.profilActif = 'agency_admin:9';
+    etat.profils = ADMIN_STANDARD;
+    etat.capacites = ['properties.create'];
+    soldeMock.mockReturnValue(12);
+    monter(<EcranDuCompte />);
+    await screen.findByRole('heading', { level: 1 });
+    expect(soldeMock).not.toHaveBeenCalledWith({ enabled: true });
+    expect(screen.queryByRole('link', { name: /^Crédits/ })).toBeNull();
+  });
+
   it('un seul espace : pas de sélecteur ; plusieurs : « Changer d’espace », l’actif marqué', async () => {
     etat.user = compte(['customer', 'agent', 'owner']);
     etat.profilActif = 'agent:4';
@@ -275,6 +290,23 @@ describe('TCK-2493 — l’écran « Moi » (connecté)', () => {
     expect(boutons).toHaveLength(2);
     expect(boutons.filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset.espace)).toEqual(['agent:4']);
   });
+
+  it('TCK-3883 — un espace sans agence se nomme par son rôle, une seule fois, jamais « Personnel »', async () => {
+    etat.user = compte(['customer', 'agent', 'service_provider']);
+    etat.profilActif = 'agent:4';
+    etat.profils = {
+      data: [
+        { id: 'agent:4', type: 'agent', agency_id: 9, agency: { id: 9, name: 'Dakar Immo', kind: 'standard' } },
+        { id: 'service_provider:2', type: 'service_provider', agency_id: null, agency: null },
+      ],
+      meta: { active_profile_id: 'agent:4' },
+    };
+    monter(<EcranDuCompte />);
+    const section = await screen.findByRole('region', { name: 'Changer d’espace' });
+    const [agence, prestataire] = within(section).getAllByRole('button');
+    expect(agence).toHaveTextContent('Dakar ImmoAgent');
+    expect(prestataire!.textContent).toBe('Prestataire');
+  });
 });
 
 describe('TCK-2494 — le menu « Mon espace »', () => {
@@ -286,7 +318,7 @@ describe('TCK-2494 — le menu « Mon espace »', () => {
 
   it('locataire : Loyer (avec le montant dû) en tête, Interventions, Mon bail, Documents, puis Messages', async () => {
     etat.user = compte(['customer', 'tenant']);
-    etat.rappel = { loyer: { montant: 150000, devise: 'XOF', echeance: '2026-12-05' }, retard: null, visite: null };
+    etat.rappel = { loyer: { montants: [{ montant: 150000, currency: 'XOF' }], echeance: '2026-12-05' }, retard: null, visite: null };
     monter(<MenuMonEspace user={etat.user} />);
     const menu = await ouvrir();
     const lignes = Array.from(menu.querySelectorAll('[data-ligne]')).map((el) => el.getAttribute('data-ligne'));
@@ -300,7 +332,7 @@ describe('TCK-2494 — le menu « Mon espace »', () => {
 
   it('locataire en retard : la ligne Loyer porte le montant en retard', async () => {
     etat.user = compte(['customer', 'tenant']);
-    etat.rappel = { loyer: null, retard: { nombre: 6, montant: 6343953 }, visite: null };
+    etat.rappel = { loyer: null, retard: { nombre: 6, montants: [{ montant: 6343953, currency: 'XOF' }] }, visite: null };
     monter(<MenuMonEspace user={etat.user} />);
     const menu = await ouvrir();
     expect(menu.querySelector('[data-ligne="paiements"]')!.textContent).toMatch(/^Loyer.*6\s?343\s?953.*en retard/);
@@ -422,8 +454,8 @@ describe('TCK-2493 — la carte de rappel de l’accueil connecté', () => {
   it('un retard passe avant l’échéance : « Loyer en retard », Payer', () => {
     etat.user = compte(['customer', 'tenant']);
     etat.rappel = {
-      loyer: { montant: 150000, devise: 'XOF', echeance: '2026-12-05' },
-      retard: { nombre: 2, montant: 300000 },
+      loyer: { montants: [{ montant: 150000, currency: 'XOF' }], echeance: '2026-12-05' },
+      retard: { nombre: 2, montants: [{ montant: 300000, currency: 'XOF' }] },
       visite: null,
     };
     monter(<CarteDeRappel />);

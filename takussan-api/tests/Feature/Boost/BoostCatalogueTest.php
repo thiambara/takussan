@@ -49,7 +49,6 @@ class BoostCatalogueTest extends TestCase
     {
         $agency = Agency::factory()->create();
         $vedette = Property::factory()->published()->create(['agency_id' => $agency->id, 'featured' => true]);
-        $sansEspace = Property::factory()->published()->create(['agency_id' => null, 'featured' => true]);
 
         $this->assertSame(1, app(LegacyFeaturedConversion::class)->run());
         $this->assertSame(0, app(LegacyFeaturedConversion::class)->run(), 'idempotent');
@@ -61,6 +60,5 @@ class BoostCatalogueTest extends TestCase
         $this->assertSame(0, $boost->price_credits);
         $this->assertTrue($boost->ends_at->isSameDay(now()->addDays(30)));
         $this->assertTrue($vedette->fresh()->sponsored_until->isSameDay(now()->addDays(30)));
-        $this->assertFalse((bool) $sansEspace->fresh()->featured, 'sans espace, pas de boost possible : la vedette tombe');
     }
 }

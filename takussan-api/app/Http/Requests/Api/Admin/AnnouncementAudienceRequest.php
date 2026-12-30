@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Api\Admin;
 
 use App\Http\Requests\BaseFormRequest;
+use App\Models\Announcement;
 use Illuminate\Validation\Rule;
 
 /**
@@ -22,7 +23,9 @@ class AnnouncementAudienceRequest extends BaseFormRequest
     public function rules(): array
     {
         return [
-            ...StoreAnnouncementRequest::reglesDuSegment(),
+            ...StoreAnnouncementRequest::reglesDuSegment(StoreAnnouncementRequest::agencesCiblees(
+                is_numeric($this->input('announcement_id')) ? Announcement::query()->find((int) $this->input('announcement_id')) : null,
+            )),
             'announcement_id' => ['nullable', 'integer', Rule::exists('announcements', 'id')],
         ];
     }

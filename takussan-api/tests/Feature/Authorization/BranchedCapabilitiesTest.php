@@ -68,7 +68,7 @@ class BranchedCapabilitiesTest extends ApiTestCase
     {
         return [
             'bookings.validate — confirmer' => [Capability::BookingsValidate, 'agent', 'POST', '/api/bookings/{booking}/confirm', [], 'booking'],
-            'bookings.validate — refuser' => [Capability::BookingsValidate, 'agent', 'POST', '/api/bookings/{booking}/reject', [], 'booking'],
+            'bookings.validate — refuser' => [Capability::BookingsValidate, 'agent', 'POST', '/api/bookings/{booking}/reject', ['reason_code' => 'property_unavailable'], 'booking'],
             'bookings.cancel' => [Capability::BookingsCancel, 'agent', 'POST', '/api/bookings/{booking}/cancel', [], 'booking'],
             'invoices.send' => [Capability::InvoicesSend, 'agent', 'POST', '/api/invoices/{invoice}/send', [], 'draftInvoice'],
             'invoices.write_off' => [Capability::InvoicesWriteOff, 'admin', 'POST', '/api/invoices/{invoice}/cancel', [], 'draftInvoice'],

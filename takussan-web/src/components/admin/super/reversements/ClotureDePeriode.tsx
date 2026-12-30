@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Radio, RadioGroup } from '@/components/ui/radio-group';
 import { useToast } from '@/components/ui/toast';
 import { ApiError } from '@/lib/api';
+import { aujourdhuiADakar } from '@/lib/finances/date-d-encaissement';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { closeAdminPlatformPayoutPeriod, previewAdminPlatformPayoutClose } from '@/lib/queries/super-admin';
 import type { PlatformPayoutClosePreview } from '@/types/super-admin';
@@ -47,7 +48,7 @@ export function ClotureDePeriode({ ouvert, surFermer, agenceParDefaut = '', surC
   const toast = useToast();
   const queryClient = useQueryClient();
   const [etape, setEtape] = useState<1 | 2>(1);
-  const [finDePeriode, setFinDePeriode] = useState(() => new Date().toISOString().slice(0, 10));
+  const [finDePeriode, setFinDePeriode] = useState(() => aujourdhuiADakar());
   const [portee, setPortee] = useState<'toutes' | 'une'>(agenceParDefaut ? 'une' : 'toutes');
   const [agence, setAgence] = useState(agenceParDefaut);
   const [perime, setPerime] = useState(false);
@@ -84,7 +85,7 @@ export function ClotureDePeriode({ ouvert, surFermer, agenceParDefaut = '', surC
           <div className="space-y-4">
             <div className="space-y-1">
               <span className="block text-[0.8125rem] font-medium">{t('finDePeriode')}</span>
-              <DatePicker value={finDePeriode} onValueChange={setFinDePeriode} aria-label={t('finDePeriode')} buttonClassName="h-10" />
+              <DatePicker value={finDePeriode} onValueChange={setFinDePeriode} max={aujourdhuiADakar()} aria-label={t('finDePeriode')} buttonClassName="h-10" />
               <p className="text-detail text-muted-foreground">{t('finDePeriodeAide', { date: fmt.jourMois(finDePeriode) })}</p>
             </div>
             <div className="space-y-2">
@@ -145,7 +146,8 @@ export function ClotureDePeriode({ ouvert, surFermer, agenceParDefaut = '', surC
         titre={t('titreApercu', { date: fmt.jourMois(finDePeriode) })}
         sousTitre={t('etape2')}
         effet={
-          <EtatDeLecture chargement={apercu.isPending || apercu.isFetching} erreur={apercu.error} onRetry={() => void apercu.refetch()} lignesDeSquelette={3} classeDeLigne="h-8">
+          // Un aperçu d'argent qu'on n'a pas pu relire ne reste pas à l'écran : rien à garder, aucune saisie n'y vit.
+          <EtatDeLecture chargement={apercu.isPending || apercu.isFetching} erreur={apercu.error} donnee={null} onRetry={() => void apercu.refetch()} lignesDeSquelette={3} classeDeLigne="h-8">
             {plan ? <Apercu plan={plan} /> : null}
           </EtatDeLecture>
         }
@@ -171,11 +173,11 @@ export function ClotureDePeriode({ ouvert, surFermer, agenceParDefaut = '', surC
           }
           return false;
         }}
-        surSucces={async (resultat) => {
+        surSucces={(resultat) => {
           fini.current = true;
           const n = resultat.data.length;
           toast.add({ title: n === 0 ? t('aucunCree') : t('crees', { count: n }), type: n === 0 ? 'info' : 'success' });
-          await queryClient.invalidateQueries({ queryKey: ['super-admin', 'payouts'] });
+          void queryClient.invalidateQueries({ queryKey: ['super-admin', 'payouts'] });
           surCree?.();
         }}
       />

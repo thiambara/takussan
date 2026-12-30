@@ -1,8 +1,10 @@
 import { ipDuVisiteur, sautsDeConfiance, urlApiServeur } from '@/lib/api';
 import { ORIGINE_PRODUCTION, origineSite } from '@/lib/config-publique';
-import { AUTH_COOKIE_NAME } from '@/lib/constants';
+import { AUTH_COOKIE_NAME, ENTETE_ADRESSE_DEMANDEE } from '@/lib/constants';
+import { IMPERSONATION_REPRISE, sessionSansJeton } from '@/lib/impersonation';
 import { segmentDeSlug } from '@/lib/slug-de-bien';
 import { destinationInterne } from '@/lib/redirection-interne';
+import { COOKIE_DE_LIAISON, pageDeLiaison } from '@/lib/retour-de-liaison';
 import type { LieuDto } from '@/lib/places/lieux';
 import { type LectureDeLieu, cibleDeLAncienneUrl, cibleDuQuartierFusionne } from '@/lib/places/redirections';
 import { LOCALE_COOKIE_MAX_AGE, LOCALE_COOKIE_NAME, type Locale } from '@/i18n/config';
@@ -95,6 +97,13 @@ export function oublierLesDeparts(): void {
 function estUnDocument(request: NextRequest): boolean {
   if (request.method !== 'GET' && request.method !== 'HEAD') return false;
   return !request.headers.has('rsc') && !request.headers.has('next-router-prefetch');
+}
+
+/** Les en-têtes remis au rendu : ceux de la requête, et l'adresse demandée, qui écrase ce que le client en dirait. */
+function entetesDuRendu(request: NextRequest): Headers {
+  const entetes = new Headers(request.headers);
+  entetes.set(ENTETE_ADRESSE_DEMANDEE, `${request.nextUrl.pathname}${request.nextUrl.search}`);
+  return entetes;
 }
 
 async function bienParti(brut: string, request: NextRequest): Promise<boolean> {
@@ -215,6 +224,15 @@ async function router(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
   const token = request.cookies.get(AUTH_COOKIE_NAME)?.value;
 
+  // TCK-3345 (P277.01, ADR-0055 § 6) — une impersonation ouverte dont le jeton n'est pas venu (navigation partie d'un
+  // autre site) : aucune page ne se rend, elle se rappelle depuis la même origine. AVANT toute autre règle : sans
+  // jeton, `/app` mènerait à `/auth/login`, qui ramène à `/app`.
+  if (estUnDocument(request) && sessionSansJeton(request.cookies)) {
+    const reprise = new URL(IMPERSONATION_REPRISE, request.url);
+    reprise.searchParams.set('vers', `${pathname}${request.nextUrl.search}`);
+    return NextResponse.redirect(reprise);
+  }
+
   // ⚠️ **ANCRÉ SUR UNE FRONTIÈRE DE SEGMENT, et ça n'a pas toujours été le cas.**
   //
   // Ces deux lignes s'écrivaient `pathname.startsWith('/app')` — donc `/apple-icon`,
@@ -255,6 +273,9 @@ async function router(request: NextRequest): Promise<NextResponse> {
   // l'intention (`redirect`) — mesuré au navigateur, invisible aux tests de la page.
   const isPageDeCompteConnecte = /^\/auth\/verify-email(?:\/|$)/.test(pathname);
   if (isAuthPath && token && !isPageDeCompteConnecte) {
+    // P296.06 (TCK-3602) — parti lier Google ou Facebook depuis son profil : le retour finit ce geste.
+    const liaison = request.cookies.has(COOKIE_DE_LIAISON) ? pageDeLiaison(pathname, request.nextUrl.searchParams) : null;
+    if (liaison) return NextResponse.redirect(new URL(liaison, request.url));
     // TCK-624 — la destination demandée survit : `/auth/login?redirect=/publish` ouvert avec une
     // session déjà là menait à `/app`, et le clic sur « Publier » ne publiait rien.
     const demandee = destinationInterne(request.nextUrl.searchParams.get('redirect'));
@@ -266,7 +287,7 @@ async function router(request: NextRequest): Promise<NextResponse> {
   // Ne concerne QUE la surface publique. La console et le BFF gardent leurs URL : ADR-0026 §2 le
   // dit explicitement plutôt que de le laisser déduire, parce qu'une surface « oubliée » et une
   // surface « délibérément exclue » ont exactement la même tête dans un diff.
-  if (!estCheminLocalisable(pathname)) return NextResponse.next();
+  if (!estCheminLocalisable(pathname)) return NextResponse.next({ request: { headers: entetesDuRendu(request) } });
 
   const { locale, chemin: cheminSansLangue } = decouperLocale(pathname);
 
@@ -297,7 +318,7 @@ async function router(request: NextRequest): Promise<NextResponse> {
     // ⚠ Il double délibérément le `setRequestLocale` du layout : `generateMetadata` d'une page peut
     // s'exécuter AVANT le corps du layout, et n'aurait alors aucune langue à lire. Le
     // `<title>`, le JSON-LD et le `hreflang` d'une fiche sortiraient en français sur `/en/…`.
-    const entetes = new Headers(request.headers);
+    const entetes = entetesDuRendu(request);
     entetes.set(ENTETE_LOCALE_NEXT_INTL, locale);
     // TCK-3028 — l'ancienne URL d'un lieu et un quartier fusionné : 301, pour un DOCUMENT seulement.
     if (estUnDocument(request)) {

@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { useQueryClient } from '@tanstack/react-query';
@@ -12,11 +12,14 @@ import { Banknote, ChevronLeft, ChevronRight, Download, FileText, Loader2, Mail,
 import { PageHeader, StatusBadge } from '@/components/console';
 import { IconeWhatsApp } from '@/components/crm/IconeWhatsApp';
 import { isReachable, telHref, whatsappHref } from '@/components/crm/contact';
+import { EchecDeLecture, EchecDuRendu } from '@/components/feedback';
+import { CommissionNonReglee } from '@/components/commission/CommissionNonReglee';
 import { FormInput, FormSelect } from '@/components/forms';
 import { FormAmountInput } from '@/components/forms/FormAmountInput';
 import { FormDatePicker } from '@/components/forms/FormDatePicker';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { PagePleineLargeur } from '@/components/layout/PagePleineLargeur';
+import { RelireAuRefus } from '@/components/layout/RelireAuRefus';
 import { EcrireA } from '@/components/messages/EcrireA';
 import { CreatePayoutDialog } from '@/components/payments/CreatePayoutDialog';
 import { MontantDuBien, PuceEtatDuMois, VignetteDuBien, lieuDuBien } from '@/components/property-dashboard/GestionDuBien';
@@ -25,13 +28,18 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { SheetClose } from '@/components/ui/sheet';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/context/AuthContext';
+import { usePerimer } from '@/hooks/useEcriture';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useMinuteCourante } from '@/hooks/useMinuteCourante';
 import { useVueDansLUrl } from '@/hooks/useVueDansLUrl';
 import { ligneOccupant } from '@/lib/biens/etat-locatif';
 import { nomCompletDe } from '@/lib/identite';
+import { marquerUneEcriture } from '@/lib/marque-d-ecriture';
 import { bornesDuMois, dateDuMois, moisPrecedent } from '@/lib/finances/mois';
+import { currencySymbol } from '@/lib/format/currency';
+import { direLesMontants, direLesRetenues, montantsDe } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { lectureManquante } from '@/lib/nature-de-l-erreur';
 import { AUCUN, MOYENS_DE_VERSEMENT, changementsDuMandat, jourValide, valeursDuMandat, type ValeursDuMandat } from '@/lib/owners/mandat';
 import { lireLAvisDeVersement, lireLeReleve, remettreLeReleve } from '@/lib/owners/releve';
 import { useAssignableStaff } from '@/lib/queries/maintenance';
@@ -89,7 +97,8 @@ export interface FicheDuBailleurProps {
   readonly period: string;
   /** Le mois civil en cours (Dakar) : le sélecteur ne va pas au-delà. */
   readonly moisCourant: string;
-  readonly biens: readonly PropertyListItem[];
+  /** Les premiers biens ; `null` : ils n'ont pas pu être lus (TCK-3386). */
+  readonly biens: readonly PropertyListItem[] | null;
   readonly agencyId: number;
   readonly droits: DroitsSurLaFiche;
 }
@@ -159,6 +168,7 @@ export function FicheDuBailleur({ owner, period, moisCourant, biens, agencyId, d
   const f = useFormatteurs();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const perimer = usePerimer();
   const lecture = lectureDe(owner);
   const [reverser, setReverser] = useState(false);
   // TCK-2910 — l'édition des réglages vit ici : « Modifier le mandat » du « ⋯ » l'ouvre aussi.
@@ -216,6 +226,7 @@ export function FicheDuBailleur({ owner, period, moisCourant, biens, agencyId, d
 
   return (
     <PagePleineLargeur data-slot="fiche-du-bailleur" className="max-md:pb-6">
+      <RelireAuRefus />
       <DeclarerEnTete forme="detail" titre={lecture.nom} repli="/app/owners" actions={actionsDuTelephone} />
 
       <div className="max-md:hidden">
@@ -242,7 +253,7 @@ export function FicheDuBailleur({ owner, period, moisCourant, biens, agencyId, d
             className="order-5"
             action={
               // TCK-2910 — « Ajouter » dépose sur le profil du bailleur (`owner_profile`, TCK-2909) : le
-              // personnel de l'agence du profil y dépose, et cette fiche n'est ouverte qu'à son admin.
+              // personnel de l'agence du profil y dépose, et cette fiche n'est ouverte qu'à lui.
               <button type="button" onClick={() => setAjout(true)} className={GESTE_DE_CARTE}>
                 {t('pieces.ajouter')}
               </button>
@@ -302,6 +313,8 @@ export function FicheDuBailleur({ owner, period, moisCourant, biens, agencyId, d
           periodeInitiale={bornes}
           onCreated={() => {
             void queryClient.invalidateQueries({ queryKey: ['payouts'] });
+            // « Reste à verser » de la liste des bailleurs.
+            void perimer('bailleur', [owner.id]);
             router.refresh();
           }}
         />
@@ -511,14 +524,14 @@ function ReleveDuMois({ owner, period, moisCourant, onReverser, className }: { r
     </span>
   );
 
-  const reste = owner.balance ? f.montantCourt(owner.balance.remaining_to_pay, devise) : '—'; // TCK-2760 — le solde cumulé au jour, pas l'écart du mois
+  const reste = owner.balance ? direLesMontants(montantsDe(owner.balance, 'remaining_to_pay', devise), f.montantCourt) : '—'; // TCK-2760 — le solde cumulé au jour, pas l'écart du mois
   const lignes = figures
     ? [
         {
           cle: 'encaisse',
           telephone: t('encaisse'),
           bureau: t('encaisse'),
-          valeur: f.montantCourt(figures.collected, devise),
+          valeur: direLesMontants(montantsDe(figures, 'collected', devise), f.montantCourt),
           // TCK-2910 — « 9 encaissements » : les lignes du même relevé que l'encaissé (TCK-2909).
           detail: typeof figures.collections_count === 'number' ? t('encaissements', { n: figures.collections_count }) : null,
         },
@@ -526,14 +539,14 @@ function ReleveDuMois({ owner, period, moisCourant, onReverser, className }: { r
           cle: 'commission',
           telephone: t('commissionAgence'),
           bureau: t('commission'),
-          valeur: `− ${f.montantCourt(figures.commission, devise)}`,
+          valeur: direLesRetenues(montantsDe(figures, 'commission', devise), f.montantCourt),
           detail: taux !== null ? t('tauxDetail', { taux: f.nombre(taux, { maximumFractionDigits: 2 }) }) : null,
         },
         {
           cle: 'verse',
           telephone: versement ? t('dejaVerseLe', { date: versement }) : t('dejaVerse'),
           bureau: t('dejaVerse'),
-          valeur: `− ${f.montantCourt(figures.paid_out, devise)}`,
+          valeur: direLesRetenues(montantsDe(figures, 'paid_out', devise), f.montantCourt),
           // TCK-2910 — « le 5 nov., par virement » : le moyen du dernier versement, quand l'API le dit.
           detail: versement ? (moyenDuVersement ? t('leDateParMoyen', { date: versement, moyen: moyenDuVersement }) : t('leDate', { date: versement })) : null,
         },
@@ -590,7 +603,7 @@ function ReleveDuMois({ owner, period, moisCourant, onReverser, className }: { r
                 {lignes.map((l, i) => (
                   <div key={l.cle} className={cn('border-border px-5 pt-1 pb-4', i < 2 && 'border-r')}>
                     <p className="text-ui text-muted-foreground">{l.bureau}</p>
-                    <p className="mt-1 text-lg font-semibold whitespace-nowrap tabular-nums">{l.valeur}</p>
+                    <p className="mt-1 text-lg font-semibold tabular-nums">{l.valeur}</p>
                     {l.detail ? <p className="mt-0.5 truncate text-xs text-muted-foreground">{l.detail}</p> : null}
                   </div>
                 ))}
@@ -599,7 +612,7 @@ function ReleveDuMois({ owner, period, moisCourant, onReverser, className }: { r
             <div className="flex items-center gap-4 border-t border-border bg-secondary/50 px-5 py-4 w1440:block w1440:border-t-0 w1440:border-l">
               <div className="min-w-0 flex-1">
                 <p className="text-ui text-muted-foreground">{t('reste')}</p>
-                <p className="mt-1 font-display text-2xl leading-none font-semibold tracking-titre whitespace-nowrap tabular-nums" data-slot="reste-a-verser-bureau">
+                <p className="mt-1 font-display text-2xl leading-none font-semibold tracking-titre tabular-nums" data-slot="reste-a-verser-bureau">
                   {reste}
                 </p>
               </div>
@@ -643,44 +656,11 @@ function ReglagesDuMandat({
 }) {
   const t = useTranslations('owners.fiche.reglages');
   const f = useFormatteurs();
-  const router = useRouter();
-  const { token } = useAuth();
-  const toast = useToast();
-  const messageErreur = useMessageErreurApi();
-  const form = useForm<ValeursDuMandat>({ defaultValues: valeursDuMandat(owner) });
-  // Chaque ouverture (« Modifier » de la carte ou « Modifier le mandat » du « ⋯ ») part des valeurs de la
-  // fiche : une saisie annulée ne revient pas, et ne partirait pas à l'enregistrement suivant.
-  const { reset } = form;
-  useEffect(() => {
-    if (edition) reset(valeursDuMandat(owner));
-  }, [edition, owner, reset]);
   const versement = useLigneDuVersement(owner.mandate);
   const jour = (iso: string) => f.date(iso, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   const debut = owner.mandate?.starts_on ?? null;
   const fin = owner.mandate?.ends_on ?? null;
   const dates = debut && fin ? t('datesDuMandat', { debut: jour(debut), fin: jour(fin) }) : debut ? t('depuisLe', { date: jour(debut) }) : fin ? t('jusquAu', { date: jour(fin) }) : null;
-
-  const enregistrer = form.handleSubmit(async (valeurs) => {
-    if (!token) return;
-    if (!jourValide(valeurs.jour)) {
-      form.setError('jour', { message: t('jourInvalide') });
-      return;
-    }
-    const changements = changementsDuMandat(valeursDuMandat(owner), valeurs);
-    // Rien de changé : rien ne part (un corps vide serait un 422).
-    if (Object.keys(changements).length === 0) {
-      onEdition(false);
-      return;
-    }
-    try {
-      await updateOwnerMandate(token, owner.id, changements);
-      onEdition(false);
-      toast.add({ title: t('enregistre'), type: 'success' });
-      router.refresh();
-    } catch (error) {
-      toast.add({ title: t('echec'), description: messageErreur(error), type: 'error' });
-    }
-  });
 
   const taux = owner.agency_commission_rate;
   const autres = owner.lease_commission_rates;
@@ -709,26 +689,13 @@ function ReglagesDuMandat({
     >
       <div className="px-4 py-2.5">
         {edition && modifiable ? (
-          <form onSubmit={(e) => void enregistrer(e)} className="space-y-3 py-1.5" data-slot="edition-du-plafond" noValidate>
-            <FormAmountInput control={form.control} name="seuil" label={t('plafond')} currency="XOF" unite="F" example={150000} />
-            <p className="text-xs leading-snug text-muted-foreground">{t('effet')}</p>
-            <ChampsDuMandat form={form} owner={owner} agencyId={agencyId} />
-            <div className="flex gap-2">
-              <Button type="submit" disabled={form.formState.isSubmitting}>
-                {form.formState.isSubmitting ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
-                {t('enregistrer')}
-              </Button>
-              <Button type="button" variant="outline" onClick={() => onEdition(false)}>
-                {t('annuler')}
-              </Button>
-            </div>
-          </form>
+          <EditionDuMandat key={owner.id} owner={owner} agencyId={agencyId} onFermer={() => onEdition(false)} />
         ) : (
           <>
             <div className="flex items-baseline gap-3 py-1.5 text-sm">
               <span className="min-w-0 flex-1 text-muted-foreground">{t('plafond')}</span>
               <span className="font-semibold tabular-nums" data-slot="plafond-de-travaux">
-                {plafond !== null ? f.montantCourt(plafond) : t('sansPlafond')}
+                {plafond !== null ? f.montantCourt(plafond, owner.currency) : t('sansPlafond')}
               </span>
             </div>
             <p className="pb-1.5 text-xs leading-snug text-muted-foreground">{plafond !== null ? t('effet') : t('effetSansPlafond')}</p>
@@ -736,7 +703,13 @@ function ReglagesDuMandat({
         )}
         <div className={ligne}>
           <span className="min-w-0 flex-1 text-muted-foreground">{t('commission')}</span>
-          <span className="tabular-nums">{taux !== null ? t('taux', { taux: f.nombre(taux, { maximumFractionDigits: 2 }) }) : '—'}</span>
+          {taux !== null ? (
+            <span className="tabular-nums">{t('taux', { taux: f.nombre(taux, { maximumFractionDigits: 2 }) })}</span>
+          ) : (
+            <span className="min-w-0 text-right">
+              <CommissionNonReglee reglable={owner.can_edit_commission_rate === true} />
+            </span>
+          )}
         </div>
         {autres.length > 0 ? (
           <p className="pb-1.5 text-xs leading-snug text-muted-foreground">
@@ -764,10 +737,79 @@ function ReglagesDuMandat({
   );
 }
 
+/**
+ * TCK-3571 (P303.06) — le formulaire du mandat, monté à CHAQUE ouverture (« Modifier » de la carte ou « Modifier le
+ * mandat » du « ⋯ ») : il part des valeurs que la fiche porte à cet instant, et une saisie annulée ne revient pas.
+ *
+ * La page peut se relire pendant l'édition (pièce déposée, reversement créé, `RelireAuRefus`) : `router.refresh()`
+ * rend un objet `owner` neuf, qui ne touche pas à la saisie. L'envoi se compare aux valeurs d'OUVERTURE, pas à la
+ * fiche relue : sinon un champ non touché, changé entre-temps par un autre, repartirait à son ancienne valeur.
+ */
+function EditionDuMandat({ owner, agencyId, onFermer }: { readonly owner: OwnerProfileDetail; readonly agencyId: number; readonly onFermer: () => void }) {
+  const t = useTranslations('owners.fiche.reglages');
+  const router = useRouter();
+  const perimer = usePerimer();
+  const { token } = useAuth();
+  const toast = useToast();
+  const messageErreur = useMessageErreurApi();
+  const [ouverte] = useState(owner);
+  const depart = valeursDuMandat(ouverte);
+  const devise = ouverte.currency ?? 'XOF';
+  const francs = devise === 'XOF' || devise === 'XAF';
+  const form = useForm<ValeursDuMandat>({ defaultValues: depart });
+
+  const enregistrer = form.handleSubmit(async (valeurs) => {
+    if (!token) return;
+    if (!jourValide(valeurs.jour)) {
+      form.setError('jour', { message: t('jourInvalide') });
+      return;
+    }
+    const changements = changementsDuMandat(depart, valeurs);
+    // Rien de changé : rien ne part (un corps vide serait un 422).
+    if (Object.keys(changements).length === 0) {
+      onFermer();
+      return;
+    }
+    try {
+      await updateOwnerMandate(token, owner.id, changements);
+      marquerUneEcriture();
+      void perimer('bailleur');
+      // P378.08 (TCK-4078) — un champ retapé pendant l'envoi garde le formulaire ouvert.
+      if (Object.keys(changementsDuMandat(valeurs, form.getValues())).length === 0) onFermer();
+      toast.add({ title: t('enregistre'), type: 'success' });
+      router.refresh();
+    } catch (error) {
+      toast.add({ title: t('echec'), description: messageErreur(error), type: 'error' });
+    }
+  });
+
+  return (
+    <form onSubmit={(e) => void enregistrer(e)} className="space-y-3 py-1.5" data-slot="edition-du-plafond" noValidate>
+      <FormAmountInput control={form.control} name="seuil" label={t('plafond')} currency={devise} unite={francs ? 'F' : currencySymbol(devise)} example={francs ? 150000 : undefined} />
+      <p className="text-xs leading-snug text-muted-foreground">{t('effet')}</p>
+      <ChampsDuMandat form={form} owner={ouverte} agencyId={agencyId} />
+      <div className="flex gap-2">
+        <Button type="submit" disabled={form.formState.isSubmitting}>
+          {form.formState.isSubmitting ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
+          {t('enregistrer')}
+        </Button>
+        <Button type="button" variant="outline" onClick={onFermer}>
+          {t('annuler')}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
 /** TCK-2910 — « Virement, avant le 10 du mois » : le moyen et le jour du mandat, ce qui en est connu. */
 function useLigneDuVersement(mandat: OwnerMandate | undefined): string | null {
   const t = useTranslations('owners.fiche.reglages');
   const moyen = useMoyenCourt()(mandat?.payout_method ?? null);
+  // TCK-3865 — sans jour au mandat, celui de l'agence s'applique : la ligne le dit, avec sa provenance.
+  const jourDeLAgence = mandat?.payout_rule?.source === 'agency' ? mandat.payout_rule.day : null;
+  if (jourDeLAgence !== null) {
+    return moyen ? t('versementMoyenEtJourDeLAgence', { moyen, jour: jourDeLAgence }) : t('versementJourDeLAgence', { jour: jourDeLAgence });
+  }
   const jour = mandat?.payout_day ?? null;
   if (moyen && jour !== null) return t('versementMoyenEtJour', { moyen, jour });
   if (moyen) return moyen;
@@ -835,20 +877,24 @@ function useOccupant() {
  */
 const BIENS_DE_LA_LISTE = 3;
 
-function BiensDuBailleur({ owner, biens, className }: { readonly owner: OwnerProfileDetail; readonly biens: readonly PropertyListItem[]; readonly className?: string }) {
+function BiensDuBailleur({ owner, biens, className }: { readonly owner: OwnerProfileDetail; readonly biens: readonly PropertyListItem[] | null; readonly className?: string }) {
   const t = useTranslations('owners.fiche.biens');
   const aujourdhui = useMinuteCourante();
   const occupant = useOccupant();
-  const voir =
-    owner.user_id !== null ? (
-      <Link href={`/app/properties?mode=gestion&user_id=${owner.user_id}`} className="inline-flex h-11 items-center rounded-lg px-2 text-sm font-medium text-primary outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring">
-        {t('voir')}
-      </Link>
-    ) : null;
+  const siens = owner.user_id !== null ? `user_id=${owner.user_id}` : `owner_profile_id=${owner.id}`;
+  const voir = (
+    <Link href={`/app/properties?mode=gestion&${siens}`} className="inline-flex h-11 items-center rounded-lg px-2 text-sm font-medium text-primary outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring">
+      {t('voir')}
+    </Link>
+  );
   const lien = 'outline-none after:absolute after:inset-0 focus-visible:underline';
   return (
     <Carte titre={t('titre', { n: owner.properties_count })} id="biens-du-bailleur" action={voir} className={className}>
-      {biens.length === 0 ? (
+      {biens === null ? (
+        <div className="p-4">
+          <EchecDuRendu />
+        </div>
+      ) : biens.length === 0 ? (
         <p className="px-4 py-4 text-sm text-muted-foreground">{t('aucun')}</p>
       ) : (
         <>
@@ -931,7 +977,9 @@ function DerniersReversements({ landlordId, className }: { readonly landlordId: 
         </Link>
       }
     >
-      {lignes.length === 0 ? (
+      {lectureManquante(payouts) ? (
+        <EchecDeLecture lectures={[payouts]} className="m-4" />
+      ) : lignes.length === 0 ? (
         <p className="px-4 py-4 text-sm text-muted-foreground">{payouts.isLoading ? t('chargement') : t('aucun')}</p>
       ) : (
         <ul className="divide-y divide-border" data-slot="derniers-reversements">

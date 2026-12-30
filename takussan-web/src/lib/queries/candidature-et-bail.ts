@@ -1,9 +1,8 @@
 'use client';
 
 import { useApiMutation } from '@/hooks/useApiQuery';
-import { PIPELINE_QUERY_KEY } from '@/hooks/pipelineKeys';
 import { cheminApi } from '@/lib/chemin-api';
-import { FIL_QUERY_KEY } from '@/lib/queries/customer-timeline';
+import { clesPerimees } from '@/lib/queries/peremption';
 import type { ApiResponse } from '@/types/api';
 import type { Lease } from '@/types/lease';
 
@@ -26,10 +25,21 @@ export function useAnnulerLePassageDEtape(customerId: number, bookingId: number)
     { path: cheminApi`/api/customers/${customerId}/pipeline-stage/undo`, method: 'POST', body: () => undefined },
     {
       relireSurErreur: true,
-      invalidate: [DETAIL(bookingId), ['customers'], ['agent-crm'], FIL_QUERY_KEY.tout(customerId), PIPELINE_QUERY_KEY.root()],
+      // `['agent-crm']` relit déjà la fiche du client que la table nomme.
+      invalidate: [DETAIL(bookingId), ['agent-crm'], ...clesPerimees('client', [customerId]).filter(([famille]) => famille !== 'agent-crm')],
     },
   );
 }
+
+/** TCK-3628 (P304.01) — ce que la candidature ne dit pas, repris du bien et de l'agence, et montré avant d'être envoyé. */
+export type TermesReprisDuBien = {
+  readonly monthly_charges?: number;
+  readonly payment_day?: number;
+  readonly late_fee_percent?: number;
+  readonly late_fee_grace_days?: number;
+  readonly early_termination_penalty_months?: number;
+  readonly notice_period_days?: number;
+};
 
 /**
  * Le corps du bail repris : le loyer et la caution AFFICHÉS (ceux de la candidature) ; la fin, absente,
@@ -46,7 +56,7 @@ export type BailReprisPayload = {
   readonly monthly_rent?: number;
   readonly deposit_amount?: number;
   readonly currency?: string;
-};
+} & TermesReprisDuBien;
 
 /** `POST /api/leases` avec `booking_id` : la réservation passe à `completed`, elle se relit. */
 export function useCreerLeBailRepris(bookingId: number) {
@@ -76,6 +86,10 @@ export function useAjouterUnGarant(bookingId: number) {
 export function useRetirerUnGarant(bookingId: number) {
   return useApiMutation<unknown, { readonly guarantorId: number }>(
     { path: ({ guarantorId }) => cheminApi`/api/bookings/${bookingId}/guarantors/${guarantorId}`, method: 'DELETE', body: () => undefined },
-    { relireSurErreur: true, invalidate: [DETAIL(bookingId), ['bookings', 'dossier', bookingId]] },
+    {
+      relireSurErreur: true,
+      invalidate: [DETAIL(bookingId), ['bookings', 'dossier', bookingId]],
+      retirer: ({ variables }) => [{ cle: DETAIL(bookingId), dans: ['guarantors'], estElle: (g: { readonly id: number }) => g.id === variables.guarantorId }],
+    },
   );
 }

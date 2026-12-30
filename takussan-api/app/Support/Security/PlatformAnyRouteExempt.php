@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\BookingController;
 use App\Http\Controllers\Api\BookingCounterOfferController;
 use App\Http\Controllers\Api\BookingDossierController;
 use App\Http\Controllers\Api\BookingGuarantorController;
+use App\Http\Controllers\Api\BookingPaymentAnnulmentController;
 use App\Http\Controllers\Api\BookingPaymentController;
 use App\Http\Controllers\Api\CalendarFeedController;
 use App\Http\Controllers\Api\CommitmentController;
@@ -51,6 +52,7 @@ use App\Http\Controllers\Api\InvoiceController;
 use App\Http\Controllers\Api\KpiConfigController;
 use App\Http\Controllers\Api\LeaseController;
 use App\Http\Controllers\Api\LeaseEarlyTerminationController;
+use App\Http\Controllers\Api\LeasePaymentAnnulmentController;
 use App\Http\Controllers\Api\LeasePaymentController;
 use App\Http\Controllers\Api\LeasePaymentLinkController;
 use App\Http\Controllers\Api\LeasePaymentReminderController;
@@ -62,6 +64,7 @@ use App\Http\Controllers\Api\MaintenanceRequestController;
 use App\Http\Controllers\Api\MaintenanceRescheduleRequestController;
 use App\Http\Controllers\Api\Me\AgentProfileController;
 use App\Http\Controllers\Api\Me\DataExportController;
+use App\Http\Controllers\Api\Me\FormerPhoneContactController;
 use App\Http\Controllers\Api\Me\MeAgencyController;
 use App\Http\Controllers\Api\Me\MeController;
 use App\Http\Controllers\Api\Me\MeProfilesController;
@@ -74,6 +77,7 @@ use App\Http\Controllers\Api\NotificationPreferenceController;
 use App\Http\Controllers\Api\OwnerProfileController;
 use App\Http\Controllers\Api\PaymentGatewayController;
 use App\Http\Controllers\Api\PontInvitationController;
+use App\Http\Controllers\Api\PontLienController;
 use App\Http\Controllers\Api\PropertyAvailabilityCheckController;
 use App\Http\Controllers\Api\PropertyCalendarFeedController;
 use App\Http\Controllers\Api\PropertyCollaboratorController;
@@ -131,9 +135,15 @@ use Illuminate\Broadcasting\BroadcastController;
  * décision (b) explicite route par route. Une route ajoutée demain qui n'est rangée nulle part
  * rougit avec son nom : on la garde (une liste) ou on l'écrit ici, avec son motif.
  *
- * `NON_GARDE` dit ce qu'il est — un pouvoir plateforme que `Gate::before` ouvre encore au
- * super-admin sans second facteur — et n'est pas une exemption de confort : pour garder l'une de
- * ces routes, la retirer d'ici et l'inscrire dans `PLATFORM_TWO_FACTOR`.
+ * `NON_GARDE` dit une seule chose : aucune liste n'exige le second facteur d'un profil plateforme
+ * sur cette route. Il ne dit ni que la route lui est ouverte, ni qu'elle est bien autorisée. Depuis
+ * l'ADR-0144, `Gate::before` ne vaut que sous `/api/admin/*` : ailleurs, le super-admin passe par les
+ * règles de tout compte, sur ses propres profils (`VuePlateformeDansLaConsoleSeuleTest`). Les actions
+ * de la console rangées ici (`TagController`) sont gardées par ailleurs : {@see RequireTwoFactor}
+ * exige le second facteur de tout profil plateforme sous `/api/admin/*`.
+ *
+ * Ranger une route neuve ici n'est donc pas répondre à la question « qui y a droit ? ». Pour exiger
+ * le second facteur sur l'une d'elles, la retirer d'ici et l'inscrire dans `PLATFORM_TWO_FACTOR`.
  */
 final class PlatformAnyRouteExempt
 {
@@ -143,7 +153,7 @@ final class PlatformAnyRouteExempt
 
     public const SANS_ECRITURE = 'aperçu ou résolution sans écriture : rien n\'est changé';
 
-    public const NON_GARDE = 'pouvoir plateforme NON gardé, décision (b) du porteur du 2026-11-16 (ADR-0033 §8) : Gate::before l\'ouvre au super-admin sans second facteur';
+    public const NON_GARDE = 'aucune liste n\'exige le second facteur ici, décision (b) du porteur du 2026-11-16 (ADR-0033 §8) ; hors console, Gate::before n\'ouvre rien au super-admin (ADR-0144), et ce motif ne dit rien de l\'autorisation de la route';
 
     /** @var array<string, string> */
     public const ACTIONS = [
@@ -177,6 +187,8 @@ final class PlatformAnyRouteExempt
         BookingDossierController::class.'@upload' => self::NON_GARDE,
         BookingGuarantorController::class.'@destroy' => self::NON_GARDE,
         BookingGuarantorController::class.'@store' => self::NON_GARDE,
+        // P349 (ADR-0158) — « Saisi par erreur » défait une saisie : rangé comme la saisie, aucun argent ne sort.
+        BookingPaymentAnnulmentController::class.'@store' => self::NON_GARDE,
         BookingPaymentController::class.'@store' => self::NON_GARDE,
         CalendarFeedController::class.'@destroy' => self::SOI,
         CalendarFeedController::class.'@store' => self::SOI,
@@ -225,6 +237,7 @@ final class PlatformAnyRouteExempt
         // TCK-2981 (ADR-0132 § 3) — « Joindre par WhatsApp » : le personnel actif de l'agence du fil, participant, et
         // jamais sous impersonation ; le super-admin, qui n'est pas personnel de l'agence, est refusé (403).
         PontInvitationController::class.'@store' => self::SOI,
+        PontLienController::class.'@store' => self::SOI,
         // TCK-2975 — le demandeur décide de SA proposition ; tout autre (super-admin compris) : 404.
         CopiloteSuggestionController::class.'@decider' => self::SOI,
         // TCK-2976 (ADR-0131 § 7) — la transcription d'une note vocale, pour le personnel servi ; le super-admin : 404.
@@ -259,12 +272,15 @@ final class PlatformAnyRouteExempt
         FavoriteController::class.'@destroy' => self::SOI,
         FavoriteController::class.'@store' => self::SOI,
         FavoriteController::class.'@update' => self::SOI,
+        FormerPhoneContactController::class.'@destroy' => self::SOI,
+        FormerPhoneContactController::class.'@replace' => self::SOI,
         GeoLinkController::class.'@__invoke' => self::SANS_ECRITURE,
         GuarantorController::class.'@destroy' => self::NON_GARDE,
         GuarantorController::class.'@store' => self::NON_GARDE,
         GuarantorController::class.'@update' => self::NON_GARDE,
         InventoryController::class.'@destroyRoomPhoto' => self::NON_GARDE,
         InventoryController::class.'@dispute' => self::NON_GARDE,
+        InventoryController::class.'@returnToDraft' => self::NON_GARDE,
         InventoryController::class.'@sendOnsiteCode' => self::NON_GARDE,
         InventoryController::class.'@sign' => self::NON_GARDE,
         InventoryController::class.'@store' => self::NON_GARDE,
@@ -272,7 +288,9 @@ final class PlatformAnyRouteExempt
         InventoryController::class.'@update' => self::NON_GARDE,
         InventoryController::class.'@uploadRoomPhotos' => self::NON_GARDE,
         InvoiceController::class.'@cancel' => self::NON_GARDE,
+        InvoiceController::class.'@credit' => self::NON_GARDE,
         InvoiceController::class.'@markPaid' => self::NON_GARDE,
+        InvoiceController::class.'@reopen' => self::NON_GARDE,
         InvoiceController::class.'@send' => self::NON_GARDE,
         InvoiceController::class.'@store' => self::NON_GARDE,
         KpiConfigController::class.'@destroy' => self::NON_GARDE,
@@ -283,14 +301,16 @@ final class PlatformAnyRouteExempt
         LeaseController::class.'@destroy' => self::NON_GARDE,
         LeaseController::class.'@detachGuarantor' => self::NON_GARDE,
         LeaseController::class.'@generateSchedule' => self::NON_GARDE,
+        LeaseController::class.'@issueMissingRents' => self::NON_GARDE,
         LeaseController::class.'@store' => self::NON_GARDE,
         LeaseController::class.'@update' => self::NON_GARDE,
-        LeaseEarlyTerminationController::class.'@confirm' => self::NON_GARDE,
         LeaseEarlyTerminationController::class.'@destroy' => self::NON_GARDE,
-        LeaseEarlyTerminationController::class.'@store' => self::NON_GARDE,
+        LeasePaymentAnnulmentController::class.'@lateFee' => self::NON_GARDE,
+        LeasePaymentAnnulmentController::class.'@store' => self::NON_GARDE,
         LeasePaymentController::class.'@markLateFeePaid' => self::NON_GARDE,
         LeasePaymentController::class.'@markPaid' => self::NON_GARDE,
         LeasePaymentController::class.'@store' => self::NON_GARDE,
+        LeasePaymentController::class.'@storeSalePayment' => self::NON_GARDE,
         LeasePaymentLinkController::class.'@destroy' => self::NON_GARDE,
         LeasePaymentLinkController::class.'@store' => self::NON_GARDE,
         LeasePaymentReminderController::class.'@store' => self::NON_GARDE,
@@ -300,6 +320,7 @@ final class PlatformAnyRouteExempt
         MaintenanceQuoteAlternativeController::class.'@store' => self::NON_GARDE,
         MaintenanceQuoteController::class.'@approveQuote' => self::NON_GARDE,
         MaintenanceQuoteController::class.'@rejectQuote' => self::NON_GARDE,
+        MaintenanceQuoteController::class.'@reopenQuote' => self::NON_GARDE,
         MaintenanceQuoteController::class.'@requestQuote' => self::NON_GARDE,
         MaintenanceQuoteController::class.'@start' => self::NON_GARDE,
         MaintenanceQuoteController::class.'@submitQuote' => self::NON_GARDE,
@@ -328,7 +349,6 @@ final class PlatformAnyRouteExempt
         ServiceProviderProfileController::class.'@updateTrades' => self::NON_GARDE,
         ServiceProviderProfileController::class.'@uploadKyc' => self::NON_GARDE,
         TenantOnboardingChecklistController::class.'@complete' => self::NON_GARDE,
-        MediaController::class.'@destroy' => self::NON_GARDE,
         MediaController::class.'@store' => self::NON_GARDE,
         NotificationController::class.'@markAllRead' => self::SOI,
         NotificationController::class.'@markAsRead' => self::NON_GARDE,
@@ -336,6 +356,7 @@ final class PlatformAnyRouteExempt
         NotificationPreferenceController::class.'@update' => self::SOI,
         OwnerProfileController::class.'@update' => self::NON_GARDE,
         PaymentGatewayController::class.'@initiate' => self::NON_GARDE,
+        PaymentGatewayController::class.'@verify' => self::NON_GARDE,
         PropertyAvailabilityCheckController::class.'@answer' => self::NON_GARDE,
         PropertyCalendarFeedController::class.'@destroy' => self::NON_GARDE,
         PropertyCalendarFeedController::class.'@store' => self::NON_GARDE,
@@ -358,6 +379,7 @@ final class PlatformAnyRouteExempt
         PropertyController::class.'@update' => self::NON_GARDE,
         PropertyController::class.'@updateStatus' => self::NON_GARDE,
         PropertyController::class.'@updateVisibility' => self::NON_GARDE,
+        PropertyIcalTokenController::class.'@destroy' => self::NON_GARDE,
         PropertyIcalTokenController::class.'@store' => self::NON_GARDE,
         PropertyMediaController::class.'@destroy' => self::NON_GARDE,
         PropertyMediaController::class.'@reorder' => self::NON_GARDE,
@@ -395,6 +417,7 @@ final class PlatformAnyRouteExempt
         SavedSearchController::class.'@unsubscribe' => self::PUBLIC,
         SavedSearchController::class.'@update' => self::NON_GARDE,
         SavedSearchController::class.'@viewed' => self::NON_GARDE,
+        ServiceProviderBillController::class.'@recharge' => self::NON_GARDE,
         ServiceProviderBillController::class.'@reject' => self::NON_GARDE,
         ServiceProviderBillController::class.'@submit' => self::NON_GARDE,
         ServiceProviderBillController::class.'@validateBill' => self::NON_GARDE,

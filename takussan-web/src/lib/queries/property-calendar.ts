@@ -74,7 +74,10 @@ export function useCreateUnavailability(propertyId: number) {
 export function useDeleteUnavailability(propertyId: number) {
   return useApiMutation<unknown, { id: number }>(
     { path: ({ id }) => cheminApi`/api/property-unavailabilities/${id}`, method: 'DELETE', body: () => undefined },
-    { invalidate: [key(propertyId)] },
+    {
+      invalidate: [key(propertyId)],
+      retirer: ({ variables }) => [{ cle: [...key(propertyId), 'unavailabilities'], estElle: (u: PropertyUnavailability) => u.id === variables.id }],
+    },
   );
 }
 
@@ -104,14 +107,32 @@ export function useSyncCalendarFeed(propertyId: number) {
 export function useDeleteCalendarFeed(propertyId: number) {
   return useApiMutation<unknown, { id: number }>(
     { path: ({ id }) => cheminApi`/api/property-calendar-feeds/${id}`, method: 'DELETE', body: () => undefined },
-    { invalidate: [key(propertyId)] },
+    {
+      invalidate: [key(propertyId)],
+      retirer: ({ variables }) => [{ cle: [...key(propertyId), 'feeds'], estElle: (f: PropertyCalendarFeed) => f.id === variables.id }],
+    },
+  );
+}
+
+const cleDuLienIcal = (propertyId: number) => [...key(propertyId), 'ical-token'] as const;
+
+/** TCK-3291 (ADR-0041) — un lien d'export est-il actif ? Un booléen : ni l'adresse ni l'empreinte ne se relisent. */
+export function useIcalLink(propertyId: number) {
+  return useApiQuery<ApiResponse<{ active: boolean }>>(cleDuLienIcal(propertyId), cheminApi`/api/properties/${propertyId}/ical-token`);
+}
+
+/** TCK-3291 — coupe le lien : son adresse cesse de répondre, sans en créer une autre. */
+export function useCutIcalLink(propertyId: number) {
+  return useApiMutation<unknown, void>(
+    { path: cheminApi`/api/properties/${propertyId}/ical-token`, method: 'DELETE', body: () => undefined },
+    { invalidate: [cleDuLienIcal(propertyId)] },
   );
 }
 
 /** Régénère le jeton : l'URL n'est rendue qu'ici, une fois, et l'ancienne cesse de répondre. */
 export function useGenerateIcalLink(propertyId: number) {
-  return useApiMutation<ApiResponse<{ url: string }>, void>({
-    path: cheminApi`/api/properties/${propertyId}/ical-token`,
-    method: 'POST',
-  });
+  return useApiMutation<ApiResponse<{ url: string }>, void>(
+    { path: cheminApi`/api/properties/${propertyId}/ical-token`, method: 'POST' },
+    { invalidate: [cleDuLienIcal(propertyId)] },
+  );
 }

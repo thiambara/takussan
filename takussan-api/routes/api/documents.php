@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('documents', [DocumentController::class, 'index'])->name('documents.index');
-    Route::post('documents', [DocumentController::class, 'store'])->name('documents.store');
+    Route::post('documents', [DocumentController::class, 'store'])->middleware('idempotent')->name('documents.store');
     // TCK-2655 (ADR-0099) — le coffre, et les documents générés d'une cible ; `generated` est déclarée
     // AVANT `documents/{document}`.
     Route::get('me/document-vault', [DocumentVaultController::class, 'show'])->name('me.document-vault');

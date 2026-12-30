@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import type { CustomerReach } from '@/types/booking';
 import { FeuilleOuPanneau, PastillesDeChoix, useEnPanneau } from './pieces-des-feuilles';
 
 export type ActionDeDecision = 'confirm' | 'reject' | 'cancel';
@@ -54,6 +55,10 @@ interface FeuilleDeDecisionProps {
   /** Le prénom du client : « Refuser et prévenir Ousmane ». */
   readonly prenom: string;
   readonly pending: boolean;
+  /** TCK-3542 — ce qu'il faut savoir avant d'accepter ; il prévient, il ne ferme pas le geste. */
+  readonly avertissement?: string | null;
+  /** TCK-3619 — par où la décision atteint le client ; absent (il décide lui-même), la feuille n'en dit rien. */
+  readonly joint?: CustomerReach | null;
   readonly onOpenChange: (open: boolean) => void;
   readonly onSubmit: (saisie: SaisieDeDecision) => Promise<void>;
 }
@@ -73,7 +78,7 @@ interface Saisie {
  *
  * P182.01 — l'erreur de l'API se dit dans la feuille, qui reste ouverte (ADR-0019).
  */
-export function FeuilleDeDecision({ action, nature, prenom, pending, onOpenChange, onSubmit }: FeuilleDeDecisionProps) {
+export function FeuilleDeDecision({ action, nature, prenom, pending, avertissement, joint, onOpenChange, onSubmit }: FeuilleDeDecisionProps) {
   const t = useTranslations('bookings.detail');
   const tF = useTranslations('bookings.feuilles.decision');
   const messageErreur = useMessageErreurApi();
@@ -85,6 +90,9 @@ export function FeuilleDeDecision({ action, nature, prenom, pending, onOpenChang
   const { motif, precision, erreur } = saisie.action === action ? saisie : { motif: null, precision: '', erreur: null };
   const poser = (suite: Partial<Saisie>) => setSaisie((avant) => ({ ...avant, ...suite }));
 
+  /** TCK-3619 — sans compte, le message libre ne part pas ; sans téléphone valide, rien ne part. */
+  const sansCompte = joint === 'sms' || joint === 'none';
+  const injoignable = joint === 'none';
   const refus = action === 'reject';
   const motifs = MOTIFS_DE_REFUS[nature];
   /** Un refus en pastilles (candidature, offre, séjour) ; sans nature connue, le motif s'écrit. */
@@ -117,7 +125,7 @@ export function FeuilleDeDecision({ action, nature, prenom, pending, onOpenChang
       className={panneau ? undefined : 'w-full'}
       disabled={pending || !pret}
     >
-      {pending ? t('decision.processing') : refus ? tF('refuser.envoyer', { prenom }) : t(`decision.${action}.submit`)}
+      {pending ? t('decision.processing') : refus && !injoignable ? tF('refuser.envoyer', { prenom }) : t(`decision.${action}.submit`)}
     </Button>
   ) : null;
 
@@ -132,7 +140,19 @@ export function FeuilleDeDecision({ action, nature, prenom, pending, onOpenChang
           }}
           className="space-y-4 pt-1"
         >
-          {refus ? null : <p className="text-sm text-muted-foreground">{t(`decision.${action}.description`)}</p>}
+          {refus || (injoignable && action === 'confirm') ? null : (
+            <p className="text-sm text-muted-foreground">{t(`decision.${action}.description`)}</p>
+          )}
+          {injoignable ? (
+            <p data-slot="client-a-prevenir" className="rounded-lg bg-warning/15 px-3 py-2 text-sm leading-snug text-foreground">
+              {tF('clientAPrevenir')}
+            </p>
+          ) : null}
+          {action === 'confirm' && avertissement ? (
+            <p role="status" className="rounded-lg bg-warning/15 px-3 py-2 text-sm leading-snug text-foreground">
+              {avertissement}
+            </p>
+          ) : null}
           {enPastilles ? (
             <PastillesDeChoix
               libelle={tF('refuser.motif')}
@@ -144,7 +164,7 @@ export function FeuilleDeDecision({ action, nature, prenom, pending, onOpenChang
           {action !== 'confirm' ? (
             <div>
               <label htmlFor={`${id}-precision`} className="mb-1.5 block text-sm font-medium">
-                {enPastilles ? tF('refuser.message', { prenom }) : t(`decision.${action}.label`)}
+                {enPastilles ? (sansCompte ? tF('refuser.precision') : tF('refuser.message', { prenom })) : t(`decision.${action}.label`)}
               </label>
               <Textarea
                 profil="texte-long"
@@ -157,8 +177,12 @@ export function FeuilleDeDecision({ action, nature, prenom, pending, onOpenChang
                 className="min-h-19"
               />
               <p className="mt-1 text-xs text-muted-foreground">
-                {enPastilles ? tF('refuser.aide') : texte.length === 0 ? t('decision.reasonRequired') : null}
+                {enPastilles ? tF(injoignable ? 'refuser.aideSansAvis' : sansCompte ? 'refuser.aideSms' : 'refuser.aide') : texte.length === 0 ? t('decision.reasonRequired') : null}
               </p>
+              {/* TCK-4026 — dit AVANT l'envoi : le motif d'une annulation se partage avec le client. */}
+              {action === 'cancel' && joint ? (
+                <p className="mt-1 text-xs text-muted-foreground">{tF(sansCompte ? 'annuler.luAvecUnCompte' : 'annuler.luParLeClient')}</p>
+              ) : null}
             </div>
           ) : null}
           {erreur ? (

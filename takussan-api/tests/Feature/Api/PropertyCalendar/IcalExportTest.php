@@ -4,11 +4,16 @@ namespace Tests\Feature\Api\PropertyCalendar;
 
 use App\Models\Agency;
 use App\Models\Enums\BookingStatus;
+use App\Models\Enums\LeaseStatus;
+use App\Models\Enums\LeaseType;
+use App\Models\Enums\PropertyStatus;
+use App\Models\Lease;
 use App\Models\PropertyCalendarFeed;
 use App\Models\PropertyUnavailability;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\BuildsBookingStakeholders;
 use Tests\TestCase;
 
@@ -89,6 +94,70 @@ class IcalExportTest extends TestCase
         $this->assertNull($response->headers->get('Set-Cookie'));
     }
 
+    /** TCK-3779 (P327.08, ADR-0041 § 5 amendé) — archivé ou vendu, le bien exporte ce qui l'occupe encore, et cela seul. */
+    #[DataProvider('statutsFermes')]
+    public function test_a_closed_property_exports_only_what_still_occupies_it(PropertyStatus $statut): void
+    {
+        $sejour = $this->bookingOfClient(['status' => BookingStatus::Confirmed, 'confirmed_at' => now(), 'start_date' => $this->day(10), 'end_date' => $this->day(13)]);
+        $this->bookingOfClient(['status' => BookingStatus::Confirmed, 'confirmed_at' => now(), 'start_date' => $this->day(-9), 'end_date' => $this->day(-6)]);
+        PropertyUnavailability::query()->create([
+            'property_id' => $this->property->id, 'starts_on' => $this->day(30), 'ends_on' => $this->day(31), 'source' => 'manual',
+        ]);
+        $path = $this->generate();
+        $this->property->refresh()->update(['status' => $statut]);
+
+        $body = $this->get($path)->assertOk()->getContent();
+        $this->assertSame(1, substr_count($body, 'BEGIN:VEVENT'));
+        $this->assertStringContainsString('DTSTART;VALUE=DATE:'.$this->ymd(10), $body);
+
+        $this->travelTo(now()->addDays(13));
+        $this->get($path)->assertOk();
+        $this->travelTo(now()->addDay());
+        $this->get($path)->assertNotFound();
+
+        $this->travelBack();
+        $sejour->update(['status' => BookingStatus::Cancelled]);
+        $this->get($path)->assertNotFound();
+    }
+
+    #[DataProvider('statutsFermes')]
+    public function test_a_closed_property_exports_an_ongoing_lease_until_its_end(PropertyStatus $statut): void
+    {
+        $bail = Lease::factory()->create([
+            'property_id' => $this->property->id, 'agency_id' => $this->property->agency_id, 'type' => LeaseType::ResidentialRent,
+            'status' => LeaseStatus::Active, 'start_date' => $this->day(-30), 'end_date' => $this->day(5),
+        ]);
+        $path = $this->generate();
+        $this->property->refresh()->update(['status' => $statut]);
+
+        $this->assertSame(1, substr_count($this->get($path)->assertOk()->getContent(), 'UID:lease-'.$bail->id.'@takussan'));
+
+        // Échu sans que la tâche nocturne l'ait dit : il n'occupe plus rien.
+        $this->travelTo(now()->addDays(6));
+        $this->get($path)->assertNotFound();
+    }
+
+    /** L'import reste fermé, et un lien coupé reste coupé, même sous un séjour confirmé à venir. */
+    #[DataProvider('statutsFermes')]
+    public function test_a_closed_property_neither_imports_nor_reopens_a_cut_link(PropertyStatus $statut): void
+    {
+        $this->bookingOfClient(['status' => BookingStatus::Confirmed, 'confirmed_at' => now(), 'start_date' => $this->day(10), 'end_date' => $this->day(13)]);
+        $path = $this->generate();
+        $this->property->refresh()->update(['status' => $statut]);
+
+        $this->postJson("/api/properties/{$this->property->id}/calendar-feeds", ['url' => 'https://cal.example.com/a.ics'])
+            ->assertUnprocessable()->assertJsonPath('code', 'calendar_feed.property_closed');
+
+        $this->deleteJson("/api/properties/{$this->property->id}/ical-token")->assertSuccessful();
+        $this->get($path)->assertNotFound();
+    }
+
+    /** @return array<string, array{PropertyStatus}> */
+    public static function statutsFermes(): array
+    {
+        return ['archivé' => [PropertyStatus::Archived], 'vendu' => [PropertyStatus::Sold]];
+    }
+
     public function test_a_wrong_token_is_not_found(): void
     {
         $this->generate();
@@ -131,5 +200,67 @@ class IcalExportTest extends TestCase
         }
 
         $this->assertNull($this->property->fresh()->ical_export_token_hash);
+    }
+
+    /** TCK-3291 (P271.06, ADR-0041, amendement du 2026-12-23) — le personnel lit qu'un lien est actif, et rien d'autre. */
+    public function test_the_staff_reads_whether_a_link_is_active_and_nothing_else(): void
+    {
+        Sanctum::actingAs($this->landlord);
+        $route = "/api/properties/{$this->property->id}/ical-token";
+        $this->getJson($route)->assertOk()->assertExactJson(['data' => ['active' => false]]);
+
+        $this->generate();
+        $this->getJson($route)->assertOk()->assertExactJson(['data' => ['active' => true]]);
+    }
+
+    /** TCK-3291 — couper : l'ancienne adresse rend 404, et plus aucun lien n'est actif. */
+    public function test_cutting_the_link_kills_its_address(): void
+    {
+        $path = $this->generate();
+        $this->get($path)->assertOk();
+        $route = "/api/properties/{$this->property->id}/ical-token";
+
+        $this->deleteJson($route)->assertNoContent();
+
+        $this->get($path)->assertNotFound();
+        $this->assertNull($this->property->fresh()->ical_export_token_hash);
+        $this->getJson($route)->assertOk()->assertJsonPath('data.active', false);
+        // Couper deux fois ne change rien ; un lien neuf se génère ensuite.
+        $this->deleteJson($route)->assertNoContent();
+        $this->get($this->generate())->assertOk();
+        $this->get($path)->assertNotFound();
+    }
+
+    /** TCK-3291 — un bien supprimé puis restauré ne rouvre que le lien qui n'a pas été coupé. */
+    public function test_restoring_a_property_reopens_only_a_link_that_was_not_cut(): void
+    {
+        $path = $this->generate();
+        $this->property->fresh()->delete();
+        $this->get($path)->assertNotFound();
+        $this->property->fresh()->restore();
+        $this->get($path)->assertOk();
+
+        $this->deleteJson("/api/properties/{$this->property->id}/ical-token")->assertNoContent();
+        $this->property->fresh()->delete();
+        $this->property->fresh()->restore();
+        $this->get($path)->assertNotFound();
+    }
+
+    /** TCK-3291 — lire l'état et couper se font sous le même droit que générer. */
+    public function test_someone_who_cannot_edit_the_property_neither_reads_nor_cuts_the_link(): void
+    {
+        $path = $this->generate();
+        $route = "/api/properties/{$this->property->id}/ical-token";
+
+        foreach ([$this->client, $this->agencyAgent(Agency::factory()->create())] as $user) {
+            Sanctum::actingAs($user);
+            $this->getJson($route)->assertForbidden();
+            $this->deleteJson($route)->assertForbidden();
+        }
+        $this->app['auth']->forgetGuards();
+        $this->getJson($route)->assertUnauthorized();
+        $this->deleteJson($route)->assertUnauthorized();
+
+        $this->get($path)->assertOk();
     }
 }

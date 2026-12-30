@@ -4,10 +4,12 @@ namespace App\Services\Messaging;
 
 use App\Models\Booking;
 use App\Models\Conversation;
+use App\Models\Enums\MessageType;
 use App\Models\Inventory;
 use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\MaintenanceRequest;
+use App\Models\Message;
 use App\Models\PropertyVisit;
 use App\Models\User;
 use Closure;
@@ -88,6 +90,41 @@ class FilDeLObjet
                 }
                 $comptes = $gesteAttendu !== null ? self::participantsQui($fil, $gesteAttendu) : [];
                 $this->evenements->ecrire($fil, $objet, $code, $data, $comptes);
+            } catch (Throwable $e) {
+                report($e);
+            }
+        });
+    }
+
+    /**
+     * TCK-3743 (P321.02) — `lease_payment.cancelled` dans la salle de `$bail`, après le COMMIT, pour chaque échéance
+     * annulée que cette salle avait ANNONCÉE (un des codes qu'il éteint). Une sortie en annule des dizaines dont le
+     * locataire n'a jamais entendu parler : une ligne pour chacune remplirait le fil.
+     *
+     * @param  iterable<LeasePayment>  $echeances
+     */
+    public function clorePourLesEcheances(Lease $bail, iterable $echeances): void
+    {
+        $annulees = collect($echeances)->keyBy(fn (LeasePayment $echeance): int => (int) $echeance->getKey());
+        if ($annulees->isEmpty()) {
+            return;
+        }
+
+        DB::afterCommit(function () use ($bail, $annulees): void {
+            try {
+                $fil = $this->filDe($bail);
+                if ($fil === null) {
+                    return;
+                }
+                $code = 'lease_payment.cancelled';
+                $annoncees = $fil->messages()
+                    ->where('type', MessageType::Event->value)
+                    ->whereIn('content', CodesDuFil::entree($code)['eteint'] ?? [])
+                    ->get(['id', 'conversation_id', 'metadata'])
+                    ->map(fn (Message $message): int => (int) ($message->metadata['object']['id'] ?? 0));
+                foreach ($annulees->only($annoncees->all()) as $echeance) {
+                    $this->evenements->ecrire($fil, $echeance, $code, ['due_date' => $echeance->due_date?->toDateString()]);
+                }
             } catch (Throwable $e) {
                 report($e);
             }

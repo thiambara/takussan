@@ -17,7 +17,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { useEcriture } from '@/hooks/useEcriture';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { espaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import { pendantLeGeste } from '@/lib/biens/gestes-en-vol';
 
 import { CoordonneesPublication } from './CoordonneesPublication';
@@ -30,8 +32,11 @@ import { CoordonneesPublication } from './CoordonneesPublication';
 export type GesteDeMiseEnLigne = { readonly type: 'publier' } | { readonly type: 'statut'; readonly statut: string };
 
 interface Rappels {
-  /** Le geste a abouti : le statut rendu (`pending_review` quand l'agence modère) et le geste. */
-  readonly onPublie: (statut: string | null, geste: GesteDeMiseEnLigne) => void;
+  /**
+   * Le geste a abouti, la page se relit déjà : le statut rendu (`pending_review` quand l'agence modère), le geste, et
+   * TCK-4063 — si le bien est en ligne après un changement de statut (`is_online`, jugé par l'API ; absent sinon).
+   */
+  readonly onPublie: (statut: string | null, geste: GesteDeMiseEnLigne, enLigne?: boolean) => void;
   /** Un refus qui n'est PAS un manque de coordonnées (quota, droits) : à dire par l'appelant. */
   readonly onEchec: (message: string) => void;
 }
@@ -57,6 +62,7 @@ export function usePublicationAvecCoordonnees(
 } {
   const t = useTranslations('property.form.publishContact');
   const messageErreur = useMessageErreurApi();
+  const ecrire = useEcriture('bien');
   const [enCours, demarrer] = useTransition();
   const [ouvert, setOuvert] = useState(false);
   const [manquants, setManquants] = useState<string[] | null>(null);
@@ -67,8 +73,8 @@ export function usePublicationAvecCoordonnees(
 
   const envoyer = (g: GesteDeMiseEnLigne, acceptTerms: boolean): Promise<ResultatPublication> =>
     g.type === 'publier'
-      ? publishPropertyAction(propertyId, { acceptTerms })
-      : changePropertyStatusAction(propertyId, g.statut, { acceptTerms });
+      ? ecrire(() => publishPropertyAction(propertyId, { acceptTerms }, espaceDeLOnglet()), { ids: [propertyId] })
+      : ecrire(() => changePropertyStatusAction(propertyId, g.statut, { acceptTerms }, espaceDeLOnglet()), { ids: [propertyId] });
 
   const tenter = (g: GesteDeMiseEnLigne, depuisLeDialogue: boolean) => {
     setErreur(null);
@@ -91,7 +97,7 @@ export function usePublicationAvecCoordonnees(
       if (r.ok) {
         setOuvert(false);
         setManquants(null);
-        onPublie(r.data?.status ?? null, g);
+        onPublie(r.data?.status ?? null, g, r.data?.is_online);
         return;
       }
       if (r.missing) {

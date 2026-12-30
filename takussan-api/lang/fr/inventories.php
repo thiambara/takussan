@@ -6,6 +6,11 @@ return [
         'signed_on_behalf_of' => 'Signé par :signer pour le compte de :landlord',
         // TCK-2646 (ADR-0098 §5) — le locataire a signé sur l'appareil du personnel, avec le code reçu.
         'signed_onsite' => 'Signé sur place, code envoyé au :destination',
+        // TCK-3423 (P289.01) — intervalles explicites : Laravel n'a pas de règle de pluriel pour `wo`.
+        'photos_missing' => '{1} Une photo de cette pièce n\'a pas pu être jointe à ce document.|[2,*] :count photos de cette pièce n\'ont pas pu être jointes à ce document.',
+        // TCK-3812 — les photos d'une pièce retirée de l'état des lieux.
+        'other_photos' => 'Autres photos',
+        'other_photos_missing' => '{1} Une de ces photos n\'a pas pu être jointe à ce document.|[2,*] :count de ces photos n\'ont pas pu être jointes à ce document.',
         // P192.04 — libellés des enums imprimés par l'acte, repris mot pour mot du front
         // (`inventory.conditions.*`, `inventory.status.*`).
         'conditions' => [

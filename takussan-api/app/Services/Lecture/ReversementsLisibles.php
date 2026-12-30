@@ -2,6 +2,7 @@
 
 namespace App\Services\Lecture;
 
+use App\Models\Agency;
 use App\Models\Enums\Capability;
 use App\Models\Payout;
 use App\Models\User;
@@ -19,7 +20,8 @@ use Illuminate\Database\Eloquent\Builder;
  *  2. l'émetteur, tant que le reversement est hors agence ou qu'il est encore membre de son agence
  *     (P218.03, TCK-2196) ;
  *  3. le personnel de l'agence du reversement (profil actif) qui y tient `payouts.create` (TCK-587 :
- *     un bailleur de l'agence lisait les versements de tous les autres).
+ *     un bailleur de l'agence lisait les versements de tous les autres) — demandée en lecture : la
+ *     suspension de l'agence ne la ferme pas (TCK-3503, ADR-0048).
  */
 final class ReversementsLisibles
 {
@@ -44,7 +46,7 @@ final class ReversementsLisibles
                 ->orWhere(fn (Builder $a) => $a->where($q->qualifyColumn('issued_by_id'), $user->id)
                     ->where(fn (Builder $m) => $m->whereNull($agence)->orWhereIn($agence, $memberAgencyIds)));
             // 3. — la capacité jugée sur l'agence du profil actif, qui est celle de la branche.
-            if ($staffAgencyId !== null && $user->can(Capability::PayoutsCreate->value)) {
+            if ($staffAgencyId !== null && $user->canReadAt(Capability::PayoutsCreate, Agency::query()->find($staffAgencyId))) {
                 $q->orWhere($agence, $staffAgencyId);
             }
         });
@@ -58,6 +60,7 @@ final class ReversementsLisibles
             // 2.
             || BasePolicy::auteurEncoreMembre($user, $payout->issued_by_id, $payout->agency_id)
             // 3.
-            || (AgenceDuLecteur::personnel($user, $payout->agency_id) && $user->can(Capability::PayoutsCreate->value, $payout));
+            || (AgenceDuLecteur::personnel($user, $payout->agency_id)
+                && $user->canReadAt(Capability::PayoutsCreate, Agency::query()->find($payout->agency_id)));
     }
 }

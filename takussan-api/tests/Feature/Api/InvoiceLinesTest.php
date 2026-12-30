@@ -124,4 +124,19 @@ class InvoiceLinesTest extends TestCase
 
         $this->assertNull(Invoice::findOrFail($response->json('data.id'))->lines());
     }
+
+    /** TCK-3871 (P333.06) — une facture sans échéance le dit, au lieu d'un tiret ; aucune relance ne la visera. */
+    public function test_le_pdf_dit_sans_echeance_quand_la_facture_n_en_a_pas(): void
+    {
+        [$agency, $admin, $customer] = $this->invoicingAgency();
+        $invoice = $this->draftOf($agency, $customer);
+        $this->withHeader('Accept-Language', 'fr');
+        $echeance = fn (string $html): string => trim(strip_tags(explode('</tr>', explode('<th>Échéance</th>', $html)[1])[0]));
+
+        $invoice->update(['due_date' => null]);
+        $this->assertSame('Sans échéance', $echeance($this->pdfHtml($invoice->fresh(), $admin)));
+
+        $invoice->update(['due_date' => now()->addYear()->toDateString()]);
+        $this->assertSame(now()->addYear()->format('d/m/Y'), $echeance($this->pdfHtml($invoice->fresh(), $admin)));
+    }
 }

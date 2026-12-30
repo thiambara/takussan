@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\DeclareLaRepriseDuBail;
 use App\Models\Lease;
 use App\Services\Lease\LandlordSignatory;
 
@@ -12,6 +13,8 @@ use App\Services\Lease\LandlordSignatory;
  */
 class ActivateLeaseRequest extends BaseFormRequest
 {
+    use DeclareLaRepriseDuBail;
+
     public function authorize(): bool
     {
         $user = $this->user();
@@ -31,6 +34,7 @@ class ActivateLeaseRequest extends BaseFormRequest
     {
         return [
             'contract' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
+            ...$this->reglesDeLaReprise($this->route('lease')),
         ];
     }
 }

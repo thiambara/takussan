@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 
 import { aujourdHuiADakar } from '@/components/payments/locataire/resume';
 import { carteDuLoyer } from '@/lib/accueil/carte-du-loyer';
+import { direLesMontants } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { useResumeDuLoyer } from '@/lib/queries/payments';
 
@@ -17,7 +18,7 @@ export function ResumeDuLocataire({ jour }: { readonly jour: string }) {
   const f = useFormatteurs();
   const resume = useResumeDuLoyer();
   const carte = carteDuLoyer(resume.data?.data, aujourdHuiADakar());
-  if (carte?.genre === 'du') return <>{t('resume.du', { jour, montant: f.montantCourt(carte.total, carte.devise) })}</>;
+  if (carte?.genre === 'du') return <>{t('resume.du', { jour, montant: direLesMontants(carte.total, f.montantCourt) })}</>;
   if (carte?.genre === 'aJour' && carte.prochain) {
     return <>{t('resume.prochain', { jour, date: f.date(carte.prochain.due_date, { day: 'numeric', month: 'long', dateStyle: undefined }) })}</>;
   }

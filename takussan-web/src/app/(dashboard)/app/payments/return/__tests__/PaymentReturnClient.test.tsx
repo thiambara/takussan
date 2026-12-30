@@ -11,7 +11,7 @@ import { PaymentReturnClient } from '../PaymentReturnClient';
  */
 const etat = vi.hoisted(() => ({
   data: null as null | {
-    data: { status: string | null; provider_status?: string; refund_pending?: boolean; late_fee_refund_pending?: boolean };
+    data: { status: string | null; provider_status?: string; refund_pending?: boolean; late_fee_refund_pending?: boolean; payment?: unknown };
   },
 }));
 
@@ -23,7 +23,15 @@ vi.mock('@/hooks/useInitiatePayment', () => ({
   useVerifyPayment: () => ({ data: etat.data, error: null, refetch: vi.fn() }),
 }));
 vi.mock('@/lib/queries/payments', () => ({
-  useResumeDuLoyer: () => ({ data: { data: { lease: { agency: { id: 1, name: 'Dakar Immo', phone: '+221338212100' } }, offline_payment: null } } }),
+  useResumeDuLoyer: () => ({ data: { data: {
+        // TCK-4077 — le bail montré par le résumé (31) n'est pas celui du paiement (30) : une autre agence.
+        lease: { id: 31, agency: { id: 2, name: 'Thiès Habitat', phone: '+221339990000' } },
+        offline_payment: null,
+        agencies: [
+          { id: 2, name: 'Thiès Habitat', phone: '+221339990000', lease_ids: [31], ongoing: true, payable_at_agency: 0, offline_payment: null },
+          { id: 1, name: 'Dakar Immo', phone: '+221338212100', lease_ids: [30], ongoing: true, payable_at_agency: 0, offline_payment: null },
+        ],
+      } } }),
 }));
 
 async function rendre() {
@@ -43,7 +51,7 @@ describe('PaymentReturnClient — règlement à rembourser', () => {
   });
 
   it('échéance annulée pendant le paiement : « l’agence vous remboursera », pas un échec', async () => {
-    etat.data = { data: { status: 'cancelled', provider_status: 'success', refund_pending: true } };
+    etat.data = { data: { status: 'cancelled', provider_status: 'success', refund_pending: true, payment: { lease_id: 30 } } };
     await rendre();
 
     expect(screen.getByRole('heading', { name: 'Cette échéance a été annulée : nous vous remboursons' })).toBeInTheDocument();
@@ -63,7 +71,7 @@ describe('PaymentReturnClient — règlement à rembourser', () => {
   });
 
   it('TCK-608 — sans drapeau, une échéance annulée ne propose jamais de réessayer', async () => {
-    etat.data = { data: { status: 'cancelled', provider_status: 'failed', refund_pending: false } };
+    etat.data = { data: { status: 'cancelled', provider_status: 'failed', refund_pending: false, payment: { lease_id: 30 } } };
     await rendre();
     expect(screen.getByRole('heading', { name: 'Cette échéance a été annulée' })).toBeInTheDocument();
     expect(screen.getByText('Elle n’est plus due. Si vous avez été débité, l’agence vous remboursera.')).toBeInTheDocument();

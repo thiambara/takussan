@@ -24,7 +24,7 @@ final class PropertyListScope
         $base = Property::query();
 
         if (! $user->agitEnConsole()) {
-            // TCK-1705 (P153.01) — ses biens sans agence, et ceux des agences où il est membre :
+            // TCK-1705 (P153.01) — ses biens des agences où il est membre :
             // l'agent retiré ne liste plus les biens d'agence qu'il avait saisis.
             // TCK-2031 (P190.07, ADR-0031 § 3) — l'agent suspendu non plus : la clause suit
             // `PropertyPolicy::view`, c'est-à-dire un profil propriétaire de tout statut
@@ -33,8 +33,7 @@ final class PropertyListScope
                 ->merge($user->activeAgencyIds())
                 ->map(fn ($id) => (int) $id)->unique()->values()->all();
             $base->where(function ($q) use ($user, $memberAgencyIds) {
-                $q->where(fn ($own) => $own->where('user_id', $user->id)
-                    ->where(fn ($a) => $a->whereNull('agency_id')->orWhereIn('agency_id', $memberAgencyIds)));
+                $q->where(fn ($own) => $own->where('user_id', $user->id)->whereIn('agency_id', $memberAgencyIds));
                 // TCK-587 — « Mes biens » d'un bailleur sont les siens (`user_id`) ; le parc de
                 // l'agence est celui de son PERSONNEL (ADR-0031).
                 if (($staffAgencyId = $user->staffAgencyId()) !== null) {

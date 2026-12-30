@@ -2,6 +2,7 @@
 
 - **Statut** : Accepté, **amendé le 2026-10-25** (cf. § *Amendement du 2026-10-25 — un seul profil de
   prestataire par compte, tenu par le code*)
+- **Amendé aussi le 2026-12-25** : ni création ni copie d'un rôle de prestataire ou de bailleur (cf. le dernier amendement)
 - **Date** : 2026-08-17
 - **Ticket** : TCK-315
 - **Se lit avec** : [ADR-0002](0002-role-est-un-profil-polymorphe.md) (le rôle est un profil
@@ -165,3 +166,12 @@ invité, alors que l'agence le voyait.
 - `takussan-api/tests/Unit/Services/Membership/ServiceProviderAgencyRoleTest.php` — dont
   `test_provider_with_two_agencies_gets_two_different_verdicts`, **le** test qui distingue cette
   décision de l'état antérieur
+
+## Amendement du 2026-12-25 — ni création ni copie d'un rôle de prestataire ou de bailleur
+
+*Décisions du porteur du 2026-12-25 (« Je valide les pistes »), pistes P311.03 et P311.10.*
+
+1. **L'éditeur ne propose plus de créer ni de cloner un rôle de bailleur ou de prestataire**, tant qu'aucun écran ne les attribue. Les
+   rôles existants restent lisibles, modifiables et supprimables, et l'API ne change pas.
+2. **Un rôle de prestataire ne porte aucune capacité d'équipe** : `team.invite`, `team.assign_role` et `roles.edit_custom` y sont
+   sans effet, dans les policies comme dans le catalogue.

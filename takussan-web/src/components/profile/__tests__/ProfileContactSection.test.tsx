@@ -222,3 +222,23 @@ describe('<ProfileContactSection>', () => {
     expect(screen.queryByTestId('phone-verify-block')).not.toBeInTheDocument();
   });
 });
+
+describe('TCK-4078 (P378.08) — un numéro ou une adresse retapés pendant l’envoi', () => {
+  it('restent à l’écran, encore à enregistrer', async () => {
+    const user = userEvent.setup();
+    const compte: User = { ...BASE_USER, email: null, email_verified_at: null } as unknown as User;
+    let repondre = () => {};
+    updateProfileMock.mockImplementationOnce(
+      () => new Promise((r) => (repondre = () => r({ ok: true, user: { ...compte, phone: '+221770000000', email: 'a@exemple.sn' } }))),
+    );
+    render(withIntl(<ProfileContactSection user={compte} />));
+    await user.type(screen.getByTestId('phone-input'), '+221770000000');
+    await user.type(screen.getByTestId('email-input'), 'a@exemple.sn');
+    await user.click(screen.getByTestId('contact-save'));
+    await user.clear(screen.getByTestId('email-input'));
+    await user.type(screen.getByTestId('email-input'), 'b@exemple.sn');
+    repondre();
+    expect(await screen.findByText('1 modification non enregistrée')).toBeInTheDocument();
+    expect(screen.getByTestId('email-input')).toHaveValue('b@exemple.sn');
+  });
+});

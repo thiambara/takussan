@@ -49,6 +49,7 @@ vi.mock('@/lib/queries/leases', () => ({
         : markLateFeePaid(variables),
     isPending: false,
   }),
+  useAnnulLateFee: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useIssuePaymentLink: () => ({ mutateAsync: issuePaymentLink, isPending: false }),
   useMarkDuplicateRefunded: () => ({ mutateAsync: markDuplicateRefunded, isPending: false }),
 }));
@@ -178,10 +179,12 @@ function rendre(
   );
 }
 
-/** TCK-2645 — « Marquer la pénalité réglée », dans le menu de la ligne d'août. */
+/** TCK-2645 — « Marquer la pénalité réglée », dans le menu de la ligne d'août, puis sa feuille (P349.04), validée. */
 async function marquerLaPenalite() {
   await userEvent.setup().click(screen.getByRole('button', { name: /Autres gestes pour Loyer · août 2026/ }));
   await userEvent.setup().click(await screen.findByRole('menuitem', { name: fr.lease.fiche.echeancier.marquerPenalite }));
+  await userEvent.setup().click(await screen.findByRole('button', { name: fr.lease.schedule.lateFee.enregistrer }));
+  await waitFor(() => expect(screen.queryByRole('button', { name: fr.lease.schedule.lateFee.enregistrer, busy: true })).toBeNull());
 }
 
 /** Le 409 que l'API rend tant qu'un checkout incluant la pénalité vit. */
@@ -251,6 +254,16 @@ describe('LeaseSchedule — montants lus tels que l’API les rend (TCK-593 Part
     expect(texte(screen.getByTestId('penalite').textContent)).toMatch(/^Pénalité 7 500 F · réglée le 12 oct\./);
   });
 
+  // P346.06 (TCK-4016) — la part de pénalité rendue est remise, jamais réglée.
+  it.each([
+    [7500, /^Pénalité 7 500 F · remise$/],
+    [3000, /^Pénalité 4 500 F · réglée le 12 oct\.?.* · 3 000 F remise$/],
+  ])('une pénalité rendue de %d se dit remise', (rendu, attendu) => {
+    avecEcheances([enRetard({ status: 'paid', late_fee_outstanding: 0, late_fee_paid_at: '2026-10-12T09:00:00+00:00', late_fee_refund_amount: rendu, is_overdue: false, amount_due: 0 })]);
+    rendre();
+    expect(texte(screen.getByTestId('penalite').textContent)).toMatch(attendu);
+  });
+
   it('le type ne réintroduit pas `late_fee` : la clé n’existe pas dans la ressource', () => {
     const source = readFileSync(resolve(__dirname, '../../../types/lease.ts'), 'utf8');
     expect(source).not.toMatch(/^\s*late_fee\??\s*:/m);
@@ -287,7 +300,7 @@ describe('LeaseSchedule — gestes par échéance (TCK-593 Partie 2)', () => {
     rendre(true);
 
     await marquerLaPenalite();
-    expect(markLateFeePaid).toHaveBeenCalledWith({ paymentId: 12 });
+    expect(markLateFeePaid).toHaveBeenCalledWith({ paymentId: 12, payment_method: 'cash' });
   });
 
   it('un checkout en ligne en cours : passer outre exige la confirmation et un motif (M5)', async () => {
@@ -322,10 +335,44 @@ describe('LeaseSchedule — gestes par échéance (TCK-593 Partie 2)', () => {
     await waitFor(() =>
       expect(markLateFeePaid).toHaveBeenCalledWith({
         paymentId: 12,
+        payment_method: 'cash',
         override_open_checkout: true,
         override_reason: 'Espèces au guichet',
       }),
     );
+    refusSansPassageOutre = null;
+  });
+
+  it('le passage outre refusé se dit dans son dialogue, sans toast ; un nouvel essai et la fermeture l’effacent (P287.03)', async () => {
+    avecEcheances([enRetard()]);
+    refusSansPassageOutre = refusCheckoutEnCours();
+    const REFUS = 'Cette pénalité est déjà réglée.';
+    let refuser: (raison: unknown) => void = () => {};
+    markLateFeePaid.mockImplementation(() => new Promise((_, reject) => (refuser = reject)));
+    rendre(true);
+
+    await marquerLaPenalite();
+    const dialogue = await screen.findByRole('dialog');
+    const o = fr.lease.schedule.lateFee.override;
+    fireEvent.click(within(dialogue).getByRole('checkbox', { name: o.confirm }));
+    fireEvent.change(within(dialogue).getByLabelText(o.reason), { target: { value: 'Espèces au guichet' } });
+    const enregistrer = within(dialogue).getByRole('button', { name: o.submit });
+    for (let essai = 1; essai <= 2; essai++) {
+      fireEvent.click(enregistrer);
+      await waitFor(() => expect(markLateFeePaid).toHaveBeenCalledTimes(essai));
+      await waitFor(() => expect(within(dialogue).queryByRole('alert')).toBeNull());
+      refuser(new ApiError(422, { message: REFUS }));
+      const alerte = await within(dialogue).findByRole('alert');
+      expect(alerte).toHaveTextContent(REFUS);
+      expect(alerte.compareDocumentPosition(enregistrer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    expect(within(dialogue).getByLabelText(o.reason)).toHaveValue('Espèces au guichet');
+    expect(toastAdd).not.toHaveBeenCalled();
+
+    fireEvent.click(within(dialogue).getByRole('button', { name: o.cancel }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await marquerLaPenalite();
+    expect(within(await screen.findByRole('dialog')).queryByRole('alert')).toBeNull();
     refusSansPassageOutre = null;
   });
 
@@ -344,11 +391,10 @@ describe('LeaseSchedule — gestes par échéance (TCK-593 Partie 2)', () => {
       const { unmount } = rendre(true, { landlordId: 50 });
 
       await marquerLaPenalite();
-      await waitFor(() => expect(toastAdd, qui).toHaveBeenCalledTimes(1));
-      expect(screen.queryByRole('dialog'), qui).toBeNull();
-      const { title, type } = toastAdd.mock.calls[0][0] as { title: string; type: string };
-      expect(type).toBe('error');
-      expect(texte(title), qui).toMatch(/^Un paiement en ligne de 157 500 F CFA est déjà en cours/);
+      const alerte = await within(screen.getByRole('dialog')).findByRole('alert');
+      expect(texte(alerte.textContent), qui).toMatch(/^Un paiement en ligne de 157 500 F CFA est déjà en cours/);
+      expect(screen.queryByText(fr.lease.schedule.lateFee.override.title), qui).toBeNull();
+      expect(toastAdd, qui).not.toHaveBeenCalled();
       unmount();
     }
   });
@@ -360,7 +406,7 @@ describe('LeaseSchedule — gestes par échéance (TCK-593 Partie 2)', () => {
     rendre(true, { agencyId: null, landlordId: 50 });
 
     await marquerLaPenalite();
-    expect(await screen.findByRole('dialog')).toBeTruthy();
+    expect(await screen.findByText(fr.lease.schedule.lateFee.override.title)).toBeTruthy();
     expect(toastAdd).not.toHaveBeenCalled();
   });
 
@@ -371,8 +417,8 @@ describe('LeaseSchedule — gestes par échéance (TCK-593 Partie 2)', () => {
     rendre(true, { agencyId: null, landlordId: 7 });
 
     await marquerLaPenalite();
-    await waitFor(() => expect(toastAdd).toHaveBeenCalledTimes(1));
-    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent(/déjà en cours/);
+    expect(screen.queryByText(fr.lease.schedule.lateFee.override.title)).toBeNull();
   });
 
   it('une échéance annulée par un renouvellement : « Annulée », ni paiement ni pénalité (VERIF-596 passe 6, m-i)', () => {
@@ -474,6 +520,18 @@ describe('LeaseSchedule — lien de paiement (TCK-602)', () => {
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(url));
     expect(issuePaymentLink).toHaveBeenCalledWith({ paymentId: 12 });
     expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ title: fr.lease.schedule.paymentLink.copied, type: 'success' }));
+  });
+
+  // TCK-3186 (P264.06) — l'agence sait si son lien a été ouvert, là où elle le copie.
+  it.each([
+    ['ouvert', '2026-08-12T09:30:00+00:00', /Copier le lien de paiement\s*Ouvert le 12 août/],
+    ['jamais ouvert', null, /^Copier le lien de paiement$/],
+  ])('le geste dit quand le lien a été ouvert — %s', async (_cas, ouvertLe, attendu) => {
+    avecEcheances([enRetard({ payment_link_opened_at: ouvertLe })]);
+    rendre(true);
+
+    await userEvent.setup().click(screen.getByRole('button', { name: /Autres gestes pour Loyer · août 2026/ }));
+    expect(await screen.findByTestId('lien-de-paiement')).toHaveTextContent(attendu);
   });
 
   it('le locataire ne voit pas l’action', () => {
@@ -701,6 +759,18 @@ describe('LeaseSchedule — la table de la maquette au bureau (TCK-2645, lot 3)'
     await userEvent.setup().click(await screen.findByRole('menuitem', { name: fr.lease.fiche.echeancier.doublonRembourse.action }));
     expect(markDuplicateRefunded).toHaveBeenCalledWith({ paymentId: 11 });
     await waitFor(() => expect(toastAdd).toHaveBeenCalledWith({ title: fr.lease.fiche.echeancier.doublonRembourse.fait, type: 'success' }));
+  });
+
+  it('P352.01, P352.07 — le reste à rembourser se lit sur la ligne ; encaissé par Takussan, l’agence n’a pas de geste', () => {
+    avecEcheances([{ ...PAYEE, duplicate_refund_pending: true, duplicate_refund_amount: 100000 }]);
+    const { unmount } = rendre(true);
+    expect(screen.getByTestId('trop-paye')).toHaveTextContent(/^Payé en trop, à rembourser : 100\s000/);
+    unmount();
+
+    avecEcheances([{ ...PAYEE, duplicate_refund_pending: true, duplicate_refund_amount: 100000, duplicate_refund_by_platform: true }]);
+    rendre(true);
+    expect(screen.getByTestId('trop-paye')).toHaveTextContent('Le remboursement passe par Takussan.');
+    expect(screen.queryByRole('button', { name: /Autres gestes pour Loyer · juillet 2026/ })).toBeNull();
   });
 
   it('TCK-608 — ni sans doublon à rendre, ni pour le locataire', () => {

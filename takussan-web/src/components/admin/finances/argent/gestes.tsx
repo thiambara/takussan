@@ -6,7 +6,9 @@ import { CreateInvoiceDialog } from '@/components/payments/CreateInvoiceDialog';
 import { CreatePayoutDialog } from '@/components/payments/CreatePayoutDialog';
 import { InvoiceDetailDialog } from '@/components/payments/InvoiceDetailDialog';
 import { PayoutDetailDialog } from '@/components/payments/PayoutDetailDialog';
+import { useFactureOuverte } from '@/components/payments/useFactureOuverte';
 import { useCan } from '@/hooks/useCan';
+import { useAccesAdmin } from '@/lib/access/acces-admin-contexte';
 import type { OngletArgent } from '@/lib/finances/vue-argent';
 
 /**
@@ -17,7 +19,8 @@ import type { OngletArgent } from '@/lib/finances/vue-argent';
  * TCK-528 — chaque geste suit SA capacité (`invoices.create`, `payouts.create`), que l'API juge sur
  * le profil actif : un admin au rôle personnalisé peut n'en porter qu'une. `canEmit` reste
  * nécessaire (la page peut refuser l'émission), plus suffisant. TCK-594 (ADR-0039 §4) — la file
- * « À approuver » n'existe qu'avec `payouts.approve`.
+ * « À approuver » n'existe qu'avec `payouts.approve` ET `payouts.create` : sans la seconde, l'API ne laisse
+ * ni lire ni approuver (P273.02, TCK-3343 ; `PayoutPolicy::approve`).
  */
 export interface GestesDeLArgent {
   readonly emetFacture: boolean;
@@ -30,11 +33,6 @@ export interface GestesDeLArgent {
    * `canEmit` : l'ancien onglet ne le demandait pas.
    */
   readonly peutPayerLesPrestataires: boolean;
-  /**
-   * TCK-2922 — « Refuser » en ligne annule le reversement : `PayoutPolicy::update` (le préparateur, ou
-   * `payouts.create`), pas `payouts.approve`.
-   */
-  readonly peutAnnulerUnReversement: boolean;
   /** Les capacités se lisent encore : le squelette tient la place des boutons. */
   readonly capacitesEnCours: boolean;
   readonly canEmit: boolean;
@@ -47,13 +45,17 @@ export interface GestesDeLArgent {
 export function useGestesDeLArgent(canEmit: boolean): GestesDeLArgent & { readonly dialogues: ReactNode } {
   const { can: peutFacturer, isLoading: facturationEnCours } = useCan('invoices.create');
   const { can: peutReverser, isLoading: reversementEnCours } = useCan('payouts.create');
-  const { can: peutApprouver } = useCan('payouts.approve');
+  const { can: tientLApprobation } = useCan('payouts.approve');
+  const peutApprouver = tientLApprobation && peutReverser;
   const emetFacture = canEmit && peutFacturer;
-  const emetReversement = canEmit && peutReverser;
+  // P281.05 (TCK-3475) — pas pour l'hôte d'une agence `individual`, à qui aucun reversement n'est possible
+  // (`BeneficiaireDuReversement::verifierPour`) ; il garde les registres et le paiement de ses prestataires.
+  const hote = useAccesAdmin()?.espaceIndividuel === true;
+  const emetReversement = canEmit && peutReverser && !hote;
 
   const [invoiceOpen, setInvoiceOpen] = useState(false);
   const [payoutOpen, setPayoutOpen] = useState(false);
-  const [invoiceId, setInvoiceId] = useState<number | null>(null);
+  const { factureOuverte: invoiceId, ouvrir: setInvoiceId, fermer: fermerLaFacture } = useFactureOuverte();
   const [payoutId, setPayoutId] = useState<number | null>(null);
 
   const dialogues = (
@@ -64,7 +66,7 @@ export function useGestesDeLArgent(canEmit: boolean): GestesDeLArgent & { readon
       {emetReversement ? (
         <CreatePayoutDialog open={payoutOpen} onOpenChange={setPayoutOpen} onCreated={(id) => setPayoutId(id)} />
       ) : null}
-      <InvoiceDetailDialog invoiceId={invoiceId} onClose={() => setInvoiceId(null)} />
+      <InvoiceDetailDialog invoiceId={invoiceId} onClose={fermerLaFacture} />
       <PayoutDetailDialog payoutId={payoutId} onClose={() => setPayoutId(null)} />
     </>
   );
@@ -74,7 +76,6 @@ export function useGestesDeLArgent(canEmit: boolean): GestesDeLArgent & { readon
     emetReversement,
     peutApprouver,
     peutPayerLesPrestataires: peutReverser,
-    peutAnnulerUnReversement: peutReverser,
     capacitesEnCours: facturationEnCours || reversementEnCours,
     canEmit,
     nouvelleFacture: () => setInvoiceOpen(true),

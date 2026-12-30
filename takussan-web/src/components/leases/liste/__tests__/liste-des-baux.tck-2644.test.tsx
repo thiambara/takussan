@@ -20,6 +20,9 @@ import { withIntl } from '@/test/intl';
 import type { BailDeLaListe, EntreeDAttention } from '@/lib/queries/leases-file';
 import type { PaymentHistoryRow } from '@/types/invoice';
 
+import type { LectureDuBail } from '../lecture';
+import { LigneDuBail, TableDesBaux } from '../PiecesDesBaux';
+
 const DICTIONNAIRES = { fr, en, wo } as const;
 const LIEN = 'https://www.takussan.com/pay/k7Qm2xR9';
 const L = fr.lease.liste;
@@ -325,6 +328,15 @@ describe('TCK-2644 — la file « À traiter » de l’agence', () => {
       const c = await carte('Mamadou Seck4');
       expect(within(c).getByText(quoi)).toBeInTheDocument();
       expect(within(c).getByRole('link', { name: libelle })).toHaveAttribute('href', `/app/leases/4?geste=${geste}`);
+    });
+
+    it('une vente annulée ne parle ni de caution ni de sortie (TCK-4090)', async () => {
+      baux = [bail(4, { motif: 'deposit_to_refund', since: '2026-11-01', amount: 5_000_000 }, { type: 'sale', status: 'terminated' })];
+      rendre();
+      const c = await carte('Mamadou Seck4');
+      expect(within(c).getByText(/^Somme à rendre à l’acheteur · annulée le /)).toBeInTheDocument();
+      expect(within(c).getByRole('link', { name: 'Rendre à l’acheteur' })).toHaveAttribute('href', '/app/leases/4?geste=restituer');
+      expect(within(c).queryByText(/aution/)).not.toBeInTheDocument();
     });
 
     describe('TCK-2912 (AC9) — « Réviser » ouvre la feuille de révision SUR la liste', () => {
@@ -644,6 +656,17 @@ describe('TCK-2644 — la file « À traiter » de l’agence', () => {
     expect(within(c).getByRole('link', { name: 'Mamadou Seck10' })).toHaveAttribute('href', '/app/leases/10');
   });
 
+  it('TCK-3545 — sans motif reçu, « En attente » compte depuis le plus tardif de la signature et de l’entrée', async () => {
+    nav.poser('vue=en_attente');
+    baux = [
+      bail(10, null, { signed_at: ilYA(40), start_date: ilYA(9).slice(0, 10) }),
+      bail(11, null, { signed_at: ilYA(8), start_date: ilYA(30).slice(0, 10) }),
+    ];
+    rendre();
+    expect(within(await carte('Mamadou Seck10')).getByText('depuis 9 j')).toBeInTheDocument();
+    expect(within(await carte('Mamadou Seck11')).getByText('depuis 8 j')).toBeInTheDocument();
+  });
+
   it('la file vide le dit, et mène aux baux actifs', async () => {
     baux = [];
     const utilisateur = rendre();
@@ -664,5 +687,24 @@ describe('TCK-2644 — le bailleur', () => {
     expect(document.querySelector('[data-slot="geste-du-bail"]')).toBeNull();
     expect(requetes('/api/leases/summary')).toHaveLength(0);
     expect(requetes('/api/leases').at(-1)!.get('filter[a_traiter]')).toBeNull();
+  });
+});
+
+describe('TCK-4060 (P360.04) — la fin affichée est celle où le bail finit vraiment', () => {
+  const lecture = { locataire: () => 'Awa', bien: () => 'Villa', reference: () => 'LS', agent: () => '—' } as unknown as LectureDuBail;
+  const baux = [
+    bail(1, null, { status: 'terminating', end_date: '2027-08-31', early_termination_effective_date: '2026-12-31' }),
+    bail(2, null, { status: 'terminated', end_date: '2027-08-31', terminated_at: '2026-10-15T09:00:00Z' }),
+    bail(3, null, { status: 'active', end_date: '2027-08-31' }),
+  ];
+
+  it.each([
+    ['le tableau', () => <TableDesBaux baux={baux} lecture={lecture} />],
+    ['les cartes', () => baux.map((b) => <LigneDuBail key={b.id} bail={b} lecture={lecture} />)],
+  ])('%s : sortie en préavis, jour de résiliation, sinon le terme', (_nom, piece) => {
+    const { container } = render(withIntl(<>{piece()}</>));
+    expect(container).toHaveTextContent('31 déc. 2026');
+    expect(container).toHaveTextContent('15 oct. 2026');
+    expect(screen.getAllByText(/31 août 2027/)).toHaveLength(1);
   });
 });

@@ -271,6 +271,7 @@ class ServiceProviderOnboardingTest extends TestCase
 
         $response = $this->postJson('/api/service-provider/onboard/complete', [
             'sp_profile_id' => $sp->id,
+            'maintenance_request_id' => 4242,
             'phone_otp' => ['code' => $code],
         ]);
 
@@ -289,6 +290,25 @@ class ServiceProviderOnboardingTest extends TestCase
         // Activity entries.
         $this->assertTrue(Activity::query()->where('event', 'sp_onboarding_completed')->exists());
         $this->assertTrue(Activity::query()->where('event', 'sp_phone_verified')->exists());
+    }
+
+    /** P305.01 (TCK-3585) — un profil `inactive` n'est pas relevé non plus ; `suspended` garde son 403 (TCK-592). */
+    public function test_la_fin_de_l_assistant_ne_releve_pas_un_profil_ferme(): void
+    {
+        $user = User::factory()->create(['phone' => '+221770000000', 'phone_verified_at' => now()]);
+        $sp = ServiceProviderProfile::factory()->create(['user_id' => $user->id, 'status' => 'inactive']);
+        Sanctum::actingAs($user);
+
+        $this->postJson('/api/service-provider/onboard/complete', ['sp_profile_id' => $sp->id])
+            ->assertStatus(409)
+            ->assertJsonPath('code', 'invitation.profile_unavailable');
+        $this->assertSame(ServiceProviderProfileStatus::Inactive, $sp->fresh()->status);
+
+        $sp->forceFill(['status' => 'suspended'])->save();
+        $this->postJson('/api/service-provider/onboard/complete', ['sp_profile_id' => $sp->id])
+            ->assertStatus(403)
+            ->assertJsonPath('code', 'onboarding.service_provider_suspended');
+        $this->assertSame(ServiceProviderProfileStatus::Suspended, $sp->fresh()->status);
     }
 
     public function test_endpoints_require_authentication(): void

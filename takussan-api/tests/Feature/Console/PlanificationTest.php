@@ -15,6 +15,7 @@ use App\Jobs\Invoice\SendOverdueRemindersJob;
 use App\Jobs\Lease\ApplyLateFeesJob;
 use App\Jobs\Lease\ConfirmEarlyTerminationsJob;
 use App\Jobs\Lease\ExpireEndedLeasesJob;
+use App\Jobs\Lease\ExtendOpenEndedSchedulesJob;
 use App\Jobs\Notifications\SendNotificationDigestJob;
 use App\Jobs\Permissions\ProcessRoleDelegationsJob;
 use App\Jobs\Privacy\PurgeExpiredDataExports;
@@ -76,6 +77,7 @@ class PlanificationTest extends TestCase
         [RenewAgencySubscriptionPeriods::class, '20 2 * * *', self::UTC, true],
         [ConfirmEarlyTerminationsJob::class, '0 3 * * *', self::UTC, true],
         [ExpireEndedLeasesJob::class, '15 3 * * *', self::UTC, true],
+        [ExtendOpenEndedSchedulesJob::class, '20 3 * * *', self::UTC, true],
         [CompleteEndedBookingsJob::class, '30 3 * * *', self::UTC, true],
         [SendLeasePaymentReminders::class, '0 8 * * *', self::UTC, false],
         [SendSavedSearchAlerts::class, '0 9 * * *', self::UTC, true],
@@ -127,8 +129,8 @@ class PlanificationTest extends TestCase
         ['sms:pull-mtarget-dlr', '*/5 * * * *', self::UTC, true],
         ['payouts:remind-due', '30 7 * * *', self::DAKAR, true],
         ['payouts:send-owner-statements', '0 8 1 * *', self::DAKAR, true],
-        // TCK-3031 — l'indice des prix du mois précédent.
-        ['market-index:snapshot', '30 2 1 * *', self::DAKAR, true],
+        // TCK-3031 — l'indice des prix du mois précédent ; du 1ᵉʳ au 3 pour rattraper un passage manqué (TCK-3220).
+        ['market-index:snapshot', '30 2 1-3 * *', self::DAKAR, true],
         [SnapshotPlatformMetricsJob::class, '30 0 * * *', self::UTC, true],
         ['webhooks:prune', '45 3 * * *', self::DAKAR, true],
         ['notifications:prune-delivery-attempts', '50 3 * * *', self::DAKAR, true],

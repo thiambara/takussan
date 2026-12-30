@@ -12,6 +12,7 @@ use App\Models\Property;
 use App\Models\User;
 use App\Services\Lecture\InterventionsLisibles;
 use App\Services\Maintenance\MaintenanceStateMachine;
+use App\Services\Maintenance\OwnerApprovalThreshold;
 use App\Services\Maintenance\ProviderEligibility;
 use App\Services\Membership\MembershipCapabilityResolver;
 use App\Services\Messaging\ConversationAccess;
@@ -51,7 +52,7 @@ class MaintenanceRequestPolicy extends BasePolicy
 
         return $user->agitEnConsole()
             || $this->isAssignedProvider($user, $model)
-            || $this->principalWrites($user, $model->property);
+            || $this->principalWrites($user, $model->bienSuivi());
     }
 
     /**
@@ -66,7 +67,7 @@ class MaintenanceRequestPolicy extends BasePolicy
         return $user->agitEnConsole()
             || $this->requesterMayAct($user, $request)
             || $this->isAssignedProvider($user, $request)
-            || self::isPrincipalFor($user, $request->property);
+            || self::isPrincipalFor($user, $request->bienSuivi());
     }
 
     /**
@@ -100,7 +101,7 @@ class MaintenanceRequestPolicy extends BasePolicy
         return Property::query()->where('user_id', $user->id)->exists()
             // TCK-1436 — la même liste que `store()` (TCK-1001) : un bail en préavis compte.
             || Lease::query()
-                ->whereIn('status', User::ACTIVE_TENANT_LEASE_STATUSES)
+                ->locationsEnCours()
                 ->whereHas('tenant', fn ($q) => $q->where('user_id', $user->id))
                 ->exists();
     }
@@ -125,7 +126,7 @@ class MaintenanceRequestPolicy extends BasePolicy
             return false;
         }
 
-        return ($this->requesterMayAct($user, $request) || $this->principalWrites($user, $request->property))
+        return ($this->requesterMayAct($user, $request) || $this->principalWrites($user, $request->bienSuivi()))
             && $this->transitionTo($user, $request, $target);
     }
 
@@ -162,7 +163,7 @@ class MaintenanceRequestPolicy extends BasePolicy
      */
     public function viewQuote(User $user, MaintenanceRequest $request): bool
     {
-        return $this->actAsProvider($user, $request) || self::isPrincipalFor($user, $request->property);
+        return $this->actAsProvider($user, $request) || self::isPrincipalFor($user, $request->bienSuivi());
     }
 
     /**
@@ -175,12 +176,12 @@ class MaintenanceRequestPolicy extends BasePolicy
      */
     public function viewCompletionReport(User $user, MaintenanceRequest $request): Response
     {
-        if ($this->actAsProvider($user, $request) || self::isTeamPrincipalFor($user, $request->property)) {
+        if ($this->actAsProvider($user, $request) || self::isTeamPrincipalFor($user, $request->bienSuivi())) {
             return Response::allow();
         }
 
         $inTheCircle = $this->view($user, $request)
-            || app(ProviderEligibility::class)->isAssignable($user, $request->property);
+            || app(ProviderEligibility::class)->isAssignable($user, $request->bienSuivi());
 
         return $inTheCircle ? Response::deny() : Response::denyAsNotFound();
     }
@@ -193,13 +194,34 @@ class MaintenanceRequestPolicy extends BasePolicy
     public function decideQuote(User $user, MaintenanceRequest $request): bool
     {
         if ($request->status === MaintenanceStatus::AwaitingOwner) {
-            return $user->agitEnConsole()
-                || ($request->property !== null
-                    && BailleurDuBien::est($user, $request->property->user_id, $request->property->agency_id)
-                    && $this->landlordWrites($user, $request->property->user_id, $request->property->agency_id));
+            return $this->decidesAsLandlord($user, $request);
         }
 
         return $this->manageQuotes($user, $request);
+    }
+
+    /**
+     * TCK-3712 (P314.07) — reprendre la décision du devis : qui pouvait la prendre. Au-delà du plafond de
+     * travaux (ADR-0037), un devis approuvé, ou refusé par le bailleur, est la décision du bailleur : lui
+     * seul la reprend. Le statut n'est pas jugé ici : travaux commencés, c'est un 409.
+     */
+    public function reopenQuote(User $user, MaintenanceRequest $request): bool
+    {
+        $threshold = app(OwnerApprovalThreshold::class);
+        $approved = $request->quote_decision_at !== null && $request->quote_rejection_reason === null;
+        $byLandlord = $request->quote_decision_by_id !== null && $threshold->isLandlord($request, (int) $request->quote_decision_by_id);
+
+        return ($approved || $byLandlord) && $threshold->exceeds($request, $request->quote_amount)
+            ? $this->decidesAsLandlord($user, $request)
+            : $this->manageQuotes($user, $request);
+    }
+
+    private function decidesAsLandlord(User $user, MaintenanceRequest $request): bool
+    {
+        return $user->agitEnConsole()
+            || ($request->bienSuivi() !== null
+                && BailleurDuBien::est($user, $request->bienSuivi()->user_id, $request->bienSuivi()->agency_id, $request->bienSuivi())
+                && $this->landlordWrites($user, $request->bienSuivi()->user_id, $request->bienSuivi()->agency_id));
     }
 
     /**
@@ -212,8 +234,8 @@ class MaintenanceRequestPolicy extends BasePolicy
      */
     public function remindOwner(User $user, MaintenanceRequest $request): bool
     {
-        return self::isTeamPrincipalFor($user, $request->property)
-            && $user->canActAt(Capability::MaintenanceAssign, $request->property->agency);
+        return self::isTeamPrincipalFor($user, $request->bienSuivi())
+            && $user->canActAt(Capability::MaintenanceAssign, $request->bienSuivi()->agency);
     }
 
     /**
@@ -224,8 +246,18 @@ class MaintenanceRequestPolicy extends BasePolicy
      */
     public function manageQuoteAlternatives(User $user, MaintenanceRequest $request): bool
     {
-        return self::isTeamPrincipalFor($user, $request->property)
-            && $user->canActAt(Capability::MaintenanceAssign, $request->property->agency);
+        return self::isTeamPrincipalFor($user, $request->bienSuivi())
+            && $user->canActAt(Capability::MaintenanceAssign, $request->bienSuivi()->agency);
+    }
+
+    /**
+     * P305.05 (TCK-3593) — lire qui l'agence a invité pour cette demande : le personnel actif de l'agence du bien qui
+     * gère les interventions, la règle de {@see self::remindOwner()}. Ni le locataire, ni le bailleur, ni un prestataire.
+     */
+    public function viewInvitedProviders(User $user, MaintenanceRequest $request): bool
+    {
+        return self::isTeamPrincipalFor($user, $request->bienSuivi())
+            && $user->canActAt(Capability::MaintenanceAssign, $request->bienSuivi()->agency);
     }
 
     /**
@@ -235,7 +267,7 @@ class MaintenanceRequestPolicy extends BasePolicy
      */
     public function viewJournal(User $user, MaintenanceRequest $request): bool
     {
-        return self::isTeamPrincipalFor($user, $request->property);
+        return self::isTeamPrincipalFor($user, $request->bienSuivi());
     }
 
     /**
@@ -250,12 +282,22 @@ class MaintenanceRequestPolicy extends BasePolicy
      */
     public function actAsPrincipal(User $user, MaintenanceRequest $request): bool
     {
-        $property = $request->property;
+        $property = $request->bienSuivi();
         if (! $this->principalWrites($user, $property)) {
             return false;
         }
 
         return self::teamMayAssignOn($user, $property);
+    }
+
+    /**
+     * TCK-592 — poser le créneau (`PATCH {scheduled_at}`) : le donneur d'ordre, et le prestataire qui a ACCEPTÉ. Un
+     * prestataire assigné qui n'a pas encore dit oui ne fixe pas de rendez-vous chez le locataire.
+     */
+    public function setSchedule(User $user, MaintenanceRequest $request): bool
+    {
+        return $this->actAsPrincipal($user, $request)
+            || ($request->accepted_at !== null && $this->actAsProvider($user, $request));
     }
 
     /**
@@ -291,8 +333,8 @@ class MaintenanceRequestPolicy extends BasePolicy
 
             if ($actor === MaintenanceStateMachine::ACTOR_PRINCIPAL
                 && $target === MaintenanceStatus::Closed
-                && self::isTeamPrincipalFor($user, $request->property)
-                && ! $user->canActAt(Capability::MaintenanceClose, $request->property->agency)) {
+                && self::isTeamPrincipalFor($user, $request->bienSuivi())
+                && ! $user->canActAt(Capability::MaintenanceClose, $request->bienSuivi()->agency)) {
                 continue;
             }
 
@@ -313,7 +355,7 @@ class MaintenanceRequestPolicy extends BasePolicy
         if ($this->isAssignedProvider($user, $request)) {
             $actors[] = MaintenanceStateMachine::ACTOR_PROVIDER;
         }
-        if ($this->principalWrites($user, $request->property)) {
+        if ($this->principalWrites($user, $request->bienSuivi())) {
             $actors[] = MaintenanceStateMachine::ACTOR_PRINCIPAL;
         }
         // P248.01 (TCK-2374) — le demandeur au bail fini n'est plus acteur : la matrice ne lui donne
@@ -344,7 +386,7 @@ class MaintenanceRequestPolicy extends BasePolicy
      * P248.01 (TCK-2374) — ADR-0031, amendement du 2026-10-25 : la branche du demandeur pour
      * AGIR (confirmer, contester, verser photos et messages). Celle de `isRequester`, sauf si le
      * demandeur a été locataire du bien et n'y tient plus de bail en cours, par la liste de `store`
-     * (`User::ACTIVE_TENANT_LEASE_STATUSES` : un préavis compte, un renouvellement aussi). Le
+     * (`Lease::scopeLocationsEnCours()` : un préavis compte, un renouvellement aussi). Le
      * demandeur qui n'a jamais été locataire du bien (personnel, bailleur) n'est pas visé.
      */
     private function requesterMayAct(User $user, MaintenanceRequest $request): bool
@@ -365,7 +407,7 @@ class MaintenanceRequestPolicy extends BasePolicy
 
         return $aEteLocataire && ! Lease::query()
             ->where('property_id', $propertyId)
-            ->whereIn('status', User::ACTIVE_TENANT_LEASE_STATUSES)
+            ->locationsEnCours()
             ->whereHas('tenant', fn ($q) => $q->where('user_id', $user->id))
             ->exists();
     }
@@ -384,7 +426,7 @@ class MaintenanceRequestPolicy extends BasePolicy
             return false;
         }
 
-        if ($user->agitEnConsole() || ! BailleurDuBien::est($user, $property->user_id, $property->agency_id)) {
+        if ($user->agitEnConsole() || ! BailleurDuBien::est($user, $property->user_id, $property->agency_id, $property)) {
             return true;
         }
 
@@ -402,7 +444,7 @@ class MaintenanceRequestPolicy extends BasePolicy
     {
         return $property !== null
             && ! $user->agitEnConsole()
-            && ! BailleurDuBien::est($user, $property->user_id, $property->agency_id)
+            && ! BailleurDuBien::est($user, $property->user_id, $property->agency_id, $property)
             && self::isPrincipalFor($user, $property);
     }
 
@@ -445,7 +487,7 @@ class MaintenanceRequestPolicy extends BasePolicy
         // TCK-1720 (P160.02) — le créateur du bien n'y est donneur d'ordre AU TITRE DE BAILLEUR que s'il
         // en est le bailleur ({@see BailleurDuBien}) ; l'agent qui l'a saisi l'est au titre du personnel,
         // par la branche ci-dessous, et ses capacités `maintenance.*` le jugent.
-        if (BailleurDuBien::est($user, $property->user_id, $property->agency_id)) {
+        if (BailleurDuBien::est($user, $property->user_id, $property->agency_id, $property)) {
             return true;
         }
 

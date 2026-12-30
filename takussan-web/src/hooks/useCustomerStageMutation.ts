@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/context/AuthContext';
 import { ApiError } from '@/lib/api';
 import { SUFFIXE_DES_SORTIES_DE_LA_PERIODE } from '@/lib/crm/pipeline';
+import { perimer } from '@/lib/queries/peremption';
 import { type PagePipeline, patchCustomerPipelineStage } from '@/lib/queries/pipeline';
 import type { CustomerPipelineStage } from '@/types/customer';
 import type { PipelineCustomerCard } from '@/types/pipeline';
@@ -118,8 +119,8 @@ export function useCustomerStageMutation() {
 
     // TCK-2592 — relire après coup : les comptes (statistiques), et l'ordre par retard des colonnes et
     // des listes, que le serveur seul connaît (une étape changée n'est pas un contact).
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: PIPELINE_QUERY_KEY.root() });
+    onSettled: (_carte, erreur, vars) => {
+      void (erreur ? queryClient.invalidateQueries({ queryKey: PIPELINE_QUERY_KEY.root() }) : perimer(queryClient, 'client', [vars.customerId]));
     },
   });
 }

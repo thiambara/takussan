@@ -26,6 +26,9 @@ use Illuminate\Support\Collection;
  */
 class ReconciliationMatcher
 {
+    /** Jours, de part et d'autre de la date de la ligne, où un paiement peut l'expliquer. */
+    public const WINDOW_DAYS = 7;
+
     private const PAYMENT_MODELS = [
         BookingPayment::class,
         LeasePayment::class,
@@ -46,8 +49,8 @@ class ReconciliationMatcher
         $currency = $line->currency;
         $postedAt = $line->posted_at;
 
-        $windowStart = $postedAt->copy()->subDays(7);
-        $windowEnd = $postedAt->copy()->addDays(7);
+        $windowStart = $postedAt->copy()->subDays(self::WINDOW_DAYS);
+        $windowEnd = $postedAt->copy()->addDays(self::WINDOW_DAYS);
 
         $candidates = $line->direction === BankStatementLineDirection::Debit
             ? $this->fetchPayoutCandidates($agencyId, $amount, $currency, $windowStart, $windowEnd)
@@ -139,6 +142,24 @@ class ReconciliationMatcher
                 'model' => $row,
                 'part' => LeasePayment::PART_LATE_FEE,
             ]);
+        }
+
+        // ADR-0159, point 10 — un doublon encaissé par l'agence arrive par son propre versement, à son montant et à sa date.
+        foreach (DoublonsARapprocher::TYPES as $modelClass) {
+            foreach (DoublonsARapprocher::chercher($modelClass, $agencyId, $currency, $amount, 0.01, $windowStart, $windowEnd) as $row) {
+                $part = DoublonsARapprocher::part((int) $row->doublon_indice);
+                $entree = DoublonsARapprocher::entree($row, $part);
+                $candidates->push((object) [
+                    'type' => $modelClass,
+                    'id' => $row->id,
+                    // La référence de la pièce désigne son règlement ; celle du doublon est sa transaction.
+                    'reference_number' => $entree['transaction_id'] ?? null,
+                    'paid_at' => Carbon::parse($entree['at']),
+                    'payer_name' => null,
+                    'model' => $row,
+                    'part' => $part,
+                ]);
+            }
         }
 
         return $candidates;

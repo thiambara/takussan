@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Http\Filters\TypedExactFilter;
 use App\Models\Bases\AbstractModel;
+use App\Models\Contracts\HasAuditAgency;
 use App\Models\Enums\DocumentType;
 use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\AgentProfile;
@@ -11,10 +12,14 @@ use App\Models\Profiles\OwnerProfile;
 use App\Models\Profiles\PlatformProfile;
 use App\Models\Profiles\ServiceProviderProfile;
 use App\Policies\DocumentPolicy;
+use App\Services\Agency\AgenceDeLObjet;
+use App\Services\Lecture\InventairesLisibles;
 use App\Support\Http\ParametreUnique;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -26,7 +31,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\QueryBuilder\AllowedFilter;
 
-class Document extends AbstractModel implements HasMedia
+class Document extends AbstractModel implements HasAuditAgency, HasMedia
 {
     use HasFactory, InteractsWithMedia, Searchable, SoftDeletes;
 
@@ -56,6 +61,12 @@ class Document extends AbstractModel implements HasMedia
      * est refusée sous impersonation ({@see self::isProfilePiece()}), comme `api/kyc/documents/*`.
      */
     public const PIECE_TYPES = [DocumentType::IdCard, DocumentType::Rib, DocumentType::Ninea];
+
+    /**
+     * TCK-3200 (P260.03) — la clé de `metadata` qui date la fin de la relation avec la personne qui a déposé la pièce
+     * dans un dossier d'agence (jour, `YYYY-MM-DD`) : la purge des pièces de vérification en part.
+     */
+    public const RELATION_ENDED_AT = 'relation_ended_at';
 
     /** Les profils qu'un `Document` peut porter — les assistants d'accueil y rangent les pièces. */
     public const PROFILE_TYPES = [
@@ -216,6 +227,16 @@ class Document extends AbstractModel implements HasMedia
             ->orWhereNotIn('documentable_type', self::PROFILE_TYPES));
     }
 
+    /** TCK-3316 (P276.03) — tout sauf les pièces, quel que soit leur porteur : la forme SQL de `! isPiece()`. */
+    public function scopeExcludingPieces(Builder $query): Builder
+    {
+        $type = $query->getModel()->qualifyColumn('type');
+
+        return $query->where(fn (Builder $q) => $q
+            ->whereNull($type)
+            ->orWhereNotIn($type, array_map(fn (DocumentType $t) => $t->value, self::PIECE_TYPES)));
+    }
+
     public function toSearchableArray(): array
     {
         return [
@@ -263,7 +284,7 @@ class Document extends AbstractModel implements HasMedia
     /**
      * Les porteurs que la règle d'auteur ({@see DocumentPolicy::restreindreAuTeleverseur()})
      * juge par leur agence : hors de cette liste (`User`, prestataire, plateforme), un téléversement
-     * n'est jamais retiré, et `carrier_agency_id` reste nul.
+     * n'est retiré que si son porteur n'existe plus, et `carrier_agency_id` reste nul.
      */
     public const PORTEURS_D_AGENCE = [
         Property::class, Lease::class, Booking::class, Customer::class, Agency::class,
@@ -271,16 +292,21 @@ class Document extends AbstractModel implements HasMedia
         OwnerProfile::class, AgentProfile::class, AgencyAdminProfile::class,
     ];
 
+    /** TCK-3251 — tous les modèles qui portent des documents. `GestesSurUnPorteurEnCorbeilleTest` garde la liste. */
+    public const PORTEURS = [
+        ...self::PORTEURS_D_AGENCE,
+        User::class, Guarantor::class, MaintenanceRequest::class, ServiceProviderProfile::class, PlatformProfile::class,
+    ];
+
     /**
-     * TCK-2781 — les faits du porteur que la règle de lecture lit, recopiés dans l'index. Un porteur
-     * supprimé (en douceur ou non) ne se charge pas : présent faux, agence et sujet nuls — la règle SQL
-     * le juge de même (`whereHasMorph` ne le trouve pas).
+     * TCK-2781 — les faits du porteur que la règle de lecture lit, recopiés dans l'index. TCK-3251 — un porteur
+     * en corbeille y garde son agence et son sujet ({@see self::porteur()}) ; un porteur qui n'existe plus rend
+     * présent faux, agence et sujet nuls, et n'est lu de personne.
      *
-     *  - `carrier_present` : le porteur existe. Le super-admin ne lit l'interne que d'une fiche présente,
-     *    dont l'agence peut être nulle ;
-     *  - `carrier_agency_id` : l'agence du porteur, celle du bien pour un état des lieux (bien supprimé :
-     *    nulle), nulle hors de {@see self::PORTEURS_D_AGENCE} ;
-     *  - `subject_user_id` : le compte que la règle d'auteur épargne — le locataire du bail, le client de
+     *  - `carrier_present` : le porteur existe, corbeille comprise ;
+     *  - `carrier_agency_id` : l'agence du porteur, celle du bien pour un état des lieux (bien en corbeille
+     *    compris, P257.02), nulle hors de {@see self::PORTEURS_D_AGENCE} ;
+     *  - `subject_user_id` : le compte que la règle d'auteur épargne — le locataire du bail ou de l'état des lieux, le client de
      *    la réservation, le `user_id` de la fiche ou du profil.
      *
      * Ces faits se réindexent quand leur source change : `DocumentsDuPorteurObserver`.
@@ -289,17 +315,17 @@ class Document extends AbstractModel implements HasMedia
      */
     public function porteurPourLIndex(): array
     {
-        $porteur = $this->documentable_type !== null ? $this->documentable : null;
+        $porteur = $this->porteur();
         $dAgence = $porteur !== null && in_array($porteur::class, self::PORTEURS_D_AGENCE, true);
 
         $agence = match (true) {
             ! $dAgence => null,
             $porteur instanceof Agency => $porteur->id,
-            $porteur instanceof Inventory => $porteur->property?->agency_id,
+            $porteur instanceof Inventory => InventairesLisibles::bien($porteur)?->agency_id,
             default => $porteur->agency_id,
         };
         $sujet = match (true) {
-            $porteur instanceof Lease => $porteur->tenant?->user_id,
+            $porteur instanceof Lease, $porteur instanceof Inventory => $porteur->tenant?->user_id,
             $porteur instanceof Booking => $porteur->customer?->user_id,
             $porteur instanceof Customer, $porteur instanceof OwnerProfile,
             $porteur instanceof AgentProfile, $porteur instanceof AgencyAdminProfile => $porteur->user_id,
@@ -322,7 +348,7 @@ class Document extends AbstractModel implements HasMedia
      */
     protected function makeAllSearchableUsing(Builder $query): Builder
     {
-        return $query->with(['documentable' => fn (MorphTo $morph) => $morph->morphWith(self::PRECHARGE_DU_PORTEUR)]);
+        return $query->with(self::prechargeDuPorteur());
     }
 
     /**
@@ -333,15 +359,21 @@ class Document extends AbstractModel implements HasMedia
      */
     public function makeSearchableUsing(Collection $models): Collection
     {
-        if ($models instanceof \Illuminate\Database\Eloquent\Collection && $models->isNotEmpty()) {
-            $models->load(['documentable' => fn (MorphTo $morph) => $morph->morphWith(self::PRECHARGE_DU_PORTEUR)]);
+        if ($models instanceof EloquentCollection && $models->isNotEmpty()) {
+            $models->load(self::prechargeDuPorteur());
         }
 
         return $models;
     }
 
+    /** @return array<string, \Closure(MorphTo): mixed> */
+    private static function prechargeDuPorteur(): array
+    {
+        return array_fill_keys(['documentable', 'porteurEnCorbeille'], fn (MorphTo $morph) => $morph->morphWith(self::PRECHARGE_DU_PORTEUR));
+    }
+
     private const PRECHARGE_DU_PORTEUR = [
-        Inventory::class => ['property'],
+        Inventory::class => ['property', 'tenant'],
         // TCK-2895 — `property` : le titre du bien d'un document de bail (`libellesDuPorteur`).
         Lease::class => ['tenant', 'property'],
         Booking::class => ['customer'],
@@ -380,7 +412,7 @@ class Document extends AbstractModel implements HasMedia
     /**
      * TCK-2300 (P231.02) — le fichier qui fait foi : la version active de `versions` (TCK-097),
      * sinon le fichier d'origine `file`. Tout lecteur qui sert le fichier passe par ici : le lien de
-     * partage, la page publique d'un bien, `file_url` de la fiche et la revue des demandes d'agence
+     * partage, `file_url` de la fiche et la revue des demandes d'agence
      * servaient `file` après une nouvelle version.
      *
      * Lu sur la relation `media`, chargée une fois pour les deux collections, comme `getFirstMedia`.
@@ -416,6 +448,46 @@ class Document extends AbstractModel implements HasMedia
     public function documentable(): MorphTo
     {
         return $this->morphTo();
+    }
+
+    /** Le porteur, corbeille comprise. Se lit par {@see self::porteur()}. */
+    public function porteurEnCorbeille(): MorphTo
+    {
+        return $this->morphTo(__FUNCTION__, 'documentable_type', 'documentable_id')->withTrashed();
+    }
+
+    /**
+     * TCK-3251 (ADR-0138, amendement du 2026-12-23) — LE porteur du document, corbeille comprise : supprimer un
+     * bien, un bail, une réservation ou une fiche client ne change pas qui agit sur ses documents. Nul seulement
+     * quand la ligne n'existe plus. `documentable` reste la relation qui dit si le porteur est EN PLACE (lien
+     * public, contexte affiché). Le porteur déjà chargé sert tel quel, sans requête.
+     */
+    public function porteur(): ?Model
+    {
+        return $this->documentable_type === null ? null : ($this->documentable ?? $this->porteurEnCorbeille);
+    }
+
+    /**
+     * TCK-4024 (ADR-0044, point 4) — l'agence d'une activité sur ce document est celle de son porteur, supprimé compris ;
+     * une pièce de profil n'en rend aucune : l'agence ne la lit pas (`DocumentPolicy::view`), et ses lignes en portent le
+     * nom. Le porteur est RELU : chargé avec une partie de ses colonnes, il rendrait une agence nulle.
+     */
+    public function auditAgencyId(): ?int
+    {
+        $porteur = $this->documentable_type === null || $this->isProfilePiece() ? null : $this->porteurEnCorbeille()->getResults();
+
+        return $porteur instanceof Model ? app(AgenceDeLObjet::class)->pour($porteur) : null;
+    }
+
+    /**
+     * Le porteur de chaque document d'une page, en une requête par type, et une de plus pour ceux qui sont en corbeille.
+     *
+     * @param  EloquentCollection<int, Document>  $documents
+     */
+    public static function chargerLesPorteurs(EloquentCollection $documents): void
+    {
+        $documents->loadMissing('documentable');
+        $documents->filter(fn (Document $document): bool => $document->documentable === null)->loadMissing('porteurEnCorbeille');
     }
 
     public function uploader(): BelongsTo

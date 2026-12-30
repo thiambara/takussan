@@ -52,7 +52,7 @@ describe('TCK-2483 — les modules d’agence', () => {
   });
 
   it('chaque destination masquable est au menu de l’agent ou de l’admin (sinon le module ne retire rien)', () => {
-    const admin: ContexteDeMenu = { roles: ['customer', 'agency_admin'], capacites: ['properties.create'], cheminsAdmin: [] };
+    const admin: ContexteDeMenu = { roles: ['customer', 'agency_admin'], capacites: ['properties.create', 'boost.spend'], cheminsAdmin: [] };
     const agent: ContexteDeMenu = { roles: ['customer', 'agent'], capacites: ['properties.create'], cheminsAdmin: [] };
     const rendus = new Set(
       [...entreesDuMenu(composerMenu(admin, 'admin-agence')), ...entreesDuMenu(composerMenu(agent, 'agent'))].map((e) => e.id),
@@ -82,7 +82,7 @@ describe('TCK-2483 — les modules d’agence', () => {
     const lus = modulesMasquesDe({ hidden_modules: ['move_in_follow_up'] });
     expect(lus).toEqual([]);
     expect(modulesMasquesDe({ hidden_modules: ['move_in_follow_up', 'calendar'] })).toEqual(['calendar']);
-    const ctx: ContexteDeMenu = { roles: ['customer', 'agency_admin'], capacites: ['properties.create'], cheminsAdmin: [] };
+    const ctx: ContexteDeMenu = { roles: ['customer', 'agency_admin'], capacites: ['properties.create', 'boost.spend'], cheminsAdmin: [] };
     for (const persona of ['agent', 'admin-agence'] as const) {
       const sans = entreesDuMenu(composerMenu({ ...ctx, masquees: destinationsMasquees([]) }, persona)).map((e) => e.id);
       const avec = entreesDuMenu(composerMenu({ ...ctx, masquees: destinationsMasquees(lus) }, persona)).map((e) => e.id);

@@ -28,6 +28,7 @@ import { BarreDAction } from '@/components/ui/barre-d-action';
 import { Button } from '@/components/ui/button';
 import { Input, type ProfilDeChamp } from '@/components/ui/input';
 import { useToast } from '@/components/ui/toast';
+import { EchecDuBrouillon } from '@/components/wizard/EchecDuBrouillon';
 import { useAuth } from '@/context/AuthContext';
 import { serialiserEtatBrouillon, useAutosaveBrouillon } from '@/hooks/useAutosaveBrouillon';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
@@ -39,6 +40,7 @@ import {
   type BrouillonUpgrade,
 } from '@/lib/agency-upgrade-brouillon';
 import { ApiError } from '@/lib/api';
+import { marquerUneEcriture } from '@/lib/marque-d-ecriture';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { renvoyerUneDemandeRefusee, submitAgencyUpgradeRequest } from '@/lib/queries/agency-upgrade';
 import { cn } from '@/lib/utils';
@@ -115,7 +117,7 @@ export function UpgradeRequestForm({ agencyId, prefill, refusee = null }: Upgrad
   const formId = `${id}-formulaire`;
 
   const draftKey = `agency-upgrade-${agencyId}`;
-  const { draft, isLoading, save, flush, clear } = useWizardDraft<BrouillonUpgrade>(draftKey);
+  const { draft, isLoading, lectureEnEchec, relire, save, flush, clear } = useWizardDraft<BrouillonUpgrade>(draftKey);
 
   const [depart] = useState(() => formulaireDeDepart(prefill, refusee));
   const [form, setForm] = useState<AgencyUpgradeRequestFormFields>(depart);
@@ -130,7 +132,8 @@ export function UpgradeRequestForm({ agencyId, prefill, refusee = null }: Upgrad
 
   // TCK-316 — l'hydratation se fait pendant le RENDU, pas dans un effet (aucun remplissage après
   // coup, aucune frappe écrasée). Elle converge : `hydrated` passe à `true` et n'en revient pas.
-  if (!hydrated && !isLoading) {
+  // TCK-3381 — un brouillon illisible n'est pas un brouillon vide.
+  if (!hydrated && !isLoading && !lectureEnEchec) {
     setHydrated(true);
     setBrouillonServeurExiste(Boolean(draft?.data));
     if (draft?.data) setForm(fusionner(depart, formulaireUpgradeDepuisBrouillon(draft.data)));
@@ -212,8 +215,10 @@ export function UpgradeRequestForm({ agencyId, prefill, refusee = null }: Upgrad
       }
       if (refusee) {
         await renvoyerUneDemandeRefusee(token, agencyId, refusee.id, modifies(), statutsDoc);
+        marquerUneEcriture();
       } else {
         await submitAgencyUpgradeRequest(token, agencyId, form, statutsDoc);
+        marquerUneEcriture();
       }
       const brouillonEfface = await clear();
       toast.add({ title: t('toasts.submitted'), type: 'success' });
@@ -241,6 +246,8 @@ export function UpgradeRequestForm({ agencyId, prefill, refusee = null }: Upgrad
       setSubmitting(false);
     }
   }
+
+  if (!hydrated && lectureEnEchec) return <EchecDuBrouillon erreur={lectureEnEchec} onRelire={relire} />;
 
   if (!hydrated) {
     return (

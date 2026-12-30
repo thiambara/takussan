@@ -47,7 +47,7 @@ class AgencyRoleController extends Controller
                 'agency_role_id' => __('errors.agency_role.other_agency'),
             ]);
 
-        $model = $this->service->assign($model, $role);
+        $model = $this->service->assign($model, $role, $request->user());
 
         return $this->json([
             'data' => [

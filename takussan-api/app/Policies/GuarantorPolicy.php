@@ -51,7 +51,8 @@ class GuarantorPolicy extends BasePolicy
     {
         $agencyId = self::agencyOf($guarantor);
 
-        return $agencyId !== null && $user->isAgencyAdminAt($agencyId);
+        // TCK-3327 (P273.05) — depuis l'espace de cette agence.
+        return self::dansLEspaceDe($user, $agencyId) && $user->isAgencyAdminAt($agencyId);
     }
 
     /**

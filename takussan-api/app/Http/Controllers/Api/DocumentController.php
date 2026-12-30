@@ -21,11 +21,12 @@ use App\Services\Documents\AgencyDocumentVault;
 use App\Services\Documents\DocumentVisibility;
 use App\Services\Privacy\PersonalDataAccessLogger;
 use App\Support\Http\ParametreUnique;
-use App\Support\ImpersonationContext;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 
 class DocumentController extends Controller
 {
@@ -75,7 +76,7 @@ class DocumentController extends Controller
         $filter = $request->query('filter');
         $agencyTarget = is_array($filter) && array_key_exists('agency', $filter);
         $currentAgency = $agencyTarget && ParametreUnique::valeur($filter['agency']) === 'current'
-            && ! $user->agitEnConsole() && $user->staffAgencyId() !== null;
+            && $user->staffAgencyId() !== null;
         $generated = is_array($filter) && array_key_exists('generated', $filter)
             && in_array(ParametreUnique::valeur($filter['generated']), ['1', 'true'], true);
         if ($generated && $currentAgency) {
@@ -96,12 +97,6 @@ class DocumentController extends Controller
             $base = $target !== null
                 ? DocumentPolicy::listableOn(Document::query(), $user, $target)
                 : DocumentPolicy::restreindreAuTeleverseur(Document::query(), $user);
-        }
-
-        // TCK-697 (P23.01) — la règle de `DocumentPolicy::view()` : sous impersonation, les pièces
-        // rattachées à un profil ne se listent pas.
-        if (app(ImpersonationContext::class)->active()) {
-            $base->excludingProfilePieces();
         }
 
         // P16.03 (TCK-785) — la pertinence de `filter[search]` à défaut d'un `sort=`, comme TCK-281 :
@@ -189,19 +184,27 @@ class DocumentController extends Controller
             'document.profile_piece_by_kyc'
         );
 
-        $document = Document::create([
-            'documentable_id' => $model->getKey(),
-            'documentable_type' => $fqcn,
-            'uploaded_by' => $user->id,
-            'is_internal' => $this->internalAtUpload($request, $user, $model),
-            'name' => $data['name'],
-            'type' => $data['type'],
-            'description' => $data['description'] ?? null,
-            'expiry_date' => $data['expiry_date'] ?? null,
-            'is_verified' => false,
-        ]);
+        $interne = $this->internalAtUpload($request, $user, $model);
 
-        $document->addMediaFromRequest('file')->toMediaCollection('file');
+        // TCK-3148 (P260.06) — la ligne et son fichier vont ensemble : un fichier refusé, ou que le disque
+        // n'écrit pas, ne laisse ni document ni média en base.
+        $document = DB::transaction(function () use ($data, $fqcn, $interne, $model, $user): Document {
+            $document = Document::create([
+                'documentable_id' => $model->getKey(),
+                'documentable_type' => $fqcn,
+                'uploaded_by' => $user->id,
+                'is_internal' => $interne,
+                'name' => $data['name'],
+                'type' => $data['type'],
+                'description' => $data['description'] ?? null,
+                'expiry_date' => $data['expiry_date'] ?? null,
+                'is_verified' => false,
+            ]);
+
+            $document->addMediaFromRequest('file')->toMediaCollection('file');
+
+            return $document;
+        });
 
         return $this->json([
             // TCK-2773 — un document seul : ses auteurs nommés selon le lecteur.
@@ -268,24 +271,13 @@ class DocumentController extends Controller
         ]);
     }
 
-    public function verify(Request $request, Document $document): JsonResponse
+    /**
+     * Toujours refusé : vérifier un document est un geste de plateforme, que cette route d'agence n'accorde
+     * à personne (ADR-0144 § 5). Il se rouvre par une route `/api/admin`, si le besoin naît (TCK-3090).
+     */
+    public function verify(Document $document): never
     {
-        abort_code_unless(
-            $request->user()->agitEnConsole(),
-            403,
-            'document.verify_forbidden'
-        );
-
-        $document->update([
-            'is_verified' => true,
-            'verified_by' => $request->user()->id,
-            'verified_at' => now(),
-        ]);
-
-        return $this->json([
-            // TCK-2773
-            'data' => DocumentResource::make($document->refresh())->avecAuteurs()->resolve($request),
-        ]);
+        abort_code(403, 'document.verify_forbidden');
     }
 
     public function destroy(Request $request, Document $document): JsonResponse
@@ -298,8 +290,9 @@ class DocumentController extends Controller
 
     /**
      * TCK-2655 — la cible d'une liste : un type de {@see Document::TARGET_ALIASES} et UN identifiant
-     * scalaire, qui désignent une ligne existante. Toute autre forme (liste, tableau, type inconnu,
-     * ligne absente ou supprimée) n'est pas une cible.
+     * scalaire, qui désignent une ligne existante, corbeille comprise (TCK-3251 : la fiche d'un document au
+     * porteur supprimé s'ouvre encore). Toute autre forme (liste, tableau, type inconnu, ligne absente) n'est
+     * pas une cible.
      */
     private function targetOf(Request $request): ?Model
     {
@@ -314,17 +307,17 @@ class DocumentController extends Controller
             return null;
         }
 
-        return $class::query()->find((int) $id);
+        return $class::query()->withoutGlobalScope(SoftDeletingScope::class)->find((int) $id);
     }
 
-    /** TCK-2841 — le bien d'un `filter[property_with_leases]` : UN identifiant scalaire d'une ligne existante. */
+    /** TCK-2841 — le bien d'un `filter[property_with_leases]` : UN identifiant scalaire d'une ligne existante, corbeille comprise. */
     private function propertyOf(mixed $id): ?Property
     {
         if (! is_string($id) || ! ctype_digit($id) || strlen($id) > 18) {
             return null;
         }
 
-        return Property::query()->find((int) $id);
+        return Property::withTrashed()->find((int) $id);
     }
 
     protected function resolveDocumentableType(string $type): ?string

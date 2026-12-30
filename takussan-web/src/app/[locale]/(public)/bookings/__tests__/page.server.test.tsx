@@ -15,6 +15,10 @@ import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } fr
  */
 
 vi.mock('next/headers', () => ({ headers: vi.fn() }));
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
 vi.mock('next-intl/server', () => ({
   getLocale: async () => 'fr',
   getTranslations: async () => (cle: string) => cle,
@@ -32,6 +36,8 @@ vi.mock('@/components/shared/LienLocalise', () => ({
 }));
 
 import { headers } from 'next/headers';
+
+import { withIntl } from '@/test/intl';
 
 const { default: BookingPage } = await import('../page');
 
@@ -113,5 +119,38 @@ describe('/bookings — rendu serveur', () => {
 
     expect(html.includes('<div class="hidden lg:block"><nav>')).toBe(plein);
     expect(html).toContain('<nav>');
+  });
+});
+
+// TCK-3390 (P286.06) — seul un 404 dit que le bien n'existe plus ; la règle de la fiche publique (TCK-335).
+describe('/bookings — introuvable ou illisible', () => {
+  const rendre = async () =>
+    renderToStaticMarkup(withIntl(await BookingPage({ searchParams: Promise.resolve({ property: 'studio-abc123' }) })));
+
+  beforeEach(() => {
+    visiteur('203.0.113.1');
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  it('404 : « introuvable », sans erreur', async () => {
+    fetchSpy.mockResolvedValue(new Response('{"message":"Not Found."}', { status: 404 }));
+    const html = await rendre();
+    expect(html).toContain('not_found_title');
+    expect(html).not.toContain('role="alert"');
+  });
+
+  it.each([429, 500, 503])('%i : l’échec et « Réessayer », jamais « introuvable »', async (statut) => {
+    fetchSpy.mockResolvedValue(new Response('{}', { status: statut }));
+    const html = await rendre();
+    expect(html).not.toContain('not_found_title');
+    expect(html).toContain('role="alert"');
+    expect(html).toContain('Réessayer');
+  });
+
+  it('l’API ne répond pas : de même', async () => {
+    fetchSpy.mockRejectedValue(new TypeError('fetch failed'));
+    const html = await rendre();
+    expect(html).not.toContain('not_found_title');
+    expect(html).toContain('Réessayer');
   });
 });

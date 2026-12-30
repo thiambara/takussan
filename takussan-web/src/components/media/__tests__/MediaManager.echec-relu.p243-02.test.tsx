@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { withIntl } from '@/test/intl';
@@ -85,5 +85,53 @@ describe('<MediaManager> — un geste refusé relit la liste (P243.02)', () => {
     await userEvent.click(screen.getAllByRole('button', { name: /couverture/i })[0]);
 
     await waitFor(() => expect(vignettes()).toEqual(['t3', 't1', 't2']));
+  });
+});
+
+describe('<MediaManager> — un déplacement réussi relit la liste (TCK-3822, P330.09)', () => {
+  const D: MediaItem = { id: 4, thumbnail: 't4', order: 1 };
+  const couverture = (src: string) => {
+    const tuile = screen.getAllByTestId('media-tile').find((v) => v.querySelector('img')?.getAttribute('src') === src)!;
+    return userEvent.click(within(tuile).getByRole('button', { name: /couverture/i }));
+  };
+
+  it('la photo qu’un autre a mise en tête paraît, à sa place', async () => {
+    const onReorder = vi.fn(async () => {});
+    const onRelire = vi.fn(async () => [D, PHOTOS[1], PHOTOS[0], PHOTOS[2]]);
+    render(withIntl(<MediaManager items={PHOTOS} onUpload={vi.fn()} onReorder={onReorder} onDelete={vi.fn()} onRelire={onRelire} />));
+
+    await couverture('t2');
+
+    await waitFor(() => expect(vignettes()).toEqual(['t4', 't2', 't1', 't3']));
+    expect(onReorder).toHaveBeenCalledWith({ mediaId: 2, position: 1 });
+  });
+
+  it('une liste demandée avant le geste suivant ne le défait pas', async () => {
+    let rendrePremiere!: (liste: MediaItem[]) => void;
+    const onRelire = vi.fn<() => Promise<MediaItem[]>>()
+      .mockImplementationOnce(() => new Promise((r) => (rendrePremiere = r)))
+      .mockResolvedValue([PHOTOS[2], PHOTOS[1], PHOTOS[0]]);
+    render(withIntl(<MediaManager items={PHOTOS} onUpload={vi.fn()} onReorder={vi.fn(async () => {})} onDelete={vi.fn()} onRelire={onRelire} />));
+
+    await couverture('t2');
+    await waitFor(() => expect(onRelire).toHaveBeenCalledTimes(1));
+    await couverture('t3');
+    await waitFor(() => expect(onRelire).toHaveBeenCalledTimes(2));
+    await act(async () => rendrePremiere([PHOTOS[1], PHOTOS[0], PHOTOS[2]]));
+
+    expect(vignettes()).toEqual(['t3', 't2', 't1']);
+  });
+
+  it('une relecture en panne garde le déplacement enregistré', async () => {
+    const onRelire = vi.fn(async () => {
+      throw new Error('panne');
+    });
+    render(withIntl(<MediaManager items={PHOTOS} onUpload={vi.fn()} onReorder={vi.fn(async () => {})} onDelete={vi.fn()} onRelire={onRelire} />));
+
+    await couverture('t3');
+
+    await waitFor(() => expect(onRelire).toHaveBeenCalled());
+    expect(vignettes()).toEqual(['t3', 't1', 't2']);
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });

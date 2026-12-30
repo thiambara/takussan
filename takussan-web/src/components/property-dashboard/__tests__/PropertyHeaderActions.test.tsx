@@ -4,9 +4,13 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { PropertyHeaderActions } from '@/components/property-dashboard/PropertyHeaderActions';
 import { publishPropertyAction } from '@/app/actions/publish-property';
+import { TOUS_LES_GESTES_DU_BIEN } from '@/test/gestes-du-bien';
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 import type { PropertyDetail } from '@/types/property';
 
+// TCK-3245 — les demandes en attente se lisent à l'ouverture du dialogue : leur propre fichier les éprouve.
+vi.mock('../DemandesEnAttenteDuBien', () => ({ DemandesEnAttenteDuBien: () => null }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
 }));
@@ -45,6 +49,18 @@ vi.mock('@/app/actions/publish-property', () => ({ publishPropertyAction: vi.fn(
  * dialogue).
  */
 describe('PropertyHeaderActions', () => {
+  // TCK-4091 (P391.01) — la page publique existe quand l'API dit le bien en ligne (ADR-0097), pas quand son statut le laisse croire.
+  it.each([
+    ['public et disponible, mais hors ligne', { status: 'available', is_online: false }, false],
+    ['réservé, et en ligne', { status: 'pending', is_online: true }, true],
+  ] as const)('%s : la page publique', (_cas, etat, offert) => {
+    const property = {
+      id: 47, title: 'Studio à Ouakam', slug: 'studio-ouakam', visibility: 'public', abilities: TOUS_LES_GESTES_DU_BIEN, ...etat,
+    } as unknown as PropertyDetail;
+    render(avecRequetes(withIntl(<PropertyHeaderActions property={property} />)));
+    expect(screen.queryAllByRole('link').filter((l) => l.getAttribute('href') === '/properties/studio-ouakam')).toHaveLength(offert ? 1 : 0);
+  });
+
   it('« Supprimer » du menu ouvre le dialogue de confirmation', async () => {
     const user = userEvent.setup();
     const property = {
@@ -53,9 +69,10 @@ describe('PropertyHeaderActions', () => {
       slug: 'studio-ouakam',
       status: 'available',
       visibility: 'private',
+      abilities: TOUS_LES_GESTES_DU_BIEN,
     } as unknown as PropertyDetail;
 
-    render(withIntl(<PropertyHeaderActions property={property} />));
+    render(avecRequetes(withIntl(<PropertyHeaderActions property={property} />)));
 
     await user.click(screen.getByRole('button', { name: 'Plus d’actions' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Supprimer' }));
@@ -74,9 +91,9 @@ describe('PropertyHeaderActions', () => {
       data: { id: 47, status, visibility: status === 'available' ? 'public' : 'private' } as unknown as PropertyDetail,
     });
     const user = userEvent.setup();
-    const property = { id: 47, title: 'Studio', slug: 'studio', status: 'draft', visibility: 'private' } as unknown as PropertyDetail;
+    const property = { id: 47, title: 'Studio', slug: 'studio', status: 'draft', visibility: 'private', abilities: TOUS_LES_GESTES_DU_BIEN } as unknown as PropertyDetail;
 
-    render(withIntl(<PropertyHeaderActions property={property} />));
+    render(avecRequetes(withIntl(<PropertyHeaderActions property={property} />)));
     await user.click(screen.getByRole('button', { name: 'Plus d’actions' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Publier' }));
 

@@ -7,16 +7,17 @@ use App\Models\Agency;
 use App\Models\Customer;
 use App\Models\Enums\LeasePaymentType;
 use App\Models\Enums\LeaseStatus;
+use App\Models\Enums\LeaseType;
 use App\Models\Enums\SettingScope;
 use App\Models\Guarantor;
 use App\Models\Lease;
-use App\Models\LeasePayment;
 use App\Models\Property;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\Lease\EarlyTerminationService;
 use App\Services\Lease\LeaseSignatureService;
 use App\Services\Lease\RentReviewService;
+use App\Services\Model\LeaseService;
 use App\Services\Pdf\DocumentPdfService;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -25,8 +26,10 @@ use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\TestWith;
 use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
 
@@ -83,8 +86,8 @@ class LeaseContractTermsTest extends TestCase
         $lease->load(['property.address', 'tenant', 'landlord', 'agency', 'guarantors']);
 
         $html = view('pdf.leases.contract', [
-            'title' => 'Contrat de bail',
-            'document_label' => 'Bail',
+            'title' => $lease->nomDuContrat()['titre'],
+            'document_label' => $lease->nomDuContrat()['etiquette'],
             'lease' => $lease,
             'tenant' => $lease->tenant,
             'landlord' => $lease->landlord,
@@ -115,7 +118,8 @@ class LeaseContractTermsTest extends TestCase
         $missing = [];
 
         foreach (self::VARIANTS as $column => [$a, $b]) {
-            $lease->forceFill([$column => $a])->saveQuietly();
+            // Le prix n'est un terme que d'une vente (P392.02).
+            $lease->forceFill([$column => $a, 'type' => $column === 'sale_price' ? 'sale' : 'residential_rent'])->saveQuietly();
             $first = $this->render($lease->fresh());
             $lease->forceFill([$column => $b])->saveQuietly();
             $second = $this->render($lease->fresh());
@@ -128,6 +132,38 @@ class LeaseContractTermsTest extends TestCase
         $this->assertSame([], $missing, 'termes exécutés absents du contrat imprimé');
     }
 
+    /** TCK-3863 (P333.02) — sans date de fin, ni le contrat ni la fiche n'annoncent une indemnité que le service ne facture pas. */
+    public function test_a_lease_without_an_end_date_says_there_is_no_penalty(): void
+    {
+        $lease = $this->lease(['end_date' => null, 'early_termination_penalty_months' => 2]);
+        Sanctum::actingAs($lease->landlord);
+
+        $html = $this->render($lease->fresh());
+        $this->assertStringContainsString('Aucune : bail sans date de fin, seul le préavis s\'applique', html_entity_decode($html, ENT_QUOTES));
+        $this->assertStringNotContainsString('mois de loyer au plus', $html);
+        $this->getJson("/api/leases/{$lease->id}")->assertOk()
+            ->assertJsonPath('data.early_termination_penalty_applies', false)
+            // Les mois prévus au bail restent dits : une date de fin ajoutée ensuite les rend applicables.
+            ->assertJsonPath('data.early_termination_penalty_months', 2);
+
+        $lease->update(['end_date' => '2027-06-30']);
+        $this->assertStringContainsString('2 mois de loyer au plus, dans la limite des mois restant à courir', $this->render($lease->fresh()));
+        $this->getJson("/api/leases/{$lease->id}")->assertOk()->assertJsonPath('data.early_termination_penalty_applies', true);
+    }
+
+    /** TCK-3863 — un contrat déjà envoyé à signature garde ses octets et son empreinte. */
+    public function test_a_frozen_contract_without_an_end_date_is_served_as_it_was(): void
+    {
+        $octets = '%PDF-1.4 indemnité : 2 mois de loyer au plus';
+        $lease = $this->lease(['end_date' => null, 'early_termination_penalty_months' => 2]);
+        $lease->addMediaFromString($octets)->usingFileName('bail.pdf')->toMediaCollection('signed_contract');
+        $lease->forceFill(['contract_sha256' => hash('sha256', $octets)])->saveQuietly();
+        Sanctum::actingAs($lease->landlord);
+
+        $this->assertSame($octets, $this->get("/api/leases/{$lease->id}/contract/pdf")->assertOk()->getContent());
+        $this->assertSame(hash('sha256', $octets), $lease->fresh()->contract_sha256);
+    }
+
     public function test_the_contract_prints_the_late_fee_and_the_special_conditions(): void
     {
         $html = $this->render($this->lease([
@@ -137,6 +173,69 @@ class LeaseContractTermsTest extends TestCase
         $this->assertStringContainsString('5 % de l\'échéance impayée', html_entity_decode($html, ENT_QUOTES));
         $this->assertStringContainsString('3 jour(s)', $html);
         $this->assertStringContainsString('AUCUN ANIMAL', $html);
+    }
+
+    /**
+     * TCK-3568 (P304.06) — un bail sans jour de paiement ni préavis s'exécute quand même : l'échéancier
+     * tombe au 1er, le départ exige 30 jours. Le contrat imprimait « — » et la fiche rendait deux `null` :
+     * les trois disent maintenant les valeurs exécutées, et la base garde ses colonnes vides.
+     */
+    public function test_an_unset_payment_day_and_notice_are_told_as_the_lease_executes_them(): void
+    {
+        $lease = $this->lease([
+            'status' => LeaseStatus::Active, 'payment_day' => null, 'notice_period_days' => null,
+            'start_date' => '2026-01-01', 'end_date' => '2026-06-30', 'monthly_rent' => 400_000,
+        ]);
+
+        $this->assertSame('1', $this->printedPaymentDay($lease));
+        $this->assertStringContainsString('30 jour(s) (1 mois)', $this->render($lease));
+
+        Sanctum::actingAs($lease->landlord);
+        $this->getJson("/api/leases/{$lease->id}")->assertOk()
+            ->assertJsonPath('data.payment_day', 1)
+            ->assertJsonPath('data.notice_period_days', 30);
+
+        app(LeaseService::class)->generateSchedule($lease);
+        $this->assertSame('2026-01-01', $lease->payments()->where('payment_type', LeasePaymentType::Rent->value)
+            ->orderBy('due_date')->firstOrFail()->due_date->toDateString());
+
+        $fresh = $lease->fresh();
+        $this->assertNull($fresh->payment_day);
+        $this->assertNull($fresh->notice_period_days);
+    }
+
+    /** TCK-3568 — une valeur négociée reste celle que disent le contrat et la fiche. */
+    public function test_a_negotiated_payment_day_and_notice_are_told_as_such(): void
+    {
+        $lease = $this->lease(['status' => LeaseStatus::Active, 'payment_day' => 12, 'notice_period_days' => 90]);
+
+        $this->assertSame('12', $this->printedPaymentDay($lease));
+        Sanctum::actingAs($lease->landlord);
+        $this->getJson("/api/leases/{$lease->id}")->assertOk()
+            ->assertJsonPath('data.payment_day', 12)
+            ->assertJsonPath('data.notice_period_days', 90);
+    }
+
+    /** TCK-3568 — une vente ne prévoit ni loyer mensuel ni départ : la fiche ne lui prête ni jour ni préavis. */
+    public function test_a_sale_is_given_neither_a_payment_day_nor_a_notice(): void
+    {
+        $sale = $this->lease([
+            'type' => 'sale', 'sale_price' => 50_000_000, 'status' => LeaseStatus::Active,
+            'payment_day' => null, 'notice_period_days' => null,
+        ]);
+
+        Sanctum::actingAs($sale->landlord);
+        $this->getJson("/api/leases/{$sale->id}")->assertOk()
+            ->assertJsonPath('data.payment_day', null)
+            ->assertJsonPath('data.notice_period_days', null);
+    }
+
+    /** La case « Jour de paiement » du contrat rendu. */
+    private function printedPaymentDay(Lease $lease): string
+    {
+        $this->assertSame(1, preg_match('#<th>Jour de paiement</th>\s*<td>([^<]*)</td>#u', $this->render($lease), $case));
+
+        return trim($case[1]);
     }
 
     /**
@@ -165,6 +264,56 @@ class LeaseContractTermsTest extends TestCase
 
         $this->patchJson("/api/leases/{$lease->id}", ['late_fee_percent' => 7])->assertOk();
         $this->assertEquals(7, (float) $lease->fresh()->late_fee_percent);
+    }
+
+    /** TCK-3624 (P304.09) — ces trois termes se corrigent sur un brouillon, et le contrat imprime la correction. */
+    public function test_the_deposit_payment_day_and_end_date_of_a_draft_are_written_and_printed(): void
+    {
+        $lease = $this->lease(['start_date' => '2026-01-01', 'end_date' => '2026-12-31', 'deposit_amount' => 100_000, 'payment_day' => 1]);
+        Sanctum::actingAs($lease->landlord);
+
+        $this->patchJson("/api/leases/{$lease->id}", ['payment_day' => 12])->assertOk()->assertJsonPath('data.payment_day', 12);
+        $this->patchJson("/api/leases/{$lease->id}", ['deposit_amount' => 777_000])->assertOk()->assertJsonPath('data.deposit_amount', 777_000);
+        $this->patchJson("/api/leases/{$lease->id}", ['end_date' => '2028-03-17'])->assertOk()->assertJsonPath('data.end_date', '2028-03-17');
+
+        $fresh = $lease->fresh();
+        $this->assertSame('12', $this->printedPaymentDay($fresh));
+        $contract = str_replace(["\u{202F}", "\u{00A0}", '&nbsp;'], ' ', $this->render($fresh));
+        $this->assertStringContainsString('777 000', $contract);
+        $this->assertStringContainsString('17/03/2028', $contract);
+
+        // Vidée, la date de fin rend un bail sans terme.
+        $this->patchJson("/api/leases/{$lease->id}", ['end_date' => null])->assertOk()->assertJsonPath('data.end_date', null);
+    }
+
+    #[TestWith(['payment_day', 12])]
+    #[TestWith(['deposit_amount', 777_000])]
+    #[TestWith(['end_date', '2028-03-17'])]
+    #[TestWith(['end_date', null])]
+    public function test_these_terms_are_locked_once_the_lease_is_sent_for_signature(string $term, int|string|null $value): void
+    {
+        $lease = $this->lease(['start_date' => '2026-01-01', 'end_date' => '2026-12-31', 'status' => LeaseStatus::PendingSignature]);
+        Sanctum::actingAs($lease->landlord);
+        $before = $lease->fresh()->getRawOriginal($term);
+
+        $this->patchJson("/api/leases/{$lease->id}", [$term => $value])
+            ->assertStatus(422)->assertJsonPath('code', 'lease.terms_locked');
+        $this->assertSame($before, $lease->fresh()->getRawOriginal($term));
+    }
+
+    #[TestWith(['end_date', '2025-12-31'])]
+    #[TestWith(['end_date', '2026-01-01'])]
+    #[TestWith(['end_date', '31/12/2027'])]
+    #[TestWith(['payment_day', 29])]
+    #[TestWith(['payment_day', 0])]
+    #[TestWith(['deposit_amount', -1])]
+    public function test_a_draft_term_keeps_the_bounds_of_the_creation(string $term, int|string $value): void
+    {
+        $lease = $this->lease(['start_date' => '2026-01-01', 'end_date' => '2026-12-31']);
+        Sanctum::actingAs($lease->landlord);
+
+        $this->patchJson("/api/leases/{$lease->id}", [$term => $value])
+            ->assertStatus(422)->assertJsonValidationErrors($term);
     }
 
     // ── VERIF-596 passe 2 (N1) — les termes exécutés hors colonne sont figés avec le contrat ───────
@@ -227,6 +376,42 @@ class LeaseContractTermsTest extends TestCase
         Sanctum::actingAs($legacy->landlord);
         $this->getJson("/api/leases/{$legacy->id}")->assertOk()
             ->assertJsonPath('data.early_termination_penalty_months', 4);
+    }
+
+    /**
+     * P302.01 (TCK-3552) — la fiche rend les deux textes que le contrat PDF imprime, au même lecteur ; la
+     * liste ne les porte pas.
+     */
+    public function test_the_lease_detail_exposes_the_general_and_special_terms_but_the_list_does_not(): void
+    {
+        $lease = $this->lease(['terms' => 'Clauses générales A.', 'special_conditions' => 'AUCUN ANIMAL']);
+        Sanctum::actingAs($lease->landlord);
+
+        $this->getJson("/api/leases/{$lease->id}")->assertOk()
+            ->assertJsonPath('data.terms', 'Clauses générales A.')
+            ->assertJsonPath('data.special_conditions', 'AUCUN ANIMAL');
+
+        $lignes = $this->getJson('/api/leases')->assertOk()->json('data');
+        $this->assertSame([$lease->id], array_column($lignes, 'id'));
+        $this->assertArrayNotHasKey('terms', $lignes[0]);
+        $this->assertArrayNotHasKey('special_conditions', $lignes[0]);
+
+        Sanctum::actingAs(User::factory()->create());
+        $this->getJson("/api/leases/{$lease->id}")->assertForbidden();
+    }
+
+    /** Un bail sans clauses rend les deux clés à `null` : la fiche n'ouvre alors pas la ligne « Conditions ». */
+    public function test_the_lease_detail_exposes_null_terms_when_the_lease_has_none(): void
+    {
+        $lease = $this->lease(['terms' => null, 'special_conditions' => null]);
+        Sanctum::actingAs($lease->landlord);
+
+        $bail = $this->getJson("/api/leases/{$lease->id}")->assertOk()->json('data');
+
+        $this->assertArrayHasKey('terms', $bail);
+        $this->assertNull($bail['terms']);
+        $this->assertArrayHasKey('special_conditions', $bail);
+        $this->assertNull($bail['special_conditions']);
     }
 
     /** Le plafond de révision est imprimé et figé : relevé à 50 % ensuite, il ne laisse pas passer +30 %. */
@@ -468,7 +653,7 @@ class LeaseContractTermsTest extends TestCase
         $this->assertEquals(130_000, (float) $lease->fresh()->monthly_rent);
     }
 
-    // ── VERIF-596 passe 4 (M-T) — la résiliation immédiate facture l'indemnité figée ─────────────
+    // ── VERIF-596 passe 4 (M-T) — la résiliation facture l'indemnité figée ─────────────
 
     /** Une activation validée à la LIAISON de route : l'instance liée reste `pending_signature`. */
     private function slipActivationAtBinding(int $id): void
@@ -482,26 +667,19 @@ class LeaseContractTermsTest extends TestCase
         });
     }
 
-    private function terminationPenalty(Lease $lease): ?float
+    private function depart(Lease $lease): TestResponse
     {
-        $rows = LeasePayment::query()->where('lease_id', $lease->id)->where('payment_type', LeasePaymentType::Penalty->value)->get();
-
-        return $rows->isEmpty() ? null : (float) $rows->sum('amount');
+        return $this->postJson("/api/leases/{$lease->id}/early-termination", ['effective_date' => now()->addDays(45)->toDateString()]);
     }
 
-    /**
-     * Avant : `LeaseService::terminate` facturait `min(mois restants, 3)` loyers en dur — 300 000
-     * pour un contrat qui imprime « 1 mois » ou « 0 mois », 300 000 pour « 6 mois ».
-     */
-    public function test_an_immediate_termination_bills_the_frozen_penalty(): void
+    public function test_a_termination_bills_the_frozen_penalty(): void
     {
         $this->setting(EarlyTerminationService::SETTING_KEY, 2);
         $billed = [];
-        foreach ([1 => 100_000.0, 0 => null, 6 => 600_000.0] as $months => $expected) {
+        foreach ([1 => 100_000.0, 0 => 0.0, 6 => 600_000.0] as $months => $expected) {
             $lease = $this->signedParent(['early_termination_penalty_months' => $months], ['end_date' => now()->addMonths(10)->toDateString()]);
-            $this->postJson("/api/leases/{$lease->id}/terminate", ['reason' => 'force majeure'])
-                ->assertOk()->assertJsonPath('data.status', 'terminated');
-            $billed[$months] = [$this->terminationPenalty($lease), $expected];
+            $this->depart($lease)->assertCreated()->assertJsonPath('data.status', 'terminating');
+            $billed[$months] = [(float) $lease->fresh()->early_termination_penalty_amount, $expected];
         }
 
         foreach ($billed as $months => [$actual, $expected]) {
@@ -509,23 +687,20 @@ class LeaseContractTermsTest extends TestCase
         }
     }
 
-    /** Un bail antérieur (colonne nulle) suit le réglage, exactement comme `computePenalty`. */
-    public function test_an_immediate_termination_of_a_legacy_lease_follows_the_setting(): void
+    /** Un bail antérieur (colonne nulle) suit le réglage. */
+    public function test_a_termination_of_a_legacy_lease_follows_the_setting(): void
     {
         $this->setting(EarlyTerminationService::SETTING_KEY, 4);
         $lease = $this->lease(['status' => LeaseStatus::Active, 'monthly_rent' => 100_000, 'end_date' => now()->addMonths(10)->toDateString()]);
         Sanctum::actingAs($lease->landlord);
 
-        $this->postJson("/api/leases/{$lease->id}/terminate", [])->assertOk();
+        $this->depart($lease)->assertCreated();
 
-        $this->assertSame(400_000.0, $this->terminationPenalty($lease));
+        $this->assertSame(400_000.0, (float) $lease->fresh()->early_termination_penalty_amount);
     }
 
-    /**
-     * m-c, volet `terminate` : une activation glissée à la liaison de route. Avant : le statut se
-     * jugeait sur l'instance liée (`pending_signature`) et le bail actif était résilié sans indemnité.
-     */
-    public function test_an_immediate_termination_is_judged_on_the_locked_row(): void
+    /** m-c — une activation glissée à la liaison de route : le statut se juge sur la ligne verrouillée. */
+    public function test_a_termination_is_judged_on_the_locked_row(): void
     {
         $this->setting(EarlyTerminationService::SETTING_KEY, 2);
         $lease = $this->signableLease(['end_date' => now()->addMonths(10)->toDateString()]);
@@ -533,10 +708,10 @@ class LeaseContractTermsTest extends TestCase
         $this->slipActivationAtBinding($lease->id);
         Sanctum::actingAs($lease->landlord);
 
-        $this->postJson("/api/leases/{$lease->id}/terminate", [])->assertOk();
+        $this->depart($lease)->assertCreated();
 
-        $this->assertSame(LeaseStatus::Terminated, $lease->fresh()->status);
-        $this->assertSame(200_000.0, $this->terminationPenalty($lease));
+        $this->assertSame(LeaseStatus::Terminating, $lease->fresh()->status);
+        $this->assertSame(200_000.0, (float) $lease->fresh()->early_termination_penalty_amount);
     }
 
     // ── VERIF-596 passe 4 (M-R) — la demande ne fige pas un rendu que le bail ne porte plus ──────
@@ -576,7 +751,7 @@ class LeaseContractTermsTest extends TestCase
         $this->renderingWhile(fn () => Lease::query()->whereKey($lease->id)->update(['late_fee_percent' => 40, 'late_fee_grace_days' => 0]));
         Sanctum::actingAs($lease->landlord);
 
-        $this->postJson("/api/leases/{$lease->id}/signature-request")
+        $this->postJson("/api/leases/{$lease->id}/signature-request", ['rent_settled_until' => 'none', 'deposit_settled' => '0'])
             ->assertStatus(409)->assertJsonPath('code', 'lease_signature.terms_changed');
 
         $this->assertNothingFrozen($lease);
@@ -591,7 +766,7 @@ class LeaseContractTermsTest extends TestCase
         $this->renderingWhile(fn () => Lease::query()->whereKey($lease->id)->update(['early_termination_penalty_months' => 6]));
         Sanctum::actingAs($lease->landlord);
 
-        $this->postJson("/api/leases/{$lease->id}/signature-request")
+        $this->postJson("/api/leases/{$lease->id}/signature-request", ['rent_settled_until' => 'none', 'deposit_settled' => '0'])
             ->assertStatus(409)->assertJsonPath('code', 'lease_signature.terms_changed');
 
         $this->assertNothingFrozen($lease);
@@ -606,7 +781,7 @@ class LeaseContractTermsTest extends TestCase
         $this->renderingWhile(fn () => $lease->guarantors()->attach($guarantor->id));
         Sanctum::actingAs($lease->landlord);
 
-        $this->postJson("/api/leases/{$lease->id}/signature-request")
+        $this->postJson("/api/leases/{$lease->id}/signature-request", ['rent_settled_until' => 'none', 'deposit_settled' => '0'])
             ->assertStatus(409)->assertJsonPath('code', 'lease_signature.terms_changed');
 
         $this->assertNothingFrozen($lease);
@@ -619,7 +794,7 @@ class LeaseContractTermsTest extends TestCase
         $this->renderingWhile(fn () => null);
         Sanctum::actingAs($lease->landlord);
 
-        $this->postJson("/api/leases/{$lease->id}/signature-request")->assertOk();
+        $this->postJson("/api/leases/{$lease->id}/signature-request", ['rent_settled_until' => 'none', 'deposit_settled' => '0'])->assertOk();
 
         $this->assertNotNull($lease->fresh()->contract_sha256);
         $this->assertCount(1, $lease->fresh()->getMedia('signed_contract'));
@@ -786,7 +961,7 @@ class LeaseContractTermsTest extends TestCase
      * SOUS verrou. Sans `FOR UPDATE`, la course réelle gagnait (3/7, 1/7, 2/7) : bail activé résilié
      * sans indemnité, bail actif défigé.
      */
-    public function test_terminate_and_guarantor_routes_read_the_lease_for_update(): void
+    public function test_termination_and_guarantor_routes_read_the_lease_for_update(): void
     {
         $lease = $this->lease(['status' => LeaseStatus::Active, 'monthly_rent' => 100_000, 'end_date' => now()->addMonths(10)->toDateString()]);
         $guarantor = Guarantor::factory()->create(['added_by_id' => $lease->landlord_id]);
@@ -810,8 +985,8 @@ class LeaseContractTermsTest extends TestCase
         $seen['DELETE guarantors'] = count($locks) - $before;
         $before = count($locks);
 
-        $this->postJson("/api/leases/{$lease->id}/terminate", [])->assertOk();
-        $seen['POST terminate'] = count($locks) - $before;
+        $this->depart($lease)->assertCreated();
+        $seen['POST early-termination'] = count($locks) - $before;
 
         foreach ($seen as $route => $count) {
             $this->assertGreaterThan(0, $count, "aucun select … from \"leases\" … for update pendant {$route}");
@@ -840,14 +1015,13 @@ class LeaseContractTermsTest extends TestCase
         });
         Sanctum::actingAs($lease->landlord);
 
-        $this->postJson("/api/leases/{$lease->id}/terminate", ['reason' => 'seconde'])
-            ->assertStatus(422)->assertJsonPath('code', 'lease.cannot_terminate');
+        $this->depart($lease)->assertStatus(422)->assertJsonValidationErrors(['status']);
 
         $this->assertTrue($slipped);
         $fresh = $lease->fresh();
         $this->assertSame('première résiliation', $fresh->termination_reason);
         $this->assertSame($terminatedAt->toIso8601String(), $fresh->terminated_at->toIso8601String());
-        $this->assertNull($this->terminationPenalty($lease));
+        $this->assertNull($fresh->early_termination_invoice_id);
     }
 
     /**
@@ -869,5 +1043,130 @@ class LeaseContractTermsTest extends TestCase
 
         $this->assertSame(LeaseStatus::PendingSignature, $grandChild->status);
         $this->assertNull($grandChild->signed_at);
+    }
+
+    /**
+     * TCK-3784 (P326.08, ADR-0151 § 7) — le contrat d'une vente dit une vente : ses mots, et aucune ligne de location. Celui
+     * d'une location garde ses mots et ses lignes.
+     */
+    public function test_a_sale_prints_a_contract_of_sale_without_any_rental_line(): void
+    {
+        $termes = [
+            'deposit_amount' => 5_000_000, 'monthly_rent' => 300_000, 'monthly_charges' => 10_000, 'late_fee_percent' => 5, 'payment_day' => 5,
+            'start_date' => '2026-12-25', 'end_date' => '2027-12-24', 'renewal_date' => '2027-12-25', 'terms' => 'Clauses générales A.',
+        ];
+        $lignes = fn (Lease $contrat): string => html_entity_decode($this->render($contrat), ENT_QUOTES);
+        $deVente = ['<h1>Contrat de vente</h1>', '<th>Vendeur</th>', '<th>Acheteur</th>', 'Bien vendu', 'Prix de vente', '<th>Acompte</th>', '<th>Date de la vente</th>', '25/12/2026', 'Le vendeur', "L'acheteur", 'Clauses générales A.'];
+        $deLocation = ['Contrat de bail', 'Bailleur', 'Locataire', 'Bien loué', 'Loyer', 'Charges', 'Dépôt de garantie', 'Fréquence', 'Jour de paiement', 'Pénalité de retard', '<th>Début</th>', '<th>Fin</th>', 'renouvellement', 'Préavis', 'Indemnité', 'Révision', 'Le bailleur', 'Le locataire'];
+
+        $vente = $lignes($this->lease($termes + ['type' => LeaseType::Sale, 'sale_price' => 45_000_000]));
+        foreach ($deVente as $ligne) {
+            $this->assertStringContainsString($ligne, $vente);
+        }
+        foreach ([...$deLocation, '24/12/2027'] as $ligne) {
+            $this->assertStringNotContainsStringIgnoringCase($ligne, $vente);
+        }
+        $this->assertStringNotContainsString('Acompte', $lignes($this->lease(['type' => LeaseType::Sale, 'sale_price' => 45_000_000, 'deposit_amount' => null])));
+
+        $location = $lignes($this->lease($termes));
+        foreach ($deLocation as $ligne) {
+            $this->assertStringContainsString($ligne, $location);
+        }
+        foreach (array_diff($deVente, ['25/12/2026', 'Clauses générales A.']) as $ligne) {
+            $this->assertStringNotContainsString($ligne, $location);
+        }
+    }
+
+    /** Le titre et l'étiquette du document, sur les trois rendus : le contrat figé, lu à la volée, et l'aperçu. */
+    #[TestWith(['sale', 'Contrat de vente', 'Vente', 'Aperçu du contrat de vente'])]
+    #[TestWith(['residential_rent', 'Contrat de bail', 'Bail', 'Aperçu du contrat de bail'])]
+    public function test_the_document_is_titled_after_the_contract(string $type, string $titre, string $etiquette, string $apercu): void
+    {
+        $bail = $this->signableLease(['type' => $type, 'sale_price' => $type === 'sale' ? 45_000_000 : null, 'end_date' => null]);
+        // L'aperçu juge comme la création : le locataire est une fiche de l'agence du bien.
+        $bail->tenant->update(['agency_id' => $bail->property->agency_id]);
+        $rendus = [];
+        $this->mock(DocumentPdfService::class, function ($mock) use (&$rendus): void {
+            $retenir = function (string $vue, array $donnees) use (&$rendus): void {
+                $rendus[] = [$donnees['title'], $donnees['document_label']];
+            };
+            $mock->shouldReceive('render')->andReturnUsing(function (string $vue, array $donnees) use ($retenir): string {
+                $retenir($vue, $donnees);
+
+                return 'contrat';
+            });
+            $mock->shouldReceive('stream')->andReturnUsing(function (string $vue, array $donnees) use ($retenir) {
+                $retenir($vue, $donnees);
+
+                return response('contrat');
+            });
+        });
+        Sanctum::actingAs($bail->landlord);
+
+        $this->get("/api/leases/{$bail->id}/contract/pdf")->assertOk();
+        app(LeaseSignatureService::class)->request($bail->fresh(), $bail->landlord);
+        $this->postJson('/api/leases/contract-preview', [
+            'property_id' => $bail->property_id, 'tenant_id' => $bail->tenant_id, 'type' => $type, 'start_date' => now()->toDateString(),
+        ] + ($type === 'sale' ? ['sale_price' => 45_000_000] : ['monthly_rent' => 200_000]))->assertOk();
+
+        $this->assertSame([["{$titre} {$bail->reference_number}", $etiquette], ["{$titre} {$bail->reference_number}", $etiquette], [$apercu, $etiquette]], $rendus);
+    }
+
+    /** P392.02 — un prix de vente resté sur une location s'imprimait au-dessus du loyer. */
+    public function test_a_rental_never_prints_a_sale_price(): void
+    {
+        $this->assertStringNotContainsString('Prix de vente', $this->render($this->lease(['type' => 'residential_rent', 'sale_price' => 50_000_000, 'monthly_rent' => 100_000])->fresh()));
+    }
+
+    /** P392.01, P392.03 — deux lignes du contrat ne se contredisent pas une fois figé, par code comme sur papier. */
+    public function test_a_contradictory_draft_is_not_frozen(): void
+    {
+        $bientot = ['start_date' => now()->addDays(5)->toDateString()];
+        $saisonnier = $this->signableLease(['type' => 'seasonal_rent', 'end_date' => null] + $bientot);
+        $memePersonne = $this->signableLease($bientot);
+        $memePersonne->tenant->forceFill(['user_id' => $memePersonne->landlord_id])->save();
+        $garantDeLuiMeme = $this->signableLease($bientot);
+        $locataire = $garantDeLuiMeme->tenant;
+        $locataire->forceFill(['first_name' => 'Awa', 'last_name' => 'Diop', 'phone' => '+221771234567'])->save();
+        $garantDeLuiMeme->guarantors()->attach(Guarantor::factory()->create(['first_name' => 'awa', 'last_name' => 'DIOP', 'phone' => '77 123 45 67', 'email' => null])->id);
+
+        foreach ([[$saisonnier, 'lease_signature.seasonal_without_end'], [$memePersonne, 'lease.tenant_is_landlord'], [$garantDeLuiMeme, 'lease.guarantor_is_tenant']] as [$bail, $code]) {
+            $this->actingAs($bail->landlord, 'sanctum');
+            $this->postJson("/api/leases/{$bail->id}/signature-request")->assertStatus(422)->assertJsonPath('code', $code);
+            $this->postJson("/api/leases/{$bail->id}/activate", ['contract' => UploadedFile::fake()->create('bail.pdf', 10, 'application/pdf')])
+                ->assertStatus(422)->assertJsonPath('code', $code);
+            $this->assertNull($bail->fresh()->contract_sha256);
+        }
+    }
+
+    public function test_a_guarantor_of_the_same_family_is_kept(): void
+    {
+        $bail = $this->signableLease();
+        $bail->tenant->forceFill(['first_name' => 'Awa', 'last_name' => 'Diop', 'phone' => '+221771234567'])->save();
+        $this->actingAs($bail->landlord, 'sanctum');
+
+        $this->postJson("/api/leases/{$bail->id}/guarantors", ['first_name' => 'Moussa', 'last_name' => 'Diop', 'phone' => '+221771234567'])->assertCreated();
+        $this->postJson("/api/leases/{$bail->id}/guarantors", ['first_name' => 'Awa', 'last_name' => 'Diop', 'phone' => '+221771234567'])
+            ->assertStatus(422)->assertJsonPath('code', 'lease.guarantor_is_tenant');
+    }
+
+    /** P392.01, P392.02 — à la création, à la modification et au renouvellement. */
+    public function test_a_seasonal_rental_has_an_end_and_a_rental_has_no_sale_price(): void
+    {
+        $agence = Agency::factory()->create();
+        $bailleur = User::factory()->withOwnerProfile($agence)->create();
+        $this->actingAs($bailleur, 'sanctum');
+        $corps = ['property_id' => Property::factory()->published()->create(['user_id' => $bailleur->id, 'agency_id' => $agence->id])->id,
+            'tenant_id' => Customer::factory()->create(['added_by_id' => $bailleur->id, 'agency_id' => $agence->id])->id,
+            'type' => 'seasonal_rent', 'start_date' => '2027-01-01', 'monthly_rent' => 100_000, 'deposit_amount' => 0, 'sale_price' => 50_000_000];
+
+        $this->postJson('/api/leases', $corps)->assertStatus(422)->assertJsonValidationErrors('end_date');
+        $id = $this->postJson('/api/leases', $corps + ['end_date' => '2027-03-31'])->assertCreated()->json('data.id');
+        $this->assertNull(Lease::query()->findOrFail($id)->sale_price);
+        $this->patchJson("/api/leases/{$id}", ['end_date' => null])->assertStatus(422)->assertJsonValidationErrors('end_date');
+
+        Lease::query()->findOrFail($id)->forceFill(['status' => 'active'])->save();
+        $this->postJson("/api/leases/{$id}/renew", [])->assertStatus(422)->assertJsonValidationErrors('end_date');
+        $this->postJson("/api/leases/{$id}/renew", ['end_date' => '2027-06-30', 'monthly_rent' => 0])->assertStatus(422)->assertJsonValidationErrors('monthly_rent');
     }
 }

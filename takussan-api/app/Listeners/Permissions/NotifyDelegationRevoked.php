@@ -36,8 +36,9 @@ class NotifyDelegationRevoked
         // Notify beneficiary
         $this->notificationService->send($user, NotificationCode::RoleDelegationRevoked, ['role' => $role], $target);
 
-        // Notify delegator (confirmation)
-        if ($delegator) {
+        // Notify delegator (confirmation) — sauf un ancien membre (P275.03, TCK-3337) : l'avis nommerait
+        // le bénéficiaire à quelqu'un qui n'est plus de l'agence.
+        if ($delegator && $delegation->auteurEstEncoreMembre()) {
             $this->notificationService->send($delegator, NotificationCode::RoleDelegationRevokedDelegator, [
                 'role' => $role,
                 'beneficiary' => trim(($user->first_name ?? '').' '.($user->last_name ?? '')),

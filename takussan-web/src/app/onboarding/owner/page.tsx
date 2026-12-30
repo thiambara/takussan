@@ -5,9 +5,10 @@ import { getTranslations } from 'next-intl/server';
 import { getMyProfilesAction } from '@/app/actions/profiles';
 import { OwnerOnboardingWizard } from '@/components/onboarding/OwnerOnboardingWizard';
 import { OnboardingShell } from '@/components/onboarding/OnboardingShell';
+import { profilsIllisibles } from '@/components/onboarding/profils-illisibles';
 import { apiRequest } from '@/lib/api';
 import { getToken } from '@/lib/session';
-import { profilAReprendre } from '@/lib/onboarding-reprise';
+import { connexionPuisReprise, profilAReprendre } from '@/lib/onboarding-reprise';
 import { fetchInterlocuteurDuBailleur } from '@/lib/owner-onboarding';
 import { fetchResumeDInvite } from '@/lib/resume-d-invite';
 import type { MesPiecesResponse } from '@/lib/pieces/pieces';
@@ -16,15 +17,17 @@ import type { MesPiecesResponse } from '@/lib/pieces/pieces';
  * TCK-257 — Post-acceptance landing page for an invited Owner.
  *
  * Mirror of the SP onboarding page (TCK-261) :
- *  - Auth gate redirects to login with `?redirect=/onboarding/owner`.
+ *  - Auth gate redirects to login with `?redirect=/onboarding/owner`, `?owner=` kept (P305.03).
  *  - Pulls the user's profiles, picks the one named by `?owner=` (lien de reprise), else the
  *    first owner profile still to complete (TCK-589, `profilAReprendre`).
- *  - Falls back to `/app` when there is none.
+ *  - Falls back to `/app` when there is none — jamais sur une panne : la page reste et le dit (TCK-3380).
  *
  * The wizard itself (status flip, KYC, OTP, recap) lives in
  * `<OwnerOnboardingWizard>`.
  */
 export const dynamic = 'force-dynamic';
+
+const PAGE = '/onboarding/owner';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('owners.onboarding');
@@ -36,17 +39,18 @@ export default async function OwnerOnboardingPage({
 }: {
   readonly searchParams: Promise<{ owner?: string | string[] }>;
 }) {
+  const { owner: nomme } = await searchParams;
   const token = await getToken();
   if (!token) {
-    redirect('/auth/login?redirect=%2Fonboarding%2Fowner');
+    redirect(connexionPuisReprise('/auth/login', PAGE, 'owner', nomme));
   }
 
   const profilesRes = await getMyProfilesAction();
   if (!profilesRes.ok) {
-    redirect('/app');
+    return profilsIllisibles((await getTranslations('owners.onboarding'))('metaTitle'), profilesRes, connexionPuisReprise('/api/auth/session-expired', PAGE, 'owner', nomme));
   }
 
-  const owner = profilAReprendre(profilesRes.data.data, 'owner', (await searchParams).owner);
+  const owner = profilAReprendre(profilesRes.data.data, 'owner', nomme);
   if (!owner) {
     redirect('/app');
   }
@@ -69,7 +73,7 @@ export default async function OwnerOnboardingPage({
 
   // TCK-2613 — deux écrans dans la coque d'entrée : chaque écran porte son titre, la barre dit l'agence et l'étape.
   return (
-    <OnboardingShell brouillon sortie="quitter" largeur="assistant">
+    <OnboardingShell sortie="quitter" largeur="assistant">
       <OwnerOnboardingWizard
         ownerProfileId={owner.numeric_id}
         agence={owner.agency?.name ?? null}

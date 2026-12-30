@@ -31,6 +31,7 @@ vi.mock('@/lib/auth/guards', () => ({ assertCanReachAgentArea: () => {} }));
 vi.mock('@/app/actions/admin-tags', () => ({ fetchTagsAction: async () => ({ ok: true, data: { data: [] } }) }));
 
 const getTokenMock = vi.fn(async () => 'jeton' as string | null);
+vi.mock('@/lib/access/pages-admin-server', () => ({ capacitesDuProfilActif: async () => [] }));
 vi.mock('@/lib/session', () => ({ getToken: () => getTokenMock() }));
 
 const fetchPropertyMock = vi.fn();

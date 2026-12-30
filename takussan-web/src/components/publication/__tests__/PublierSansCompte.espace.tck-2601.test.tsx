@@ -100,9 +100,9 @@ async function monter(espaces: readonly unknown[], actif: string | null = null, 
 
 describe('TCK-2601 — l’espace où publier l’annonce sans compte', () => {
   it('aucun espace : créé sans question, publié d’ici, rien de versé', async () => {
-    doublures.autoOnboard.mockResolvedValue({ ok: true, created: true });
+    doublures.autoOnboard.mockResolvedValue({ ok: true, created: true, activeProfileId: 'agent:7' });
     const anonyme = await monter([]);
-    await expect(anonyme.preparerLEspace(VALEURS, 5)).resolves.toBe('pret');
+    await expect(anonyme.preparerLEspace(VALEURS, 5)).resolves.toEqual({ pret: 'agent:7' });
     expect(doublures.refreshUser).toHaveBeenCalled();
     expect(versements).toEqual([]);
     expect(routeur.push).not.toHaveBeenCalled();
@@ -118,7 +118,7 @@ describe('TCK-2601 — l’espace où publier l’annonce sans compte', () => {
 
   it('un espace particulier d’une autre agence que l’actif : basculé, publié d’ici', async () => {
     const anonyme = await monter([PERSONNEL], 'p-ailleurs');
-    await expect(anonyme.preparerLEspace(VALEURS, 5)).resolves.toBe('pret');
+    await expect(anonyme.preparerLEspace(VALEURS, 5)).resolves.toEqual({ pret: 'p-perso' });
     expect(doublures.basculer).toHaveBeenCalledWith('p-perso');
     expect(versements).toEqual([]);
   });
@@ -169,7 +169,8 @@ describe('TCK-2601 — l’espace où publier l’annonce sans compte', () => {
     await expect(anonyme.preparerLEspace(VALEURS, 5)).resolves.toBe('ailleurs');
     expect(versements).toHaveLength(1);
     const relu = await ouvrirBrouillonLocal({ moteur }).ouvrir();
-    expect(relu.verse?.cle).toBe('property-create-wizard:publication');
+    // TCK-3990 — au nom du compte qui l'a versée.
+    expect(relu.verse).toMatchObject({ cle: 'property-create-wizard:publication', compte: 1 });
 
     // La même page, gardée par le routeur : « Publier » de nouveau.
     await waitFor(() => expect(doublures.anonyme).not.toBe(anonyme));

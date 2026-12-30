@@ -89,6 +89,23 @@ export function cleDEvenement(event: string): string {
   return event.replace(/\./g, '_');
 }
 
+/** Les événements dont `reason` est un code, les mots éventuels étant dans `note` (`LectureDeLAgence::MOTIF_EN_CODE`). */
+const MOTIF_EN_CODE: ReadonlySet<string> = new Set(['payment_ignored', 'payment_unignored', 'booking_expired', 'maintenance.cancelled_property_deleted']);
+
+/**
+ * TCK-4028 — le motif que portent les propriétés d'une activité, pour le panneau de la console, qui les reçoit entières.
+ * Le motif du geste d'abord, puis celui d'un refus de bien.
+ */
+export function motifDesProprietes(a: Pick<ActiviteNommee, 'event' | 'properties'>): { readonly reason: string | null; readonly reason_code: string | null } {
+  const lire = (cle: string): string | null => {
+    const valeur = a.properties?.[cle];
+    return typeof valeur === 'string' && valeur.trim() !== '' ? valeur.trim() : null;
+  };
+  if (a.event !== null && MOTIF_EN_CODE.has(a.event)) return { reason: lire('note'), reason_code: lire('reason') };
+  const duGeste = { reason: lire('reason'), reason_code: lire('reason_code') };
+  return duGeste.reason ?? duGeste.reason_code ? duGeste : { reason: lire('rejection_reason'), reason_code: lire('rejection_reason_code') };
+}
+
 /**
  * « de » élidé devant une voyelle (« d’Awa Ndiaye », « d’octobre 2026 ») : la phrase de la maquette, mot pour mot.
  * Le `h` est laissé de côté : aspiré ou muet, un nom propre ne se devine pas.

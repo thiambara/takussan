@@ -8,6 +8,7 @@ use App\Models\GeoCity;
 use App\Models\GeoNeighborhood;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * TCK-3026 (ADR-0141 § 1) — le slug PUBLIC d'un lieu, segment des chemins `/places/{ville}/{quartier}`,
@@ -35,8 +36,13 @@ final class SlugPublicDeLieu
 
     private const CACHE_KEY = 'places:city-slugs';
 
+    private const CACHE_KEY_NOMS = 'places:shared-city-names';
+
     /** @var array<int, string>|null slug public par identifiant de ville */
     private ?array $parVille = null;
+
+    /** @var list<string>|null les noms repliés que portent plusieurs villes */
+    private ?array $nomsPartages = null;
 
     public function deLaVille(GeoCity $ville): string
     {
@@ -76,6 +82,14 @@ final class SlugPublicDeLieu
         }
 
         return ['city' => $ville, 'neighborhood' => $quartier];
+    }
+
+    /** Le chemin SANS langue de la page d'un lieu (`/places/{ville}[/{quartier}]`, ADR-0141 § 1). */
+    public function chemin(GeoCity|GeoNeighborhood $lieu): string
+    {
+        return $lieu instanceof GeoCity
+            ? '/places/'.$this->deLaVille($lieu)
+            : '/places/'.$this->deLaVille($lieu->city).'/'.$this->duQuartier($lieu);
     }
 
     public function ville(string $slugPublic): ?GeoCity
@@ -126,6 +140,27 @@ final class SlugPublicDeLieu
         return $cible !== null && $cible->status === ReferentialStatus::Approved
             ? ['canonical', $cible]
             : ['absent', null];
+    }
+
+    /**
+     * TCK-3130 (P256.05) — plusieurs villes du référentiel portent-elles ce nom (casse, accents et ponctuation
+     * repliés) ? Aucune n'a alors de page sous le slug nu : la page à désigner ne se déduit pas du nom.
+     */
+    public function nomPartage(string $nom): bool
+    {
+        $this->nomsPartages ??= Cache::remember(self::CACHE_KEY_NOMS, self::TTL, fn (): array => DB::table('geo_cities')
+            ->pluck('name')
+            ->countBy(fn (string $n) => self::cleDuNom($n))
+            ->filter(fn (int $villes) => $villes > 1)
+            ->keys()
+            ->all());
+
+        return in_array(self::cleDuNom($nom), $this->nomsPartages, true);
+    }
+
+    private static function cleDuNom(string $nom): string
+    {
+        return Str::slug($nom);
     }
 
     /** @return array<int, string> */

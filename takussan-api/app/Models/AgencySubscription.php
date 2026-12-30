@@ -22,6 +22,7 @@ class AgencySubscription extends AbstractModel
         'current_period_end',
         'ended_at',
         'platform_fee_pct_override',
+        'platform_fee_cap_xof_override',
         'limits_override',
     ];
 
@@ -32,6 +33,7 @@ class AgencySubscription extends AbstractModel
         'current_period_end' => 'datetime',
         'ended_at' => 'datetime',
         'platform_fee_pct_override' => 'decimal:2',
+        'platform_fee_cap_xof_override' => 'decimal:2',
         'limits_override' => 'array',
     ];
 
@@ -49,6 +51,7 @@ class AgencySubscription extends AbstractModel
         'current_period_end',
         'ended_at',
         'platform_fee_pct_override',
+        'platform_fee_cap_xof_override',
         'limits_override',
         'created_at',
         'updated_at',

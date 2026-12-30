@@ -15,6 +15,7 @@ import { AGENT_CRM_QUERY_KEY, fetchMatchingProperties } from '@/lib/queries/agen
 import { cn } from '@/lib/utils';
 
 import { isReachable, whatsappHref } from './contact';
+import { OccupationDuBienPropose } from './OccupationDuBienPropose';
 
 /**
  * Le message WhatsApp d'une sélection de biens : l'introduction, puis une ligne par bien et son lien
@@ -69,7 +70,7 @@ export function CustomerMatches({ customerId, firstName, phone }: CustomerMatche
     );
   }
 
-  const shareable = rows.filter((p) => p.visibility === 'public' && p.slug);
+  const shareable = rows.filter((p) => p.is_online && p.slug);
   const picked = shareable.filter((p) => selected.includes(p.id));
   const origin = typeof window === 'undefined' ? '' : window.location.origin;
   const message = messageDeSelection(t('shareIntro', { firstName }), picked, origin);
@@ -79,7 +80,7 @@ export function CustomerMatches({ customerId, firstName, phone }: CustomerMatche
       <p className="text-sm text-muted-foreground">{t('count', { count: query.data.meta.total })}</p>
       <ul className="space-y-2">
         {rows.map((p) => {
-          const canShare = p.visibility === 'public' && !!p.slug;
+          const canShare = p.is_online && !!p.slug;
           return (
             <li key={p.id} className="flex items-start gap-3 rounded-xl bg-card p-3 text-sm">
               <label className="-m-1 flex size-11 shrink-0 items-center justify-center">
@@ -101,8 +102,9 @@ export function CustomerMatches({ customerId, firstName, phone }: CustomerMatche
                 <p className="text-xs tabular-nums text-muted-foreground">
                   {formatCurrency(Number(p.price), locale)}
                   {p.city ? ` · ${[p.neighborhood, p.city].filter(Boolean).join(', ')}` : ''}
-                  {canShare ? '' : ` · ${t('private')}`}
+                  {canShare ? '' : ` · ${t(p.visibility === 'public' ? 'horsLigne' : 'private')}`}
                 </p>
+                <OccupationDuBienPropose bien={p} />
               </div>
             </li>
           );

@@ -6,15 +6,20 @@ import { useTranslations } from 'next-intl';
 import { isReachable, telHref } from '@/components/crm/contact';
 import { buttonVariants } from '@/components/ui/button';
 import { FeuilleDuBas } from '@/components/ui/feuille-du-bas';
+import { direLesMontants, unMontantPositif } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { formaterTelephone } from '@/lib/phone';
 import { cn } from '@/lib/utils';
-import type { ResumeDuLoyer } from '@/types/invoice';
+import type { MoyensHorsLigne, ResumeDuLoyer } from '@/types/invoice';
+
+import { agencesAPayer, montantsDeLAgence, montantsDuResume } from './resume';
 
 /**
  * TCK-2650 — « Comment payer à l'agence » : les moyens hors ligne que l'agence DÉCLARE
  * (`offline_payment`, `OfflinePaymentMeans` : Wave, Orange Money, virement, téléphone) et le montant
  * qui s'y règle (`parts.payable_at_agency`). Un moyen non déclaré ne s'invente pas : il n'a pas de ligne.
+ * TCK-4077 — des baux chez plusieurs agences : un bloc par agence, son montant et SES moyens. Un seul
+ * bloc y donnait le total de toutes avec le numéro Wave d'une seule.
  * Feuille du bas au téléphone, panneau à droite dès `md` (`FeuilleDuBas`).
  */
 const LIEN_CONTOUR = buttonVariants({ variant: 'outline', size: 'lg' });
@@ -30,25 +35,43 @@ export function CommentPayerALAgence({
 }) {
   const t = useTranslations('payments.locataire.agence');
   const f = useFormatteurs();
-  const agence = resume.lease?.agency?.name ?? null;
-  const telephone = telephoneDeLAgence(resume);
-  const montant = resume.parts.payable_at_agency;
+  const agences = agencesAPayer(resume);
+  // Une seule agence concernée : la sienne, qui n'est pas forcément celle du bail montré par le résumé.
+  const seule = agences.length === 1 ? agences[0]! : null;
+  const blocs =
+    agences.length > 1
+      ? agences.map((a) => ({ cle: a.id, nom: a.name, montants: montantsDeLAgence(a, resume.currency), moyens: a.offline_payment, telephone: a.offline_payment?.agency_phone ?? a.phone }))
+      : [
+          {
+            cle: 0,
+            nom: seule?.name ?? resume.lease?.agency?.name ?? null,
+            montants: montantsDuResume(resume, 'payable_at_agency'),
+            moyens: seule ? seule.offline_payment : resume.offline_payment,
+            telephone: seule ? (seule.offline_payment?.agency_phone ?? seule.phone) : telephoneDeLAgence(resume),
+          },
+        ];
 
   return (
     <FeuilleDuBas open={open} onOpenChange={onOpenChange} titre={t('titre')}>
-      <div className="space-y-4" data-slot="comment-payer-a-l-agence">
-        {montant > 0 ? (
-          <p className="text-corps text-foreground">
-            {agence ? t('montantNomme', { montant: f.montantCourt(montant, resume.currency), agence }) : t('montant', { montant: f.montantCourt(montant, resume.currency) })}
-          </p>
-        ) : null}
-        <MoyensDeLAgence resume={resume} />
-        {isReachable(telephone) ? (
-          <a href={telHref(telephone)} className={cn(LIEN_CONTOUR, 'w-full')}>
-            <Phone className="size-4" aria-hidden="true" />
-            {t('appeler')}
-          </a>
-        ) : null}
+      <div className="divide-y divide-border" data-slot="comment-payer-a-l-agence">
+        {blocs.map(({ cle, nom, montants, moyens, telephone }) => (
+          <div key={cle} className="space-y-4 py-4 first:pt-0 last:pb-0" data-slot="moyens-d-une-agence">
+            {unMontantPositif(montants) ? (
+              <p className="text-corps text-foreground">
+                {nom ? t('montantNomme', { montant: direLesMontants(montants, f.montantCourt), agence: nom }) : t('montant', { montant: direLesMontants(montants, f.montantCourt) })}
+              </p>
+            ) : blocs.length > 1 ? (
+              <p className="text-corps text-foreground">{nom}</p>
+            ) : null}
+            <MoyensDeLAgence moyens={moyens} telephone={telephone} />
+            {isReachable(telephone) ? (
+              <a href={telHref(telephone)} className={cn(LIEN_CONTOUR, 'w-full')}>
+                <Phone className="size-4" aria-hidden="true" />
+                {t('appeler')}
+              </a>
+            ) : null}
+          </div>
+        ))}
       </div>
     </FeuilleDuBas>
   );
@@ -60,10 +83,8 @@ export function telephoneDeLAgence(resume: ResumeDuLoyer): string | null {
 }
 
 /** Les moyens hors ligne déclarés, un par ligne ; aucun moyen à distance : la phrase qui le dit. */
-export function MoyensDeLAgence({ resume, className }: { readonly resume: ResumeDuLoyer; readonly className?: string }) {
+export function MoyensDeLAgence({ moyens, telephone, className }: { readonly moyens: MoyensHorsLigne | null; readonly telephone: string | null; readonly className?: string }) {
   const t = useTranslations('payments.locataire.agence');
-  const moyens = resume.offline_payment;
-  const telephone = telephoneDeLAgence(resume);
   return (
     <div className={cn('space-y-3', className)}>
       <ul className="space-y-3 text-ui">

@@ -35,7 +35,7 @@ type FloatingDockSlotConfigBase = {
    */
   priority?: number;
   /**
-   * Logical height of the slot in pixels. Used to push neighbouring slots
+   * Logical height of the slot in pixels, at a 16 px browser font (the dock renders it in `rem`). Used to push neighbouring slots
    * away. This is intentionally a static value (set by the consumer) rather
    * than a measured one — keeps positioning deterministic, side-steps any
    * FOUC during hydration, and avoids tight coupling to a `ResizeObserver`.

@@ -18,7 +18,9 @@ vi.mock('@/lib/access/server-guards', () => ({ resolveAgencyOrNull: vi.fn(async 
 vi.mock('@/lib/queries/owners', () => ({ fetchOwners: vi.fn(async () => ({ data: [] })) }));
 vi.mock('@/lib/queries/service-providers', () => ({ fetchServiceProviders: vi.fn(async () => ({ data: [] })) }));
 vi.mock('@/components/owners/OwnersList', () => ({
-  OwnersList: ({ canInvite }: { canInvite: boolean }) => <p>{canInvite ? 'Ajouter' : 'sans invitation'}</p>,
+  OwnersList: ({ canInvite, lienVersLaFiche }: { canInvite: boolean; lienVersLaFiche: boolean }) => (
+    <p data-lien={String(lienVersLaFiche)}>{canInvite ? 'Ajouter' : 'sans invitation'}</p>
+  ),
 }));
 vi.mock('@/components/service-providers/ServiceProvidersList', () => ({
   // TCK-2653 — la page lit la taille de page de la liste pour sa première lecture serveur.
@@ -75,4 +77,14 @@ it('prestataires : la capacité ne lève pas la condition de type d’agence', a
   vi.mocked(resolveAgencyOrNull).mockResolvedValue(null);
   render((await ProvidersPage())!);
   expect(screen.getByText('sans invitation')).toBeInTheDocument();
+});
+
+it.each([
+  [['owners.update'], 'true'],
+  [['payouts.create'], 'false'],
+])('bailleurs : pour un agent qui tient %j, le lien vers la fiche vaut %s (TCK-3505)', async (capacites, lien) => {
+  vi.mocked(getMeAction).mockResolvedValue(agent as never);
+  vi.mocked(capacitesDuProfilActif).mockResolvedValue(capacites);
+  render((await OwnersPage())!);
+  expect(screen.getByText('sans invitation')).toHaveAttribute('data-lien', lien);
 });

@@ -18,10 +18,13 @@ import type {
   PayoutMethodKind,
   PayoutPreparation,
   PayoutStatus,
+  RepriseEnCours,
   ResumeDuLoyer,
   ServiceProviderBill,
 } from '@/types/invoice';
 import { cheminApi } from '@/lib/chemin-api';
+import { agencyReportingKeys } from './agency-reporting';
+import { agenceKeys } from './cles-des-familles';
 
 /**
  * Payments frontend hooks — TCK-063.
@@ -43,6 +46,12 @@ import { cheminApi } from '@/lib/chemin-api';
 export type PaymentHistoryEntity = 'property' | 'lease' | 'customer' | 'booking';
 
 export type UsePaymentsHistoryParams = {
+  /**
+   * TCK-3188 (P258.01) — l'agence affichée : `filter[agency_id]`, jugée par l'API (403 sinon). Tout écran
+   * d'argent d'une agence l'envoie ; sans elle, l'historique ajoute les paiements PERSONNELS du lecteur
+   * (« Mes paiements »), même faits dans une autre agence.
+   */
+  readonly agency_id?: number;
   readonly status?: string;
   readonly entity_type?: PaymentHistoryEntity;
   readonly entity_id?: number;
@@ -61,6 +70,8 @@ export type UsePaymentsHistoryParams = {
    */
   readonly include?: readonly ('payer' | 'property' | 'landlord' | 'reminders')[];
   readonly payer_id?: number;
+  /** P376.01 (TCK-4076) — `filter[as_payer]` : les seules lignes que la personne connectée paie elle-même. */
+  readonly as_payer?: boolean;
   readonly landlord_id?: number;
   readonly payment_method?: readonly string[];
   readonly search?: string;
@@ -94,7 +105,9 @@ export const paymentsQueryKeys = {
   payoutDetail: (id: number | null | undefined) =>
     ['payouts', 'detail', id] as const,
   payoutPreparation: (params: UsePayoutPreparationParams) =>
-    ['payouts', 'preparation', params] as const,
+    [...agenceKeys.preparationDUnReversement(), params] as const,
+  // Sous `payouts` : créer, verser ou annuler un reversement change ce qui reste dû.
+  reprisesEnCours: (page: number) => ['payouts', 'reprises', page] as const,
   myPayoutMethods: ['payout-methods', 'me'] as const,
   beneficiaryPayoutMethods: (userId: number | null | undefined) =>
     ['payout-methods', 'beneficiary', userId] as const,
@@ -117,6 +130,7 @@ export function useResumeDuLoyer(options: { readonly enabled?: boolean } = {}) {
  */
 export function filtresDeLHistorique(params: UsePaymentsHistoryParams): Record<string, string | number> {
   const filter: Record<string, string | number> = {};
+  if (params.agency_id) filter.agency_id = params.agency_id;
   if (params.status) filter.status = params.status;
   if (params.entity_type) filter.entity_type = params.entity_type;
   if (params.entity_id) filter.entity_id = params.entity_id;
@@ -125,6 +139,7 @@ export function filtresDeLHistorique(params: UsePaymentsHistoryParams): Record<s
   if (params.paid_from) filter.paid_from = params.paid_from;
   if (params.paid_to) filter.paid_to = params.paid_to;
   if (params.payer_id) filter.payer_id = params.payer_id;
+  if (params.as_payer) filter.as_payer = 1;
   if (params.landlord_id) filter.landlord_id = params.landlord_id;
   if (params.payment_method && params.payment_method.length > 0) filter.payment_method = params.payment_method.join(',');
   if (params.search && params.search.trim() !== '') filter.search = params.search.trim();
@@ -173,16 +188,20 @@ export const INVOICE_LIST_FIELDS = [
 
 // P150.03 (TCK-1284) — pas de `search` : `GET /api/invoices` ne déclare aucun `filter[search]` (400).
 export type UseInvoicesParams = {
-  readonly status?: InvoiceStatus;
+  /** Un statut, ou plusieurs (`filter[status]=sent,overdue`). */
+  readonly status?: InvoiceStatus | readonly InvoiceStatus[];
   readonly customer_id?: number;
+  /** P376.01 — `filter[as_customer]` : les seules factures adressées à la personne connectée. */
+  readonly as_customer?: boolean;
   readonly page?: number;
   readonly per_page?: number;
 };
 
 export function useInvoices(params: UseInvoicesParams = {}) {
   const filter: Record<string, string | number> = {};
-  if (params.status) filter.status = params.status;
+  if (params.status) filter.status = typeof params.status === 'string' ? params.status : params.status.join(',');
   if (params.customer_id) filter.customer_id = params.customer_id;
+  if (params.as_customer) filter.as_customer = 1;
 
   const query: SpatieQueryParams = {
     fields: { invoices: INVOICE_LIST_FIELDS },
@@ -226,21 +245,62 @@ export function useCreateInvoice() {
   return useApiMutation<ApiResponse<Invoice>, CreateInvoicePayload>(
     { path: '/api/invoices', method: 'POST' },
     // TCK-1402 (ADR-0072) — renvoyée après une réponse perdue, la facture n'est créée qu'une fois.
-    { idempotence: true, invalidate: [['invoices']] },
+    { idempotence: true, invalidate: [['invoices'], agencyReportingKeys.finance] },
   );
 }
 
+/** TCK-3625 (P299.08) — un brouillon dont l'échéance est passée ne s'envoie qu'avec une nouvelle (`due_date`). */
 export function useInvoiceSend(invoiceId: number) {
-  return useApiMutation<ApiResponse<Invoice>, void>(
-    { path: cheminApi`/api/invoices/${invoiceId}/send`, method: 'POST', body: () => undefined },
-    { relireSurErreur: true, invalidate: [['invoices']] },
+  return useApiMutation<ApiResponse<Invoice>, { readonly due_date: string } | void>(
+    {
+      path: cheminApi`/api/invoices/${invoiceId}/send`,
+      method: 'POST',
+      body: (envoi) => envoi ?? undefined,
+    },
+    { relireSurErreur: true, invalidate: [['invoices'], agencyReportingKeys.finance] },
   );
 }
 
 export function useInvoiceMarkPaid(invoiceId: number) {
-  return useApiMutation<ApiResponse<Invoice>, void>(
+  return useApiMutation<ApiResponse<Invoice>, { payment_method: string; paid_at?: string }>(
     {
       path: cheminApi`/api/invoices/${invoiceId}/mark-paid`,
+      method: 'POST',
+      body: (reglement) => reglement,
+    },
+    { relireSurErreur: true, invalidate: [['invoices'], agencyReportingKeys.finance] },
+  );
+}
+
+/** P349.05 — « Remettre à payer » : le règlement noté par erreur se défait, motif obligatoire. L'indemnité d'un préavis rouvre son bail. */
+export function useInvoiceReopen(invoiceId: number) {
+  return useApiMutation<ApiResponse<Invoice>, { reason: string }>(
+    {
+      path: cheminApi`/api/invoices/${invoiceId}/reopen`,
+      method: 'POST',
+      body: (corps) => corps,
+    },
+    { relireSurErreur: true, invalidate: [['invoices'], ['leases'], agencyReportingKeys.finance] },
+  );
+}
+
+/** TCK-3742 (P320.02) — « Doublon remboursé » d'une facture, sous second facteur ; 409 s'il n'y a rien à constater. */
+export function useInvoiceDuplicateRefunded(invoiceId: number) {
+  return useApiMutation<ApiResponse<Invoice>, void>(
+    {
+      path: cheminApi`/api/invoices/${invoiceId}/duplicate-refunded`,
+      method: 'POST',
+      body: () => ({}),
+    },
+    { relireSurErreur: true, invalidate: [['invoices']] },
+  );
+}
+
+/** TCK-3748 (P320.04) — l'avoir d'une facture payée puis entièrement remboursée ; 422 s'il n'y a pas lieu. */
+export function useInvoiceCreditNote(invoiceId: number) {
+  return useApiMutation<ApiResponse<Invoice>, void>(
+    {
+      path: cheminApi`/api/invoices/${invoiceId}/credit-note`,
       method: 'POST',
       body: () => undefined,
     },
@@ -255,7 +315,7 @@ export function useInvoiceCancel(invoiceId: number) {
       method: 'POST',
       body: () => undefined,
     },
-    { relireSurErreur: true, invalidate: [['invoices']] },
+    { relireSurErreur: true, invalidate: [['invoices'], agencyReportingKeys.finance] },
   );
 }
 
@@ -294,6 +354,8 @@ export type UsePayoutsParams = {
   readonly landlord_id?: number;
   readonly page?: number;
   readonly per_page?: number;
+  /** TCK-3209 (ADR-0139 § 5) — `include=abilities` : chaque ligne porte les gestes de ce lecteur. */
+  readonly avecGestes?: boolean;
   /** TCK-2659 — `false` : la file ne se lit pas (« À approuver » sans `payouts.approve`, ou vide). */
   readonly enabled?: boolean;
 };
@@ -306,6 +368,7 @@ export function usePayouts(params: UsePayoutsParams = {}) {
   const query: SpatieQueryParams = {
     fields: { payouts: PAYOUT_LIST_FIELDS },
     filter,
+    ...(params.avecGestes ? { include: ['abilities'] } : {}),
     sort: '-created_at',
     page: params.page ?? 1,
     per_page: params.per_page ?? 20,
@@ -338,6 +401,10 @@ export type CreatePayoutPayload = {
   service_provider_bill_ids?: number[];
   /** P206.01 — les lignes de loyer dont la pénalité de retard réglée est reversée. */
   late_fee_lease_payment_ids?: number[];
+  /** P355.01, P355.04 — les factures réglées qui reviennent au bailleur. */
+  invoice_ids?: number[];
+  /** P283.03 (TCK-3481) — le net lu à la préparation : s'il a changé, 409 `payout.net_changed`, rien n'est créé. */
+  expected_net?: number;
   period_start?: string;
   period_end?: string;
   payout_method_id?: number;
@@ -371,12 +438,25 @@ export function usePayoutPreparation(params: UsePayoutPreparationParams) {
   );
 }
 
+/** TCK-4012 (ADR-0039, point 2.9) — les reprises que les bailleurs de l'agence doivent encore, la plus ancienne d'abord. */
+export function useReprisesEnCours(page: number) {
+  return useApiQuery<PaginatedResponse<RepriseEnCours>>(paymentsQueryKeys.reprisesEnCours(page), '/api/payout-clawbacks', { params: { page } });
+}
+
+/** Solder à la main ce qui reste dû d'une reprise : la note est obligatoire. */
+export function useSolderUneReprise() {
+  return useApiMutation<ApiResponse<{ id: number; settled_amount: number }>, { id: number; note: string }>(
+    { path: ({ id }) => cheminApi`/api/payout-clawbacks/${id}/settle`, method: 'POST', body: ({ note }) => ({ note }) },
+    { relireSurErreur: true, attendreLaRelecture: true, invalidate: [['payouts']] },
+  );
+}
+
 /** Le second geste d'un reversement au-dessus du seuil de l'agence (ADR-0039 §4). */
 /** VERIF-594 N-1 — l'approbateur peut fixer la destination en approuvant (vérifiée pour l'agence). */
 export function usePayoutApprove(payoutId: number) {
   return useApiMutation<ApiResponse<Payout>, { payout_method_id?: number } | void>(
     { path: cheminApi`/api/payouts/${payoutId}/approve`, method: 'POST', body: (v) => v ?? undefined },
-    { relireSurErreur: true, invalidate: [['payouts']] },
+    { relireSurErreur: true, invalidate: [['payouts'], agencyReportingKeys.finance] },
   );
 }
 
@@ -397,16 +477,39 @@ export function useBeneficiaryPayoutMethods(userId: number | null | undefined, e
 export function useVerifyPayoutMethod() {
   return useApiMutation<ApiResponse<PayoutMethod>, { id: number }>(
     { path: ({ id }) => cheminApi`/api/payout-methods/${id}/verify`, method: 'POST', body: () => undefined },
-    { invalidate: [['payout-methods'], ['payouts', 'preparation']] },
+    {
+      // Le reversement choisit sa destination dans la préparation relue : jamais dans l'ancienne.
+      attendreLaRelecture: true,
+      invalidate: [['payout-methods'], agenceKeys.preparationDUnReversement()],
+    },
+  );
+}
+
+/** TCK-3583 (P293.07) — revenir sur la vérification de l'agence : la destination ne reçoit plus de paiement d'elle. */
+export function useUnverifyPayoutMethod() {
+  return useApiMutation<ApiResponse<PayoutMethod>, { id: number }>(
+    { path: ({ id }) => cheminApi`/api/payout-methods/${id}/verification`, method: 'DELETE', body: () => undefined },
+    {
+      // Le reversement choisit sa destination dans la préparation relue : celle-ci n'est plus vérifiée.
+      attendreLaRelecture: true,
+      invalidate: [['payout-methods'], agenceKeys.preparationDUnReversement()],
+    },
   );
 }
 
 export function useCreatePayout() {
   return useApiMutation<ApiResponse<Payout>, CreatePayoutPayload>(
     { path: '/api/payouts', method: 'POST' },
-    { invalidate: [['payouts']] },
+    { invalidate: [['payouts'], agencyReportingKeys.finance] },
   );
 }
+
+/**
+ * Un reversement qui aboutit, échoue ou s'annule change aussi la facture d'intervention qu'il règle :
+ * son statut, et son geste « Payer » (`abilities.pay`, TCK-3135), que l'API ferme tant qu'il court.
+ * Il change enfin les chiffres d'argent de l'agence (TCK-3140).
+ */
+const RELIRE_LE_REVERSEMENT = [['payouts'], ['service-provider-bills'], agencyReportingKeys.finance];
 
 export function usePayoutMarkProcessed(payoutId: number) {
   return useApiMutation<
@@ -417,7 +520,7 @@ export function usePayoutMarkProcessed(payoutId: number) {
       path: cheminApi`/api/payouts/${payoutId}/mark-processed`,
       method: 'POST',
     },
-    { relireSurErreur: true, invalidate: [['payouts']] },
+    { relireSurErreur: true, invalidate: RELIRE_LE_REVERSEMENT },
   );
 }
 
@@ -427,19 +530,18 @@ export function usePayoutMarkFailed(payoutId: number) {
       path: cheminApi`/api/payouts/${payoutId}/mark-failed`,
       method: 'POST',
     },
-    { relireSurErreur: true, invalidate: [['payouts']] },
+    { relireSurErreur: true, invalidate: RELIRE_LE_REVERSEMENT },
   );
 }
 
-/** TCK-2922 — `reason` : le motif du « Refuser » en ligne, gardé par l'API (`metadata.cancel_reason`). */
+/** TCK-2922, TCK-4091 — `reason` : le motif, exigé, gardé par l'API (`metadata.cancel_reason`). */
 export function usePayoutCancel(payoutId: number) {
-  return useApiMutation<ApiResponse<Payout>, { reason?: string } | void>(
+  return useApiMutation<ApiResponse<Payout>, { reason: string }>(
     {
       path: cheminApi`/api/payouts/${payoutId}/cancel`,
       method: 'POST',
-      body: (v) => v ?? undefined,
     },
-    { relireSurErreur: true, invalidate: [['payouts']] },
+    { relireSurErreur: true, invalidate: RELIRE_LE_REVERSEMENT },
   );
 }
 
@@ -474,7 +576,6 @@ export type PayoutMethodPayload = {
   kind: PayoutMethodKind;
   account_identifier: string;
   account_holder_name?: string | null;
-  is_default?: boolean;
 };
 
 export function useCreateMyPayoutMethod() {
@@ -516,7 +617,10 @@ export function useSendPayoutBankStatement() {
 export function useDeleteMyPayoutMethod() {
   return useApiMutation<null, { id: number }>(
     { path: ({ id }) => cheminApi`/api/me/payout-methods/${id}`, method: 'DELETE', body: () => undefined },
-    { invalidate: [['payout-methods']] },
+    {
+      invalidate: [['payout-methods']],
+      retirer: ({ variables }) => [{ cle: paymentsQueryKeys.myPayoutMethods, estElle: (m: PayoutMethod) => m.id === variables.id }],
+    },
   );
 }
 
@@ -550,6 +654,8 @@ export type UseServiceProviderBillsParams = {
   page?: number;
   /** TCK-2750 — la densité du registre (10, 20 ou 50), 20 par défaut. */
   per_page?: number;
+  /** TCK-3135 (ADR-0139 § 5) — `include=abilities` : les gestes de ce lecteur sur chaque facture. */
+  avecGestes?: boolean;
 };
 
 export function useServiceProviderBills(params: UseServiceProviderBillsParams, enabled = true) {
@@ -563,6 +669,7 @@ export function useServiceProviderBills(params: UseServiceProviderBillsParams, e
       params: {
         fields: { service_provider_bills: SERVICE_PROVIDER_BILL_FIELDS },
         filter,
+        ...(params.avecGestes ? { include: ['abilities'] } : {}),
         sort: '-created_at',
         page: params.page ?? 1,
         per_page: params.per_page ?? 20,
@@ -573,22 +680,35 @@ export function useServiceProviderBills(params: UseServiceProviderBillsParams, e
 }
 
 export function useValidateServiceProviderBill() {
-  return useApiMutation<ApiResponse<ServiceProviderBill>, { id: number; rechargeable_to_landlord: boolean }>(
+  return useApiMutation<ApiResponse<ServiceProviderBill>, { id: number; rechargeable_to_landlord: boolean; expected_version?: string }>(
     {
       path: ({ id }) => cheminApi`/api/service-provider-bills/${id}/validate`,
       method: 'POST',
-      body: ({ rechargeable_to_landlord }) => ({ rechargeable_to_landlord }),
+      // P367.03 — la facture lue ; 409 si elle a été renvoyée depuis.
+      body: ({ rechargeable_to_landlord, expected_version }) => ({ rechargeable_to_landlord, expected_version }),
     },
-    { invalidate: [['service-provider-bills'], ['payouts']] },
+    { relireSurErreur: true, invalidate: [['service-provider-bills'], ['payouts']] },
   );
 }
 
 export function useRejectServiceProviderBill() {
-  return useApiMutation<ApiResponse<ServiceProviderBill>, { id: number; rejection_reason: string }>(
+  return useApiMutation<ApiResponse<ServiceProviderBill>, { id: number; rejection_reason: string; expected_version?: string }>(
     {
       path: ({ id }) => cheminApi`/api/service-provider-bills/${id}/reject`,
       method: 'POST',
-      body: ({ rejection_reason }) => ({ rejection_reason }),
+      body: ({ rejection_reason, expected_version }) => ({ rejection_reason, expected_version }),
+    },
+    { relireSurErreur: true, invalidate: [['service-provider-bills'], ['payouts']] },
+  );
+}
+
+/** TCK-3704 (P314.03) — corriger « Refacturer au bailleur » après la validation, tant qu'aucun reversement ne l'impute. */
+export function useRechargeServiceProviderBill() {
+  return useApiMutation<ApiResponse<ServiceProviderBill>, { id: number; rechargeable_to_landlord: boolean }>(
+    {
+      path: ({ id }) => cheminApi`/api/service-provider-bills/${id}/recharge`,
+      method: 'POST',
+      body: ({ rechargeable_to_landlord }) => ({ rechargeable_to_landlord }),
     },
     { invalidate: [['service-provider-bills'], ['payouts']] },
   );
@@ -598,7 +718,7 @@ export function useRejectServiceProviderBill() {
 export function usePayServiceProviderBill() {
   return useApiMutation<ApiResponse<Payout>, { id: number }>(
     { path: ({ id }) => cheminApi`/api/service-provider-bills/${id}/pay`, method: 'POST', body: () => ({}) },
-    { invalidate: [['service-provider-bills'], ['payouts']] },
+    { invalidate: [['service-provider-bills'], ['payouts'], agencyReportingKeys.finance] },
   );
 }
 

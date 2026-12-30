@@ -75,12 +75,13 @@ class AccountDeletionReminderNotification extends Notification implements Should
         return (new MailMessage)
             ->subject(__('notifications.account_deletion_reminder.subject', ['days' => $daysRemaining]))
             ->greeting(__('notifications.account_deletion_reminder.greeting'))
-            ->line(__('notifications.account_deletion_reminder.intro', [
+            // TCK-3908 — décidée par la plateforme : « si vous changez d'avis » ne s'adresse pas à qui n'a rien demandé.
+            ->line(__('notifications.account_deletion_reminder.'.($this->request->decidedByPlatform() ? 'intro_decided' : 'intro'), [
                 'days' => $daysRemaining,
                 'date' => $scheduledFor,
             ]))
             ->action(__('notifications.account_deletion_reminder.action'), $cancelUrl)
-            ->line(__('notifications.account_deletion_reminder.ignore'))
+            ->line(__('notifications.account_deletion_reminder.'.($this->request->decidedByPlatform() ? 'ignore_decided' : 'ignore')))
             ->salutation(__('notifications.salutation'));
     }
 

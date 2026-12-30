@@ -36,10 +36,15 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/context/AuthContext';
 import { PIPELINE_QUERY_KEY } from '@/hooks/pipelineKeys';
+import { useCleIdempotence } from '@/hooks/useCleIdempotence';
+import { useFocusDemande } from '@/hooks/useFocusDemande';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { codeMetierDe } from '@/lib/api';
 import { cleDeLEntree, entreesDesPages, filtreDeLURL, FILTRES_DU_FIL, PARAMETRE_DU_FILTRE, pageSuivante, requeteAvecFiltre, typesDuFiltre, type CleDeFiltre } from '@/lib/crm/fil-du-client';
+import { rendreFocalisable } from '@/lib/focus-de-ligne';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { AGENT_CRM_QUERY_KEY } from '@/lib/queries/agent-crm';
+import { relecturesDUneTache } from '@/lib/queries/relectures-des-taches';
 import { createCustomerNote } from '@/lib/queries/customers';
 import { FIL_QUERY_KEY, fetchCustomerTimeline, type EntreeDuFil, type NoteDuFil, type ReservationDuFil, type VisiteDuFil } from '@/lib/queries/customer-timeline';
 import { createCustomerTask } from '@/lib/queries/pipeline';
@@ -315,28 +320,32 @@ function SaisieDuFil({ customer, demande }: { readonly customer: CustomerDetail;
   // `envoi.isPending` à faux, le rendu n'étant pas encore passé : la référence, elle, est posée
   // AVANT `mutate` et relue aussitôt (contre-vérification de TCK-2589, 2 POST mesurés).
   const enVol = useRef(false);
+  // TCK-4097 (ADR-0072) — la même note renvoyée après une réponse perdue ne s'écrit pas deux fois.
+  const idempotence = useCleIdempotence();
 
   const envoi = useMutation({
     mutationFn: async ({ m, corps, epinglee }: { readonly m: Mode; readonly corps: string; readonly epinglee: boolean }) => {
       if (m === 'tache') await createCustomerTask(token ?? '', customer.id, { title: corps });
-      else await createCustomerNote(token ?? '', customer.id, corps, epinglee);
+      else await createCustomerNote(token ?? '', customer.id, corps, epinglee, undefined, idempotence.cle());
       return m;
     },
-    onSuccess: (m, { epinglee }) => {
-      setTexte('');
-      setEpingler(false);
-      // Le journal du tiroir du pipeline compte notes et tâches (TCK-2093) : il se relit aussi.
-      void queryClient.invalidateQueries({ queryKey: AGENT_CRM_QUERY_KEY.activity(customer.id) });
-      // La tâche créée entre au fil (d1 a) : il se relit dans les deux modes.
-      void queryClient.invalidateQueries({ queryKey: FIL_QUERY_KEY.tout(customer.id) });
+    onSuccess: (m, { corps, epinglee }) => {
+      if (m === 'note') idempotence.apres({ ok: true });
+      // P378.03 (TCK-4078) — la note suivante, commencée pendant l'envoi, reste.
+      setTexte((courant) => (courant.trim() === corps ? '' : courant));
+      setEpingler((courant) => (epinglee ? false : courant));
       if (m === 'tache') {
-        void queryClient.invalidateQueries({ queryKey: PIPELINE_QUERY_KEY.customerTasks(customer.id) });
+        for (const queryKey of relecturesDUneTache(customer.id)) void queryClient.invalidateQueries({ queryKey });
       } else {
+        // Le journal du tiroir du pipeline compte les notes (TCK-2093) : il se relit avec le fil.
+        void queryClient.invalidateQueries({ queryKey: AGENT_CRM_QUERY_KEY.activity(customer.id) });
+        void queryClient.invalidateQueries({ queryKey: FIL_QUERY_KEY.tout(customer.id) });
         void queryClient.invalidateQueries({ queryKey: PIPELINE_QUERY_KEY.customerNotes(customer.id) });
         // Les épinglées sont lues par la page : elle se relit.
         if (epinglee) router.refresh();
       }
     },
+    onError: (e) => idempotence.apres({ ok: false, code: codeMetierDe(e) }),
     onSettled: () => {
       enVol.current = false;
     },
@@ -486,6 +495,21 @@ export function FilDuClient({
     enabled: !!token,
   });
   const entrees = entreesDesPages(fil.data?.pages);
+  const liste = useRef<HTMLOListElement>(null);
+  const demanderLeFocus = useFocusDemande();
+  // P306.06 — « Voir plus » garde le focus ; quand il épuise le fil, il le donne à la première entrée ajoutée : son
+  // lien, ou la ligne elle-même, toutes les entrées n'ayant pas de contrôle.
+  const voirPlus = (bouton: HTMLElement) => {
+    const rang = entrees.length;
+    const auClavier = document.activeElement === bouton;
+    void fil.fetchNextPage().then((r) => {
+      if (!auClavier || r.hasNextPage) return;
+      demanderLeFocus(() => {
+        const ajoutee = liste.current?.children[rang] as HTMLElement | undefined;
+        return ajoutee ? (ajoutee.querySelector('a') ?? rendreFocalisable(ajoutee)) : null;
+      }, bouton);
+    });
+  };
 
   let corps: ReactNode;
   if (fil.isPending) {
@@ -506,13 +530,13 @@ export function FilDuClient({
   } else {
     corps = (
       <>
-        <ol data-slot="entrees-du-fil">
+        <ol ref={liste} data-slot="entrees-du-fil">
           {entrees.map((e, i) => (
             <Entree key={cleDeLEntree(e)} entree={e} dernier={i === entrees.length - 1 && !fil.hasNextPage} />
           ))}
         </ol>
         {fil.hasNextPage ? (
-          <Button type="button" variant="outline" className="mt-4 w-full" disabled={fil.isFetchingNextPage} onClick={() => void fil.fetchNextPage()}>
+          <Button type="button" variant="outline" className="mt-4 w-full" enAttente={fil.isFetchingNextPage} onClick={(e) => voirPlus(e.currentTarget)}>
             {fil.isFetchingNextPage ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
             {t('voirPlus')}
           </Button>

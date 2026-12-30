@@ -59,6 +59,19 @@ describe('<PropertyEntryCost>', () => {
     expect(screen.getByText('0,5 mois')).toBeInTheDocument();
   });
 
+  it.each([[null, false], [0, false], [null, true]])('avance %s (compact : %s) : la ligne dit « premier mois », que le total compte (TCK-3861)', (avance, compact) => {
+    render(
+      withIntl(
+        <PropertyEntryCost
+          currency="XOF"
+          compact={compact}
+          entryCost={{ advance_months: avance, deposit_months: 2, agency_fee_months: null, monthly_charges: null, total: 900_000 }}
+        />,
+      ),
+    );
+    expect(screen.getByText('Avance').nextElementSibling).toHaveTextContent('premier mois');
+  });
+
   it('`null` : le bloc est absent, pas affiché à zéro', () => {
     const { container } = render(withIntl(<PropertyEntryCost currency="XOF" entryCost={null} />));
     expect(container).toBeEmptyDOMElement();

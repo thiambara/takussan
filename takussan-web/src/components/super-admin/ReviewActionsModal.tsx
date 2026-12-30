@@ -53,15 +53,18 @@ const LIBELLE_DEROGATION = {
   max_branches: 'branches',
 } as const;
 
-type Derogation = { readonly libelle: 'fee' | 'listings' | 'agents' | 'branches'; readonly valeur: number };
+type Derogation = { readonly libelle: 'fee' | 'cap' | 'listings' | 'agents' | 'branches'; readonly valeur: number };
 
 function derogationsDe(erreur: ApiError): Derogation[] {
   if (erreur.codeMetier !== CODE_DEROGATIONS) return [];
-  const corps = erreur.data as { overrides?: { platform_fee_pct?: unknown; limits?: unknown } };
+  const corps = erreur.data as { overrides?: { platform_fee_pct?: unknown; platform_fee_cap_xof?: unknown; limits?: unknown } };
   if (!corps.overrides) return [];
   const liste: Derogation[] = [];
   if (typeof corps.overrides.platform_fee_pct === 'number') {
     liste.push({ libelle: 'fee', valeur: corps.overrides.platform_fee_pct });
+  }
+  if (typeof corps.overrides.platform_fee_cap_xof === 'number') {
+    liste.push({ libelle: 'cap', valeur: corps.overrides.platform_fee_cap_xof });
   }
   const limites = corps.overrides.limits;
   if (limites && typeof limites === 'object') {

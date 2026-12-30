@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Base\Controller;
 use App\Http\Requests\Api\Admin\RecordRadarOutreachOutcomeRequest;
+use App\Http\Requests\Api\Admin\SettleRadarConsentRequest;
 use App\Http\Requests\Api\Admin\StoreRadarConsentReplyRequest;
 use App\Http\Requests\Api\Admin\StoreRadarOutreachRequest;
 use App\Http\Requests\Api\Admin\UpdateRadarOutreachRequest;
 use App\Http\Resources\Api\Admin\RadarConsentResource;
 use App\Http\Resources\Api\Admin\RadarOutreachResource;
 use App\Models\RadarAdvertiser;
+use App\Models\RadarConsent;
 use App\Models\RadarOutreach;
 use App\Services\Radar\RadarConsentWorkflow;
 use App\Services\Radar\RadarOutreachWorkflow;
@@ -58,7 +60,7 @@ class RadarOutreachController extends Controller
         $consent = $workflow->depositReply($outreach, $request->captures(), $request->user());
 
         return $this->json([
-            'data' => (new RadarConsentResource($consent->load(['confirmer:id,first_name,last_name,username', 'media'])))->resolve($request),
+            'data' => (new RadarConsentResource($consent->load(['confirmer:id,first_name,last_name,username', 'settler:id,first_name,last_name,username', 'media'])))->resolve($request),
         ], 201);
     }
 
@@ -66,6 +68,12 @@ class RadarOutreachController extends Controller
     public function outcome(RecordRadarOutreachOutcomeRequest $request, RadarOutreach $outreach, RadarConsentWorkflow $workflow): JsonResponse
     {
         return $this->card($request, $workflow->recordOutcome($outreach, $request->outcome(), $request->reason(), $request->user()));
+    }
+
+    /** 200 : le message de la réponse tranchée (TCK-3191) — « lue, sans suite » ou STOP, sur un message déjà clos. */
+    public function settle(SettleRadarConsentRequest $request, RadarConsent $consent, RadarConsentWorkflow $workflow): JsonResponse
+    {
+        return $this->card($request, $workflow->settleReply($consent, $request->decision(), $request->reason(), $request->user()));
     }
 
     private function card(Request $request, RadarOutreach $outreach): JsonResponse
@@ -81,6 +89,7 @@ class RadarOutreachController extends Controller
             'followUpOf:id,outcome',
             'creator:id,first_name,last_name,username',
             'consents.confirmer:id,first_name,last_name,username',
+            'consents.settler:id,first_name,last_name,username',
             'consents.media',
         ]));
     }

@@ -87,6 +87,7 @@ beforeEach(() => {
   replace.mockReset();
   push.mockReset();
   etat.params = '';
+  reponseSuppression = () => new Response(null, { status: 204 });
   recherches = [recherche(7, 'Dakar'), recherche(8, 'Thiès', { notification_frequency: 'off', alert_channels: [] })];
   favoris = { status: 200, corps: { data: [], meta: { current_page: 1, last_page: 1, per_page: 24, total: 0 } } };
   vi.stubGlobal(
@@ -194,6 +195,31 @@ describe('TCK-2618 — rien ne se perd de `/app/saved-searches` (`SavedSearchesL
     await monter('recherches');
     const l = (await screen.findAllByTestId('recherche-suivie'))[0];
     expect(l).toHaveTextContent('Équipements : Piscine, Hammam maison');
+  });
+
+  it('P306.04 — supprimer : le focus va au lien de la recherche voisine, puis au bouton de l’état vide ; la phrase est lue', async () => {
+    const user = userEvent.setup();
+    await monter('recherches');
+    await waitFor(() => expect(ligne('Dakar')).toBeInTheDocument());
+    const supprimer = (nom: string) => within(ligne(nom)).getByRole('button', { name: T.deleteAria.replace('{name}', nom) });
+    const suppressions = () => appels.filter((a) => a.method === 'DELETE');
+    reponseSuppression = () => {
+      recherches = recherches.slice(1);
+      return new Response(null, { status: 204 });
+    };
+
+    supprimer('Dakar').focus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(within(ligne('Thiès')).getByRole('link', { name: /Thiès/ })).toHaveFocus());
+    expect(screen.queryAllByText('Dakar')).toHaveLength(0);
+    expect(screen.getByText('Recherche supprimée').closest('[role="status"]')).not.toBeNull();
+    expect(suppressions()).toHaveLength(1);
+
+    supprimer('Thiès').focus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(screen.getByRole('link', { name: fr.favorites.suivi.recherches.videCta })).toHaveFocus());
+    expect(suppressions()).toHaveLength(2);
+    expect(screen.getByText('Recherche supprimée')).toBeInTheDocument();
   });
 
   it('P210-03 — une suppression refusée se dit sur SA ligne, qui reste ; un nouvel essai efface le message', async () => {

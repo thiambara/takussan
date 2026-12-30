@@ -7,9 +7,13 @@ import { Button } from '@/components/ui/button';
 import {
   cancelAccountDeletionAction,
   getAccountDeletionRequestAction,
+  getAgencesQuiFermentAction,
+  getSommesDuesAuCompteAction,
+  getVoieDuCodeDeSuppressionAction,
 } from '@/app/actions/account-deletion';
 import { AccountDeletionDialog } from './AccountDeletionDialog';
-import type { AccountDeletionRequest } from '@/lib/account-deletion';
+import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import type { AccountDeletionRequest, AgenceQuiFerme, SommeDueAuCompte, VoieDuCode } from '@/lib/account-deletion';
 
 interface Props {
   twoFactorEnabled: boolean;
@@ -33,14 +37,17 @@ export function AccountDeletionSection({ twoFactorEnabled, hasUsablePassword }: 
   const t = useTranslations('account.deletion.section');
   const tDialog = useTranslations('account.deletion.dialog');
   const tBanner = useTranslations('account.deletion.banner');
+  const fmt = useFormatteurs();
   const router = useRouter();
 
   const [request, setRequest] = useState<AccountDeletionRequest | null | undefined>(undefined);
   // TCK-1994 (P172.05) — une lecture en échec n'est pas « aucune demande » : elle proposerait de
-  // demander la suppression à un compte qui l'a peut-être déjà programmée (et une nouvelle demande
-  // la reprogramme). Le message de l'action s'affiche, sans bouton.
+  // demander la suppression à un compte qui l'a peut-être déjà programmée. Le message de l'action s'affiche, sans bouton.
   const [erreurLecture, setErreurLecture] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+  const [agencesQuiFerment, setAgencesQuiFerment] = useState<AgenceQuiFerme[]>([]);
+  const [sommesDues, setSommesDues] = useState<SommeDueAuCompte[]>([]);
+  const [voieDuCode, setVoieDuCode] = useState<VoieDuCode | null>(null);
   const [pending, startTransition] = useTransition();
 
   useEffect(() => {
@@ -55,6 +62,25 @@ export function AccountDeletionSection({ twoFactorEnabled, hasUsablePassword }: 
       cancelled = true;
     };
   }, []);
+
+  /** P318.05 (TCK-3680) — relu à chaque ouverture ; une lecture en échec n'affiche rien et ne retient pas le parcours. */
+  function ouvrir() {
+    setOpen(true);
+    getAgencesQuiFermentAction().then(
+      (lues) => setAgencesQuiFerment(lues.ok ? lues.data : []),
+      () => setAgencesQuiFerment([]),
+    );
+    getSommesDuesAuCompteAction().then(
+      (lues) => setSommesDues(lues.ok ? lues.data : []),
+      () => setSommesDues([]),
+    );
+    // P339.07 (TCK-4013) — sans réponse, l'écran ne nomme aucun canal.
+    if (hasUsablePassword) return;
+    getVoieDuCodeDeSuppressionAction().then(
+      (lue) => setVoieDuCode(lue.ok ? lue.data : null),
+      () => setVoieDuCode(null),
+    );
+  }
 
   function handleScheduled(req: AccountDeletionRequest) {
     setRequest(req);
@@ -72,6 +98,8 @@ export function AccountDeletionSection({ twoFactorEnabled, hasUsablePassword }: 
     });
   }
 
+  const decidee = request?.origin === 'platform';
+
   return (
     <div className="rounded-2xl border border-destructive/30 bg-card p-6">
       <div className="flex items-start justify-between gap-3">
@@ -87,15 +115,17 @@ export function AccountDeletionSection({ twoFactorEnabled, hasUsablePassword }: 
         </p>
       ) : request === undefined ? null : request === null ? (
         <div className="mt-4">
-          <Button type="button" variant="destructive" onClick={() => setOpen(true)}>
+          <Button type="button" variant="destructive" onClick={ouvrir}>
             {t('cta')}
           </Button>
         </div>
       ) : (
         <div className="mt-4 rounded-md border border-destructive/30 bg-destructive/10 p-4 text-destructive">
-          <p className="font-semibold">{tBanner('title')}</p>
+          <p className="font-semibold">{tBanner(decidee ? 'decidedTitle' : 'title')}</p>
           <p className="text-sm">
-            {tDialog('successBody', { days: String(request.days_remaining) })}
+            {decidee
+              ? tBanner('decidedMessage', { date: fmt.date(request.scheduled_for) })
+              : tDialog('successBody', { days: String(request.days_remaining) })}
           </p>
           <div className="mt-3">
             <Button
@@ -106,7 +136,7 @@ export function AccountDeletionSection({ twoFactorEnabled, hasUsablePassword }: 
               disabled={pending}
               className="border-destructive/40 text-destructive hover:bg-destructive/10"
             >
-              {tBanner('cancel')}
+              {tBanner(decidee ? 'decidedCancel' : 'cancel')}
             </Button>
           </div>
         </div>
@@ -117,6 +147,9 @@ export function AccountDeletionSection({ twoFactorEnabled, hasUsablePassword }: 
         onOpenChange={setOpen}
         twoFactorEnabled={twoFactorEnabled}
         hasUsablePassword={hasUsablePassword}
+        agencesQuiFerment={agencesQuiFerment}
+        sommesDues={sommesDues}
+        voieDuCode={voieDuCode}
         onScheduled={handleScheduled}
       />
     </div>

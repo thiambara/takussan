@@ -17,10 +17,12 @@ use App\Models\Enums\CustomerNoteKind;
 use App\Models\Enums\CustomerPipelineStage;
 use App\Models\Enums\RentPeriod;
 use App\Models\Profiles\AgentProfile;
+use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
 use App\Models\PropertyContactLead;
 use App\Models\RoleDelegation;
 use App\Models\User;
+use App\Rules\PersonnelDeLAgence;
 use App\Services\Crm\CustomerDuplicateDetector;
 use App\Services\Membership\AdminsDeLAgence;
 use App\Services\Membership\MembershipCapabilityResolver;
@@ -28,6 +30,7 @@ use App\Services\Model\CustomerService;
 use App\Services\Model\NotificationService;
 use App\Services\Notifications\ContactSansCompte;
 use App\Services\Property\PrimaryPropertyContact;
+use App\Services\Radar\RadarMandateTakeBack;
 use App\Support\Logging\SafeExceptionContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -45,10 +48,11 @@ use Illuminate\Support\Facades\Log;
  * ## Le destinataire (contrainte 1)
  *
  * {@see PrimaryPropertyContact::for()} reste la seule règle. À défaut, les **admins de l'agence du
- * bien**, puis son personnel qui lit toute la boîte (`crm.view_all`, passe 2 n3) ; à défaut — pas d'agence, ou une agence sans admin actif ni contact joignable —, la
+ * bien** qui peuvent la lire, puis ses agents qui le peuvent ({@see self::leadRecipientsFor()}, TCK-3439) ; à défaut — pas d'agence, ou personne qui la lise —, la
  * demande est refusée — **409 `lead.contact_unavailable`, avant toute écriture** : une piste que
  * personne ne lira n'est pas une piste, c'est une promesse non tenue au visiteur (décision de la
- * session après la vérification adverse, m3 : jamais de 201 pour une demande que personne ne lira). La même règle sert la demande de visite (`VisitNotifier`).
+ * session après la vérification adverse, m3 : jamais de 201 pour une demande que personne ne lira). La demande de visite suit
+ * {@see self::recipientsFor()} : tout le personnel la traite, sans capacité `crm.*`.
  */
 class ContactLeadService
 {
@@ -61,8 +65,9 @@ class ContactLeadService
     ) {}
 
     /**
-     * Qui reçoit une demande portant sur ce bien : le contact principal, sinon les lecteurs de
-     * l'agence ({@see self::agencyReaders()}). Vide si personne ne la lirait.
+     * Qui reçoit une demande de VISITE de ce bien : le contact principal, sinon
+     * {@see self::agencyReaders()}. Vide si personne ne la lirait. Une demande de contact suit
+     * {@see self::leadRecipientsFor()}.
      *
      * ⚠️ Suppose {@see PrimaryPropertyContact::eagerLoads()} chargés.
      *
@@ -79,7 +84,7 @@ class ContactLeadService
     }
 
     /**
-     * Qui lit la boîte d'une agence quand le bien n'a pas de contact : ses admins actifs ; à
+     * Qui reçoit les visites d'une agence quand le bien n'a pas de contact : ses admins actifs ; à
      * défaut, son personnel actif titulaire de `crm.view_all`, qui lit toute la boîte
      * (`PropertyContactLeadPolicy`).
      *
@@ -95,15 +100,57 @@ class ContactLeadService
         // Passe 3 (n3′) — la même résolution que `MembershipCapabilityResolver::isStaffAt` : une
         // délégation ACTIVE du rôle compte comme le profil. L'agence dont le seul admin était
         // délégué refusait en 409 une demande que ce délégué lit.
-        $admins = $this->agencyAdmins($agencyId)
-            ->merge($this->delegues($agencyId, AgencyRoleBaseType::AgencyAdmin))
-            ->unique('id')
-            ->values();
+        $admins = $this->adminsEtDelegues($agencyId);
         $agency = $agencyId !== null ? Agency::query()->find($agencyId) : null;
         if ($admins->isNotEmpty() || $agency === null) {
             return $admins;
         }
 
+        return $this->agentsEtDelegues($agency->id)
+            ->filter(fn (User $u) => $u->canActAt(Capability::CrmViewAll, $agency))
+            ->values();
+    }
+
+    /**
+     * TCK-3439 (P291.03) — qui reçoit une demande de CONTACT sur ce bien : le contact principal,
+     * sinon ceux de l'agence qui peuvent la LIRE. Sans contact principal, la demande n'a pas de
+     * destinataire : la règle est celle de `PropertyContactLeadPolicy::view` pour ce cas, `crm.view_all`
+     * ou `crm.assign`, admin compris. Les admins d'abord ; si aucun ne la lit, les agents.
+     *
+     * ⚠️ Suppose {@see PrimaryPropertyContact::eagerLoads()} chargés.
+     *
+     * @return Collection<int,User>
+     */
+    public function leadRecipientsFor(Property $property): Collection
+    {
+        $primary = PrimaryPropertyContact::for($property);
+        if ($primary !== null) {
+            return collect([$primary]);
+        }
+
+        $agency = $property->agency_id !== null ? Agency::query()->find($property->agency_id) : null;
+        if ($agency === null) {
+            return collect();
+        }
+
+        $lit = static fn (User $u): bool => $u->canActAt(Capability::CrmViewAll, $agency) || $u->canActAt(Capability::CrmAssign, $agency);
+        $admins = $this->adminsEtDelegues($agency->id)->filter($lit)->values();
+
+        return $admins->isNotEmpty() ? $admins : $this->agentsEtDelegues($agency->id)->filter($lit)->values();
+    }
+
+    /** @return Collection<int,User> les admins actifs et joignables, délégués du rôle compris */
+    private function adminsEtDelegues(?int $agencyId): Collection
+    {
+        return $this->agencyAdmins($agencyId)
+            ->merge($this->delegues($agencyId, AgencyRoleBaseType::AgencyAdmin))
+            ->unique('id')
+            ->values();
+    }
+
+    /** @return Collection<int,User> les agents actifs et joignables, délégués du rôle compris */
+    private function agentsEtDelegues(int $agencyId): Collection
+    {
         return AgentProfile::query()
             ->where('agency_id', $agencyId)
             ->where('status', AgentProfileStatus::Active->value)
@@ -111,7 +158,7 @@ class ContactLeadService
             ->get()
             ->pluck('user')
             ->merge($this->delegues($agencyId, AgencyRoleBaseType::Agent))
-            ->filter(fn (?User $u) => PrimaryPropertyContact::joignable($u) && $u->canActAt(Capability::CrmViewAll, $agency))
+            ->filter(fn (?User $u) => PrimaryPropertyContact::joignable($u))
             ->unique('id')
             ->values();
     }
@@ -162,16 +209,19 @@ class ContactLeadService
      */
     public function forProperty(Property $property, array $data, Request $request): PropertyContactLead
     {
-        $recipients = $this->recipientsFor($property);
-        if ($recipients->isEmpty()) {
-            $this->refuseUnavailable();
-        }
+        [$lead, $recipients] = DB::transaction(function () use ($property, $data, $request): array {
+            $property = self::relireSousVerrou($property);
+            $recipients = $this->leadRecipientsFor($property);
+            if ($recipients->isEmpty()) {
+                $this->refuseUnavailable();
+            }
 
-        $lead = PropertyContactLead::create($this->attributes($data, $request) + [
-            'property_id' => $property->id,
-            'agency_id' => $property->agency_id,
-            'recipient_user_id' => PrimaryPropertyContact::for($property)?->id,
-        ]);
+            return [PropertyContactLead::create($this->attributes($data, $request) + [
+                'property_id' => $property->id,
+                'agency_id' => $property->agency_id,
+                'recipient_user_id' => PrimaryPropertyContact::for($property)?->id,
+            ]), $recipients];
+        });
 
         $this->dispatch($lead, $recipients);
 
@@ -201,17 +251,32 @@ class ContactLeadService
      */
     public function recordClick(Property $property, ContactLeadChannel $channel, ?string $source, ?string $medium, Request $request): PropertyContactLead
     {
-        return PropertyContactLead::create([
-            'property_id' => $property->id,
-            'agency_id' => $property->agency_id,
-            'recipient_user_id' => PrimaryPropertyContact::for($property)?->id,
-            'channel' => $channel,
-            'source' => $source,
-            'medium' => $medium,
-            'locale' => app()->getLocale(),
-            'ip' => $request->ip(),
-            'user_agent' => mb_substr((string) $request->userAgent(), 0, 255), // P124.03 (TCK-1256) : en caractères, jamais au milieu d'un UTF-8
-        ]);
+        return DB::transaction(function () use ($property, $channel, $source, $medium, $request): PropertyContactLead {
+            $property = self::relireSousVerrou($property);
+
+            return PropertyContactLead::create([
+                'property_id' => $property->id,
+                'agency_id' => $property->agency_id,
+                'recipient_user_id' => PrimaryPropertyContact::for($property)?->id,
+                'channel' => $channel,
+                'source' => $source,
+                'medium' => $medium,
+                'locale' => app()->getLocale(),
+                'ip' => $request->ip(),
+                'user_agent' => mb_substr((string) $request->userAgent(), 0, 255), // P124.03 (TCK-1256) : en caractères, jamais au milieu d'un UTF-8
+            ]);
+        });
+    }
+
+    /**
+     * TCK-3239 (ADR-0079, amendement du 2026-10-30, § 3) — le bien tel qu'il est au moment d'écrire, et non au début de la
+     * requête : la reprise d'un mandat ({@see RadarMandateTakeBack}) change son espace et son titulaire, et ne réécrit que les
+     * demandes déjà en base. Le verrou partagé attend une reprise en cours ; celle qui commence attend notre commit, et voit la
+     * demande. À appeler dans une transaction.
+     */
+    private static function relireSousVerrou(Property $property): Property
+    {
+        return Property::withTrashed()->with(PrimaryPropertyContact::eagerLoads())->whereKey($property->getKey())->sharedLock()->firstOrFail();
     }
 
     public function markHandled(PropertyContactLead $lead, User $actor): PropertyContactLead
@@ -309,6 +374,7 @@ class ContactLeadService
             if (! $allowDuplicate) {
                 $this->refuseDuplicate($fresh, $actor);
             }
+            $enDouble = $this->bailleurCreeUnDoublon($fresh, $actor);
 
             [$first, $last] = self::splitName($fresh->name);
 
@@ -319,10 +385,57 @@ class ContactLeadService
                 'email' => $fresh->email,
                 'phone' => $fresh->phone,
                 'pipeline_stage' => CustomerPipelineStage::Lead->value,
-            ], $actor);
+            ], $actor, $referent = $this->referentDeLaConversion($fresh, $actor));
+            if ($enDouble) {
+                DB::afterCommit(fn () => $this->signalerLeDoublon($fresh, $customer, $actor, $referent));
+            }
 
             return $this->linkLead($fresh, $customer, $actor);
         });
+    }
+
+    /**
+     * P370.02 (TCK-4070) — qui suit la fiche née d'une demande : son destinataire s'il est du personnel, sinon le membre qui
+     * la convertit. P385.01 (TCK-4085) — convertie par le bailleur : le référent de son mandat, sinon l'agent principal du bien.
+     */
+    private function referentDeLaConversion(PropertyContactLead $lead, User $actor): ?User
+    {
+        $personnel = fn (?User $u): bool => PersonnelDeLAgence::estPersonnel($u, $lead->agency_id);
+        $membre = collect([$lead->recipient, $actor])->first($personnel);
+        if ($membre !== null || $actor->agitEnConsole()) {
+            return $membre;
+        }
+
+        $mandat = OwnerProfile::query()->where('user_id', $actor->id)->where('agency_id', $lead->agency_id)->first();
+        $referent = $mandat?->referent_agent_id !== null ? User::query()->find($mandat->referent_agent_id) : null;
+        $bien = Property::query()->with(PrimaryPropertyContact::eagerLoads())->find($lead->property_id);
+
+        return $personnel($referent) ? $referent : ($bien !== null ? PrimaryPropertyContact::collaborateurPrincipal($bien)?->user : null);
+    }
+
+    /**
+     * P385.02 (TCK-4085) — le détecteur se tait pour le bailleur, qui en ferait un oracle ({@see self::refuseDuplicate()}) :
+     * son double naissait sans que personne le sache. L'agence l'apprend, lui non.
+     */
+    private function bailleurCreeUnDoublon(PropertyContactLead $lead, User $actor): bool
+    {
+        return ! $actor->agitEnConsole()
+            && ! app(MembershipCapabilityResolver::class)->isStaffAt($actor, (int) $lead->agency_id)
+            && app(CustomerDuplicateDetector::class)->find($lead->agency_id, $lead->phone, $lead->email, $actor) !== [];
+    }
+
+    private function signalerLeDoublon(PropertyContactLead $lead, Customer $customer, User $bailleur, ?User $referent): void
+    {
+        foreach ($referent !== null ? [$referent] : AdminsDeLAgence::destinataires($lead->agency_id) as $membre) {
+            try {
+                $this->notifications->send($membre, NotificationCode::LeadConvertedTwice, [
+                    'customer' => trim($customer->first_name.' '.$customer->last_name) ?: (string) $customer->phone,
+                    'owner' => $bailleur->full_name,
+                ], NotificationTarget::of('customer', $customer->id));
+            } catch (\Throwable $e) {
+                $this->logFailure('duplicate notification failed', $lead, $e);
+            }
+        }
     }
 
     /**

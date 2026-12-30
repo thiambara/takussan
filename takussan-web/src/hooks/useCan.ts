@@ -36,6 +36,11 @@ import type { CapabilityValue } from '@/types/agency-role';
 interface MeCapabilities {
   readonly agency_id: number | null;
   readonly capabilities: readonly CapabilityValue[];
+  /**
+   * TCK-3503 (P291.01 ; ADR-0048) — ce que le compte LIT : les mêmes capacités, sauf dans une agence suspendue, où
+   * `capabilities` perd ses gestes. Absente d'une réponse d'avant TCK-3503.
+   */
+  readonly reading_capabilities?: readonly CapabilityValue[];
 }
 
 /**
@@ -59,7 +64,8 @@ export const meCapabilityKeys = {
  *
  * `staleTime` de 5 minutes : les capacités ne changent qu'à une réaffectation
  * de rôle ou à une édition de rôle, et les mutations correspondantes
- * invalident `['me','capabilities']` (cf. `agency-roles.ts`).
+ * invalident `['me','capabilities']` (cf. `agency-roles.ts`). Faites dans un autre navigateur, elles ne
+ * s'apprennent que par un refus : tout geste en 403 invalide aussi cette clé (`query-client.ts`, TCK-3168).
  */
 export function useMyCapabilities(agencyId?: number, enabled = true) {
   return useApiQuery<ApiResponse<MeCapabilities>>(
@@ -120,6 +126,17 @@ export function useCan(
   );
 
   return { can, isLoading };
+}
+
+/**
+ * TCK-3503 (P291.01 ; ADR-0048, amendement du 2026-12-24) — « l'utilisateur peut-il LIRE ce que cette capacité garde ? ».
+ * Comme {@link useCan}, sauf dans une agence suspendue, qui se lit encore. Pour les seules lectures que l'ADR nomme
+ * (reversements, rôles, dossier, relevés, tableau de bord, crédits) ; un geste se juge par `useCan`.
+ */
+export function useCanRead(capability: CapabilityValue, agencyId?: number, enabled = true): UseCanResult {
+  const { data, isLoading } = useMyCapabilities(agencyId, enabled);
+  const lues = data?.data.reading_capabilities ?? data?.data.capabilities;
+  return { can: lues?.includes(capability) ?? false, isLoading };
 }
 
 /**

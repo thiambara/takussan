@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { neufAChaqueOuverture } from '@/components/ui/neuf-a-chaque-ouverture';
 import {
   readProviderPreference,
   type GatewayPaymentType,
@@ -60,7 +61,9 @@ const PROVIDER_CURRENCY_SUPPORT: Record<GatewayProvider, (c: string) => boolean>
   lemon_squeezy: (c) => c.toUpperCase() !== 'XOF' && c.toUpperCase() !== 'XAF',
 };
 
-export function PaymentProviderPicker({
+export const PaymentProviderPicker = neufAChaqueOuverture(PaymentProviderPickerContenu);
+
+function PaymentProviderPickerContenu({
   open,
   onOpenChange,
   paymentType,
@@ -72,20 +75,7 @@ export function PaymentProviderPicker({
   const t = useTranslations('payments.gateway');
   const locale = useLocale() as Locale;
   const enDevise = (valeur: number) => formatCurrency(valeur, locale, { currency });
-  // Derive an initial preference from localStorage (set once at mount of the
-  // component instance — the parent uses `open` to mount/unmount the modal,
-  // so each open builds a fresh instance with the current preference).
-  const initialPreference = useMemo<GatewayProvider | null>(() => {
-    const remembered = readProviderPreference();
-    if (remembered) return remembered;
-    if (availableProviders && availableProviders.length > 0) return availableProviders[0];
-    return null;
-    // We deliberately exclude `availableProviders` from deps: this is the
-    // "first-paint" default; later switches are user-driven via `setSelected`.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  const [selected, setSelected] = useState<GatewayProvider | null>(initialPreference);
-  const { lancer, erreur: error, enCours } = useLancerLePaiement(paymentType, paymentId);
+  const { lancer, erreur: error, enCours } = useLancerLePaiement(paymentType, paymentId, open);
 
   const isProviderAvailable = useMemo(() => {
     return (provider: GatewayProvider): boolean => {
@@ -95,6 +85,12 @@ export function PaymentProviderPicker({
       return availableProviders.includes(provider);
     };
   }, [availableProviders, currency]);
+
+  // P356.07 — le moyen gardé ne se coche que s'il est accepté ici ; sinon, le premier que l'agence accepte.
+  const [retenu] = useState(readProviderPreference);
+  const [choisi, setSelected] = useState<GatewayProvider | null>(null);
+  const propose = retenu !== null && isProviderAvailable(retenu) ? retenu : (availableProviders?.find(isProviderAvailable) ?? null);
+  const selected = choisi ?? propose;
 
   async function handleConfirm(): Promise<void> {
     if (!selected) return;

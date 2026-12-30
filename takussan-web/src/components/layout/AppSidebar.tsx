@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useRef, useState, type ReactNode } from 'react';
+import { useId, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -88,14 +88,15 @@ const HREF_CONSOLE = '/super-admin';
 interface AppSidebarProps {
   user: User;
   className?: string;
-  onNavigate?: () => void;
+  /** Le choix d'une page : reçoit le clic quand c'est un lien, rien depuis le menu du compte. */
+  onNavigate?: (evenement?: MouseEvent<HTMLElement>) => void;
   /**
    * TCK-267 — pinned at the bottom of the sidebar (above the user footer)
    * for agency admins still on `kind = individual`. Set to `true` once the
    * agency has been promoted to `standard` so the CTA disappears for good.
    */
   agencyIsStandard?: boolean;
-  /** `true` when an upgrade request is awaiting super-admin review. */
+  /** `true` when an upgrade request is awaiting super-admin review ; `undefined` : inconnu, aucune ligne. */
   hasPendingUpgrade?: boolean;
   /**
    * TCK-2477 (ADR-0089 §2) — le type du profil actif, lu par le layout sur le cookie
@@ -855,7 +856,9 @@ export function AppSidebar({
   const showProUpgradeCard =
     user.roles.includes('agency_admin') &&
     typeof user.agency_id === 'number' &&
-    agencyIsStandard === false;
+    agencyIsStandard === false &&
+    // TCK-3510 — demande inconnue (lecture en échec) : « Passer en agence » nierait une demande déjà envoyée.
+    hasPendingUpgrade !== undefined;
 
   // Revue de TCK-2480 (I2) — épingler déplace la ligne d'un groupe à l'autre : le bouton qui avait le
   // focus est démonté, et le focus tombait sur `<body>` (WCAG 2.4.3). Le geste est appliqué par
@@ -1050,10 +1053,13 @@ export function AppSidebar({
       data-menu={modeIcones}
       className={cn(
         // TCK-2490 (ADR-0090 §1) — la colonne « Atelier » : le lin un cran sous la page (`--muted` à
-        // 45 % sur le fond de la coque), un filet à droite ; 272 px, rail de 60 px (§7).
+        // 45 % sur le fond de la coque), un filet à droite ; 17 rem (272 px), rail de 3,75 (60 px, §7).
         // TCK-2691 (C12) — le filet droit à l'encre de bord pleine, comme la maquette.
         'flex h-full flex-col border-r border-border bg-muted/45 transition-[width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none',
-        tiroir ? 'w-full border-r-0' : 'w-[272px] icones:w-[60px]',
+        tiroir ? 'w-full border-r-0' : 'w-[17rem] icones:w-[3.75rem]',
+        // TCK-3424 — sur un écran bas, la colonne entière défile : ses parties fixes ne laissaient que deux ou trois
+        // commandes au menu. `relative` : bloc conteneur des `sr-only` de l'en-tête et du pied (TCK-843).
+        'md:ecran-bas:relative md:ecran-bas:overflow-y-auto md:ecran-bas:overscroll-contain md:ecran-bas:[scrollbar-width:thin]',
         className,
       )}
     >
@@ -1100,13 +1106,14 @@ export function AppSidebar({
       {/* TCK-2478 — l'action principale du persona, puis (TCK-2490) « Aller à ». L'action est la
           seule surface de couleur primaire du menu (sa pastille) ; absente (jamais désactivée) quand
           le profil ne peut pas l'accomplir — dont l'espace suspendu (TCK-600). Elles ne défilent
-          pas : on les atteint toujours.
+          pas : on les atteint toujours. Exception (TCK-3424) : sur un écran bas (`ecran-bas`, le
+          téléphone couché), elles défilent avec la colonne entière.
           Suite de la revue adverse (a) — UN repère de navigation pour la colonne : l'action, « Aller à »,
           le tableau de bord hissé, « Aujourd'hui », le menu et « Récents ». Le tableau de bord hissé hors
           du `<nav>` échappait à qui saute au menu par les repères. La marque, la cloche et le compte, qui
           ne mènent pas dans l'espace, restent hors du repère. */}
       {edition ? <BandeauDEdition nombre={menu.epingles.length} onTerminer={() => changerEdition(false)} /> : null}
-      <nav aria-label={t('navLabel')} className="flex min-h-0 flex-1 flex-col">
+      <nav aria-label={t('navLabel')} className="flex min-h-0 flex-1 flex-col md:ecran-bas:flex-[1_0_auto]">
         {/* TCK-2619 — en édition, la colonne ne montre que ce qui s'épingle (maquette « Menu (tiroir) »,
             bureau) : ni l'action, ni « Aller à », ni « Aujourd'hui », ni « Démarrer », ni « Récents ». */}
         {!edition && ((action && IconeAction) || onOuvrirPalette || tableauEnTete) ? (
@@ -1154,7 +1161,7 @@ export function AppSidebar({
             défile (« Aujourd'hui », le menu, « Récents ») ; barre de défilement fine. */}
         <div
           data-slot="defilement"
-          className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-3 pt-1 [scrollbar-width:thin]"
+          className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-3 pt-1 [scrollbar-width:thin] md:ecran-bas:flex-[1_0_auto] md:ecran-bas:overflow-y-visible"
         >
           {/* TCK-2490 (ADR-0090 §3) — ce qui attend une réponse, HORS du menu (`data-slot="menu"`) : le
               menu ne bouge jamais selon un compteur. Rien n'est rendu quand rien n'attend. */}
@@ -1242,7 +1249,7 @@ export function AppSidebar({
         ) : null}
         {showProUpgradeCard ? (
           <div className={reductible ? 'icones:hidden' : undefined}>
-            <ProUpgradeCard pending={Boolean(hasPendingUpgrade)} onNavigate={onNavigate} />
+            <ProUpgradeCard pending={hasPendingUpgrade} onNavigate={onNavigate} />
           </div>
         ) : null}
         {/* Revue de TCK-2478 — la console suit le RÔLE, pas le persona : un super-admin dont le profil

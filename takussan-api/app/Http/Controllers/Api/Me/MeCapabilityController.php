@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Me;
 
 use App\Http\Controllers\Base\Controller;
 use App\Models\Agency;
+use App\Models\Enums\AgencyStatus;
 use App\Models\Enums\Capability;
 use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\AgentProfile;
@@ -64,10 +65,20 @@ class MeCapabilityController extends Controller
             $this->resolver->filterAllowed($user, Capability::cases(), $agency),
         );
 
+        // TCK-3503 (P291.01 ; ADR-0048, amendement du 2026-12-24) — ce qui se LIT. Les deux questions n'ont de
+        // réponse différente que dans une agence suspendue : la seconde passe ne se paie que là.
+        $lisibles = $agency?->status === AgencyStatus::Suspended
+            ? array_map(
+                static fn (Capability $capability): string => $capability->value,
+                $this->resolver->filterAllowed($user, Capability::cases(), $agency, enLecture: true),
+            )
+            : $granted;
+
         return $this->json([
             'data' => [
                 'agency_id' => $agency?->id,
                 'capabilities' => $granted,
+                'reading_capabilities' => $lisibles,
             ],
         ]);
     }

@@ -270,6 +270,7 @@ export function FileDesConversations() {
         <EtatDeLecture
           chargement={false}
           erreur={lecture.error}
+          donnee={lecture.data}
           onRetry={() => void lecture.refetch()}
           quoi="liste"
           vide={fils.length === 0 && (meta?.current_page ?? 1) === 1}

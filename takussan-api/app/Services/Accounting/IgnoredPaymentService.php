@@ -3,6 +3,7 @@
 namespace App\Services\Accounting;
 
 use App\Models\Agency;
+use App\Models\BankStatementLine;
 use App\Models\BookingPayment;
 use App\Models\Enums\IgnoredPaymentReason;
 use App\Models\Enums\PaymentStatus;
@@ -19,7 +20,7 @@ use Illuminate\Support\Facades\DB;
  *
  * **Rien d'autre ne change** : le paiement n'est ni écrit ni touché (aucun `update`, aucun `touch`,
  * donc aucun observateur), ni sa quittance, ni un reversement, ni un solde. Seule la ligne de
- * `reconciliation_ignored_payments` naît ou disparaît, et chaque geste est journalisé SUR LE
+ * `reconciliation_ignored_payments` naît ou disparaît (et la ligne de banque proposée se libère, TCK-3198), et chaque geste est journalisé SUR LE
  * PAIEMENT (`payment_ignored`, `payment_unignored`) : qui, quand, motif. Le classement qui en
  * découle est lu par {@see ReconciliationOverviewService::paidInPeriod()}.
  */
@@ -55,6 +56,7 @@ final class IgnoredPaymentService
             ->where("{$table}.status", PaymentStatus::Paid->value)
             ->whereNotNull("{$table}.paid_at")
             ->whereNull("{$table}.bank_reconciled_at")
+            ->where("{$table}.received_by_landlord", false)
             ->whereRaw('NOT '.ReconciliationOverviewService::gatewaySettledSql($table))
             ->when($payment instanceof LeasePayment, fn (Builder $q) => $q->exceptDepositRefunds())
             ->exists();
@@ -70,7 +72,7 @@ final class IgnoredPaymentService
                 abort_code(404, 'reconciliation.payment_not_found');
             }
 
-            if (ReconciliationIgnoredPayment::query()->where('payable_type', $payment::class)->where('payable_id', $payment->getKey())->exists()) {
+            if (ReconciliationIgnoredPayment::covers($payment)) {
                 abort_code(422, 'reconciliation.payment_already_ignored');
             }
 
@@ -85,7 +87,12 @@ final class IgnoredPaymentService
                 'reason' => $reason,
                 'note' => $note,
                 'ignored_by_id' => $caller->id,
+                'released_lines' => BankStatementLine::propositionsSur($payment) ?: null,
             ]);
+
+            // TCK-3198 (P258.08) — la ligne de banque qui lui était proposée redevient libre : elle restait
+            // `suggested`, et « Confirmer les N » le rapprochait. Celle de sa pénalité payée seule reste.
+            BankStatementLine::libererLesPropositionsSur($payment);
 
             activity($this->logName($payment))
                 ->causedBy($caller)
@@ -101,8 +108,16 @@ final class IgnoredPaymentService
     public function unignore(ReconciliationIgnoredPayment $row, User $caller): void
     {
         DB::transaction(function () use ($row, $caller): void {
-            $payment = $row->payable;
-            $row->delete();
+            // Le paiement d'abord, comme `ignore()` et `ReconciliationManager` ; puis le geste, défait une seule fois.
+            $payment = $row->payable()->lockForUpdate()->first();
+            if (ReconciliationIgnoredPayment::query()->whereKey($row->id)->delete() === 0) {
+                return;
+            }
+
+            // TCK-4096 — la ligne de banque qui lui était proposée lui revient, si rien n'a changé entre-temps.
+            if ($payment !== null && $row->released_lines !== null && $this->isToReconcile($payment)) {
+                BankStatementLine::rendreLesPropositions($payment, $row->released_lines);
+            }
 
             if ($payment !== null) {
                 activity($this->logName($payment))

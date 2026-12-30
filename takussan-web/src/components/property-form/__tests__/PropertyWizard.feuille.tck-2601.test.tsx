@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 
 /**
  * TCK-2601 — la feuille de compte de l'assistant CONNECTÉ : « Publier » l'ouvre quand il manque
@@ -77,6 +78,7 @@ const compte = vi.hoisted(() => ({
   setUser: vi.fn(),
   refreshUser: vi.fn(async () => undefined),
 }));
+vi.mock('@/hooks/useProfiles', async () => (await import('@/test/espaces-du-compte')).SANS_ESPACE);
 vi.mock('@/context/AuthContext', () => ({
   useAuth: () => ({ user: compte.user, setUser: compte.setUser, refreshUser: compte.refreshUser }),
 }));
@@ -106,7 +108,7 @@ const AWA = {
 async function allerAuBout(donnees: Record<string, unknown> = COMPLET) {
   brouillon.etat.draft = { step: 5, data: donnees };
   const user = userEvent.setup();
-  render(withIntl(<PropertyWizard />));
+  render(avecRequetes(withIntl(<PropertyWizard />)));
   await screen.findByRole('progressbar', { value: { text: 'Étape 6 sur 6' } });
   return user;
 }
@@ -137,7 +139,7 @@ describe('PropertyWizard — la feuille de compte (TCK-2601)', () => {
     await user.click(screen.getByRole('button', { name: 'Publier l’annonce' }));
 
     await waitFor(() => expect(routeur.push).toHaveBeenCalledWith('/app/properties/42'));
-    expect(pub.publier).toHaveBeenCalledWith(42, { acceptTerms: true });
+    expect(pub.publier).toHaveBeenCalledWith(42, { acceptTerms: true }, null);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
@@ -323,7 +325,7 @@ describe('PropertyWizard — la feuille de compte (TCK-2601)', () => {
   });
 
   it('l’étape Finition ne saisit plus rien : les numéros vérifiés et la phrase des CGU seulement', async () => {
-    compte.user = { ...AWA, phone_verified_at: null, terms_accepted_at: null, secondary_phone: '+221780000902', secondary_phone_verified_at: '2026-10-02T00:00:00Z' };
+    compte.user = { ...AWA, phone_verified_at: null, terms_accepted_at: null, secondary_phone: '+221780000902', secondary_phone_verified_at: '2026-10-02T00:00:00Z', secondary_phone_on_listings: true };
     await allerAuBout();
 
     const bloc = screen.getByTestId('coordonnees-publication');

@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { useMesPaiements } from '@/lib/navigation/mes-paiements';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { Button } from '@/components/ui/button';
 
@@ -11,13 +12,13 @@ import { useCancelEarlyTermination } from '@/lib/queries/leases';
 import type { Lease } from '@/types/lease';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 
+import { RenoncerALIndemnite } from './fiche/RenoncerALIndemnite';
+
 interface EarlyTerminationBannerProps {
   readonly lease: Lease;
   /**
-   * Allows hiding the cancel button when the viewer doesn't have authority
-   * (e.g. the tenant on a flow opened by the agent). Defaults to true so
-   * the page can render the banner unconditionally and let the API enforce
-   * the hard rule.
+   * `abilities.cancel_early_termination` : chaque partie n'annule que sa propre demande, l'agence la
+   * sienne et celle du bailleur (TCK-3902). L'API en juge ; le bandeau la suit.
    */
   readonly canCancel?: boolean;
   /**
@@ -51,15 +52,18 @@ function daysFromTodayTo(iso: string): number {
  */
 export function EarlyTerminationBanner({ lease, canCancel = true, locataire = false }: EarlyTerminationBannerProps) {
   const t = useTranslations('lease.early_termination');
+  const vente = lease.type === 'sale'; // TCK-3780 — une vente s'annule, et se maintient.
   const fmt = useFormatteurs();
+  const mesPaiements = useMesPaiements();
   const messageErreur = useMessageErreurApi();
   const cancel = useCancelEarlyTermination(lease.id);
   const toast = useToast();
   const [confirmingCancel, setConfirmingCancel] = useState(false);
+  const [renonce, setRenonce] = useState(false);
   // TCK-1365 (P131.03) — rien ne lit `?invoice=` : l'équipe va à l'onglet des factures, le client à
   // sa page de paiements (`CustomerPayments`, qui ignore `tab`), où la pénalité est une somme due.
   const lienFacture =
-    locataire ? '/app/payments' : '/app/payments?tab=invoices';
+    locataire ? mesPaiements.href : '/app/payments?tab=invoices';
 
   const remaining = useMemo(() => {
     if (!lease.early_termination_effective_date) return null;
@@ -75,13 +79,13 @@ export function EarlyTerminationBanner({ lease, canCancel = true, locataire = fa
     try {
       await cancel.mutateAsync();
       toast.add({
-        title: t('cancelled_toast_title'),
-        description: t('cancelled_toast_body'),
+        title: t(vente ? 'sale.cancelled_toast_title' : 'cancelled_toast_title'),
+        description: t(vente ? 'sale.cancelled_toast_body' : 'cancelled_toast_body'),
         type: 'success',
       });
     } catch (err) {
       toast.add({
-        title: t('cancel_failed_title'),
+        title: t(vente ? 'sale.cancel_failed_title' : 'cancel_failed_title'),
         description: messageErreur(err, t('error_generic')),
         type: 'error',
       });
@@ -98,7 +102,7 @@ export function EarlyTerminationBanner({ lease, canCancel = true, locataire = fa
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <p className="text-xs font-semibold uppercase tracking-wide text-warning">
-            {t('banner_eyebrow')}
+            {t(vente ? 'sale.banner_eyebrow' : 'banner_eyebrow')}
           </p>
           <h3 className="text-base font-semibold">
             {remaining !== null && remaining > 0
@@ -108,6 +112,11 @@ export function EarlyTerminationBanner({ lease, canCancel = true, locataire = fa
           <p className="text-sm text-warning">
             {t('banner_effective', { date: fmt.date(lease.early_termination_effective_date) })}
           </p>
+          {lease.early_termination_requested_by_party ? (
+            <p className="text-sm text-warning">
+              {t(`${vente ? 'sale.' : ''}banner_requested_by.${lease.early_termination_requested_by_party}`)}
+            </p>
+          ) : null}
         </div>
 
         {canCancel && cancellationOpen && (
@@ -132,7 +141,7 @@ export function EarlyTerminationBanner({ lease, canCancel = true, locataire = fa
                   }}
                   disabled={cancel.isPending}
                 >
-                  {cancel.isPending ? t('submitting') : t('confirm_cancel')}
+                  {cancel.isPending ? t('submitting') : t(vente ? 'sale.confirm_cancel' : 'confirm_cancel')}
                 </Button>
               </>
             ) : (
@@ -142,7 +151,7 @@ export function EarlyTerminationBanner({ lease, canCancel = true, locataire = fa
                 type="button"
                 onClick={() => setConfirmingCancel(true)}
               >
-                {t('banner_cancel_request')}
+                {t(vente ? 'sale.banner_cancel_request' : 'banner_cancel_request')}
               </Button>
             )}
           </div>
@@ -158,6 +167,16 @@ export function EarlyTerminationBanner({ lease, canCancel = true, locataire = fa
             <dd className="mt-0.5 font-semibold">
               {fmt.nombre(lease.early_termination_penalty_amount)} {lease.currency}
             </dd>
+            {/* P355.02 — l'indemnité abandonnée, ou le geste qui l'abandonne (`abilities.waive_exit_penalty`). */}
+            {lease.early_termination_penalty_waived_at ? (
+              <dd className="mt-0.5 text-xs">{t('penalty_waived', { date: fmt.date(lease.early_termination_penalty_waived_at) })}</dd>
+            ) : lease.abilities?.waive_exit_penalty === true ? (
+              <dd className="mt-2">
+                <Button variant="outline" size="sm" type="button" onClick={() => setRenonce(true)}>
+                  {t('waive.cta')}
+                </Button>
+              </dd>
+            ) : null}
           </div>
         )}
 
@@ -186,6 +205,7 @@ export function EarlyTerminationBanner({ lease, canCancel = true, locataire = fa
           </div>
         )}
       </dl>
+      {renonce ? <RenoncerALIndemnite lease={lease} onFermer={() => setRenonce(false)} /> : null}
     </section>
   );
 }

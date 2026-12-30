@@ -2,14 +2,17 @@
 
 namespace Tests\Feature\Crm;
 
+use App\Jobs\SendTaskDueReminders;
 use App\Models\Agency;
 use App\Models\Customer;
 use App\Models\Enums\TaskStatus;
 use App\Models\Property;
 use App\Models\Task;
 use App\Models\User;
+use App\Notifications\TaskDueReminderNotification;
 use App\Support\TelephoneSaisi;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Tests\ApiTestCase;
 
 /**
@@ -194,10 +197,37 @@ class TaskAuthorizationTest extends ApiTestCase
             ->assertJsonPath('code', 'task.assignee_not_staff');
         $this->assertDatabaseCount('tasks', 0);
 
-        $this->actingAsApi($landlord)->apiPost('/api/tasks', $body)->assertCreated();
+        // TCK-3884 — et il n'en hérite pas non plus : la règle de l'assigné reste celle du personnel.
+        $this->actingAsApi($landlord)->apiPost('/api/tasks', $body)->assertCreated()->assertJsonPath('data.assignee', null);
         $this->actingAsApi($this->agent)->apiPost('/api/tasks', [
             'title' => 'Moi', 'taskable_type' => Customer::class, 'taskable_id' => $this->customer()->id, 'assigned_to_id' => $this->agent->id,
         ])->assertCreated();
+    }
+
+    /**
+     * TCK-3884 (P332.01) — « Assignée à : Moi » n'envoie pas d'assigné : la tâche revient à son créateur (TCK-083), et
+     * les lectures qui partent de l'assigné la voient toutes : « Aujourd'hui », le tableau de bord, l'équipe, le rappel.
+     */
+    public function test_une_tache_sans_assigne_revient_a_son_createur_du_personnel(): void
+    {
+        $this->travelTo(now()->setTime(10, 0));
+        Notification::fake();
+        $admin = $this->member('agency_admin', $this->agency);
+        $corps = ['taskable_type' => Customer::class, 'taskable_id' => $this->customer()->id];
+        $creer = fn (array $plus) => $this->actingAsApi($this->agent)->apiPost('/api/tasks', $corps + $plus)
+            ->assertCreated()->assertJsonPath('data.assignee.id', $this->agent->id)->json('data.id');
+
+        $ceSoir = $creer(['title' => 'Rappeler', 'due_at' => now()->setTime(18, 0)->toIso8601String()]);
+        $demain = $creer(['title' => 'Relancer', 'due_at' => now()->addHours(24)->toIso8601String(), 'assigned_to_id' => null]);
+
+        $ids = fn (string $requete) => collect($this->apiGet('/api/tasks?'.$requete)->assertOk()->json('data'))->pluck('id')->sort()->values()->all();
+        $this->assertSame([$ceSoir], $ids('filter[assigned_to]=me&filter[due]=overdue,today'));
+        $this->apiGet('/api/dashboard/agent')->assertOk()->assertJsonPath('data.tasks.open', 2)->assertJsonPath('data.tasks.today', 1);
+        $this->actingAsApi($admin);
+        $this->assertSame([$ceSoir, $demain], $ids('filter[team]=1'));
+
+        (new SendTaskDueReminders)->handle();
+        Notification::assertSentTo($this->agent, TaskDueReminderNotification::class, fn ($n) => $n->task->id === $demain);
     }
 
     public function test_the_assignee_refusal_is_translated(): void

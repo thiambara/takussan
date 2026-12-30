@@ -44,7 +44,9 @@ export function AvantagesDuPassage({ offre }: AvantagesDuPassageProps) {
           <>
             <span className="font-semibold tabular-nums">{t('prix.parMois', { prix: fmt.montant(offre.monthly_price_xof, 'XOF') })}</span>{' '}
             <span className="text-muted-foreground">
-              {t('prix.suite', { taux: fmt.nombre(offre.platform_fee_pct, { maximumFractionDigits: 2 }) })}
+              {typeof offre.platform_fee_cap_xof === 'number'
+                ? t('prix.suitePlafonnee', { taux: fmt.nombre(offre.platform_fee_pct, { maximumFractionDigits: 2 }), plafond: fmt.montant(offre.platform_fee_cap_xof, 'XOF') })
+                : t('prix.suite', { taux: fmt.nombre(offre.platform_fee_pct, { maximumFractionDigits: 2 }) })}
             </span>
           </>
         ) : (

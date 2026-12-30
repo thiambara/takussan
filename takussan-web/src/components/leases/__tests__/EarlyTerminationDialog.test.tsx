@@ -68,12 +68,9 @@ function makeLease(overrides: Partial<Lease> = {}): Lease {
     payment_day: 5,
     terms: null,
     special_conditions: null,
-    guarantor_id: null,
     signed_at: '2026-01-01T00:00:00Z',
     terminated_at: null,
-    termination_reason: null,
     created_at: '2026-01-01T00:00:00Z',
-    updated_at: '2026-01-01T00:00:00Z',
     ...overrides,
   };
 }
@@ -127,6 +124,29 @@ describe('<EarlyTerminationDialog>', () => {
     expect(estimate.textContent ?? '').toMatch(/1[\s,\u202f]?200[\s,\u202f]?000/);
   });
 
+  it('sans date de fin : dit qu’aucune indemnité ne s’applique, sans promettre d’estimation (TCK-3863)', () => {
+    render(
+      withProviders(
+        <EarlyTerminationDialog
+          open
+          onOpenChange={() => {}}
+          lease={makeLease({ end_date: null, early_termination_penalty_months: 2, early_termination_penalty_applies: false })}
+        />,
+      ),
+    );
+
+    expect(screen.getByTestId('no-penalty')).toHaveTextContent('Aucune indemnité : ce bail n’a pas de date de fin, seul le préavis s’applique.');
+    expect(screen.queryByTestId('penalty-estimate')).toBeNull();
+    expect(screen.queryByText(/pénalité estimée/i)).toBeNull();
+  });
+
+  it('avec une date de fin : l’estimation, et pas cette phrase (TCK-3863)', () => {
+    render(withProviders(<EarlyTerminationDialog open onOpenChange={() => {}} lease={makeLease({ early_termination_penalty_applies: true })} />));
+
+    expect(screen.getByTestId('penalty-estimate')).toBeInTheDocument();
+    expect(screen.queryByTestId('no-penalty')).toBeNull();
+  });
+
   it('disables submit when effective_date is below the notice minimum', () => {
     render(withProviders(<EarlyTerminationDialog open onOpenChange={() => {}} lease={makeLease()} />));
 
@@ -151,5 +171,14 @@ describe('<EarlyTerminationDialog>', () => {
       reason: 'Tenant relocation',
     });
     expect(mutateAsync.mock.calls[0][0].effective_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it('sur une vente : « Annuler la vente », sans bail, ni résiliation, ni indemnité (TCK-3780)', () => {
+    render(withProviders(<EarlyTerminationDialog open onOpenChange={() => {}} lease={makeLease({ type: 'sale' })} />));
+
+    const dialogue = screen.getByRole('dialog', { name: frMessages.lease.early_termination.sale.dialog_title });
+    expect(dialogue).toHaveTextContent('Délai minimum : 30 jours');
+    expect(dialogue.textContent ?? '').not.toMatch(/\bbail\b|résiliation|préavis|pénalité/i);
+    expect(screen.queryByTestId('penalty-estimate')).toBeNull();
   });
 });

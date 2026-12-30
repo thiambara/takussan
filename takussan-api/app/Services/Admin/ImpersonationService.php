@@ -55,18 +55,23 @@ class ImpersonationService
     }
 
     /**
+     * TCK-3178 (P254.06) — une seule session ouverte par opérateur. Les lignes de l'opérateur et de la cible sont
+     * verrouillées d'abord, dans l'ordre des identifiants : deux ouvertures ensemble ne lisent plus chacune
+     * « aucune session », et une ouverture ne croise plus le blocage de la cible.
+     *
      * @return array{session: ImpersonationSession, token: string}
      */
     public function start(User $operator, User $target, string $reason): array
     {
-        $refus = $this->refusal($operator, $target);
-        abort_code_if($refus !== null, 422, 'impersonation.'.$refus);
-
-        foreach (ImpersonationSession::query()->where('impersonator_id', $operator->id)->whereNull('ended_at')->get() as $precedente) {
-            $this->stop($precedente, ImpersonationEndReason::Stopped);
-        }
-
         return DB::transaction(function () use ($operator, $target, $reason): array {
+            $target = User::query()->orderBy('id')->lockForUpdate()
+                ->findOrFail([$operator->id, $target->id])
+                ->firstOrFail('id', $target->id);
+            $refus = $this->refusal($operator, $target);
+            abort_code_if($refus !== null, 422, 'impersonation.'.$refus);
+
+            $this->closeForOperator($operator, ImpersonationEndReason::Stopped);
+
             $expiresAt = now()->addMinutes(ImpersonationSession::TTL_MINUTES);
             $jeton = $target->createToken(self::TOKEN_NAME, [self::ABILITY], $expiresAt);
 
@@ -131,7 +136,8 @@ class ImpersonationService
             return false;
         }
 
-        $this->notifierLaCible($fermee, $cause);
+        // Après la validation : appelée dans la transaction d'un autre geste, une fermeture annulée n'annonce rien.
+        DB::afterCommit(fn () => $this->notifierLaCible($fermee));
 
         return true;
     }
@@ -177,6 +183,23 @@ class ImpersonationService
     }
 
     /**
+     * TCK-3178 (P254.06) — révocation de jetons : les sessions ouvertes qu'ils portent se ferment à l'heure du geste.
+     * À appeler AVANT de supprimer les jetons, dont la suppression détache la session. Rend le nombre de sessions
+     * fermées, donc de jetons supprimés ici.
+     *
+     * @param  list<int>  $tokenIds
+     */
+    public function closeForTokens(array $tokenIds): int
+    {
+        $fermees = 0;
+        foreach (ImpersonationSession::query()->whereIn('personal_access_token_id', $tokenIds)->whereNull('ended_at')->get() as $session) {
+            $fermees += $this->stop($session, ImpersonationEndReason::TokenRevoked) ? 1 : 0;
+        }
+
+        return $fermees;
+    }
+
+    /**
      * La commande planifiée : toute session ouverte échue. Rend le nombre de sessions que cet appel
      * a fermées, sans celles qu'un `stop` concurrent a fermées depuis la sélection (TCK-2310).
      */
@@ -194,7 +217,7 @@ class ImpersonationService
         return $fermees;
     }
 
-    private function notifierLaCible(ImpersonationSession $session, ImpersonationEndReason $cause): void
+    private function notifierLaCible(ImpersonationSession $session): void
     {
         $cible = $session->target;
         if (! $cible instanceof User) {

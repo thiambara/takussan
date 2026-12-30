@@ -8,6 +8,8 @@ use App\Models\Integration;
 use App\Services\Payments\Dto\CheckoutSession;
 use App\Services\Payments\Dto\PaymentEvent;
 use App\Services\Payments\Dto\PaymentStatus;
+use App\Services\Payments\PaymentDates;
+use App\Services\Webhooks\CorpsDeWebhook;
 use App\Support\Logging\SafeExceptionContext;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -114,6 +116,12 @@ class LemonSqueezyDriver implements PaymentDriverContract
         return new PaymentStatus(PaymentStatus::PENDING, $externalId);
     }
 
+    /** Ce fournisseur n'offre pas de fermer une session ouverte (ADR-0160, point 7). */
+    public function expire(string $externalId): bool
+    {
+        return false;
+    }
+
     public function handleWebhook(Request $request): PaymentEvent
     {
         // SECURITY: the lemonsqueezy/laravel package only verifies signatures
@@ -124,6 +132,7 @@ class LemonSqueezyDriver implements PaymentDriverContract
         // the HMAC-SHA256 `X-Signature` against the integration's signing
         // secret over the raw body, exactly as the package does upstream.
         $this->verifySignature($request->getContent(), (string) $request->header('X-Signature', ''));
+        CorpsDeWebhook::exigerLisible($request);
 
         $payload = $request->all();
         $event = (string) ($payload['meta']['event_name'] ?? '');
@@ -142,11 +151,36 @@ class LemonSqueezyDriver implements PaymentDriverContract
         // CHECKOUT, la commande porte son propre id : c'est `custom_data` qui la relie au payable,
         // sous la même forme que le chemin du paquet. Le service ne l'apparie qu'à un payable initié
         // chez ce fournisseur par une intégration du propriétaire de l'autorité.
-        $customData = $attributes['first_order_item']['custom_data'] ?? $payload['meta']['custom_data'] ?? [];
-
         return new PaymentEvent(self::PROVIDER, $type, $transactionId, array_merge($this->extractFees($attributes), [
-            'custom_data' => is_array($customData) ? $customData : [],
-        ]));
+            'custom_data' => self::customData($payload),
+        ], PaymentDates::reported(self::providerAt($type, $attributes))));
+    }
+
+    /**
+     * P315.01, P315.06 — l'heure de la commande (`created_at`), ou celle de son remboursement (`refunded_at`).
+     *
+     * @param  array<string,mixed>  $attributes
+     */
+    public static function providerAt(string $type, array $attributes): ?string
+    {
+        return PaymentDates::providerInstant(match ($type) {
+            PaymentEvent::TYPE_PAID => $attributes['created_at'] ?? null,
+            PaymentEvent::TYPE_REFUNDED => $attributes['refunded_at'] ?? null,
+            default => null,
+        });
+    }
+
+    /**
+     * Ce que notre checkout a confié à Lemon Squeezy, et qu'il nous renvoie : le payable visé.
+     *
+     * @param  array<string,mixed>  $payload
+     * @return array<string,mixed>
+     */
+    public static function customData(array $payload): array
+    {
+        $customData = $payload['data']['attributes']['first_order_item']['custom_data'] ?? $payload['meta']['custom_data'] ?? [];
+
+        return is_array($customData) ? $customData : [];
     }
 
     /**

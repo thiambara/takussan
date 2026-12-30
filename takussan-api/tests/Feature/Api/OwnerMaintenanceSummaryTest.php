@@ -49,13 +49,14 @@ class OwnerMaintenanceSummaryTest extends ApiTestCase
         return $mr;
     }
 
-    private function bill(MaintenanceRequest $mr, float $amount, ServiceProviderBillStatus $status, bool $rechargeable = true): void
+    private function bill(MaintenanceRequest $mr, float $amount, ServiceProviderBillStatus $status, bool $rechargeable = true, string $currency = 'XOF'): void
     {
         ServiceProviderBill::factory()->create([
             'maintenance_request_id' => $mr->id,
             'agency_id' => $mr->property->agency_id,
             'property_id' => $mr->property_id,
             'amount' => $amount,
+            'currency' => $currency,
             'status' => $status,
             'rechargeable_to_landlord' => $rechargeable,
         ]);
@@ -102,6 +103,39 @@ class OwnerMaintenanceSummaryTest extends ApiTestCase
         $parBien = collect($data['by_property'])->keyBy('property.id');
         $this->assertSame([7, 6, 1_400_000.0], [$parBien[$villa->id]['total'], $parBien[$villa->id]['closed'], (float) $parBien[$villa->id]['charged_amount']]);
         $this->assertSame([5, 3, 121_000.0], [$parBien[$studio->id]['total'], $parBien[$studio->id]['closed'], (float) $parBien[$studio->id]['charged_amount']]);
+    }
+
+    /** TCK-3240 (P268.08) — la devise se lit sur les factures : elle était « XOF », écrit en dur. */
+    public function test_une_facture_seule_en_euros_se_lit_en_euros(): void
+    {
+        $this->bill($this->intervention($this->property(), MaintenanceStatus::Closed), 250, ServiceProviderBillStatus::Validated, currency: 'EUR');
+        Sanctum::actingAs($this->landlord);
+
+        $data = $this->getJson('/api/owner/maintenance-summary')->assertOk()->json('data');
+
+        $this->assertSame('EUR', $data['currency']);
+        $this->assertEquals(250, $data['charged_amount']);
+        $this->assertEquals(250, $data['by_property'][0]['charged_amount']);
+        $this->assertArrayNotHasKey('other_currencies', $data);
+    }
+
+    public function test_deux_devises_deux_montants(): void
+    {
+        [$villa, $studio] = [$this->property(), $this->property()];
+        $this->bill($this->intervention($villa, MaintenanceStatus::Closed), 100_000, ServiceProviderBillStatus::Validated);
+        $this->bill($this->intervention($villa, MaintenanceStatus::Closed), 250, ServiceProviderBillStatus::Paid, currency: 'EUR');
+        $this->bill($this->intervention($studio, MaintenanceStatus::Closed), 50, ServiceProviderBillStatus::Paid, currency: 'EUR');
+        Sanctum::actingAs($this->landlord);
+
+        $data = $this->getJson('/api/owner/maintenance-summary')->assertOk()->json('data');
+
+        $this->assertSame('XOF', $data['currency']);
+        $this->assertEquals(100_000, $data['charged_amount']);
+        $this->assertEquals([['currency' => 'EUR', 'charged_amount' => 300]], $data['other_currencies']);
+        $parBien = collect($data['by_property'])->keyBy('property.id');
+        $this->assertEquals([['currency' => 'EUR', 'charged_amount' => 250]], $parBien[$villa->id]['other_currencies']);
+        $this->assertEquals(0, $parBien[$studio->id]['charged_amount']);
+        $this->assertEquals([['currency' => 'EUR', 'charged_amount' => 50]], $parBien[$studio->id]['other_currencies']);
     }
 
     public function test_since_deplace_le_debut_de_la_periode(): void

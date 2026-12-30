@@ -4,13 +4,14 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
-import { Ban, Check, Clock, CloudOff, Link2Off, Loader2, Phone, Unlink, type LucideIcon } from 'lucide-react';
+import { Ban, Check, Clock, CloudOff, Link2Off, Loader2, PauseCircle, Phone, Unlink, type LucideIcon } from 'lucide-react';
 
 import { BoutonCollant } from '@/components/auth/BoutonCollant';
 import { DeclarerEntree } from '@/components/entree/CoqueDEntree';
 import { useDecalageDuClavier } from '@/components/entree/useDecalageDuClavier';
 import { Button } from '@/components/ui/button';
 import { useCurrentLocale } from '@/i18n/hooks';
+import { usePhraseOuDelai } from '@/hooks/usePhraseOuDelai';
 import { ApiError } from '@/lib/api';
 import type { InvitationFermee } from '@/lib/invitation-apercu';
 import { demanderNouvelleInvitation } from '@/lib/invitation-code';
@@ -23,7 +24,7 @@ import { BOUTON_D_INVITATION, LogoDeLAgence } from './PiecesDeLInvitation';
 /**
  * TCK-2611 (ADR-0094 § 2, § 4) — un lien qui ne s'ouvre pas le dit TOUT DE SUITE, et donne l'issue :
  * expiré (« Demander une nouvelle invitation », le numéro de l'agence s'il est public), annulé
- * (« Appeler l'agence »), déjà accepté (« Me connecter »), inconnu ou incomplet (« Aller à l'accueil »).
+ * ou suspendu (« Appeler l'agence » ; TCK-3225 : l'écran ne dit pas pourquoi), déjà accepté (« Me connecter »), inconnu ou incomplet (« Aller à l'accueil »).
  * Et un aperçu illisible (429, panne) propose de réessayer, sans rien affirmer de l'invitation.
  *
  * ⚠ **Aucun champ de saisie** (AC1) : rien à remplir pour un lien qui ne marche plus.
@@ -38,6 +39,7 @@ export type EtatDuLien = InvitationFermee['etat'] | 'inconnue' | 'incomplet' | '
 const ICONES: Readonly<Record<EtatDuLien, LucideIcon>> = {
   expiree: Clock,
   annulee: Ban,
+  suspendue: PauseCircle,
   acceptee: Check,
   inconnue: Link2Off,
   incomplet: Unlink,
@@ -52,13 +54,23 @@ function telephoneAffiche(telephone: string): string {
   return formaterTelephone(telephone).replace(/^\+221 /, '');
 }
 
-export function EcranFerme({ etat, fermee = null, jeton = null }: { readonly etat: EtatDuLien; readonly fermee?: InvitationFermee | null; readonly jeton?: string | null }) {
+interface EcranFermeProps {
+  readonly etat: EtatDuLien;
+  readonly fermee?: InvitationFermee | null;
+  readonly jeton?: string | null;
+  /** TCK-3793 — la phrase d'un aperçu refusé qui dit quand revenir ; sinon le texte de l'état. */
+  readonly message?: string | null;
+}
+
+export function EcranFerme({ etat, fermee = null, jeton = null, message = null }: EcranFermeProps) {
   const t = useTranslations('invitationAccept.ferme');
   const format = useFormatter();
   const router = useRouter();
+  const phraseOuDelai = usePhraseOuDelai();
   const locale = useCurrentLocale();
   const decalage = useDecalageDuClavier();
   const [demande, setDemande] = useState<'pret' | 'envoi' | 'envoyee' | 'trop' | 'echec'>('pret');
+  const [refus, setRefus] = useState<unknown>(null);
 
   const Icone = ICONES[etat];
   const agence = fermee?.agence ?? null;
@@ -79,6 +91,7 @@ export function EcranFerme({ etat, fermee = null, jeton = null }: { readonly eta
         setDemande('pret');
         return;
       }
+      setRefus(err);
       setDemande(err instanceof ApiError && err.status === 429 ? 'trop' : 'echec');
     }
   }
@@ -94,15 +107,15 @@ export function EcranFerme({ etat, fermee = null, jeton = null }: { readonly eta
         ? // « le 3 nov. Les invitations… » : le point de l'abréviation tient lieu de point final (sans quoi « nov.. »).
           t('expiree.texte', { agence: agence.nom, date: date.replace(/\.$/, '') })
         : t('expiree.texteSans')
-      : etat === 'annulee'
+      : etat === 'annulee' || etat === 'suspendue'
         ? agence
-          ? t('annulee.texte', { agence: agence.nom })
-          : t('annulee.texteSans')
+          ? t(`${etat}.texte`, { agence: agence.nom })
+          : t(`${etat}.texteSans`)
         : etat === 'acceptee'
           ? agence
             ? t('acceptee.texte', { agence: agence.nom })
             : t('acceptee.texteSans')
-          : t(`${etat}.texte`);
+          : (message ?? t(`${etat}.texte`));
 
   const appeler = telephone ? (
     <p className="flex min-h-11 items-center justify-center gap-1.5 text-sm text-muted-foreground lg:min-h-0">
@@ -133,11 +146,11 @@ export function EcranFerme({ etat, fermee = null, jeton = null }: { readonly eta
         {t('acceptee.action')}
       </Link>
     );
-  } else if (etat === 'annulee' && telephone) {
+  } else if ((etat === 'annulee' || etat === 'suspendue') && telephone) {
     action = (
       <a href={`tel:${telephone}`} className={cn(LIEN_BOUTON, 'bg-primary text-primary-foreground hover:bg-primary-deep')}>
         <Phone className="size-4" aria-hidden="true" />
-        {t('annulee.action')}
+        {t(`${etat}.action`)}
       </a>
     );
   } else if (etat === 'indisponible') {
@@ -181,7 +194,7 @@ export function EcranFerme({ etat, fermee = null, jeton = null }: { readonly eta
       ) : null}
       {demande === 'trop' || demande === 'echec' ? (
         <p role="alert" className="mt-3 text-sm text-destructive">
-          {demande === 'trop' ? t('expiree.trop') : t('expiree.echec')}
+          {phraseOuDelai(refus, demande === 'trop' ? t('expiree.trop') : t('expiree.echec'))}
         </p>
       ) : null}
 

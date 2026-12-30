@@ -7,6 +7,7 @@ use App\Models\Conversation;
 use App\Models\Enums\ConversationStatus;
 use App\Models\Enums\ConversationType;
 use App\Models\Enums\ParticipantRole;
+use App\Models\Lease;
 use App\Models\Property;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -313,6 +314,34 @@ class ParticipantManagementTest extends TestCase
         $this->postJson("/api/conversations/{$conversation->id}/participants", [
             'user_ids' => [$agent->id],
         ])->assertCreated();
+    }
+
+    /** P267.07 (TCK-3253, ADR-0138) — le bien du groupe, ou celui de son bail, se lit corbeille comprise. */
+    public function test_l_equipe_du_bien_reste_joignable_quand_le_bien_est_supprime(): void
+    {
+        foreach (['property_id', 'lease_id'] as $contexte) {
+            [$admin, $b, $c, $conversation] = $this->makeGroup();
+            $agency = Agency::factory()->create();
+            $bien = Property::factory()->create(['agency_id' => $agency->id]);
+            $conversation->update([$contexte => $contexte === 'property_id'
+                ? $bien->id
+                : Lease::factory()->create(['property_id' => $bien->id, 'agency_id' => $agency->id])->id]);
+            $agent = User::factory()->create();
+            $this->materializeRoleProfile($agent, 'agent', $agency);
+            $parti = User::factory()->create();
+            $this->materializeRoleProfile($parti, 'agent', $agency);
+            $parti->agentProfiles()->delete();
+            $dAilleurs = User::factory()->create();
+            $this->materializeRoleProfile($dAilleurs, 'agent', Agency::factory()->create());
+            Property::withoutEvents(fn () => $bien->delete());
+
+            Sanctum::actingAs($admin);
+            $ajouter = fn (User $u): int => $this->postJson("/api/conversations/{$conversation->id}/participants", ['user_ids' => [$u->id]])->status();
+
+            $this->assertSame(422, $ajouter($parti), "{$contexte} : agent parti");
+            $this->assertSame(422, $ajouter($dAilleurs), "{$contexte} : autre agence");
+            $this->assertSame(201, $ajouter($agent), "{$contexte} : agent en place");
+        }
     }
 
     /**

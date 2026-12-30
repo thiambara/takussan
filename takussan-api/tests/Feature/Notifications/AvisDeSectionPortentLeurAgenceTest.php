@@ -336,6 +336,7 @@ class AvisDeSectionPortentLeurAgenceTest extends TestCase
         $bail = Lease::factory()->active()->create([
             'property_id' => $bien->id,
             'agency_id' => $bailSansAgence ? null : $agence->id,
+            'signed_at' => now()->subYear(),
             'tenant_id' => Customer::factory()->create(['user_id' => User::factory()->create(['preferred_language' => 'fr'])->id])->id,
         ]);
 
@@ -353,6 +354,6 @@ class AvisDeSectionPortentLeurAgenceTest extends TestCase
     {
         $paiement = BookingPayment::factory()->create(['booking_id' => Booking::factory()->create(['agency_id' => $agence->id])->id]);
 
-        (fn () => $this->notifyDuplicatePayment($paiement, ['amount' => 25000]))->call(app(PaymentGatewayService::class));
+        (fn () => $this->notifyDuplicatePayment($paiement, ['gateway_duplicate_payment' => [['amount' => 25000]]]))->call(app(PaymentGatewayService::class));
     }
 }

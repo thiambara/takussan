@@ -5,6 +5,7 @@ namespace Tests\Feature\ServiceProvider;
 use App\Models\Address;
 use App\Models\Agency;
 use App\Models\Customer;
+use App\Models\Enums\CollaborationStatus;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\MaintenanceCategory;
 use App\Models\Enums\MaintenanceStatus;
@@ -12,6 +13,7 @@ use App\Models\Enums\ServiceProviderProfileStatus;
 use App\Models\Invitation;
 use App\Models\Lease;
 use App\Models\MaintenanceRequest;
+use App\Models\Profiles\ServiceProviderAgencyCollaboration;
 use App\Models\Profiles\ServiceProviderProfile;
 use App\Models\Property;
 use App\Models\User;
@@ -186,7 +188,7 @@ class InterventionDOrigineProjectionTest extends TestCase
 
         $this->getJson($this->url($sp))->assertOk()->assertJsonStructure(['data' => [
             'id', 'title', 'category', 'place', 'photo', 'quote',
-            'respond_by', 'reported_at', 'reference', 'reported_by_role', 'tenant_quote', 'detail_url',
+            'respond_by', 'reported_at', 'reference', 'reported_by_role', 'tenant_quote', 'detail_url', 'agency',
         ]]);
     }
 
@@ -256,6 +258,12 @@ class InterventionDOrigineProjectionTest extends TestCase
         $sp = ServiceProviderProfile::factory()->create([
             'user_id' => $prestataire->id,
             'status' => ServiceProviderProfileStatus::Active->value,
+        ]);
+        ServiceProviderAgencyCollaboration::query()->create([
+            'service_provider_profile_id' => $sp->id,
+            'agency_id' => $agence->id,
+            'status' => CollaborationStatus::Active->value,
+            'started_at' => now()->toDateString(),
         ]);
         $invitation = Invitation::factory()->accepted()->create([
             'email' => $email,

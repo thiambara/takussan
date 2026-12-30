@@ -137,7 +137,7 @@ export function BarreDeLecture({ entrees, libelles }: BarreDeLectureProps) {
       aria-hidden={visible ? undefined : true}
       inert={visible ? undefined : true}
       className={cn(
-        'fixed inset-x-0 top-[69px] z-40 border-b border-border bg-background/95 backdrop-blur-sm transition-[opacity,translate] duration-200 motion-reduce:transition-none lg:hidden',
+        'fixed inset-x-0 top-[var(--en-tete-public-hauteur)] z-40 border-b border-border bg-background/95 backdrop-blur-sm transition-[opacity,translate] duration-200 motion-reduce:transition-none lg:hidden',
         visible ? 'translate-y-0 opacity-100' : 'pointer-events-none -translate-y-2 opacity-0',
       )}
     >

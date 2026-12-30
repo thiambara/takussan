@@ -28,20 +28,6 @@ class RacineDesUrlTest extends TestCase
 
     private const HOTE_INTERNE = 'http://api-interne:8080';
 
-    public function test_le_lien_d_un_document_publie_porte_l_origine_d_app_url(): void
-    {
-        $property = Property::factory()->published()->create();
-        $this->documentDe($property);
-
-        $url = $this->commeLeFront()
-            ->getJson(self::HOTE_INTERNE."/api/public/properties/{$property->slug}")
-            ->assertOk()
-            ->json('data.documents.0.url');
-
-        $this->assertStringStartsWith($this->origine().'/api/public/', (string) $url);
-        $this->assertStringNotContainsString('api-interne', (string) $url);
-    }
-
     public function test_une_url_signee_porte_l_origine_d_app_url_et_reste_acceptee(): void
     {
         $property = Property::factory()->published()->create();
@@ -84,7 +70,6 @@ class RacineDesUrlTest extends TestCase
         $document = Document::factory()->create([
             'documentable_type' => Property::class,
             'documentable_id' => $property->id,
-            'metadata' => ['public' => true],
         ]);
         $document->addMedia(UploadedFile::fake()->create('plan.pdf', 20, 'application/pdf'))
             ->toMediaCollection('file');

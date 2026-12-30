@@ -52,7 +52,6 @@ const { BIENS, AUTH, ROUTEUR, MUTATION, RESERVATION, DEFAUTS } = vi.hoisted(() =
         deposit_amount: { value: 640_000, source: 'property' },
         advance_months: null,
         agency_fee_months: null,
-        entry_cost: null,
         payment_day: { value: 1, source: 'platform' },
         late_fee_percent: { value: 5, source: 'agency' },
         late_fee_grace_days: { value: 5, source: 'agency' },
@@ -64,6 +63,7 @@ const { BIENS, AUTH, ROUTEUR, MUTATION, RESERVATION, DEFAUTS } = vi.hoisted(() =
   },
 }));
 
+vi.mock('@/hooks/useWizardDraft', () => import('@/test/doublure-sans-brouillon'));
 vi.mock('next/navigation', () => ({ useRouter: () => ROUTEUR }));
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => AUTH }));
 vi.mock('@/lib/queries/leases', () => ({

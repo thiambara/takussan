@@ -3,10 +3,12 @@
 namespace App\Http\Requests\Api;
 
 use App\Http\Requests\BaseFormRequest;
+use App\Http\Requests\Concerns\RefuseUnGesteDeVisite;
 use App\Models\Enums\VisitType;
 use App\Models\PropertyVisit;
 use App\Rules\InstantIso;
 use App\Rules\PersonnelDeLAgence;
+use App\Services\Visit\VisitesLisibles;
 use App\Support\InstantRecu;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\Rule;
@@ -25,6 +27,8 @@ use Illuminate\Validation\Rule;
  */
 class UpdatePropertyVisitRequest extends BaseFormRequest
 {
+    use RefuseUnGesteDeVisite;
+
     /**
      * TCK-305 — l'autorisation court ICI, avant la validation.
      *
@@ -44,7 +48,7 @@ class UpdatePropertyVisitRequest extends BaseFormRequest
     public function rules(): array
     {
         $visit = $this->route('visit');
-        $agencyId = $visit instanceof PropertyVisit ? $visit->property?->agency_id : null;
+        $agencyId = $visit instanceof PropertyVisit ? VisitesLisibles::bien($visit)?->agency_id : null;
 
         return [
             'scheduled_at' => ['sometimes', 'date', new InstantIso, 'after:now'],

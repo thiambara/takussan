@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { useController, useWatch, type UseFormReturn } from 'react-hook-form';
 
-import { FormError } from '@/components/forms';
+import { ConflitDuChampRelu, FormError } from '@/components/forms';
 import { Combobox, replierPourIdentite, type OptionDeListe } from '@/components/ui/combobox';
 import type { PropertyFormValues } from '@/lib/schemas/property';
 import { cn } from '@/lib/utils';
@@ -30,12 +30,14 @@ const CLASSE_FLASH = cn('wizard-flash', 'rounded-lg');
  * est un choix de la liste — et retombe à `null` dès qu'on retape, faute de quoi un texte corrigé
  * partirait avec l'identifiant de l'ancien choix.
  *
- * Trois chemins posent un identifiant, et un seul en efface :
+ * Trois chemins posent un identifiant, et deux en effacent :
  *  - choisir dans la liste ;
  *  - un texte déjà là (brouillon repris, suggestion de la géo-IP, bien existant) qui est le nom
  *    EXACT, à la casse près, d'une seule entrée chargée — le rapprochement ci-dessous ;
  *  - choisir une ville pose aussi sa région (texte et identifiant).
- *  Retaper efface. Un quartier inconnu s'ajoute depuis la liste et part en texte seul : c'est le
+ *  Retaper efface ; un quartier absent de la liste lue aussi (fusionné, refusé, ou proposé par un collègue —
+ *  TCK-3656) : son texte reste, et c'est lui que le serveur rattache.
+ *  Un quartier inconnu s'ajoute depuis la liste et part en texte seul : c'est le
  *  serveur qui en fait une proposition (`GeoNeighborhood::proposer`).
  *
  * ⚠ La structure DOM (enveloppe > `<label>` + groupe > saisie) est celle de `FormInput` : le test
@@ -73,7 +75,7 @@ export function ChampsLieu({
   const texteVille = (ville.field.value as string | undefined) ?? '';
   const texteQuartier = (quartier.field.value as string | undefined) ?? '';
 
-  const { regions, villes, quartiers, chargement } = useReferentielGeo(regionId, villeId);
+  const { regions, villes, quartiers, chargement, quartiersCharges } = useReferentielGeo(regionId, villeId);
 
   // La dernière ville IDENTIFIÉE : la frappe efface `geo_city_id` avant qu'on choisisse, et c'est
   // pourtant à elle qu'appartient le quartier déjà saisi.
@@ -105,10 +107,13 @@ export function ChampsLieu({
   }, [villeId, villes, texteVille, regionId, texteRegion, regions, setValue]);
 
   useEffect(() => {
-    if (quartierId !== null || villeId === null) return;
+    if (villeId === null) return;
+    if (quartierId !== null && (!quartiersCharges || quartiers.some((q) => q.id === quartierId))) return;
     const trouve = seulHomonyme(quartiers, texteQuartier);
     if (trouve) setValue('geo_neighborhood_id', trouve.id);
-  }, [quartierId, villeId, quartiers, texteQuartier, setValue]);
+    // TCK-3656 — sans `shouldDirty` : l'édition n'envoie alors ni le texte ni l'identifiant, et le rattachement en base reste.
+    else if (quartierId !== null) setValue('geo_neighborhood_id', null);
+  }, [quartierId, villeId, quartiers, quartiersCharges, texteQuartier, setValue]);
 
   const optionsRegions: OptionDeListe[] = regions.map((r) => ({ value: String(r.id), label: r.name }));
   const optionsVilles: OptionDeListe[] = villes.map((v) => ({ value: String(v.id), label: v.name }));
@@ -184,6 +189,7 @@ export function ChampsLieu({
           decritPar={region.fieldState.error ? 'champ-region-error' : undefined}
         />
         <FormError id="champ-region-error">{region.fieldState.error?.message}</FormError>
+        <ConflitDuChampRelu name="region" champId="champ-region" />
       </div>
 
       <div className={cn('w-full', flashVille && CLASSE_FLASH)}>
@@ -215,6 +221,7 @@ export function ChampsLieu({
           decritPar={ville.fieldState.error ? 'champ-ville-error' : undefined}
         />
         <FormError id="champ-ville-error">{ville.fieldState.error?.message}</FormError>
+        <ConflitDuChampRelu name="city" champId="champ-ville" />
       </div>
 
       <div className="w-full">
@@ -275,6 +282,7 @@ export function ChampsLieu({
           </p>
         ) : null}
         <FormError id="champ-quartier-error">{quartier.fieldState.error?.message}</FormError>
+        <ConflitDuChampRelu name="quarter" champId="champ-quartier" />
         {/* ADR-0062 §3 — la mention ODbL est due là où le référentiel est servi. */}
         <p className="mt-1 text-[0.6875rem] text-muted-foreground">{t('address.osmCredit')}</p>
       </div>

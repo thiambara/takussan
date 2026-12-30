@@ -8,6 +8,7 @@
  * personne. `set-token` le rattrapait à la connexion suivante — un correctif par la porte d'à côté.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { NextRequest } from 'next/server';
 
 const logoutMock = vi.fn().mockResolvedValue(undefined);
 
@@ -43,7 +44,7 @@ describe('POST /api/auth/logout', () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
 
-    const res = await POST();
+    const res = await POST(new NextRequest('http://localhost/api/auth/logout', { method: 'POST' }));
 
     // TCK-1481 — avec l'échéance de la déconnexion.
     expect(logoutMock).toHaveBeenCalledWith('jeton-A', expect.any(AbortSignal));
@@ -57,7 +58,7 @@ describe('POST /api/auth/logout', () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
 
-    const res = await POST();
+    const res = await POST(new NextRequest('http://localhost/api/auth/logout', { method: 'POST' }));
 
     expect(fetchMock).toHaveBeenCalledWith(
       expect.stringMatching(/\/api\/admin\/impersonate\/stop$/),

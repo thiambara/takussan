@@ -130,6 +130,7 @@ class SmsRouterDriver implements SmsDriverInterface
     private function walkChain(array $chain, array $numbers, string $message, array $context): array
     {
         $finalResults = [];
+        $ambiguousNumbers = [];
         $isOtp = (bool) ($context['is_otp'] ?? false);
         $attemptIndex = array_fill_keys($numbers, 0);
         $remaining = $numbers;
@@ -229,6 +230,9 @@ class SmsRouterDriver implements SmsDriverInterface
                 } elseif (! $result->ambiguous || $isOtp) {
                     $next[] = $n;
                 }
+                if ($result->ambiguous) {
+                    $ambiguousNumbers[] = $n;
+                }
             }
             $remaining = array_values(array_unique($next));
         }
@@ -251,6 +255,11 @@ class SmsRouterDriver implements SmsDriverInterface
                     'notification_id' => $context['notification_id'] ?? null,
                 ]);
             }
+        }
+
+        // TCK-3638 (P308.05) — le repli d'un code écrase l'échec ambigu par le refus du suivant : la trace reste.
+        foreach (array_unique($ambiguousNumbers) as $n) {
+            $finalResults[$n] = $finalResults[$n]->afterAmbiguousFailure();
         }
 
         return $finalResults;

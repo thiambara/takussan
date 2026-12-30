@@ -14,7 +14,9 @@ return [
     'account_deletion' => [
         'already_executed' => 'Deletion has already been executed.',
         'grace_expired' => 'The cancellation window has expired.',
-        'has_obligations' => 'This account still has open commitments (leases, instalments, invoices or bookings): they must be settled before erasure.',
+        'has_obligations' => 'This account still has open commitments (leases, instalments, invoices, bookings or payouts): they must be settled before erasure.',
+        'no_channel' => 'First add an email address or a phone number to your profile: we will send the code there.',
+        'step_up_obligations' => 'Your account still has open commitments: settle them, then request a code again.',
     ],
     'activity_log' => [
         'export_too_large' => 'Too many rows to export: narrow the filters.',
@@ -33,33 +35,40 @@ return [
         'admin_email_taken' => 'An account already exists with this administrator email.',
         'admin_phone_taken' => 'An account already exists with this verified manager phone number.',
         'context_missing' => 'No active agency.',
+        'currency_locked' => 'The agency\'s currency cannot be changed.',
         'id_required' => 'The agency must be specified.',
         'individual_no_custom_roles' => 'Individual agencies don\'t have custom roles.',
         'individual_no_owner_invites' => 'Individual agencies cannot invite owners.',
         'individual_no_team' => 'Individual agencies don\'t have a team to manage.',
-        'kyc_not_verified' => 'The agency KYC must be verified before the agency can be verified.',
+        // TCK-3738 (P318.06) — rouvrir une agence fermée, puis lui nommer un administrateur.
+        'not_closed' => 'This agency is not closed.',
+        'reopen_kyc_not_verified' => 'The agency\'s verification file is no longer valid: it reopens through a new decision on that file.',
+        'not_active' => 'This agency is not active: reopen it first.',
+        'has_administrator' => 'This agency already has an administrator, who can appoint the others.',
         'not_suspended' => 'This agency is not suspended.',
-        'reinstate_first' => 'This agency is suspended: lift the suspension first, with a reason.',
         'staff_only' => 'This data is reserved for the agency\'s staff.',
         'standard_only' => 'This feature is reserved for standard agencies.',
         'suspended' => 'This agency is suspended: its data can still be read and exported, but nothing can be changed.',
+        // TCK-3617 (P295.05) — le même refus, dit à qui n'est pas de l'agence.
+        'suspended_tiers' => 'The agency handling this file is suspended: this action is unavailable while the suspension lasts. You can still view the file, pay online what is due, cancel your visit or booking, and give your notice.',
     ],
     'agency_member' => [
-        'already_in_other_agency' => 'This user already belongs to another agency.',
         'cannot_remove_last_admin' => 'Cannot remove the last agency admin of the agency.',
         'cannot_remove_primary_admin' => 'Cannot remove the primary admin of the agency.',
         'not_in_agency' => 'This user is not a member of this agency.',
         'not_staff' => 'Only an agent or an administrator of the agency can be removed from the team; a landlord is not part of it.',
         'portfolio_not_empty' => 'This member still holds a portfolio: hand it over, or confirm the removal without a successor.',
         'handover_conflict' => 'This member\'s portfolio changed during the handover: nothing was transferred, run it again.',
-        'user_not_found_by_email' => 'No active user was found for this email address.',
     ],
     'agency_role' => [
+        'capability_not_held' => 'You can only grant permissions that you hold yourself.',
         'clone_type_mismatch' => 'The source role does not target the same profile type.',
         'in_use' => 'This role is still assigned: reassign the profiles before deleting it.',
         'last_administrator' => 'Last administrator of the agency: this role would remove their role management, and nobody could give it back.',
         'not_clonable' => 'This role cannot be cloned.',
         'other_agency' => 'This role belongs to another agency.',
+        'own_assignment' => 'You cannot change your own role in the agency.',
+        'own_role' => 'You cannot change the role you hold.',
         'platform_capability' => 'Capability reserved for the platform: :capabilities. No agency role can hold it.',
         'profile_type_mismatch' => 'This role does not target the same profile type.',
     ],
@@ -93,9 +102,12 @@ return [
             'suite_already_running' => 'A full evaluation is already running.',
         ],
         'evaluation_below_baseline' => 'This model was evaluated below the baseline: give a reason to assign it anyway.',
+        'evaluation_usage_disabled' => 'This usage is turned off: turn it back on to evaluate a model.',
         'model_in_use' => 'This model is still in use. Chains in the database: :roles. Forced models: :usages. Configuration fallback chains: :fallback_roles.',
+        'model_kind_mismatch' => 'This model does not do what this role needs: pick another one, or correct its type in the catalogue.',
         'model_not_in_config' => 'This model has no configuration entry: it can be withdrawn, not deleted.',
         'model_unpriced' => 'This model has no price: it cannot be assigned.',
+        'no_text_model' => 'Add a text model to test this connection.',
         'provider_host_not_allowed' => 'The address of this provider is not on an accepted host.',
         'provider_key_missing' => 'No key is configured for this provider.',
         'provider_redirected' => 'This provider answered with a redirect: the request was not sent again.',
@@ -105,6 +117,10 @@ return [
         'role_unknown' => 'Unknown AI role.',
         'usage_unknown' => 'Unknown AI usage.',
     ],
+    'alert_rule' => [
+        'no_recipient' => 'This rule would notify no one: add a recipient who still receives alerts.',
+        'event_unknown' => 'Event removed: this rule will no longer fire, so it cannot be tested.',
+    ],
     // TCK-3054 — la relance d'une annonce.
     'announcement' => [
         'not_stopped' => 'Only a stopped announcement can be resumed.',
@@ -112,7 +128,7 @@ return [
     'auth' => [
         'account_blocked' => 'This account is blocked.',
         'insufficient_privileges' => 'Insufficient privileges.',
-        'oauth_email_taken' => 'An account already exists with this email address. Sign in with your password, then link your account from your settings.',
+        'oauth_email_taken' => 'An account already exists with this email address. Sign in with your email, or reset your password.',
         'oauth_not_configured' => 'This sign-in provider is not configured.',
         'oauth_state_invalid' => 'The sign-in has expired or is invalid. Start again.',
         'super_admin_required' => 'Access reserved for super administrators.',
@@ -126,6 +142,7 @@ return [
         // TCK-2873 (ADR-0110 § 5)
         'counter_offer_expired' => 'This counter-offer has expired: it can no longer be accepted or declined.',
         'counter_offer_not_allowed' => 'Only a pending purchase offer can receive a counter-offer.',
+        'counter_offer_customer_without_account' => 'This customer has no account and could not answer a counter-offer.',
         'counter_offer_not_open' => 'This counter-offer no longer awaits an answer: it was replaced, already answered, or the offer is no longer pending.',
         // TCK-2579
         'customer_required' => 'A booking recorded by the agency must name a customer.',
@@ -148,18 +165,34 @@ return [
         'kind_mismatch' => 'This kind of request does not match the property: an application is for a monthly rental, an offer for a property for sale.',
         // TCK-2893 (ADR-0110 § 3)
         'max_guarantors' => 'A request cannot have more than 3 guarantors.',
-        'not_found' => 'Booking not found.',
         'not_in_active_agency' => 'This booking does not belong to your active agency.',
         'not_pending_confirm' => 'Only a pending booking can be confirmed.',
         'not_pending_reject' => 'Only a pending booking can be rejected.',
+        // TCK-3697 (P309.04)
+        'customer_unavailable' => 'This customer record does not belong to the property\'s agency, or you do not have access to it.',
         'own_property' => 'You cannot book your own property.',
         // TCK-2747 (décision 6 du porteur, 2026-11-12)
         'property_already_leased' => 'This property is let, or a lease is being prepared, for the requested move-in date: the application can only be accepted for a move-in after the lease ends.',
+        // TCK-3245 (P267.06, décision du porteur)
+        'property_deleted' => 'This property has been deleted: the request can no longer be accepted. Decline it to let the client know.',
         'property_unavailable' => 'This property is not available for booking.',
+        // TCK-3761 (P325.04, décision du porteur)
+        'stay_ended' => 'This stay is over: the request can no longer be accepted. Reject it to let the customer know.',
     ],
     'booking_payment' => [
+        // TCK-3732 (P318.04)
+        'agency_closed' => 'The agency for this stay has closed: it can no longer be paid. You can cancel your booking.',
+        // P349.06 — « Saisi par erreur » : chaque refus dit quoi défaire.
+        'annul_in_payout' => 'This payment is in payout :reference, not paid out yet: cancel that payout first.',
+        'annul_not_paid' => 'Only a received payment can be cancelled.',
+        'annul_reconciled' => 'This payment is matched to the bank: undo the match first.',
+        'annul_refunded' => 'This payment has already been refunded, in full or in part: it can no longer be cancelled.',
+        'annul_settled_online' => 'This payment was made online: it goes through the provider and cannot be cancelled here.',
+        'booking_not_confirmed' => 'This request has not been accepted yet: the deposit is paid once the booking is confirmed.',
         'booking_not_payable' => 'This booking is no longer pending or confirmed: it can no longer be paid.',
         'exceeds_remaining' => 'This amount exceeds what is left to pay on the booking (:remaining).',
+        'no_duplicate_to_refund' => 'No duplicate payment is left to refund on this payment.',
+        'duplicate_refund_by_platform' => 'Takussan collected this amount: its refund goes through Takussan.',
         'not_a_stay' => 'Only a stay is paid on the booking: an application or an offer is not settled here.',
         'nothing_due' => 'This booking is fully paid: nothing is left to pay.',
         'receipt_unpaid' => 'The receipt is only available for a settled payment.',
@@ -178,10 +211,6 @@ return [
         'property_not_public' => 'Only a published, visible listing can be promoted.',
         'stats_window_too_wide' => 'The period cannot exceed 92 days.',
     ],
-    'business_enum' => [
-        'value_in_use' => 'This value is in use and cannot be deleted.',
-        'value_not_found' => 'Value not found.',
-    ],
     'calendar' => [
         'feed_agency_required' => 'Choose the agency for your calendar link: you work for several agencies.',
         'feed_not_staff' => 'The calendar link is reserved for agency staff and service providers.',
@@ -194,9 +223,13 @@ return [
         'unsafe_url' => 'This calendar link cannot be imported: it must use HTTPS and point to a public service.',
     ],
     'commission' => [
+        // TCK-3710 (P314.08) — remettre à payer une ligne déjà due.
+        'already_due' => 'This commission is already owed.',
         'not_due' => 'Only a commission that is due can be marked paid or cancelled.',
         // TCK-2661 — le solde groupé et la date du paiement.
         'settle_mismatch' => 'These commissions cannot be settled together: they must all belong to the same beneficiary, in your agency.',
+        // P268.07 — un solde groupé est dans une seule devise.
+        'mixed_currencies' => 'These commissions are in different currencies: pay them separately.',
         'paid_before_earned' => 'The payment date is earlier than the date a commission was earned.',
     ],
     'credits' => [
@@ -212,6 +245,9 @@ return [
         'spotlight_key_reused' => 'This purchase request was already used for another city: reopen the form.',
     ],
     // TCK-3051 — une décision sur un fil signalé ne se prend qu'une fois.
+    'common' => [
+        'changed_since_read' => 'This content has changed since you read it. Read it again, then try again.',
+    ],
     'conversation_report' => [
         'already_handled' => 'This conversation\'s reports have already been handled.',
     ],
@@ -247,6 +283,7 @@ return [
         'already_refunded' => 'The deposit has already been fully refunded for this lease.',
         'amount_required' => 'A non-zero refund amount is required.',
         'exceeds_remaining' => 'Amount exceeds the remaining deposit balance.',
+        'held_by_landlord' => 'The landlord received this deposit: only they can return it to the tenant.',
         'lease_not_ended' => 'The lease must be terminated or expired to refund the deposit.',
         'no_deposit' => 'No deposit amount to refund.',
         'not_collected' => 'No deposit has been collected for this lease: there is nothing to refund.',
@@ -255,6 +292,7 @@ return [
     'document' => [
         // TCK-2770 — the archive of a vault folder
         'archive_empty' => 'This folder holds no document to archive.',
+        'archive_no_readable_file' => 'None of the documents in this folder could be included. Please upload them again.',
         'archive_too_large' => 'This folder exceeds what an archive can hold (:max_files documents, :max_mb MB): download its documents one by one.',
         'archive_unavailable' => 'The documents of this folder cannot be downloaded as an archive.',
         'archive_render_busy' => 'The service that produces the documents is overloaded: try again in a minute.',
@@ -276,6 +314,8 @@ return [
         'pdf_uploader_missing' => 'The document cannot be generated without an author.',
         'unsupported_type' => 'This kind of item cannot hold documents.',
         'verify_forbidden' => 'Only administrators can verify documents.',
+        // TCK-3429 (P289.05)
+        'version_file_missing' => 'This version\'s file cannot be found: it cannot be restored.',
         'version_mismatch' => 'This version does not belong to this document.',
         'version_not_found' => 'Version not found.',
     ],
@@ -364,6 +404,7 @@ return [
     'integration' => [
         'not_payment' => 'Only a payment integration has a notification address.',
         'other_agency_forbidden' => 'You can only manage your own agency\'s integrations.',
+        'provider_retired' => 'Provider removed: this integration can no longer be tested, and its credentials can no longer be replaced.',
     ],
     'inventory' => [
         'already_signed_landlord' => 'The landlord has already signed this inventory.',
@@ -379,6 +420,11 @@ return [
         'entry_inventory_invalid' => 'Only a signed entry inventory of this lease, or of a lease it renews, can be taken over by the exit.',
         // TCK-2647 — un brouillon garde des éléments sans état ; la soumission les refuse.
         'unqualified_elements' => 'Every element needs a condition before the inventory is submitted for signature.',
+        // TCK-3553 (ADR-0098) — le retour en brouillon, et les photos lues avant chaque signature.
+        'cannot_return_to_draft' => 'This inventory can no longer go back to draft: both parties have signed it, or it is not awaiting signatures.',
+        'photo_missing' => 'A photo is missing (room: :rooms). The agency must replace it before anyone signs.',
+        'photo_missing_unnamed' => 'A photo of this inventory is missing. The agency must replace it before anyone signs.',
+        'photos_unavailable' => 'The photos of this inventory cannot be read right now. Please try again in a few minutes.',
     ],
     // TCK-2646 (ADR-0098) — the tenant signs on the agent's phone, with an SMS code.
     'inventory_signature' => [
@@ -387,11 +433,22 @@ return [
         'invalid_code' => 'Invalid or expired code.',
         'resend_too_soon' => 'A code was just sent: wait a minute before asking for another one.',
         'sms_not_sent' => 'The code could not be sent by SMS: try again in a minute, or have the tenant sign from their account.',
+        'sms_limit_reached' => 'Too many codes requested by SMS within an hour: request a new one in :minutes min, or have the person sign from their own account.',
         'tenant_without_phone' => 'The tenant has no account with a verified phone number: they sign from their account.',
+        'tenant_without_account' => 'The tenant has no account yet: invite them from their page, then they can sign.',
         // TCK-2913 (ADR-0098, amendement A) — le code du bailleur part au numéro vérifié de son compte.
         'landlord_without_phone' => 'The landlord has no account with a verified phone number: they sign from their account, or you sign on their behalf.',
+        'signatory_unavailable' => 'This person cannot sign at the moment.',
     ],
     'invitation' => [
+        // P382.01 (TCK-4082) — lu par l'invité.
+        'agency_team_full' => 'The agency has reached the number of agents in its plan. Ask it to make room, then open this link again.',
+        // TCK-3857 (ADR-0123, amendement du 2026-12-26) — un lien partagé que le code ne peut pas ouvrir.
+        'share_country_not_allowed' => 'Codes are not sent by SMS to this country code, so this link could not be opened. Invite this person by email.',
+        // TCK-3859 (ADR-0033, amendement du 2026-12-26) — un compte ne naît pas sans voie d'entrée.
+        'email_required_for_country' => "SMS codes are not sent to this country code. Add this person's email address: the invitation will go out by email.",
+        'email_required' => 'Sign-in codes are not sent to this number. Give an email address to create your account.',
+        'email_taken' => 'This address already has an account. Ask the agency to invite you there, or give another address.',
         'already_member' => 'This account is already a member of the agency with this profile: the invitation has nothing to add.',
         'sms_daily_cap_reached' => 'The agency\'s daily limit of SMS invitations has been reached. Try again tomorrow, or invite by email.',
         // TCK-2927 (ADR-0123 § 4) — invitation partagée : le lien ne prouve pas le numéro.
@@ -400,11 +457,16 @@ return [
         'profile_unavailable' => 'The profile this invitation targets is no longer available (suspended or inactive). Ask the agency for a new invitation.',
         'service_provider_profile_exists' => 'This account already has a service provider profile. Ask the agency to invite you at this account\'s email or number: the invitation will then join that profile.',
         'email_mismatch' => 'The logged-in account email does not match this invitation.',
+        // TCK-3223 (P263.03) — le compte du destinataire est bloqué : le refus ne le nomme pas.
+        'recipient_unreachable' => 'This person cannot be reached at the moment.',
         'requires_login' => 'This email maps to an existing account. Please log in to accept the invitation.',
         'token_accepted' => 'This invitation has already been accepted.',
         'token_expired' => 'This invitation has expired.',
         'token_not_found' => 'This invitation cannot be found.',
         'token_revoked' => 'This invitation has been revoked.',
+        // TCK-3225 (P263.04) — l'émetteur est bloqué : `suspended` à qui la relance, `token_suspended` à l'invité.
+        'suspended' => 'This invitation is suspended. Cancel it, then send a new one.',
+        'token_suspended' => 'This invitation cannot be accepted at the moment. Ask the agency for a new one.',
         'token_sent' => 'This invitation is still pending acceptance.',
         // P15.01 (TCK-2351) — la fiche visée a reçu un autre compte depuis l'envoi.
         'tenant_already_linked' => 'This record has been linked to another account since the invitation was sent. Ask the agency for a new invitation.',
@@ -412,18 +474,29 @@ return [
     'invoice' => [
         'amount_too_large' => 'The invoice total exceeds the largest amount that can be recorded.',
         'cannot_cancel' => 'This invoice cannot be cancelled in its current state.',
+        'cannot_credit' => 'Only a paid invoice that was fully refunded, and has no credit note, can receive one.',
         'cannot_mark_paid' => 'This invoice cannot be marked paid in its current state.',
+        'cannot_reopen' => 'Only an invoice marked as paid, with no credit note, can be set back to unpaid.',
+        'due_date_passed' => 'The invoice due date has passed. Choose a new one to send it.',
         'foreign_target' => 'This lease or booking does not belong to the invoice\'s agency.',
+        'no_duplicate_to_refund' => 'No duplicate payment is left to refund on this invoice.',
+        'duplicate_refund_by_platform' => 'Takussan collected this amount: its refund goes through Takussan.',
         'not_draft_send' => 'Only a draft invoice can be sent.',
         'recipient_mismatch' => 'The invoice recipient must be the booking\'s customer or the lease\'s tenant.',
+        'reopen_paid_out' => 'This amount is already in a payout to the landlord: cancel that payout first.',
+        'exit_penalty_in_notice' => 'The penalty for this early exit is still due: waive it from the lease page with "Waive the penalty".',
+        'reopen_reconciled' => 'This payment is matched to the bank: undo the match first.',
+        'reopen_settled_online' => 'This invoice was paid online: its payment goes through the provider, so it cannot be set back to unpaid here.',
         'status_transition_invalid' => 'This invoice status change is not allowed.',
         'target_not_billable' => 'A cancelled, rejected or expired booking, or an unsigned lease, cannot be invoiced.',
         'target_not_found' => 'The item to invoice was not found.',
         'unsupported_target' => 'This kind of item cannot be invoiced.',
     ],
     'kyc' => [
+        'document_file_missing' => 'This document\'s file cannot be found.',
         'documents_missing' => 'Missing KYC documents: :missing.',
         'locked' => 'A verified KYC file is locked.',
+        'not_reopenable' => 'Only a verified KYC file can be reopened.',
         'not_transitionable' => 'Only a submitted KYC file can be reviewed.',
         'unknown_document_type' => 'Unknown KYC document type.',
         // TCK-3080 — « Prévenir l'agence » d'une échéance KYC, à la main.
@@ -439,9 +512,12 @@ return [
         'without_agency' => 'This request is not linked to any agency: it cannot become a customer record.',
     ],
     'lease' => [
-        'cannot_terminate' => 'Only active or pending-signature leases can be terminated.',
+        'exit_penalty_not_due' => 'No early-exit penalty is due on this lease.',
+        'exit_penalty_paid' => 'The early-exit penalty has already been paid: it can no longer be waived.',
         'commission_forbidden' => 'Only agency staff allowed to open leases can set the commission and the negotiator.',
         'commission_locked' => 'The commission and the negotiator are set on a draft lease: once activated, its commission is already split.',
+        'console_end_not_open' => 'The console can only end a running lease of a blocked individual host, when no one else can act on the landlord\'s side.', // P345.02
+        'currency_mismatch' => 'The lease must be in the agency\'s currency.',
         'guarantor_already_attached' => 'This guarantor is already attached to the lease.',
         // TCK-607 (n3) — ADR-0042, amendement du 2026-11-16.
         'guarantors_frozen' => 'The guarantors of a signed lease are frozen: only a renewed lease with no guarantor yet can receive one.',
@@ -454,47 +530,92 @@ return [
         'abandon_has_payments' => 'A due of this draft has been recorded: money recorded does not disappear with a draft. Cancel it, then abandon the draft.',
         // TCK-2764 4a — seul un état des lieux engagé retient le brouillon ; un brouillon d'état des lieux part avec lui.
         'abandon_has_inventory' => 'An inventory on this draft has been committed — sent for signature, signed or disputed: it cannot disappear with the draft. This draft therefore cannot be abandoned.',
-        'not_found' => 'Lease not found.',
+        // ADR-0148 (TCK-3479)
+        'own_tenant' => 'You are the tenant of this lease: another member of the agency must create it.',
+        'property_already_leased' => 'Another lease is in force on this property for these dates: this one cannot take effect. Change its dates, or wait for the other lease to end.',
+        // ADR-0148, amendement du 2026-12-25 (TCK-3610)
+        'property_already_sold' => 'A sale of this property is already signed: this one cannot take effect. Cancel the other sale first if it falls through.',
+        // TCK-3774 (P326.03) — annuler une rupture quand un autre contrat a pris la place.
+        'notice_cancel_property_leased' => 'A new lease on this property has been signed since the notice was given: it can no longer be withdrawn.',
+        'notice_cancel_property_sold' => 'Another sale of this property has been signed since: this cancellation can no longer be undone.',
         'rent_review_above_contract_cap' => 'The signed contract caps the rent review at :max %: this cap cannot be forced. Use a renewal or a signed amendment.',
-        'renewal_overlaps_paid_schedule' => 'A due of the current lease, in the period the renewal takes over, is already paid or being paid: the renewal does not cancel it. Refund it, or start the renewal after it; a renewal already awaiting signature must be terminated, then a new one created.',
+        'renewal_overlaps_paid_schedule' => 'A due of the current lease, in the period the renewal takes over, is already paid or being paid: the renewal does not cancel it. Start the renewal after it; if it was marked as paid by mistake, cancel that payment first. A renewal already awaiting signature must be terminated, then a new one created.',
         'termination_overlaps_paid_schedule' => 'A rent due after the move-out date is already paid or being paid: the termination does not cancel it. Refund it, then terminate.',
         'renewal_parent_not_renewable' => 'The renewed lease is no longer in force (notice given or terminated): this renewal can no longer take effect. Terminate it, then create another one if needed.',
         // TCK-2753 (r0) — un bail échu ne se renouvelle ni sur un bien supprimé, ni au nom d'un bailleur parti.
         'renewal_property_deleted' => 'This lease\'s property has been deleted: the lease can no longer be renewed. Create a new lease on one of the agency\'s properties.',
         'renewal_owner_departed' => 'This lease\'s owner has left the agency, or their access is suspended: the lease can no longer be renewed in their name.',
+        // TCK-3778 (P326.05, ADR-0151).
+        'sale_not_renewable' => 'A sale cannot be renewed. To correct it, cancel it, then create a new contract.',
+        // ADR-0152 § 5 (TCK-3758)
+        'month_not_missing' => 'One of these months is not reported without rent, or its rent has just been issued: reload the lease.',
         'schedule_exists' => 'The payment schedule has already been generated.',
-        'terms_locked' => 'The terms of a signed lease can no longer be changed: draw up an amendment or a new lease.',
+        // ADR-0152 (TCK-3756)
+        'settled_month_out_of_range' => 'The last settled month must be between :from and :to, as YYYY-MM, or “none” if there is none.',
+        'terms_locked' => 'These terms can no longer be changed once the lease has been sent for signature or signed: draw up an amendment or a new lease.',
+        // TCK-3622 (P304.07)
+        'rent_required' => 'Enter a monthly rent above 0.',
+        'sale_price_required' => 'Enter a sale price above 0.',
+        // TCK-3772 (P326.02, ADR-0151 § 2)
+        // TCK-4092 (P392.01, P392.03)
+        'seasonal_end_required' => 'Enter the end date: a seasonal rental always has one.',
+        'tenant_is_landlord' => 'The tenant and the landlord of this lease are the same person.',
+        'guarantor_is_tenant' => 'The tenant cannot be their own guarantor.',
+        'sale_without_end_date' => 'A sale has no end date.',
         // P48.03 (TCK-2352) — le bail tiré d'une réservation.
+        // TCK-3697 (P309.04)
+        'tenant_unavailable' => 'This customer record does not belong to the property\'s agency, or you do not have access to it.',
         'tenant_not_booking_customer' => 'The tenant of a lease created from a booking is the customer of that booking.',
+        'booking_closed' => 'This request is closed (cancelled, rejected or expired): the contract can be created without it.',
+        // TCK-3783 (P327.09)
+        'property_closed' => 'This property is archived or sold: this contract cannot be concluded. Put the property back online first.',
     ],
     'lease_signature' => [
         'already_signed' => 'You have already signed this contract.',
         'code_locked' => 'Too many wrong codes: signing is blocked for 15 minutes.',
         'contract_missing' => 'This lease\'s frozen contract cannot be found: signing is suspended. Contact support.',
+        // TCK-3431 (P289.06)
+        'contract_unavailable' => 'The contract cannot be read right now. Please try again in a few minutes.',
         'invalid_code' => 'Invalid or expired code.',
         'not_requestable' => 'Only a draft lease or one awaiting signature can be sent for signature.',
         'not_requested' => 'No contract is awaiting signature: the request must be sent first.',
+        // TCK-3255 (P267.05, décision du porteur)
+        'property_deleted' => 'This lease\'s property has been deleted: the lease can no longer be sent for signature. Create a new lease on one of the agency\'s properties.',
         'resend_too_soon' => 'A code was just sent: wait a minute before asking for another one.',
+        'seasonal_without_end' => 'This seasonal lease has no end date: add it before sending it for signature.',
         'terms_changed' => 'The lease changed while the contract was being prepared: nothing was frozen. Request the signature again.',
+        'term_over' => 'The end date of this lease has passed: it can no longer be signed here. Correct its dates, or record the contract already signed on paper.', // P359.03
         'sms_not_sent' => 'The code could not be sent by SMS: try again in a minute, or contact support.',
+        'sms_limit_reached' => 'Too many codes requested by SMS within an hour: request a new one in :minutes min.',
         'no_destination' => 'There is no way to send you the code: verify your phone number from your profile, then try again.',
         'tenant_without_account' => 'The tenant of this lease has no account: sign on paper and attach the scanned contract.',
         'tenant_without_name' => 'The tenant of this lease has no name: complete their record (first and last name), then request the signature again.',
     ],
     'lease_payment' => [
-        'cancelled' => 'This instalment was cancelled by a renewal: it is no longer due and cannot be collected.',
+        'not_a_sale' => 'Only a sale can receive part of its price.', // TCK-4062
+        'exceeds_sale_price' => 'This amount is more than what remains to be received on the sale price.',
+        'cancelled' => 'This instalment was cancelled: it is no longer due and cannot be collected.',
         'cannot_mark_paid' => 'Only a pending, late or partially paid instalment can be marked paid.',
+        'cannot_write_off' => 'Only rent or charges still owed, with nothing collected, can be written off.', // P345.04
+        // P349.01 — annuler un encaissement : chaque refus dit quoi défaire.
+        'annul_not_paid' => 'Only a payment recorded on a paid instalment can be cancelled.',
+        'annul_settled_online' => 'This instalment was paid online: its payment goes through the provider and cannot be cancelled here.',
+        'annul_reconciled' => 'This payment is reconciled with the bank: undo the reconciliation first.',
+        'annul_deposit_refunded' => 'This deposit has already been refunded, in full or in part: its payment can no longer be cancelled.',
+        'annul_in_payout' => 'This payment is in payout :reference, not yet paid out: cancel that payout first.',
+        'annul_late_fee_not_paid' => 'Only a late fee recorded as paid can be cancelled.',
+        'annul_late_fee_settled_online' => 'This late fee was paid online: its payment goes through the provider and cannot be cancelled here.',
         'deposit_refund_paid_by_payout' => 'A refunded deposit is settled by its payout, never by hand.',
         'late_fee_not_due' => 'No late fee remains due on this instalment.',
         'lease_not_active' => 'Only an active lease, or one under notice, can take a payment line.',
         'no_duplicate_to_refund' => 'No duplicate payment remains to be refunded on this instalment.',
+        'duplicate_refund_by_platform' => 'Takussan collected this amount: its refund goes through Takussan.',
         'not_overdue' => 'Only an instalment that is due, unsettled and past its due date can be chased.',
         'receipt_not_a_payment' => 'A refunded deposit is not a tenant payment: it has no receipt.',
         'receipt_unpaid' => 'A rent receipt is only issued for a paid rent.',
         'type_from_schedule' => 'Rent and deposit lines come from the lease schedule: this entry only takes charges, regularizations and penalties.',
     ],
     'mail' => [
-        'invitation_not_sent' => 'The invitation email could not be sent.',
         'password_reset_not_sent' => 'The password reset email could not be sent.',
     ],
     'maintenance' => [
@@ -504,6 +625,7 @@ return [
         'already_accepted' => 'The request is already accepted.',
         'amount_too_large' => 'This amount, rounded to the currency unit, exceeds the largest amount that can be recorded.',
         'before_photos_requires_acceptance' => '"Before" photos are reserved to the service provider who accepted the request.',
+        'collaboration_ended_by_provider' => 'This provider ended the collaboration: send them an invitation, which they will have to accept.',
         'collaboration_transition' => 'This collaboration status change is not allowed.',
         'cost_ambiguous' => 'Provide either the cost or the actual cost, not both.',
         'decline_after_accept' => 'The request has already been accepted or started: it can no longer be declined.',
@@ -516,16 +638,20 @@ return [
         'quote_amount_too_large' => 'The quote total exceeds the largest amount that can be recorded.',
         'quote_expired' => 'This quote is no longer valid: its validity date has passed.',
         'reassign_after_completion' => 'The work is done: the job can no longer be reassigned.',
+        // TCK-4044
+        'schedule_changed_since_read' => 'The visit date has changed. Read it again before accepting.',
+        'slot_passed' => 'The planned visit date has passed. Propose a new slot to accept.', // P359.01
         'status_transition_invalid' => 'This maintenance status change is not allowed.',
         'terminal_request' => 'A closed or cancelled request can no longer be changed.',
         // TCK-2786
         'not_awaiting_owner' => 'This maintenance request is not awaiting the owner\'s decision: there is nothing to remind them of.',
         'owner_reminder_too_soon' => 'The owner was reminded less than 24 hours ago. You can remind them again from :available_at.',
         'owner_unavailable' => 'The owner of this property has left, is suspended or cannot be reached: they cannot be reminded.',
+        'works_started' => 'The works have started: the quote decision can no longer be reopened.',
     ],
     'media' => [
-        'evidence_locked' => 'This file is evidence: it cannot be deleted.',
         'file_rejected' => 'This file cannot be added: check its size and format.',
+        'photo_storage_failed' => 'This photo could not be saved. Please try again in a moment.',
         'photo_unprocessable' => 'This image cannot be processed. Check the file and try again.',
         'unsupported_target' => 'This item cannot hold media.',
     ],
@@ -581,28 +707,25 @@ return [
         'invalid_link' => 'This reset link is invalid or has expired. Request a new one.',
     ],
     'payment' => [
-        'amount_not_positive' => 'The amount to pay must be positive.',
         'amount_short' => 'The amount received is less than the amount expected.',
         'amount_unresolved' => 'The amount to pay could not be determined.',
         'checkout_in_progress' => 'An online payment is in progress on this instalment: try again in a few minutes.',
         'currency_mismatch' => 'The currency of the payment received does not match the one requested.',
         'currency_unsupported' => 'The provider :provider does not accept the :currency currency.',
+        'failed_checkout_still_open' => 'Your first payment did not go through, but it may still be in progress. Resume it with the same payment method, or try again in a few minutes.',
         'xof_requires_local_provider' => 'Lemon Squeezy does not accept XOF: use Wave or Orange Money for a payment in XOF.',
         'filter_days_late_invalid' => 'Invalid days-late filter: a non-negative integer is expected.',
         'filter_entity_invalid' => 'Invalid item type filter.',
+        'agency_forbidden' => 'You cannot read this agency\'s payments.',
         'filter_id_invalid' => 'Invalid identifier filter.',
         'filter_payment_method_invalid' => 'Invalid payment method filter.',
         'filter_status_invalid' => 'Invalid status filter.',
         'integration_agency_missing' => 'The payment integration does not match any agency.',
-        'integration_credential_missing' => 'The payment integration is incomplete: a credential is missing.',
-        'integration_missing' => 'No active payment integration for this provider.',
         // TCK-2778 — le lien de la pénalité seule, pour une agence qui ne l'encaisse pas en ligne.
         'late_fee_not_collected_online' => 'Your agency does not collect late fees online: send the reminder without a link, the late fee is paid at the agency.',
         'not_payable' => 'This payment can no longer be paid online: it is already settled, refunded or has nothing due.',
         'paid_amount_invalid' => 'The paid amount cannot be negative.',
-        'provider_failed' => 'The payment provider :provider could not process the request.',
         'provider_invalid_response' => 'The payment provider returned an invalid response.',
-        'provider_unknown' => 'Unknown payment provider.',
         'provider_unsupported' => 'This payment provider is not supported.',
         'refund_amount_invalid' => 'The refund amount must be between 0 and the payment amount.',
         'status_transition_invalid' => 'This payment status change is not allowed.',
@@ -628,15 +751,19 @@ return [
         'threshold_request_expired' => 'The request to relax the threshold has expired: it must be made again.',
         'threshold_request_changed' => 'The relax request changed since you read it: read it again before confirming.',
         'awaiting_approval' => 'This payout is awaiting approval.',
+        // TCK-4012
+        'clawback_held' => 'A payout not yet paid carries part of this clawback: wait until it is paid, or cancel it.',
+        'clawback_not_due' => 'This clawback is no longer due.',
         'cannot_cancel' => 'This payout cannot be cancelled in its current state.',
         'cannot_fail' => 'This payout cannot be marked failed in its current state.',
         'cannot_process' => 'This payout cannot be marked processed in its current state.',
         'failure_reason_required' => 'Provide the reason for the failure.',
         'items_changed' => 'An item of this payout is no longer paid since it was prepared: cancel it, then prepare it again.',
-        'issuer_forbidden' => 'Only agency members or administrators can issue payouts.',
         'landlord_not_in_agency' => 'This landlord does not belong to your agency.',
         'individual_third_party' => 'An individual agency only pays out to its host: a third party is paid by the platform.',
         'mixed_currencies' => 'A payout cannot mix two currencies.',
+        // P283.03 (TCK-3481)
+        'net_changed' => 'The amount has changed since you read it: check the calculation again before creating the payout.',
         'net_negative' => 'The net amount cannot be negative.',
         'not_awaiting_approval' => 'This payout is not awaiting approval.',
         'payment_method_required' => 'Specify the payment method.',
@@ -644,6 +771,16 @@ return [
         'status_transition_invalid' => 'This payout status change is not allowed.',
         'threshold_needs_two_approvers' => 'The approval threshold requires at least two active members allowed to approve.',
         'unverified_destination' => 'This payout can only go to a verified destination of the payee, of the chosen method.',
+    ],
+    // TCK-3602 (P296.06) — « Comptes connectés ».
+    'linked_accounts' => [
+        'proof_invalid' => 'Wrong password or code. Nothing has changed.',
+        'two_factor_invalid' => 'Enter the code from your authenticator app.',
+        'password_expected' => 'Confirm with your password.',
+        'no_channel' => 'First add an email address or a phone number to your profile: we will send the code there.',
+        'taken' => 'This account is already linked to another Takussan account.',
+        'already_linked' => 'An account from this provider is already linked. Remove it first.',
+        'last_way_in' => 'This is your only way in. First verify a phone number, or choose a password.',
     ],
     'phone' => [
         'taken' => 'This number is already verified on another account.',
@@ -692,6 +829,8 @@ return [
     ],
     'platform_payout' => [
         'agency_frozen' => 'This agency is not active: its payouts are frozen.',
+        // TCK-3471 (P293.09) — le super-admin membre de l'agence payée, même suspendu.
+        'agency_member' => 'You are a member of this agency: someone else must do it.',
         'agency_unverified' => 'An unverified agency cannot be paid.',
         'already_exists' => 'A payout already exists for this period.',
         'items_changed' => 'A line of this payout is no longer paid since the period was closed: cancel it, then close the period again.',
@@ -710,16 +849,20 @@ return [
         'not_linkable' => 'This request cannot receive this export: it must be open, for the same account, and an access or portability request.',
     ],
     'profile' => [
+        'no_longer_active' => 'Your access to this space has ended. Nothing was saved.',
         'not_accessible' => 'This profile is not accessible to you.',
     ],
     'property' => [
+        'advertiser_opted_out' => 'This advertiser asked for their listings to be taken down.',
         'cannot_publish' => 'Sold or rented properties cannot be published.',
         'cannot_unpublish' => 'Only available properties can be unpublished.',
         'collaborator_exists' => 'This collaborator is already added to this property.',
         'commission_share_forbidden' => 'Only agency staff allowed to open leases can set a collaborator\'s commission share.',
         'collaborator_not_found' => 'This collaborator is not part of this property.',
+        'has_open_lease' => 'This property has an active lease or one awaiting signature: it cannot be deleted, nor archived if it is a rental.',
         'has_confirmed_booking' => 'This property has a confirmed booking: cancel it before deleting the property.',
         'has_upcoming_visit' => 'This property has an upcoming visit: cancel it before deleting the property.',
+        'mandate_not_duplicable' => 'This property is published under mandate: it cannot be duplicated.',
         'not_found' => 'Property not found.',
         'not_pending_moderation' => 'The property is not awaiting moderation.',
         'owner_designation_forbidden' => 'The landlord cannot be chosen here: only the staff of a standard agency saves a property in the name of one of its landlords.',
@@ -733,8 +876,14 @@ return [
         'responsible_agent_co_owner' => 'A co-owner of the property cannot become its responsible agent.',
         'resubmit_not_rejected' => 'Only a rejected property can be resubmitted.',
     ],
+    // TCK-3328 (P278.06) — remplacer l'ancien numéro d'un contact sur place.
+    'property_contact' => [
+        'phone_unverified' => 'Verify your new number first: it will then replace the old one.',
+    ],
     'quota' => [
-        'agents_exceeded' => 'Your plan\'s agent quota has been reached.',
+        'agents_exceeded' => 'Your plan has no room for one more agent. Suspend or remove an agent, or ask for a bigger plan.',
+        // P382.01 (TCK-4082)
+        'agents_and_invitations_exceeded' => 'Your agents and pending invitations already fill your plan. Cancel an invitation, or ask for a bigger plan.',
         'listings_exceeded' => 'Your plan\'s active listing quota has been reached.',
     ],
     'reconciliation' => [
@@ -757,6 +906,10 @@ return [
         'range_too_wide' => 'The requested range exceeds the limit of :max “:granularity” intervals. Narrow the range or widen the granularity.',
         'report_unknown' => 'Unknown report.',
     ],
+    // TCK-3655 — un corps annoncé en JSON qui ne se décode pas.
+    'request' => [
+        'body_unreadable' => 'The request could not be read: send it again.',
+    ],
     'review' => [
         'agency_already_reviewed' => 'You have already reviewed this agency.',
         // TCK-2672 — a batch holding a review that is unknown, no longer pending, or outside the caller's perimeter.
@@ -764,14 +917,10 @@ return [
         'moderation_decision_invalid' => 'Invalid moderation decision.',
         'no_reply' => 'This review has no reply to delete.',
         'property_already_reviewed' => 'You have already reviewed this property.',
-        'reason_required' => 'The reason is required.',
         'reply_rejected' => 'A rejected review cannot be answered.',
         'status_transition_invalid' => 'This review status change is not allowed.',
         'agent_already_reviewed' => 'You have already reviewed this agent.',
         'intervention_already_reviewed' => 'You have already rated this provider for this job.',
-    ],
-    'role' => [
-        'super_admin_grant_forbidden' => 'Only a super admin can grant the super_admin role.',
     ],
     // TCK-2666 — une délégation liée à une absence ne se révoque que par elle.
     'role_delegation' => [
@@ -790,7 +939,7 @@ return [
     'secondary_phone' => [
         'capacity_reached' => 'Sending codes is temporarily paused. Please try again later.',
         'code_invalid' => 'Invalid or expired verification code.',
-        'country_not_allowed' => 'No code can be sent to this country.',
+        'country_not_allowed' => 'Codes are not sent by SMS to this country code. Enter a number starting with :indicatifs where you can be reached.',
         'same_as_primary' => 'This number is already your main number.',
         'taken' => 'This number is already verified on another account.',
     ],
@@ -800,11 +949,17 @@ return [
         'prepare' => 'The payee of a payout cannot prepare it.',
     ],
     'service_provider_bill' => [
+        // TCK-3704 (P314.03).
+        'already_imputed' => 'This invoice is already deducted from a landlord payout: its recharge can no longer change.',
         'already_in_payout' => 'This maintenance bill is already in an ongoing payout.',
+        // TCK-3706 (P314.01) — renvoyer une facture rejetée.
+        'already_settled' => 'This invoice is already paid or deducted from a landlord payout: it cannot be sent again.',
         // TCK-2911 (ADR-0120 § 1) — « Facturer » depuis le brouillon seulement.
         'not_draft' => 'This maintenance bill has already been sent.',
         'not_payable' => 'Only a validated maintenance bill can be paid.',
         'not_pending' => 'This maintenance bill is no longer awaiting validation.',
+        'recharge_not_validated' => 'Recharging to the landlord is chosen at validation, then corrected on a validated or paid invoice.',
+        'replaced' => 'Another invoice was created for this job: this one can no longer be sent again.',
         'request_not_completed' => 'The work on this maintenance request is not delivered (contested, resumed or cancelled): its bill cannot be validated, paid or recharged.',
     ],
     'session' => [
@@ -814,6 +969,8 @@ return [
     'setting' => [
         'global_forbidden' => 'Only platform administrators manage global settings.',
         'global_not_writable' => 'The generic route no longer writes global settings: change them from the platform settings.',
+        // TCK-3295 — à la saisie du réglage `radar.mandate_agency_id`.
+        'mandate_space_unusable' => 'This space cannot be the mandate space: it does not exist, or it is not active, not verified yet, subject to approval, or has no primary admin able to sign in.',
         'other_agency_forbidden' => 'You can only manage your own agency\'s settings.',
     ],
     'share_link' => [
@@ -848,13 +1005,16 @@ return [
     ],
     'task' => [
         'assignee_not_staff' => 'The assignee must be yourself or a staff member of the agency.',
-        'assignee_other_agency' => 'The assignee must belong to your agency.',
+        // TCK-3697 (P309.04)
+        'parent_unavailable' => 'This property or customer record does not exist, or you do not have access to it.',
     ],
     'team' => [
         // TCK-2926 (ADR-0124 § 6) — le rappel de la double authentification.
         'two_factor_already_enabled' => 'This member has already turned on two-factor authentication: there is nothing to remind.',
         'two_factor_reminder_throttled' => 'A reminder was already sent to this member less than 24 hours ago.',
+        'last_role_manager' => 'This member is the last one able to manage the agency\'s roles. Give that ability to another member first.',
         'member_not_found' => 'This person is not a member of this agency\'s team.',
+        'admin_departure_reserved' => 'Only an active administrator of the agency can remove an administrator or change their role.',
         'admin_suspension_reserved' => 'Only an active administrator of the agency can suspend or reactivate an administrator.',
         'nothing_to_reactivate' => 'This member has no suspended profile to reactivate in this agency. A pending invitation is accepted, not reactivated.',
         'nothing_to_suspend' => 'This member has no active profile to suspend in this agency.',
@@ -862,7 +1022,6 @@ return [
         'suspension_self' => 'You cannot suspend yourself.',
     ],
     'two_factor' => [
-        'already_enabled' => 'Two-factor authentication is already enabled.',
         'code_invalid' => 'Invalid code.',
         'enable_first' => 'Start by enabling two-factor authentication.',
         'not_enabled' => 'Two-factor authentication is not enabled.',
@@ -874,9 +1033,9 @@ return [
         'overlaps_booking' => 'A confirmed booking already holds these dates.',
     ],
     'user' => [
+        'already_blocked' => 'This account is already blocked.',
         'cannot_block_self' => 'You cannot block your own account.',
         'cannot_erase_self' => 'You cannot erase your own account from the console: use your personal space.',
-        'no_active_agency' => 'The target user has no resolvable agency context. Activate a profile for them or specify the target agency before assigning an agency-scoped role.',
         'not_blocked' => 'This account is not blocked.',
         'not_in_active_agency' => 'The target user does not belong to your active agency.',
         'role_change_self' => 'You cannot change your own role.',
@@ -885,6 +1044,7 @@ return [
         'role_primary_admin' => 'The primary admin of the agency cannot lose their role.',
     ],
     'visit' => [
+        'schedule_changed_since_read' => 'The viewing time has changed. Read it again before confirming.',
         'active_limit_reached' => 'You already have :max active visits on this property. Cancel one before requesting another.',
         'already_assigned' => 'This visit is already handled by another member of the agency.',
         // TCK-2585 — attribution en lot : l'agent désigné n'est pas du personnel de l'agence du bien.
@@ -904,6 +1064,8 @@ return [
         'feedback_visitor_only' => 'Only the visitor can give the customer feedback.',
         'feedback_window_closed' => 'The time to give feedback on this visit has passed.',
         'not_scheduled_confirm' => 'Only a scheduled visit can be confirmed.',
+        'own_property' => 'This is your own property: you do not need to request a visit.',
+        'property_closed' => 'This property is no longer available: the visit can no longer change slot.',
         'property_unavailable' => 'This property is not open for visits.',
         'reassign_forbidden' => 'Changing the agent of an already assigned visit requires the assign right.',
         'report_exists' => 'This visit already has a report: edit it instead.',
@@ -912,10 +1074,13 @@ return [
         'reschedule_inactive' => 'Only a pending or confirmed visit can change slot.',
         'slot_overlap' => 'Another confirmed visit already covers this slot on this property.',
         'staff_only' => 'Only the staff of the property\'s agency can confirm, complete, cancel or move this visit.',
+        // TCK-3763 (P325.05) — l'heure fixée est passée, la visite n'a pas été confirmée.
+        'time_passed' => 'This visit was not confirmed and its time has passed: set a new time to confirm it.',
         // TCK-2502 — confirmer une visite demandée par tranche, c'est en fixer l'heure.
         'time_required' => 'This visit was requested for a time of day: set the time to confirm it.',
     ],
     'webhook' => [
+        'body_unreadable' => 'The notification body cannot be read: send it again.',
         'endpoint_gone' => 'This notification address is no longer in service: each integration now has its own.',
         'endpoint_unknown' => 'Unknown notification address.',
         'ip_allowlist_not_configured' => 'The allowed address list is not configured.',
@@ -984,6 +1149,10 @@ return [
         'consent' => [
             'reply_required' => 'No reply has been added to this message: add the advertiser\'s captures before confirming the consent.',
             'reason_required' => 'The AI verdict does not point to a consent (:discordances): write the reason for confirming it.',
+            // TCK-3191 (ADR-0143 amendé) — trancher une réponse reçue après l'issue.
+            'already_settled' => 'This reply has already been settled.',
+            'outcome_required' => 'This message has no final outcome yet: record its outcome to settle the reply.',
+            'refusal_reason_required' => 'The AI read this reply as a refusal: settle it as STOP, or write why it needs no follow-up.',
         ],
         'message' => [
             'generation_incomplete' => 'The model did not write the greeting and the summary: write them yourself.',
@@ -1024,6 +1193,7 @@ return [
             'invalid' => 'This link does not exist.',
             'expired' => 'This link has expired. Reply to the message you received to ask for a new one.',
             'revoked' => 'This link is no longer valid.',
+            'purged' => 'This link is no longer valid: it can only be used to stop being contacted.',
             'unavailable' => 'This page is not available right now. Please try again later.',
             'account_unavailable' => 'The account linked to this number cannot be opened here. Write to us to recover it.',
             'terms_outdated' => 'The terms of use have changed since this page was opened: reload it to read the current version.',
@@ -1040,6 +1210,10 @@ return [
             'mandate_support_required' => 'Your listings published by Takussan cannot be taken back from this page: write to us and we will move them into your space.',
             // TCK-2421 — l'espace de l'annonceur n'est pas actif (suspendu ou inactif) : ses biens restent sous mandat, en ligne.
             'space_suspended' => 'Your Takussan space is not active: your listings stay published by Takussan on your behalf, and you can take them back once your space is restored.',
+            // TCK-3193 — son agence attend sa première vérification : ses biens restent sous mandat, en ligne.
+            'space_unverified' => 'Your agency is not verified yet: your listings stay published by Takussan on your behalf, and you can take them back once your agency is verified.',
+            // TCK-3195 — hors mandat, son agence attend sa première vérification : rien ne s'y publie encore.
+            'agency_unverified' => 'Your agency is not verified yet: your listings cannot be published there for now.',
             // TCK-2446 — hors mandat, l'espace du compte n'est pas actif : rien ne s'y publie, la réclamation est refusée.
             'space_unavailable' => 'Your Takussan space is not active: your listings cannot be published there for now. Write to us to reactivate it.',
         ],
@@ -1086,7 +1260,7 @@ return [
         // TCK-3063 (ADR-0143) — "Remind to claim".
         'claim_reminder' => [
             'revoked' => 'A consent of this advertiser was withdrawn, or their number was erased: no reminder is sent to them.',
-            'nothing_to_claim' => 'This advertiser has no confirmed consent with a listing awaiting publication: there is nothing to claim.',
+            'nothing_to_claim' => 'This advertiser has nothing to claim: no listing with a confirmed consent is awaiting publication, or they have already claimed them and publication is under way.',
             'expired' => 'The claim link has expired: a reminder does not extend it, a new consent is needed.',
             'reply_pending' => 'A reply from this advertiser is waiting to be decided: nothing is sent to them before that.',
             'limit_reached' => 'Claim reminders are used up: a super administrator can publish for them.',
@@ -1095,7 +1269,7 @@ return [
         ],
         'mandate' => [
             'disabled' => 'Publication under mandate is switched off (ADR-0079 proposed): nothing is published under mandate.',
-            'space_missing' => 'No mandate space is designated, or it is suspended: designate one in the platform settings.',
+            'space_missing' => 'No mandate space is designated, or it is not active, not verified yet, subject to approval, or has no primary admin able to sign in: designate one in the platform settings.',
             'account_exists' => 'An account is already linked to this advertiser: publish for them in their space, not under mandate.',
         ],
     ],
@@ -1130,6 +1304,7 @@ return [
         'coupe' => 'The assistant is turned off for now.',
         'budget_epuise' => 'The assistant has reached its limit for today. Please try again tomorrow.',
         'echec' => 'The assistant could not answer. Please try again in a moment.',
+        'question_en_cours' => 'A question is already in progress.', // TCK-3165
         // TCK-2975 — la décision sur une proposition.
         'suggestion_introuvable' => 'This suggestion could not be found.',
         'suggestion_purgee' => 'This suggestion has expired and can no longer be decided.',
@@ -1145,6 +1320,13 @@ return [
         'already_joined' => 'This person is already reached in this conversation.',
         'customer_not_in_room' => "This record does not belong to this conversation's lease.",
         'numero_deja_a_un_compte' => 'This number already belongs to another account.',
+        'invitation_refused' => 'The invitation could not be sent. Please try again.',
+        'invitation_uncertain' => "We don't know whether the invitation was sent. Wait a few minutes before sending it again.",
+        'invitation_unavailable' => 'WhatsApp invitations are not available yet.',
+        'unreachable' => 'This person cannot be reached at the moment.',
+        'link_not_resendable' => 'This link no longer needs to be sent again: it arrived, or the action is no longer expected.',
+        'link_not_sent' => 'The link could not be sent. Please try again.',
+        'link_uncertain' => "We don't know whether the link was sent. Wait a few minutes before sending it again.",
     ],
     // TCK-2982 (ADR-0132 § 5) — le lien d'action signé.
     'action_link' => [
@@ -1157,6 +1339,7 @@ return [
         'resend_too_soon' => 'Please wait before requesting a new code.',
         'no_phone' => 'No number can receive the code.',
         'sms_not_sent' => 'The code could not be sent. Please try again.',
+        'sms_limit_reached' => 'Too many codes requested by SMS within an hour: request a new one in :minutes min.',
         'nothing_to_sign' => 'There is nothing left for you to sign.',
     ],
 ];

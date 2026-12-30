@@ -24,6 +24,7 @@ vi.mock('@/context/AuthContext', () => ({
 }));
 vi.mock('@/hooks/useCan', () => ({
   useCan: (capacite: string) => ({ can: etat.capacites.includes(capacite), isLoading: false }),
+  useCanRead: (capacite: string) => ({ can: etat.capacites.includes(capacite), isLoading: false }),
 }));
 vi.mock('@/lib/queries/agency-roles', () => ({
   useAgencyRoleAssignments: () => ({ data: { data: [] }, isLoading: false, isError: false }),

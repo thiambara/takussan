@@ -4,6 +4,8 @@ namespace App\Policies;
 
 use App\Models\BookingPayment;
 use App\Models\User;
+use App\Services\Booking\AnnulationDUnAcompte;
+use App\Services\Booking\GestesDeLaReservation;
 use App\Services\Property\BailleurDuBien;
 use Illuminate\Database\Eloquent\Model;
 
@@ -40,7 +42,22 @@ class BookingPaymentPolicy extends BasePolicy
         return $this->isStaffOf($user, $booking->agency_id)
             // TCK-1932 (P190.03, décision du porteur) — le bailleur du bien (`BailleurDuBien`), plus
             // l'agent qui l'a saisi : suspendu ou retiré, il ouvrait et vérifiait le paiement.
-            || ($booking->property !== null && BailleurDuBien::est($user, $booking->property->user_id, $booking->property->agency_id))
+            || ($booking->property !== null && BailleurDuBien::est($user, $booking->property->user_id, $booking->property->agency_id, $booking->property))
             || ($booking->customer?->user_id === $user->id);
+    }
+
+    /**
+     * TCK-3203 (P257.08, décision du porteur) — ouvrir le paiement en ligne : le client de la réservation
+     * seul. Le personnel et le bailleur, que `update` admet, enregistrent les paiements reçus.
+     */
+    public function pay(User $user, BookingPayment $payment): bool
+    {
+        return $payment->booking !== null && GestesDeLaReservation::estLePayeurClient($user, $payment->booking);
+    }
+
+    /** P349.06 — « Saisi par erreur » : {@see AnnulationDUnAcompte::permis()}. */
+    public function annul(User $user, BookingPayment $payment): bool
+    {
+        return AnnulationDUnAcompte::permis($user, $payment);
     }
 }

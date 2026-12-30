@@ -7,8 +7,9 @@ import { ChevronRight } from 'lucide-react';
 
 import { Geste, PageDeConsole } from '@/components/admin/super/briques';
 import type { BoostKind, BoostVariant } from '@/components/boost/types';
-import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { GESTE_SUPER_ADMIN } from '@/lib/navigation/inventaire-console';
+import { REQUETE_SOUS_MD } from '@/lib/seuils-d-ecran';
 import { cn } from '@/lib/utils';
 
 /**
@@ -19,7 +20,7 @@ import { cn } from '@/lib/utils';
 export function CadreDeLaMiseEnAvant({ action, children }: { readonly action?: ReactNode; readonly children: ReactNode }) {
   const tPage = useTranslations('superAdmin.pages.boosts');
   const t = useTranslations('superAdmin.miseEnAvant');
-  const telephone = useMatchesMaxWidth(767);
+  const telephone = useMatchesMedia(REQUETE_SOUS_MD);
   const actions = (
     <>
       <Geste geste={GESTE_SUPER_ADMIN}>

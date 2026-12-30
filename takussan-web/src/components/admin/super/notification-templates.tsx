@@ -8,6 +8,7 @@ import { CircleCheckBig, Info, Lock, Mail, Mails, MessageSquareText, RotateCcw, 
 import { Geste, PageDeConsole } from '@/components/admin/super/briques';
 import { StatusBadge } from '@/components/console/StatusBadge';
 import { EmptyState } from '@/components/feedback';
+import { DialogueDeSortie } from '@/components/forms/DialogueDeSortie';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -16,6 +17,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
+import { useDemanderAvant } from '@/hooks/useDemanderAvant';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import type { ApiError } from '@/lib/api';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
@@ -35,7 +37,7 @@ import type {
  * l'éditeur, et l'APERÇU VIVANT de la saisie (la prévisualisation de l'API reçoit le sujet et le corps en cours
  * d'édition, anti-rebondie à 400 ms, annulée à la frappe suivante). La portée est dite (`meta` de la liste, en codes
  * de notification), le compteur de SMS compte les caractères étendus (`@/lib/sms-segments`), et rien ne se perd sans
- * « Abandonner vos modifications ? ».
+ * `DialogueDeSortie` (ADR-0154).
  *
  * Les gestes (Enregistrer, la bascule, « Revenir au texte par défaut ») sont ceux de `admin.notification-templates.*`,
  * route sans geste déclaré : `super_admin` seul (`<Geste geste="super_admin">`).
@@ -56,17 +58,57 @@ interface Selection {
   readonly locale: NotificationTemplateLocale;
 }
 
-/** La saisie non enregistrée d'un couple événement × canal. */
+type ChampsSaisis = Partial<Record<NotificationTemplateLocale, Partial<Record<Champ, string>>>>;
+
+/**
+ * La saisie non enregistrée d'un couple événement × canal : les SEULS champs changés (TCK-3573, P303.07). Le reste se
+ * lit dans la dernière liste reçue : une copie des trois langues renverrait l'ancien anglais d'un modèle qu'un autre
+ * opérateur vient de corriger.
+ */
 interface Saisie {
   readonly cle: string;
-  readonly templates: Textes;
-  readonly isActive: boolean;
+  readonly textes: ChampsSaisis;
+  /** `undefined` : l'état n'a pas été changé. */
+  readonly isActive?: boolean;
 }
 
 const cleDe = (event: string, channel: string) => `${event}:${channel}`;
 
-function memesTextes(a: Textes, b: Textes): boolean {
-  return LOCALES.every((l) => (a[l]?.subject ?? '') === (b[l]?.subject ?? '') && (a[l]?.body ?? '') === (b[l]?.body ?? ''));
+/** Les langues dont le texte saisi diffère de la dernière lecture. */
+function languesModifiees(detail: NotificationTemplateDetail, textes: ChampsSaisis): NotificationTemplateLocale[] {
+  return LOCALES.filter((l) => Object.entries(textes[l] ?? {}).some(([champ, valeur]) => valeur !== (detail.templates[l]?.[champ as Champ] ?? '')));
+}
+
+/** Le nombre de champs saisis qui diffèrent de la dernière lecture, toutes langues comprises. */
+function champsModifies(detail: NotificationTemplateDetail, textes: ChampsSaisis): number {
+  return LOCALES.flatMap((l) => Object.entries(textes[l] ?? {}).filter(([champ, valeur]) => valeur !== (detail.templates[l]?.[champ as Champ] ?? ''))).length;
+}
+
+/** Les textes affichés : la dernière lecture, sous les champs saisis. */
+function textesAffiches(detail: NotificationTemplateDetail, textes: ChampsSaisis): Textes {
+  return Object.fromEntries(LOCALES.map((l) => [l, { ...detail.templates[l], ...textes[l] }])) as Textes;
+}
+
+/** Une saisie qui part : les textes, l'état choisi, et la version qu'elle modifie. */
+type Envoi = Pick<Saisie, 'textes' | 'isActive'> & { readonly depuis: NotificationTemplateDetail };
+
+/**
+ * P378.06 (TCK-4078) — ce qui a été retapé pendant l'envoi, un retour au texte d'avant compris. `null` : rien.
+ */
+function resteApresLEnvoi(saisie: Saisie, envoi: Envoi): Saisie | null {
+  const { depuis } = envoi;
+  const affiches = textesAffiches(depuis, saisie.textes);
+  const partis = textesAffiches(depuis, envoi.textes);
+  const textes: ChampsSaisis = Object.fromEntries(
+    LOCALES.map((l) => [
+      l,
+      Object.fromEntries((['subject', 'body'] as const).filter((c) => (affiches[l][c] ?? '') !== (partis[l][c] ?? '')).map((c) => [c, affiches[l][c] ?? ''])),
+    ]),
+  );
+  const etat = saisie.isActive ?? depuis.is_active;
+  const isActive = etat === (envoi.isActive ?? depuis.is_active) ? undefined : etat;
+  const rien = isActive === undefined && Object.values(textes).every((champs) => Object.keys(champs ?? {}).length === 0);
+  return rien ? null : { cle: saisie.cle, textes, isActive };
 }
 
 /** Le composant client de la page : la garde de page (serveur) a déjà écarté tout autre niveau que `super_admin`. */
@@ -85,7 +127,6 @@ export function ModelesDeNotification() {
   const [choix, setChoix] = useState<Selection | null>(null);
   const [saisie, setSaisie] = useState<Saisie | null>(null);
   const [enregistreA, setEnregistreA] = useState<Date | null>(null);
-  const [enAttente, setEnAttente] = useState<Selection | null>(null);
 
   const premier = items[0];
   const event = choix?.event ?? premier?.event ?? '';
@@ -95,9 +136,11 @@ export function ModelesDeNotification() {
   const selection: Selection | null = detail ? { event: detail.event, channel: detail.channel, locale: choix?.locale ?? 'fr' } : null;
   const cle = detail ? cleDe(detail.event, detail.channel) : '';
   const saisieCourante = saisie && saisie.cle === cle ? saisie : null;
-  const modifie = Boolean(
-    detail && saisieCourante && (!memesTextes(saisieCourante.templates, detail.templates) || saisieCourante.isActive !== detail.is_active),
-  );
+  const modifies = detail && saisieCourante
+    ? champsModifies(detail, saisieCourante.textes) + Number((saisieCourante.isActive ?? detail.is_active) !== detail.is_active)
+    : 0;
+  const modifie = modifies > 0;
+  const { demander: demanderAvant, ...sortie } = useDemanderAvant(modifie);
 
   function appliquer(suivante: Selection) {
     setChoix(suivante);
@@ -108,8 +151,7 @@ export function ModelesDeNotification() {
   /** Changer d'événement, de canal ou de langue : sans saisie non enregistrée, tout de suite ; sinon, on demande. */
   function demander(suivante: Selection) {
     if (selection && suivante.event === selection.event && suivante.channel === selection.channel && suivante.locale === selection.locale) return;
-    if (modifie) setEnAttente(suivante);
-    else appliquer(suivante);
+    demanderAvant(() => appliquer(suivante));
   }
 
   function remplacerDansLaListe(nouveau: NotificationTemplateDetail) {
@@ -130,7 +172,7 @@ export function ModelesDeNotification() {
     <PageDeConsole
       title={tPage('title')}
       description={description}
-      lecture={{ chargement: false, erreur: query.error, onRetry: () => void query.refetch() }}
+      lecture={{ chargement: false, erreur: query.error, donnee: query.data, onRetry: () => void query.refetch() }}
     >
       {query.isPending ? (
         <ChargementDesModeles />
@@ -154,12 +196,14 @@ export function ModelesDeNotification() {
             modifie={modifie}
             enregistreA={enregistreA}
             channels={items.filter((i) => i.event === detail.event).map((i) => i.channel)}
-            onSaisie={(templates, isActive) => setSaisie({ cle, templates, isActive })}
+            onSaisie={(textes, isActive) => setSaisie({ cle, textes, isActive })}
             onSelect={demander}
-            onEnregistre={(nouveau, quand) => {
+            onEnregistre={(nouveau, quand, envoi) => {
               remplacerDansLaListe(nouveau);
-              setSaisie(null);
-              setEnregistreA(quand);
+              const enregistre = cleDe(nouveau.event, nouveau.channel);
+              // La réponse d'un modèle quitté pendant l'envoi ne touche pas à la saisie du suivant.
+              setSaisie((courante) => (courante?.cle !== enregistre ? courante : envoi ? resteApresLEnvoi(courante, envoi) : null));
+              if (enregistre === cle) setEnregistreA(quand);
               void queryClient.invalidateQueries({ queryKey: CLE_DE_LA_LISTE });
             }}
           />
@@ -167,20 +211,7 @@ export function ModelesDeNotification() {
       ) : (
         <EmptyState icon={<Mails className="size-8" aria-hidden="true" />} title={t('empty_title')} description={t('empty_description')} />
       )}
-      {detail ? (
-        <DialogueDAbandon
-          ouvert={enAttente !== null}
-          nom={detail.name}
-          canal={t(`canaux.${detail.channel}`)}
-          codeCanal={detail.channel}
-          vers={enAttente && enAttente.event !== detail.event ? (items.find((i) => i.event === enAttente.event)?.name ?? null) : null}
-          onContinuer={() => setEnAttente(null)}
-          onAbandonner={() => {
-            if (enAttente) appliquer(enAttente);
-            setEnAttente(null);
-          }}
-        />
-      ) : null}
+      <DialogueDeSortie {...sortie} nombre={modifies} />
     </PageDeConsole>
   );
 }
@@ -320,9 +351,10 @@ export function Editeur({
   readonly enregistreA: Date | null;
   /** Les canaux que l'API sert pour l'événement : ceux qu'un envoi lit (TCK-1124). */
   readonly channels: NotificationTemplateChannel[];
-  readonly onSaisie: (templates: Textes, isActive: boolean) => void;
+  readonly onSaisie: (textes: ChampsSaisis, isActive: boolean | undefined) => void;
   readonly onSelect: (s: Selection) => void;
-  readonly onEnregistre: (detail: NotificationTemplateDetail, quand: Date) => void;
+  /** `envoi` : la saisie partie ; absent quand « Revenir au texte par défaut » l'abandonne. */
+  readonly onEnregistre: (detail: NotificationTemplateDetail, quand: Date, envoi?: Envoi) => void;
 }) {
   const t = useTranslations('superAdmin.templates');
   const { heure } = useFormatteurs();
@@ -335,14 +367,18 @@ export function Editeur({
   const dernierChamp = useRef<Champ>('body');
 
   const { locale } = selection;
-  const templates = saisie?.templates ?? detail.templates;
+  const textes = saisie?.textes ?? {};
+  const templates = textesAffiches(detail, textes);
   const isActive = saisie?.isActive ?? detail.is_active;
   const courant = templates[locale];
   const email = detail.channel === 'email';
 
   function ecrire(champ: Champ, valeur: string) {
     // Écrire un texte, c'est vouloir l'utiliser : la bascule se rallume (AC7 — « Enregistrer » le rend personnalisé).
-    onSaisie({ ...templates, [locale]: { ...templates[locale], [champ]: valeur } }, true);
+    const { [champ]: _, ...autres } = textes[locale] ?? {};
+    // Revenu au texte lu, le champ n'est plus une saisie : il suit de nouveau les relectures.
+    const deLaLangue = valeur === (detail.templates[locale][champ] ?? '') ? autres : { ...autres, [champ]: valeur };
+    onSaisie({ ...textes, [locale]: deLaLangue }, isActive ? saisie?.isActive : true);
   }
 
   function inserer(variable: string) {
@@ -383,10 +419,14 @@ export function Editeur({
   const mesure = detail.channel === 'sms' ? mesurerSms(rendu?.body ?? courant.body) : null;
 
   const enregistrer = useMutation({
-    mutationFn: () => patchNotificationTemplate(detail.event, detail.channel, { templates, is_active: isActive }),
-    onSuccess: (reponse) => {
+    // Les langues changées seules, plus le français de la dernière lecture : l'API l'exige toujours (TCK-748).
+    mutationFn: (_envoi: Envoi) => patchNotificationTemplate(detail.event, detail.channel, {
+      templates: Object.fromEntries([...new Set<NotificationTemplateLocale>(['fr', ...languesModifiees(detail, textes)])].map((l) => [l, templates[l]])),
+      ...(isActive !== detail.is_active ? { is_active: isActive } : {}),
+    }),
+    onSuccess: (reponse, envoi) => {
       setErreur(null);
-      onEnregistre(reponse.data, new Date());
+      onEnregistre(reponse.data, new Date(), envoi);
     },
     onError: (err: ApiError) => setErreur(messageErreur(err)),
   });
@@ -503,7 +543,7 @@ export function Editeur({
           {detail.customized || !detail.is_active ? (
             <Geste geste={GESTE_SUPER_ADMIN}>
               <label className="flex cursor-pointer items-center gap-3 text-sm">
-                <Switch checked={isActive} onCheckedChange={(v) => onSaisie(templates, v)} />
+                <Switch checked={isActive} onCheckedChange={(v) => onSaisie(textes, v === detail.is_active ? undefined : v)} />
                 <span>{t('utiliser')}</span>
               </label>
             </Geste>
@@ -534,7 +574,7 @@ export function Editeur({
             </span>
           ) : null}
           <Geste geste={GESTE_SUPER_ADMIN}>
-            <Button type="button" variant={modifie ? 'default' : 'outline'} disabled={!modifie || enregistrer.isPending} onClick={() => enregistrer.mutate()}>
+            <Button type="button" variant={modifie ? 'default' : 'outline'} disabled={!modifie || enregistrer.isPending} onClick={() => enregistrer.mutate({ textes, isActive: saisie?.isActive, depuis: detail })}>
               {t('enregistrer')}
             </Button>
           </Geste>
@@ -676,40 +716,5 @@ function ChargementDesModeles() {
         <Skeleton className="h-56 rounded-lg" />
       </div>
     </div>
-  );
-}
-
-function DialogueDAbandon({
-  ouvert,
-  nom,
-  canal,
-  codeCanal,
-  vers,
-  onContinuer,
-  onAbandonner,
-}: {
-  readonly ouvert: boolean;
-  readonly nom: string;
-  readonly canal: string;
-  readonly codeCanal: NotificationTemplateChannel;
-  /** CONF-3 — l'événement qu'on s'apprête à ouvrir (maquette : « En ouvrant « Paiement reçu »… ») ; `null` pour un autre canal ou une autre langue du même événement. */
-  readonly vers: string | null;
-  readonly onContinuer: () => void;
-  readonly onAbandonner: () => void;
-}) {
-  const t = useTranslations('superAdmin.templates');
-  return (
-    <Dialog open={ouvert} onOpenChange={(o) => !o && onContinuer()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t('abandonTitre')}</DialogTitle>
-          <DialogDescription>{vers ? t('abandonCorpsVers', { nom, canal: codeCanal, vers }) : t('abandonCorps', { nom, canal })}</DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button type="button" variant="ghost" onClick={onContinuer}>{t('resterSur', { nom })}</Button>
-          <Button type="button" variant="destructive" onClick={onAbandonner}>{t('abandonner')}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }

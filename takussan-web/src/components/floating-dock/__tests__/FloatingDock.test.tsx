@@ -82,9 +82,9 @@ describe('useFloatingDockSlot — stacking inside provider', () => {
 
     // chat is the floor anchor
     expect(screen.getByTestId('probe-chat').dataset.bottom).toBe(BASE);
-    // compare sits above chat: base + 56px (chat height) + 3mm (gap)
+    // compare sits above chat: base + 56px en rem (chat height) + 3mm (gap)
     expect(screen.getByTestId('probe-compare').dataset.bottom).toBe(
-      `calc(var(--floating-dock-base, 16px) + 56px + 3mm)`,
+      `calc(var(--floating-dock-base, 16px) + 3.5rem + 3mm)`,
     );
   });
 
@@ -99,11 +99,11 @@ describe('useFloatingDockSlot — stacking inside provider', () => {
     expect(screen.getByTestId('probe-a').dataset.bottom).toBe(BASE);
     // b above a: base + 50px + 3mm
     expect(screen.getByTestId('probe-b').dataset.bottom).toBe(
-      `calc(var(--floating-dock-base, 16px) + 50px + 3mm)`,
+      `calc(var(--floating-dock-base, 16px) + 3.125rem + 3mm)`,
     );
     // c above b: base + (50 + 40)px + (3 + 3)mm
     expect(screen.getByTestId('probe-c').dataset.bottom).toBe(
-      `calc(var(--floating-dock-base, 16px) + 90px + 6mm)`,
+      `calc(var(--floating-dock-base, 16px) + 5.625rem + 6mm)`,
     );
   });
 });
@@ -128,11 +128,11 @@ describe('useFloatingDockSlot — bottom-full pushes the stack up', () => {
     );
     // chat is now base + 70px (full bar) + 3mm (gap)
     expect(screen.getByTestId('probe-chat').dataset.bottom).toBe(
-      `calc(var(--floating-dock-base, 16px) + 70px + 3mm)`,
+      `calc(var(--floating-dock-base, 16px) + 4.375rem + 3mm)`,
     );
     // compare = base + (70 + 56)px + (3 + 3)mm
     expect(screen.getByTestId('probe-compare').dataset.bottom).toBe(
-      `calc(var(--floating-dock-base, 16px) + 126px + 6mm)`,
+      `calc(var(--floating-dock-base, 16px) + 7.875rem + 6mm)`,
     );
   });
 });
@@ -149,7 +149,7 @@ describe('useFloatingDockSlot — dynamic mount / unmount', () => {
     }
     const { rerender } = render(<Toggle on={true} />);
     expect(screen.getByTestId('probe-compare').dataset.bottom).toBe(
-      `calc(var(--floating-dock-base, 16px) + 56px + 3mm)`,
+      `calc(var(--floating-dock-base, 16px) + 3.5rem + 3mm)`,
     );
 
     act(() => {
@@ -177,7 +177,7 @@ describe('useFloatingDockSlot — dynamic mount / unmount', () => {
     }
     const { rerender } = render(<Conditional enabled={true} />);
     expect(screen.getByTestId('probe-compare').dataset.bottom).toBe(
-      `calc(var(--floating-dock-base, 16px) + 56px + 3mm)`,
+      `calc(var(--floating-dock-base, 16px) + 3.5rem + 3mm)`,
     );
 
     act(() => {
@@ -202,7 +202,7 @@ describe('useFloatingDockSlot — dynamic mount / unmount', () => {
 
     const { rerender } = render(<Page mobile={true} />);
     expect(screen.getByTestId('probe-chat').dataset.bottom).toBe(
-      `calc(var(--floating-dock-base, 16px) + 70px + 3mm)`,
+      `calc(var(--floating-dock-base, 16px) + 4.375rem + 3mm)`,
     );
 
     act(() => {
@@ -226,11 +226,11 @@ describe('useFloatingDockSlot — extensibility (AC6)', () => {
     // chat / compare keep the SAME positions they had without the newcomer
     expect(screen.getByTestId('probe-chat').dataset.bottom).toBe(BASE);
     expect(screen.getByTestId('probe-compare').dataset.bottom).toBe(
-      `calc(var(--floating-dock-base, 16px) + 56px + 3mm)`,
+      `calc(var(--floating-dock-base, 16px) + 3.5rem + 3mm)`,
     );
     // newcomer slots above compare: base + (56 + 64)px + (3 + 3)mm
     expect(screen.getByTestId('probe-newcomer').dataset.bottom).toBe(
-      `calc(var(--floating-dock-base, 16px) + 120px + 6mm)`,
+      `calc(var(--floating-dock-base, 16px) + 7.5rem + 6mm)`,
     );
   });
 });
@@ -266,7 +266,7 @@ describe('useFloatingDockSlot — viewport-gated siblings keep the gap exact', (
     const { rerender } = render(<Page mobile={false} />);
     // Desktop: only the 56 px launcher is enabled. Compare = base + 56px + 3mm.
     expect(screen.getByTestId('probe-compare').dataset.bottom).toBe(
-      `calc(var(--floating-dock-base, 16px) + 56px + 3mm)`,
+      `calc(var(--floating-dock-base, 16px) + 3.5rem + 3mm)`,
     );
 
     act(() => {
@@ -274,7 +274,7 @@ describe('useFloatingDockSlot — viewport-gated siblings keep the gap exact', (
     });
     // Mobile: only the 48 px FAB is enabled. Compare = base + 48px + 3mm.
     expect(screen.getByTestId('probe-compare').dataset.bottom).toBe(
-      `calc(var(--floating-dock-base, 16px) + 48px + 3mm)`,
+      `calc(var(--floating-dock-base, 16px) + 3rem + 3mm)`,
     );
   });
 });
@@ -289,7 +289,7 @@ describe('useFloatingDockSlot — config validation', () => {
     );
     expect(screen.getByTestId('probe-a').dataset.bottom).toBe(BASE);
     expect(screen.getByTestId('probe-b').dataset.bottom).toBe(
-      `calc(var(--floating-dock-base, 16px) + 50px + 3mm)`,
+      `calc(var(--floating-dock-base, 16px) + 3.125rem + 3mm)`,
     );
   });
 });

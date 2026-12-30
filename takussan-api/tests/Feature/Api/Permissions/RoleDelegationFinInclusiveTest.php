@@ -7,6 +7,7 @@ use App\Jobs\Permissions\ProcessRoleDelegationsJob;
 use App\Models\Agency;
 use App\Models\AppNotification;
 use App\Models\Enums\RoleDelegationStatus;
+use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\RoleDelegation;
 use App\Models\User;
 use App\Services\Permissions\RoleDelegationService;
@@ -38,9 +39,10 @@ class RoleDelegationFinInclusiveTest extends ApiTestCase
         $this->travelTo(Carbon::parse('2026-10-20 10:00:00', 'UTC'));
 
         // Patron de `RoleDelegationTest` : l'administrateur principal, et un membre de l'agence.
-        $this->admin = User::factory()->create();
+        $this->admin = User::factory()->create(['two_factor_enabled' => true, 'two_factor_secret' => ApiTestCase::TEST_TWO_FACTOR_SECRET]);
         $this->agency = Agency::factory()->create(['primary_admin_id' => $this->admin->id]);
         $this->admin->update(['agency_id' => $this->agency->id]);
+        AgencyAdminProfile::factory()->create(['user_id' => $this->admin->id, 'agency_id' => $this->agency->id]);
 
         $this->beneficiary = User::factory()->create(['agency_id' => $this->agency->id]);
     }
@@ -123,5 +125,18 @@ class RoleDelegationFinInclusiveTest extends ApiTestCase
         $this->assertSame('2026-10-21 08:00:00', $delegation->getRawOriginal('starts_at'));
         $this->assertSame('2026-10-25 06:30:00', $delegation->getRawOriginal('ends_at'));
         $this->assertSame(RoleDelegationStatus::Scheduled, $delegation->status);
+    }
+
+    /** TCK-4059 (P359.05) — une délégation déjà finie ne s'accorde pas ; celle qui finit ce soir, si. */
+    public function test_une_delegation_deja_finie_est_refusee(): void
+    {
+        $this->actingAs($this->admin);
+        $corps = ['user_id' => $this->beneficiary->id, 'role' => 'agency_admin'];
+
+        $this->postJson("/api/agencies/{$this->agency->id}/role-delegations", [...$corps, 'starts_at' => '2026-10-01', 'ends_at' => '2026-10-19'])
+            ->assertStatus(422)->assertJsonValidationErrors(['ends_at']);
+        $this->assertSame(0, RoleDelegation::query()->count());
+
+        $this->postJson("/api/agencies/{$this->agency->id}/role-delegations", [...$corps, 'ends_at' => '2026-10-20'])->assertCreated();
     }
 }

@@ -10,6 +10,7 @@ import { SemaineDeLAgenda } from '@/components/agenda/SemaineDeLAgenda';
 import { lundiDe } from '@/lib/agenda/agenda';
 import { decalerJour } from '@/lib/jour-de-l-api';
 import { type AffinageDesVisites, useVisitesDeLaVue } from '@/lib/queries/visits';
+import { dureeAppliquee } from '@/lib/visites/duree';
 import { instantADakar } from '@/lib/visites/heure-de-dakar';
 import { jourADakar } from '@/lib/visites/par-le-temps';
 import type { CalendarEvent } from '@/types/calendar';
@@ -55,7 +56,7 @@ export function evenementDeLaVisite(v: PropertyVisit, repli: string): CalendarEv
     end: null,
     status: v.status ?? 'scheduled',
     all_day: tranche !== null,
-    duration_minutes: v.duration_minutes ?? null,
+    duration_minutes: dureeAppliquee(v),
     property_id: v.property_id,
     property_slug: v.property?.slug ?? null,
     kind: tranche ? 'window' : null,

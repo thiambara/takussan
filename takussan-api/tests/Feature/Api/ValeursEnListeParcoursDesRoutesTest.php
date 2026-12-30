@@ -92,7 +92,6 @@ class ValeursEnListeParcoursDesRoutesTest extends ApiTestCase
         'api/report-exports/{reportExport}/download' => '{reportExport} : sans liaison de modèle',
         'api/audit-log/{entity}/{id}' => '{entity} : sans liaison de modèle',
         'api/activity-log/{entity}/{id}' => '{entity} : sans liaison de modèle',
-        'api/auth/verify-email/{id}/{hash}' => '{id} : sans liaison de modèle',
         'api/auth/oauth/{provider}/redirect' => '{provider} : sans liaison de modèle',
         'api/auth/oauth/{provider}/callback' => '{provider} : sans liaison de modèle',
         'api/calendar-feed/{token}.ics' => '{token} : sans liaison de modèle',
@@ -119,12 +118,10 @@ class ValeursEnListeParcoursDesRoutesTest extends ApiTestCase
         // TCK-2982 — le lien d'action, par l'empreinte de son jeton.
         'api/a/{token}' => '{token} : sans liaison de modèle',
         'api/pay/{token}/receipt' => '{token} : sans liaison de modèle',
-        'api/{paymentType}/{paymentId}/verify' => '{paymentType} : sans liaison de modèle',
         'api/{paymentType}/{paymentId}/providers' => '{paymentType} : sans liaison de modèle',
         'api/public/properties/{slug}' => '{slug} : sans liaison de modèle',
         // TCK-3026 — les pages de lieu, résolues par slug public.
         'api/public/places/{city}/{neighborhood?}' => '{city} : sans liaison de modèle',
-        'api/public/properties/{property}/documents/{document}/file' => '{property} : sans liaison de modèle',
         'api/public/properties/{slug}/contact' => '{slug} : sans liaison de modèle',
         'api/public/properties/{slug}/availability' => '{slug} : sans liaison de modèle',
         'api/public/properties/{slug}/status' => '{slug} : sans liaison de modèle',
@@ -133,6 +130,7 @@ class ValeursEnListeParcoursDesRoutesTest extends ApiTestCase
         'api/public/properties/{slug}/review-eligibility' => '{slug} : sans liaison de modèle',
         'api/public/properties/{slug}/visit-slots' => '{slug} : sans liaison de modèle',
         'api/public/properties/{slug}/conversation' => '{slug} : sans liaison de modèle',
+        'api/public/properties/{slug}/my-visits' => '{slug} : sans liaison de modèle',
         'api/public/agents/{slug}' => '{slug} : sans liaison de modèle',
         'api/public/agents/{slug}/properties' => '{slug} : sans liaison de modèle',
         // TCK-2609 — l'aperçu d'une invitation : le jeton n'est lié à aucun modèle par la route.

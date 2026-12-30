@@ -25,6 +25,19 @@ const request = {
 
 const photo = (i: number) => new File(['x'], `photo-${i}.jpg`, { type: 'image/jpeg' });
 
+describe('<MaintenanceResolutionResponse> — la clôture d’office (TCK-3611)', () => {
+  it('promise au jour que date l’API, et pas du tout sans date (agence suspendue)', () => {
+    const dansTroisJours = new Date(Date.now() + 3 * 86_400_000 - 60_000).toISOString();
+    const { unmount } = render(withIntl(<MaintenanceResolutionResponse request={{ ...request, auto_close_at: dansTroisJours }} />));
+    expect(screen.getByText(/la demande sera close dans 3 jours/)).toBeInTheDocument();
+    unmount();
+
+    render(withIntl(<MaintenanceResolutionResponse request={{ ...request, auto_close_at: null }} />));
+    expect(screen.getByText('Le problème est-il réglé ?')).toBeInTheDocument();
+    expect(screen.queryByText(/sera close/)).toBeNull();
+  });
+});
+
 /**
  * TCK-1889 (P195.02) — au-delà de cinq photos (`max:5` de `ContestMaintenanceResolutionRequest`),
  * la sélection est refusée avec le message de `MediaDropzone`, au lieu d'être coupée en silence

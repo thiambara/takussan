@@ -52,7 +52,8 @@ export async function OnboardingShell({
   readonly title?: string;
   readonly subtitle?: string;
   /**
-   * L'écran enregistre RÉELLEMENT un brouillon (`WizardReprenable`) : le pied de page le dit.
+   * L'écran enregistre RÉELLEMENT un brouillon (`WizardReprenable`) : le pied de page le dit. Les assistants
+   * d'invité ne le passent plus : ils le disent eux-mêmes, une fois le brouillon écrit (P305.03, `AssistantDInvite`).
    * Absent, aucune promesse — TCK-2616 : c'était le défaut, et trois écrans sans brouillon
    * l'affichaient.
    */

@@ -30,7 +30,8 @@ interface FilEnDirect {
  * · `message.updated` → le fil chargé (un message modifié ou supprimé n'est pas « neuf ») ;
  * · `conversation.read` → le fil chargé, mais seulement si une coche est en attente (sinon rien ne change) ;
  * · `participants.updated` → le fil (ses participants), son contexte et ses correspondants ;
- * · la reconnexion (`null`) → tout ce qui précède.
+ * · la reconnexion (`null`) → tout ce qui précède, le fil chargé compris (P252.08, TCK-3110) : un
+ *   `message.updated` perdu pendant la coupure n'est rejoué par rien d'autre.
  *
  * Boucle écartée : un message reçu fait marquer le fil lu (`useMarkConversationRead`, un appel par message),
  * dont le `conversation.read` ne relit le fil que si MON dernier message attend sa coche.
@@ -48,7 +49,7 @@ export function useFilEnDirect({ conversationId, sansAncre, cocheEnAttente }: Fi
     if (evenement === null || evenement === 'message.created') {
       relire(sansAncre ? messagesInfiniteQueryKey(conversationId) : nouveauxMessagesQueryKey(conversationId));
     }
-    if (evenement === 'message.updated' || ((evenement === null || evenement === 'conversation.read') && cocheEnAttente)) {
+    if (evenement === null || evenement === 'message.updated' || (evenement === 'conversation.read' && cocheEnAttente)) {
       relire(messagesInfiniteQueryKey(conversationId));
     }
     if (evenement === null || evenement === 'participants.updated') {

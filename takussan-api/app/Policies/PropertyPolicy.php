@@ -56,7 +56,7 @@ class PropertyPolicy extends BasePolicy
         // TCK-2031 (P190.07, ADR-0031 § 3) — l'agent SUSPENDU non plus : `user_id` ne vaut titre que
         // pour le bailleur du bien (`BailleurDuBien`, de tout statut : le bailleur bloqué garde la
         // lecture, § 2), ou pour l'auteur qui est encore personnel ACTIF de l'agence du bien.
-        if (BailleurDuBien::est($user, $model->user_id, $model->agency_id)
+        if (BailleurDuBien::est($user, $model->user_id, $model->agency_id, $model)
             || ($user->id === $model->user_id && $this->isActiveStaffMemberOf($user, $model->agency_id))) {
             return true;
         }
@@ -135,8 +135,7 @@ class PropertyPolicy extends BasePolicy
      * le faisait pas : auteur OU même agence, sans capacité.
      *
      *  - son propre bien (`user_id`) : `properties.update_own` dans l'agence du bien, pour qui en
-     *    est membre ; l'auteur d'un bien sans agence garde son bien, il n'a pas de rôle qui
-     *    pourrait porter la capacité. TCK-1705 (P153.01) : l'auteur sans aucun profil dans l'agence
+     *    est membre. TCK-1705 (P153.01) : l'auteur sans aucun profil dans l'agence
      *    du bien — l'agent retiré qui l'avait saisi — ne le garde plus ; TCK-2031 (P190.07) : ni
      *    l'agent suspendu, l'auteur doit en être le bailleur ou le personnel actif ;
      *  - le bien d'un autre : personnel de l'agence du bien tenant `properties.update_any`.
@@ -154,9 +153,8 @@ class PropertyPolicy extends BasePolicy
         // TCK-2031 (P190.07) — membre de l'agence au sens du bailleur du bien ou du personnel ACTIF,
         // plus de tout statut (`isMemberOf`).
         if ($user->id === $model->user_id) {
-            return $model->agency_id === null
-                || ((BailleurDuBien::est($user, $model->user_id, $model->agency_id) || $this->isActiveStaffMemberOf($user, $model->agency_id))
-                    && $user->can(Capability::PropertiesUpdateOwn->value, $model));
+            return (BailleurDuBien::est($user, $model->user_id, $model->agency_id, $model) || $this->isActiveStaffMemberOf($user, $model->agency_id))
+                && $user->can(Capability::PropertiesUpdateOwn->value, $model);
         }
 
         return $this->isStaffOf($user, $model->agency_id)
@@ -166,7 +164,7 @@ class PropertyPolicy extends BasePolicy
     /**
      * TCK-587 — supprimer un bien : `properties.delete` dans l'agence du bien. `destroy`
      * réutilisait `update` : un agent supprimait le bien d'un collègue, et un bailleur celui d'un
-     * autre bailleur de l'agence. Un bien sans agence reste à son auteur.
+     * autre bailleur de l'agence. TCK-3327 (P273.05) : depuis l'espace de l'agence du bien.
      */
     public function delete(User $user, Model $model): bool
     {
@@ -180,11 +178,11 @@ class PropertyPolicy extends BasePolicy
      */
     public function publish(User $user, Property $property): bool
     {
-        if ($property->agency_id === null) {
-            return $user->agitEnConsole() || $user->id === $property->user_id;
-        }
-
-        return $this->publishAt($user, $property->agency_id);
+        // TCK-3327 (P273.05) — depuis l'espace de l'agence du bien.
+        return $user->agitEnConsole()
+            || (self::dansLEspaceDe($user, $property->agency_id)
+                && $this->toucheLeBien($user, $property)
+                && $this->publishAt($user, $property->agency_id));
     }
 
     /**
@@ -215,12 +213,20 @@ class PropertyPolicy extends BasePolicy
             return true;
         }
 
-        if ($model->agency_id === null) {
-            return $user->id === $model->user_id;
-        }
-
-        return $this->isMemberOf($user, $model->agency_id)
+        return self::dansLEspaceDe($user, $model->agency_id)
+            && $this->toucheLeBien($user, $model)
             && $user->can($capability->value, $model);
+    }
+
+    /**
+     * TCK-3643 (P311.01, ADR-0031 § 2) — le bien est à l'appelant, ou l'appelant est personnel de son
+     * agence. Un profil quelconque ne suffit pas : le bien d'un autre bailleur est étranger au bailleur,
+     * même quand son rôle personnalisé porte la capacité.
+     */
+    private function toucheLeBien(User $user, Property $property): bool
+    {
+        return BailleurDuBien::est($user, $property->user_id, $property->agency_id, $property)
+            || $this->isStaffOf($user, $property->agency_id);
     }
 
     /**
@@ -307,7 +313,7 @@ class PropertyPolicy extends BasePolicy
      */
     public function transferOwner(User $user, Property $property): bool
     {
-        return $property->agency_id !== null && $user->isAgencyAdminAt((int) $property->agency_id);
+        return self::dansLEspaceDe($user, $property->agency_id) && $user->isAgencyAdminAt((int) $property->agency_id);
     }
 
     /**

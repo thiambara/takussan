@@ -94,7 +94,6 @@ class RechercheDocumentsPariteSqlMoteurTest extends TestCase
         $p['bien A'] = $this->piece($bienA, $lecteur, 'bien A');
         $p['bien B'] = $this->piece(Property::factory()->create(['agency_id' => $b->id]), $lecteur, 'bien B');
         $p['bien C'] = $this->piece(Property::factory()->create(['agency_id' => $c->id]), $lecteur, 'bien C');
-        $p['bien sans agence'] = $this->piece(Property::factory()->create(['agency_id' => null]), $lecteur, 'bien sans agence');
         $p['interne d un bien A'] = $this->piece($bienA, $lecteur, 'interne d un bien A', interne: true);
         $supprime = Property::factory()->create(['agency_id' => $c->id]);
         $inventaireOrphelin = Inventory::factory()->create(['property_id' => $supprime->id]);
@@ -132,6 +131,12 @@ class RechercheDocumentsPariteSqlMoteurTest extends TestCase
         $p['agence C'] = $this->piece($c, $lecteur, 'agence C');
         $p['état des lieux A'] = $this->piece(Inventory::factory()->create(['property_id' => $bienA->id]), $lecteur, 'etat des lieux A');
         $p['état des lieux d un bien supprimé'] = $this->piece($inventaireOrphelin, $lecteur, 'etat des lieux bien supprime');
+        $p['état des lieux C dont il est locataire'] = $this->piece(Inventory::factory()->create([
+            'property_id' => Property::factory()->create(['agency_id' => $c->id])->id, 'tenant_id' => $this->fiche($c, $lecteur)->id,
+        ]), $lecteur, 'etat des lieux C locataire');
+        // TCK-3321 — aux seuls administrateurs de l'agence : l'agent en place de B ne lit pas celle de B.
+        $p['demande de passage A'] = $this->piece(AgencyUpgradeRequest::factory()->create(['agency_id' => $a->id]), $lecteur, 'demande A');
+        $p['demande de passage B'] = $this->piece(AgencyUpgradeRequest::factory()->create(['agency_id' => $b->id]), $lecteur, 'demande B');
         $p['demande de passage C'] = $this->piece(AgencyUpgradeRequest::factory()->create(['agency_id' => $c->id]), $lecteur, 'demande C');
 
         $p['son profil suspendu en C'] = $this->piece(AgentProfile::query()->create([
@@ -180,6 +185,13 @@ class RechercheDocumentsPariteSqlMoteurTest extends TestCase
         $this->assertSame($nom($sql), $nom($moteur), 'le moteur rend ce que la requête SQL rend');
         $this->assertSame($sql, $moteur);
         $this->assertSame(count($sql), $total, 'le total suit la lecture');
+        // TCK-3321 — le filtre du moteur SEUL : l'hydratation repasse par la règle SQL, et masquerait sa faute.
+        $filtre = app(DocumentSearchService::class)->filtreDeLecture($lecteur->fresh());
+        $brut = Document::search('dossier', fn (Indexes $index, string $q) => $index->rawSearch($q, [
+            'filter' => "uploaded_by = {$lecteur->id} AND {$filtre}", 'limit' => 200,
+        ]))->raw();
+        $seul = collect($brut['hits'])->pluck('id')->map(fn ($id) => (int) $id)->sort()->values()->all();
+        $this->assertSame($nom($sql), $nom($seul), 'le filtre du moteur seul rend ce que la requête SQL rend');
 
         $attendus = collect($lus)->sort()->values()->all();
         $this->assertSame($attendus, $nom($sql), 'la règle SQL rend les attendus');
@@ -187,8 +199,12 @@ class RechercheDocumentsPariteSqlMoteurTest extends TestCase
 
     /** Les porteurs que la règle d'auteur ne juge pas, ou qui l'épargnent : lus de tout téléverseur. */
     private const TOUJOURS = [
-        'bien sans agence', 'bien C supprimé', 'bail C dont il est locataire', 'réservation C dont il est client',
-        'fiche A dont il est le sujet', 'fiche B dont il est le sujet', 'fiche C dont il est le sujet', 'fiche sans agence', 'fiche A supprimée', 'état des lieux d un bien supprimé',
+        'bail C dont il est locataire', 'réservation C dont il est client',
+        'fiche A dont il est le sujet', 'fiche B dont il est le sujet', 'fiche C dont il est le sujet', 'fiche sans agence',
+        // TCK-3251 — un porteur en corbeille se juge comme en place : « bien C supprimé » n'est lu de personne ici.
+        // P257.02 — le locataire lit l'état des lieux, donc sa pièce ; un bien de C en corbeille reste de C, et
+        // « état des lieux d un bien supprimé » n'est donc lu de personne ici.
+        'état des lieux C dont il est locataire',
         'son profil suspendu en C', 'son compte',
     ];
 
@@ -200,6 +216,7 @@ class RechercheDocumentsPariteSqlMoteurTest extends TestCase
 
         $this->assertParite($admin, $decor, [...self::TOUJOURS,
             'bien A', 'fiche A', 'interne fiche A', 'interne fiche A d un tiers', 'agence A', 'état des lieux A',
+            'fiche A supprimée', 'interne fiche A supprimée', 'demande de passage A',
         ]);
     }
 
@@ -236,7 +253,7 @@ class RechercheDocumentsPariteSqlMoteurTest extends TestCase
         $decor = $this->decor($bailleur);
 
         $this->assertParite($bailleur, $decor, [...self::TOUJOURS,
-            'bien A', 'fiche A', 'agence A', 'état des lieux A',
+            'bien A', 'fiche A', 'fiche A supprimée', 'agence A', 'état des lieux A',
         ]);
     }
 
@@ -401,7 +418,7 @@ class RechercheDocumentsPariteSqlMoteurTest extends TestCase
         ];
         $this->waitForMeilisearch();
         $nom = fn (array $ids) => collect($p)->filter(fn ($id) => in_array($id, $ids, true))->keys()->sort()->values()->all();
-        $avant = ['bien restauré', 'interne fiche supprimée', 'réservation : un autre client', 'état des lieux → bien C'];
+        $avant = ['interne fiche supprimée', 'réservation : un autre client', 'état des lieux → bien C'];
         $this->assertSame(collect($avant)->sort()->values()->all(), $nom($this->selonSql($admin)), 'avant : la règle SQL');
         $this->assertSame($this->selonSql($admin), $this->selonLeMoteur($admin)[0], 'avant : la parité');
 
@@ -427,7 +444,9 @@ class RechercheDocumentsPariteSqlMoteurTest extends TestCase
         $apres = [
             'bien C → A', 'bail C → A', 'bail : son locataire', 'bail : la fiche devient la sienne', 'réservation C → A',
             'réservation : la fiche devient la sienne', 'fiche B → A', 'fiche C : il en devient le sujet', 'demande C → A',
-            'profil de bailleur C → A', 'profil d agent C → A', 'profil d administrateur C → A', 'agence D supprimée',
+            'profil de bailleur C → A', 'profil d agent C → A', 'profil d administrateur C → A',
+            // TCK-3251 — la fiche en corbeille garde son lecteur ; l'agence D, supprimée, n'en gagne aucun.
+            'interne fiche supprimée',
         ];
         $this->assertSame(collect($apres)->sort()->values()->all(), $nom($this->selonSql($admin)), 'après : la règle SQL');
         [$moteur, $total] = $this->selonLeMoteur($admin);

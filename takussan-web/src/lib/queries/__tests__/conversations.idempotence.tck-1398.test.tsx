@@ -1,3 +1,4 @@
+import { renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { useApiMutation } from '@/hooks/useApiQuery';
@@ -21,7 +22,7 @@ describe('messages — clé d’idempotence (TCK-1398)', () => {
   ])('le %s demande l’option idempotence sur la route des messages', (_nom, hook) => {
     vi.mocked(useApiMutation).mockClear();
 
-    hook(12);
+    renderHook(() => hook(12));
 
     expect(vi.mocked(useApiMutation)).toHaveBeenCalledWith(
       expect.objectContaining({ method: 'POST' }),

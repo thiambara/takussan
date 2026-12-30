@@ -55,7 +55,13 @@ class WebhookReplayer
             try {
                 // Un point de sauvegarde : un échec du gestionnaire défait ce qu'il a écrit sans
                 // abandonner la transaction qui ferme la ligne (PostgreSQL, 25P02).
-                $response = DB::transaction(fn (): Response => $this->dispatch($locked, $this->rebuild($locked)));
+                $response = DB::transaction(function () use ($locked): Response {
+                    $request = $this->rebuild($locked);
+                    // TCK-3649 — le corps gardé n'est pas plus lisible au rejeu : il échoue de même, il ne se devine pas.
+                    CorpsDeWebhook::exigerLisible($request);
+
+                    return $this->dispatch($locked, $request);
+                });
             } catch (Throwable $e) {
                 $error = $e;
             }

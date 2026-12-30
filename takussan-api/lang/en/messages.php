@@ -35,7 +35,6 @@ return [
     'tag_in_use' => 'This tag is still attached to one or more properties or customers.',
 
     // Lease
-    'lease_cannot_terminate' => 'Only active or pending-signature leases can be terminated.',
     'lease_renewal_status_not_renewable' => 'Only active or expired leases can be renewed.',
     'lease_renewal_active_child_exists' => 'This lease already has an active amendment. Terminate or wait for it to expire before creating a new one.',
     'lease_renewal_max_chain_exceeded' => 'The renewal chain cannot exceed :max levels.',

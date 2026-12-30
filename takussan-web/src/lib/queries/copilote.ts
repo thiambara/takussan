@@ -18,6 +18,7 @@ import { useApiMutation, useApiQuery } from '@/hooks/useApiQuery';
 import { apiRequest } from '@/lib/api';
 import { cheminApi } from '@/lib/chemin-api';
 import { relaisImpersonationActif } from '@/lib/impersonation';
+import { messagesInfiniteQueryKey } from '@/lib/queries/conversations-cles';
 import { useIntervalleDeRelecture, useSignal } from '@/lib/temps-reel/hooks';
 import type { Conversation } from '@/types/message';
 
@@ -47,6 +48,7 @@ export type PropositionDeResume = {
   readonly points: readonly PointDuResume[];
   readonly depuis_message_id: number | null;
   readonly jusqu_a_message_id: number | null;
+  readonly coupeeA: number | null;
 };
 
 export type SourceDeLaReponse = {
@@ -59,6 +61,8 @@ export type PropositionDeReponse = {
   readonly question: string;
   readonly reponse: string;
   readonly sources: readonly SourceDeLaReponse[];
+  /** TCK-3161 — le nombre de messages lus quand de plus anciens ont été laissés de côté ; `null` : tout a été lu. */
+  readonly coupeeA: number | null;
 };
 
 export type EtatDeSorte<P> = {
@@ -67,6 +71,8 @@ export type EtatDeSorte<P> = {
   readonly portee: PorteeDeLaCoupure | null;
   readonly suggestionId: number | null;
   readonly proposition: P | null;
+  /** TCK-3165 — la suggestion est déjà décidée : son avis ne se redemande pas (l'API le refuserait, 409). */
+  readonly decidee: boolean;
 };
 
 export type EtatDuCopilote = {
@@ -77,8 +83,8 @@ export type EtatDuCopilote = {
   readonly promesses: EtatDeSorte<null> & { readonly liste: readonly PromesseRepere[] };
 };
 
-/** TCK-2978 — un appui du brouillon (`{type, id}`, TCK-2975) : l'objet qu'il a lu. */
-export type AppuiDuBrouillon = { readonly type: string; readonly id: number };
+/** TCK-2978 — un appui du brouillon (`AppuisDuFil::garder`) : un message, ou un objet que `objet_type` nomme (TCK-3155). */
+export type AppuiDuBrouillon = SourceDeLaReponse;
 
 export type PropositionDeBrouillon = { readonly texte: string; readonly appuis: readonly AppuiDuBrouillon[] };
 
@@ -95,7 +101,7 @@ export type PromesseRepere = {
   readonly echeance: string | null;
 };
 
-const AUCUN: EtatDeSorte<never> = { etat: 'aucun', code: null, portee: null, suggestionId: null, proposition: null };
+const AUCUN: EtatDeSorte<never> = { etat: 'aucun', code: null, portee: null, suggestionId: null, proposition: null, decidee: false };
 
 const ETATS: readonly EtatDUneSorte[] = ['aucun', 'en_cours', 'prete', 'refusee', 'echec'];
 
@@ -111,6 +117,11 @@ function texte(v: unknown): string | null {
   return typeof v === 'string' ? v : null;
 }
 
+/** TCK-3161 — `plus_anciens_non_lus` et `messages_lus` ; une proposition d'avant ne les porte pas : rien à dire. */
+function lireLaCoupe(p: Record<string, unknown>): number | null {
+  return p.plus_anciens_non_lus === true ? entier(p.messages_lus) : null;
+}
+
 function lirePropositionDeResume(brut: unknown): PropositionDeResume | null {
   const p = objet(brut);
   if (!p || !Array.isArray(p.points)) return null;
@@ -120,22 +131,25 @@ function lirePropositionDeResume(brut: unknown): PropositionDeResume | null {
     const id = entier(o?.message_id);
     return o && t && id !== null ? [{ texte: t, message_id: id, attend_le_lecteur: o.attend_le_lecteur === true }] : [];
   });
-  return { points, depuis_message_id: entier(p.depuis_message_id), jusqu_a_message_id: entier(p.jusqu_a_message_id) };
+  return { points, depuis_message_id: entier(p.depuis_message_id), jusqu_a_message_id: entier(p.jusqu_a_message_id), coupeeA: lireLaCoupe(p) };
+}
+
+/** Les sources d'une réponse et les appuis d'un brouillon : même forme (`AppuisDuFil::garder`). */
+function lireLesSources(brut: unknown): readonly SourceDeLaReponse[] {
+  if (!Array.isArray(brut)) return [];
+  return brut.flatMap((x): SourceDeLaReponse[] => {
+    const o = objet(x);
+    const id = entier(o?.id);
+    if (!o || id === null || (o.type !== 'message' && o.type !== 'objet')) return [];
+    return [{ type: o.type, id, objet_type: texte(o.objet_type) }];
+  });
 }
 
 function lirePropositionDeReponse(brut: unknown): PropositionDeReponse | null {
   const p = objet(brut);
   const reponse = texte(p?.reponse);
   if (!p || reponse === null) return null;
-  const sources = Array.isArray(p.sources)
-    ? p.sources.flatMap((x): SourceDeLaReponse[] => {
-        const o = objet(x);
-        const id = entier(o?.id);
-        if (!o || id === null || (o.type !== 'message' && o.type !== 'objet')) return [];
-        return [{ type: o.type, id, objet_type: texte(o.objet_type) }];
-      })
-    : [];
-  return { question: texte(p.question) ?? '', reponse, sources };
+  return { question: texte(p.question) ?? '', reponse, sources: lireLesSources(p.sources), coupeeA: lireLaCoupe(p) };
 }
 
 /**
@@ -156,6 +170,7 @@ export function lireEtatDeSorte<P>(brut: unknown, lireProposition: (b: unknown) 
     portee,
     suggestionId: entier(o.suggestion_id) ?? entier(objet(o.suggestion)?.id),
     proposition,
+    decidee: texte(o.decision) !== null,
   };
 }
 
@@ -163,15 +178,7 @@ function lirePropositionDeBrouillon(brut: unknown): PropositionDeBrouillon | nul
   const p = objet(brut);
   const t = texte(p?.texte);
   if (!p || t === null) return null;
-  const appuis = Array.isArray(p.appuis)
-    ? p.appuis.flatMap((x): AppuiDuBrouillon[] => {
-        const o = objet(x);
-        const id = entier(o?.id);
-        const type = texte(o?.type);
-        return o && id !== null && type ? [{ type, id }] : [];
-      })
-    : [];
-  return { texte: t, appuis };
+  return { texte: t, appuis: lireLesSources(p.appuis) };
 }
 
 /**
@@ -247,10 +254,8 @@ export function useEtatDuCopilote(conversationId: number, utilisateurId: number 
   const requete = useApiQuery<unknown>(cle, cheminApi`/api/conversations/${conversationId}/copilote`, {
     enabled: actif && utilisateurId != null,
     staleTime: 0,
-    refetchInterval: (q) => {
-      const etat = lireEtatDuCopilote(q.state.data);
-      return etat.resume.etat === 'en_cours' || etat.question.etat === 'en_cours' ? intervalle : false;
-    },
+    // Toute sorte compte (TCK-3157) : une sorte oubliée ici attend sans fin quand son signal se perd.
+    refetchInterval: (q) => (Object.values(lireEtatDuCopilote(q.state.data)).some((s) => s.etat === 'en_cours') ? intervalle : false),
   });
   return { ...requete, etat: requete.data === undefined ? null : lireEtatDuCopilote(requete.data) };
 }
@@ -322,8 +327,19 @@ export function demanderLaTranscription(
   return true;
 }
 
+/** TCK-3219 — « Transcrire à nouveau » une note dont la transcription a été effacée : un geste, donc sans la garde « une fois par session ». */
+export function useTranscrireANouveau(conversationId: number, messageId: number) {
+  return useApiMutation<unknown>(
+    { path: cheminApi`/api/conversations/${conversationId}/messages/${messageId}/transcription`, method: 'POST' },
+    { invalidate: [messagesInfiniteQueryKey(conversationId)] },
+  );
+}
+
 /** « Demander au fil » : la question, 500 caractères au plus (TCK-2975). */
 export const LONGUEUR_MAX_DE_LA_QUESTION = 500;
+
+/** Le refus d'une question posée pendant qu'une autre est en cours (409, TCK-3165). */
+export const QUESTION_EN_COURS = 'copilote.question_en_cours';
 
 export function usePoserUneQuestion(conversationId: number, utilisateurId: number | null | undefined) {
   return useApiMutation<unknown, { question: string }>(
@@ -335,7 +351,7 @@ export function usePoserUneQuestion(conversationId: number, utilisateurId: numbe
 /** « Utile » → `accepted`, « Pas utile » → `rejected` (TCK-2975, `SuggestionRecorder`). */
 export type AvisSurLaSuggestion = 'accepted' | 'rejected';
 
-/** TCK-2978 — `edited` porte `final` : le texte envoyé (brouillon) ou les champs de l'engagement créé (promesse). */
+/** TCK-2978 — `edited` porte `final` : le texte envoyé (brouillon) ou les champs de l'engagement créé (promesse), sans autre clé. */
 export type DecisionSurLaSuggestion =
   | { readonly suggestionId: number; readonly decision: AvisSurLaSuggestion }
   | { readonly suggestionId: number; readonly decision: 'edited'; readonly final: Record<string, unknown> };

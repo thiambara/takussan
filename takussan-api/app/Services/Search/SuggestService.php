@@ -43,7 +43,8 @@ class SuggestService
     {
         $q = trim($q);
 
-        if ($q === '') {
+        // TCK-3551 (P301.05) — hors UTF-8, rien n'est trouvé.
+        if ($q === '' || ! mb_check_encoding($q, 'UTF-8')) {
             return ['property_types' => []];
         }
 

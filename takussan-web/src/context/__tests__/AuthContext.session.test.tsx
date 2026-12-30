@@ -26,6 +26,8 @@ const loginMock = vi.fn();
 const registerMock = vi.fn();
 const oauthCallbackMock = vi.fn();
 const router = { push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), back: vi.fn(), prefetch: vi.fn() };
+const charger = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/charger-la-page', () => ({ chargerLaPage: charger }));
 let searchParams = new URLSearchParams();
 
 vi.mock('@/lib/auth', async (importOriginal) => ({
@@ -199,7 +201,7 @@ describe('TCK-509 — le jeton client suit la session, sans rechargement', () =>
     await user.click(screen.getByRole('button', { name: 'Menu utilisateur — Astou Dieng' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Déconnexion' }));
     // TCK-633 (AC3) — la déconnexion VOLONTAIRE ramène à l'accueil localisé, plus à la connexion.
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/fr'));
+    await waitFor(() => expect(charger).toHaveBeenCalledWith('/fr'));
     const apresDeconnexion = appels.length;
 
     // AC5 — rien de A ne reste dans le store local.

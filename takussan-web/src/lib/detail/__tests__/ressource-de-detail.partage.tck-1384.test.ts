@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * TCK-1384 (P138.04) — la sonde d'existence partage sa promesse avec la page, là où la page lit
  * la ressource au serveur (`properties`, `customers`) : une seule lecture de la fiche par rendu.

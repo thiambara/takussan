@@ -9,6 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 class IntegrationTest extends TestCase
@@ -77,6 +78,8 @@ class IntegrationTest extends TestCase
         $this->materializeRoleProfile($agencyAdmin, 'agency_admin', $agency);
 
         $integration = Integration::factory()->create([
+            // TCK-3450 — la fabrique tire aussi des clés hors du registre, dont le test est refusé.
+            'provider' => 'stripe',
             'agency_id' => $agency->id,
             'is_active' => false,
         ]);
@@ -197,5 +200,38 @@ class IntegrationTest extends TestCase
             'agency_id' => (string) $agencyB->id,
             'credentials' => ['secret_key' => 'sk_test_b'],
         ])->assertCreated()->assertJsonPath('data.agency_id', $agencyB->id);
+    }
+
+    /** TCK-3450 (P292.06) — le même refus chez l'agence ; elle lit, coupe et supprime encore sa ligne. */
+    #[TestWith(['sms'])]
+    #[TestWith(['mail'])]
+    public function test_un_fournisseur_retire_ne_se_teste_ni_ne_se_configure(string $provider): void
+    {
+        $agency = Agency::factory()->create();
+        $admin = User::factory()->withTwoFactor()->create(['agency_id' => $agency->id]);
+        $this->materializeRoleProfile($admin, 'agency_admin', $agency);
+        Sanctum::actingAs($admin);
+        $attributs = ['agency_id' => $agency->id, 'is_active' => true, 'health_status' => 'healthy', 'last_used_at' => null];
+        $retiree = Integration::factory()->create(['provider' => $provider, 'credentials' => ['api_key' => 'cle-ancienne']] + $attributs);
+        $temoin = Integration::factory()->create(['provider' => 'sms_orange', 'credentials' => ['client_id' => 'id']] + $attributs);
+
+        $lignes = collect($this->getJson('/api/integrations?fields[integrations]=id,provider,health_status')->assertOk()->json('data'))->keyBy('id');
+        $this->assertSame('provider_retired', $lignes[$retiree->id]['health_status']);
+        $this->assertSame('healthy', $lignes[$temoin->id]['health_status']);
+
+        $this->postJson("/api/integrations/{$retiree->id}/test")
+            ->assertUnprocessable()->assertJsonPath('code', 'integration.provider_retired');
+        $this->patchJson("/api/integrations/{$retiree->id}", ['credentials' => ['api_key' => 'cle-neuve']])
+            ->assertUnprocessable()->assertJsonPath('code', 'integration.provider_retired');
+        $retiree->refresh();
+        $this->assertSame(['api_key' => 'cle-ancienne'], $retiree->credentials);
+        $this->assertNull($retiree->last_used_at);
+
+        $this->patchJson("/api/integrations/{$retiree->id}", ['is_active' => false])
+            ->assertOk()->assertJsonPath('data.is_active', false)->assertJsonPath('data.health_status', 'provider_retired');
+        $this->deleteJson("/api/integrations/{$retiree->id}")->assertNoContent();
+
+        $this->postJson("/api/integrations/{$temoin->id}/test")->assertOk()->assertJsonPath('data.ok', true);
+        $this->patchJson("/api/integrations/{$temoin->id}", ['credentials' => ['client_id' => 'id-2']])->assertOk();
     }
 }

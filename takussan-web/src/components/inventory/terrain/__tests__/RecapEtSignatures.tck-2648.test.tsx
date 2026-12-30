@@ -59,7 +59,7 @@ vi.mock('@/lib/queries/inventory', () => ({
   useUpdateInventory: () => patch,
 }));
 vi.mock('next/navigation', () => ({ useRouter: () => routeur }));
-vi.mock('@/hooks/useMatchesMedia', () => ({ useMatchesMedia: () => etat.bureau, useMatchesMaxWidth: () => !etat.bureau }));
+vi.mock('@/hooks/useMatchesMedia', () => ({ useMatchesMedia: () => etat.bureau }));
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ user: { full_name: 'Sokhna Sène' } }) }));
 
 import { RecapEtSignatures } from '../RecapEtSignatures';
@@ -367,6 +367,19 @@ describe('TCK-2648 — la signature du locataire sur place (AC1)', () => {
     expect(within(blocDuLocataire()).getByRole('alert')).toHaveTextContent('patientez une minute');
   });
 
+  // TCK-3638 (P308.05) — aucun code n'est parti : le délai se dit, les cases restent fermées.
+  it('la borne horaire des SMS (429) s’affiche avec son délai, sans ouvrir les cases', async () => {
+    const user = userEvent.setup();
+    envoyer.mutateAsync.mockRejectedValueOnce(
+      new ApiError(429, { code: 'inventory_signature.sms_limit_reached', message: 'Trop de codes demandés par SMS en une heure : redemandez-en un dans 47 min.', retry_after: 2790 }),
+    );
+    ouvrir();
+    await user.click(within(blocDuLocataire()).getByRole('button', { name: 'Lui envoyer un code par SMS' }));
+
+    expect(await within(blocDuLocataire()).findByRole('alert')).toHaveTextContent('dans 47 min');
+    expect(within(blocDuLocataire()).queryByRole('textbox')).not.toBeInTheDocument();
+  });
+
   it('« Renvoyer le code » attend le délai de l’API', async () => {
     const user = userEvent.setup();
     ouvrir();
@@ -438,6 +451,9 @@ describe('TCK-2648 — le récapitulatif', () => {
       'Cuisine — HotteManquant',
     ]);
     expect(within(reserves[0]).getByRole('img')).toHaveAttribute('src', 'https://x/1p');
+    // TCK-3435 (P289.08) — la vignette perdue laisse place à l'original.
+    fireEvent.error(within(reserves[0]).getByRole('img'));
+    expect(within(reserves[0]).getByRole('img')).toHaveAttribute('src', 'https://x/1');
     // La photo de la PIÈCE (sans élément) n'illustre pas une réserve.
     expect(within(reserves[1]).queryByRole('img')).not.toBeInTheDocument();
   });
@@ -492,6 +508,62 @@ describe('TCK-2648 — le récapitulatif', () => {
 
     ouvrir();
     expect(screen.getByRole('radio', { name: 'Correct' })).toHaveAttribute('aria-disabled', 'true');
+  });
+});
+
+// TCK-4001 (P347.04) — « Bon » est le défaut du parcours (TCK-2647) : une pièce abîmée le garde si personne n'y revient.
+describe('TCK-4001 — un état « Bon » ou « Excellent » démenti par un élément', () => {
+  const avertissement = () => document.querySelector<HTMLElement>('[data-slot="etats-a-verifier"]');
+  const brouillon = (overrides: Partial<Inventory> = {}) => etatDesLieux({ status: 'draft', ...overrides });
+  const salon = (condition: InventoryRoom['condition'], state: 'bon' | 'usé' | 'endommagé' | 'manquant') => ({ ...piece('Salon', [{ label: 'Murs', state, notes: null }]), condition });
+
+  it.each([false, true])('nomme chaque pièce, qui mène à elle dans le parcours, et l’état général (bureau : %s)', async (bureau) => {
+    etat.bureau = bureau;
+    const user = userEvent.setup();
+    ouvrir(brouillon({ rooms: [piece('Entrée', [{ label: 'Sol', state: 'bon', notes: null }]), ...etatDesLieux().rooms] }));
+    const bloc = avertissement()!;
+    expect(within(bloc).getAllByRole('link').map((l) => [l.textContent, l.getAttribute('href')])).toEqual([
+      ['Séjour : état « Bon », 1 élément abîmé ou manquant', '/app/inventories/19?piece=2'],
+      ['Cuisine : état « Bon », 1 élément abîmé ou manquant', '/app/inventories/19?piece=3'],
+    ]);
+    await user.click(within(bloc).getByRole('button', { name: 'État général « Bon », 2 éléments abîmés ou manquants dans le logement' }));
+    expect(screen.getByRole('radio', { name: 'Bon' })).toHaveFocus();
+    // Lire l'avertissement n'écrit rien, et ne retient pas la signature.
+    expect(patch.mutateAsync).not.toHaveBeenCalled();
+    expect(journal).toEqual([]);
+    await user.click(within(blocDuLocataire()).getByRole('button', { name: 'Lui envoyer un code par SMS' }));
+    expect(journal).toEqual(['POST submit', 'POST onsite-code']);
+  });
+
+  it.each([
+    ['good', 'endommagé', true],
+    ['good', 'manquant', true],
+    ['excellent', 'manquant', true],
+    ['good', 'usé', false],
+    ['fair', 'endommagé', false],
+    ['poor', 'manquant', false],
+  ] as const)('pièce « %s », élément « %s » : averti %s', (condition, state, averti) => {
+    ouvrir(brouillon({ general_condition: 'fair', rooms: [salon(condition, state)] }));
+    expect(avertissement() !== null).toBe(averti);
+  });
+
+  it('l’état général changé, sa ligne disparaît ; refusé par l’API, elle revient', async () => {
+    const user = userEvent.setup();
+    ouvrir(brouillon({ rooms: [salon('fair', 'endommagé')] }));
+    expect(avertissement()).not.toBeNull();
+    patch.mutateAsync.mockRejectedValueOnce(new ApiError(500, {}));
+    await user.click(screen.getByRole('radio', { name: 'Correct' }));
+    await waitFor(() => expect(avertissement()).not.toBeNull());
+    await user.click(screen.getByRole('radio', { name: 'Correct' }));
+    await waitFor(() => expect(avertissement()).toBeNull());
+  });
+
+  it('figé ou signé, aucun avertissement', () => {
+    const { unmount } = ouvrir();
+    expect(avertissement()).toBeNull();
+    unmount();
+    ouvrir(etatDesLieux({ status: 'signed', tenant_signed: true, owner_signed: true, can_sign_as: [] }));
+    expect(avertissement()).toBeNull();
   });
 });
 

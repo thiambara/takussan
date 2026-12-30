@@ -31,7 +31,6 @@ const { BIENS, CLIENTS, AUTH, ROUTEUR, CREATION, SIGNATURE, DEFAUTS, LOCATAIRES,
     deposit_amount: { value: 1_340_000, source: 'property' },
     advance_months: { value: 1, source: 'property' },
     agency_fee_months: null,
-    entry_cost: { total: 2_035_000 },
     payment_day: { value: 1, source: 'platform' },
     late_fee_percent: { value: 5, source: 'agency' },
     late_fee_grace_days: { value: 5, source: 'agency' },
@@ -41,7 +40,6 @@ const { BIENS, CLIENTS, AUTH, ROUTEUR, CREATION, SIGNATURE, DEFAUTS, LOCATAIRES,
       { id: 90, customer_id: 7 },
       { id: 91, customer_id: 8 },
     ],
-    agency_commission_rate: { value: 8, source: 'agency' },
     ...surcharge,
   });
   return {
@@ -75,7 +73,6 @@ const { BIENS, CLIENTS, AUTH, ROUTEUR, CREATION, SIGNATURE, DEFAUTS, LOCATAIRES,
             deposit_months: null,
             deposit_amount: null,
             advance_months: null,
-            entry_cost: null,
             open_applications: [],
           }),
         },
@@ -92,7 +89,6 @@ const { BIENS, CLIENTS, AUTH, ROUTEUR, CREATION, SIGNATURE, DEFAUTS, LOCATAIRES,
             deposit_months: null,
             deposit_amount: null,
             advance_months: null,
-            entry_cost: null,
             late_fee_percent: { value: 0, source: 'platform' },
             late_fee_grace_days: { value: 0, source: 'platform' },
             open_applications: [],
@@ -124,6 +120,7 @@ const { BIENS, CLIENTS, AUTH, ROUTEUR, CREATION, SIGNATURE, DEFAUTS, LOCATAIRES,
   };
 });
 
+vi.mock('@/hooks/useWizardDraft', () => import('@/test/doublure-sans-brouillon'));
 vi.mock('next/navigation', () => ({ useRouter: () => ROUTEUR }));
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => AUTH }));
 vi.mock('@/lib/queries/leases', () => ({
@@ -149,6 +146,11 @@ vi.mock('@/components/forms/FormDatePicker', () => ({
       )}
     />
   ),
+}));
+
+// TCK-3540 — la liste et son geste ont leur test (`VisitesDuBienDuBail.test.tsx`) : ici, ce que le formulaire lui passe.
+vi.mock('@/components/demandes/VisitesAvantSignature', () => ({
+  VisitesAvantSignature: ({ visites }: { visites: readonly unknown[] }) => <p>{`visites à venir : ${visites.length}`}</p>,
 }));
 
 import { CreateLeaseForm } from '../CreateLeaseForm';
@@ -197,7 +199,7 @@ describe('CreateLeaseForm — changer de bien (TCK-2643, r1)', () => {
     expect(espaces(valeur(/^Caution/))).toBe('0');
     expect(valeur(/^Charges/)).toBe('');
 
-    await user.type(screen.getByLabelText('Début'), '2026-12-01');
+    await user.type(screen.getByLabelText('Début'), '2098-12-01');
     await user.click(screen.getByRole('button', { name: 'Créer le brouillon' }));
     await waitFor(() => expect(CREATION.mutateAsync).toHaveBeenCalledTimes(1));
     const corps = CREATION.mutateAsync.mock.calls[0]![0] as Record<string, unknown>;
@@ -240,7 +242,7 @@ describe('CreateLeaseForm — changer de bien (TCK-2643, r1)', () => {
       expect(espaces(valeur(/^Caution/))).toBe('0');
       expect(valeur(/^Charges/)).toBe('');
       expect(valeur(/^Loyer/)).toBe('0');
-      await user.type(screen.getByLabelText('Début'), '2026-12-01');
+      await user.type(screen.getByLabelText('Début'), '2098-12-01');
       await user.click(screen.getByRole('button', { name: 'Créer le brouillon' }));
       await new Promise((res) => setTimeout(res, 100));
       // Sans loyer, rien ne part — et surtout pas la caution du bien d'avant.
@@ -334,7 +336,7 @@ describe('CreateLeaseForm — un seul envoi (TCK-2643, r3)', () => {
     const user = userEvent.setup();
     render(withIntl(<CreateLeaseForm propertyId={11} customerId={7} />));
     await waitFor(() => expect(espaces(valeur(/^Caution/))).toBe('1 340 000'));
-    await user.type(screen.getByLabelText('Début'), '2026-12-01');
+    await user.type(screen.getByLabelText('Début'), '2098-12-01');
 
     const bouton = screen.getByRole('button', { name: 'Créer le brouillon' });
     fireEvent.click(bouton);
@@ -353,7 +355,7 @@ describe('CreateLeaseForm — un seul envoi (TCK-2643, r3)', () => {
     const user = userEvent.setup();
     render(withIntl(<CreateLeaseForm propertyId={11} customerId={7} />));
     await waitFor(() => expect(espaces(valeur(/^Caution/))).toBe('1 340 000'));
-    await user.type(screen.getByLabelText('Début'), '2026-12-01');
+    await user.type(screen.getByLabelText('Début'), '2098-12-01');
 
     const bouton = screen.getByRole('button', { name: 'Envoyer à la signature' });
     fireEvent.click(bouton);
@@ -365,6 +367,23 @@ describe('CreateLeaseForm — un seul envoi (TCK-2643, r3)', () => {
     await new Promise((res) => setTimeout(res, 100));
     expect(CREATION.mutateAsync).toHaveBeenCalledTimes(1);
     expect(SIGNATURE.mutateAsync).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('CreateLeaseForm — les visites à venir du bien (TCK-3540, P300.07)', () => {
+  it('se montrent près de « Envoyer à la signature », pas quand l’envoi est fermé faute de compte', async () => {
+    const avant = DEFAUTS.get(11)!;
+    DEFAUTS.set(11, { data: { ...(avant.data as object), upcoming_visits: [{ id: 1, name: 'Awa', status: 'confirmed', scheduled_at: null, preferred_window: null }] } });
+    try {
+      const { unmount } = render(withIntl(<CreateLeaseForm propertyId={11} customerId={7} />));
+      expect((await screen.findAllByText('visites à venir : 1')).length).toBeGreaterThan(0);
+      unmount();
+      render(withIntl(<CreateLeaseForm propertyId={11} customerId={8} />));
+      await waitFor(() => expect(espaces(valeur(/^Caution/))).toBe('1 340 000'));
+      expect(screen.queryByText(/visites à venir/)).toBeNull();
+    } finally {
+      DEFAUTS.set(11, avant);
+    }
   });
 });
 

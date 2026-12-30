@@ -4,6 +4,8 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
+import { isFieldRelevant, type PropertyTypeValue } from '@/components/property-form/field-matrix';
+
 import { LANGUES_DES_GUIDES } from '../langues';
 import { GuideInvalide, RACINE_DES_GUIDES, lireLeGuide, lireLesGuides } from '../contenu';
 
@@ -105,6 +107,68 @@ describe('les guides du dépôt', async () => {
   });
 });
 
+// ── Ce que les guides disent du produit ───────────────────────────────────────────────────────────
+
+/**
+ * TCK-3462 (P280.01, P280.05 à P280.07) — « une promesse sur le produit ne dit que ce que le code
+ * fait » (TCK-3030). Les phrases que le code démentait, et celles que le porteur a retenues à leur place.
+ * Relevés à l'appui : `SendOwnerStatements`, `Agency::awaitsFirstVerification`, `LandlordSignatory`,
+ * `PaymentGatewayService::availableProviders`.
+ */
+const PROMESSES: readonly (readonly [string, 'fr' | 'en', string, string])[] = [
+  ['gestion-locative', 'fr', 'un avis vous prévient si un loyer a été encaissé le mois précédent', 'vous est envoyé le premier de chaque mois'],
+  ['gestion-locative', 'en', 'a notice tells you if rent was collected the month before', 'is sent to you on the first of each month'],
+  ['gestion-locative', 'fr', 'par le locataire et par vous, ou par l’agence en votre nom, au titre du mandat', 'se signe par les deux parties'],
+  ['gestion-locative', 'en', 'by the tenant and by you, or by the agency on your behalf under the mandate', 'signed by both parties'],
+  ['gestion-locative', 'fr', 'sont réglés par l’agence', 'sont réglés sur votre fiche'],
+  ['gestion-locative', 'en', 'are set by the agency', 'are set on your record'],
+  ['gestion-locative', 'fr', 'si votre agence l’a activé', 'peut payer en ligne par Wave'],
+  ['gestion-locative', 'en', 'if your agency has enabled it', 'can pay online with Wave'],
+  ['verifier-une-agence', 'fr', 'une agence peut ne pas avoir encore été vérifiée, ou avoir perdu la mention', 'et une agence peut perdre la mention'],
+  ['verifier-une-agence', 'en', 'an agency may not have been verified yet, or may have lost the label', 'and an agency can lose the label'],
+  ['verifier-une-agence', 'fr', 'sur ses annonces, une icône « Agence vérifiée »', 'Sur sa fiche publique et sur ses annonces'],
+  ['verifier-une-agence', 'en', 'on its listings, a “Verified agency” icon', 'On its public page and its listings'],
+  // TCK-3464 (P280.02) — les contacts sur place sont servis sans vérification, et pas toujours saisis par l'annonceur.
+  ['verifier-une-agence', 'fr', 'celui d’un contact sur place (gardien, voisin) ne passe pas par cette vérification', 'vérifié par SMS'],
+  ['verifier-une-agence', 'en', 'the number of an on-site contact (caretaker, neighbour) does not go through this check', 'verified by text message'],
+  ['arnaques-immobilieres', 'fr', 'les numéros de contacts sur place ne passent pas par cette vérification', 'que l’annonceur saisit lui-même'],
+  ['arnaques-immobilieres', 'en', 'numbers of on-site contacts do not go through this check', 'which the advertiser enters'],
+];
+
+describe('ce que les guides disent du produit', async () => {
+  const guides = await lireLesGuides();
+  const source = (langue: string, slug: string) => readFileSync(join(RACINE_DES_GUIDES, langue, `${slug}.mdx`), 'utf8');
+
+  it.each(PROMESSES)('%s (%s) : « %s »', (slug, langue, vraie, fausse) => {
+    expect(source(langue, slug)).toContain(vraie);
+    expect(source(langue, slug)).not.toContain(fausse);
+  });
+
+  it('un lien filtré par titre foncier vise un type de bien qui en porte un', () => {
+    const liens = [...guides.values()].flatMap((v) => Object.values(v)).flatMap((g) => g.liens.map((l) => [g.fichier, l] as const));
+    const filtres = liens.filter(([, l]) => l.includes('title_type='));
+    expect(filtres.length).toBeGreaterThan(0);
+    for (const [fichier, lien] of filtres) {
+      const type = new URLSearchParams(lien.split('?')[1]).get('type');
+      expect(type, `${fichier} → ${lien}`).not.toBeNull();
+      expect(isFieldRelevant('title_type', { type: type as PropertyTypeValue, contract: 'sale' }), `${fichier} → ${lien}`).toBe(true);
+    }
+  });
+
+  it('un séjour ne renvoie pas à l’indice des prix, qui ne porte que des loyers au mois', () => {
+    for (const g of Object.values(guides.get('location-meublee-et-courte-duree')!)) {
+      expect(g.liens, g.fichier).not.toContain('/price-index');
+    }
+  });
+
+  it('« louer à Dakar » mène aux locations de Dakar, sans les ventes', () => {
+    for (const g of Object.values(guides.get('louer-a-dakar')!)) {
+      expect(g.liens, g.fichier).toContain('/places/dakar/rent');
+      expect(g.liens, g.fichier).not.toContain('/places/dakar');
+    }
+  });
+});
+
 // ── Les refus ─────────────────────────────────────────────────────────────────────────────────
 
 const EN_TETE = `---
@@ -189,6 +253,30 @@ describe('les refus nomment le fichier', () => {
     writeFileSync(join(racine, 'fr', 'essai.mdx'), `${EN_TETE}${CORPS}`);
     writeFileSync(join(racine, 'en', 'essai.mdx'), `${EN_TETE.replace('2026-12-01', '2026-11-30')}${CORPS}`);
     await expect(lireLesGuides(racine)).rejects.toThrow(/^content\/guides\/en\/essai\.mdx : « updated »/);
+  });
+
+  // TCK-3466 (P280.03) — la date de relecture est facultative, et une phrase neuve ne passe pas sous une signature antérieure.
+  const relu = (date: string) => EN_TETE.replace('updated: 2026-12-01\n', `updated: 2026-12-01\nreviewedOn: ${date}\n`);
+
+  it('sans `reviewedOn`, le guide se construit et ne se dit pas relu', async () => {
+    expect((await lireLeGuide(`${EN_TETE}${CORPS}`, FICHIER, 'fr')).reviewedOn).toBeNull();
+    expect((await lireLeGuide(`${EN_TETE.replace('updated', 'reviewedOn:\nupdated')}${CORPS}`, FICHIER, 'fr')).reviewedOn).toBeNull();
+  });
+
+  it('`reviewedOn` le jour du texte ou après passe ; avant, ou mal formé, il est refusé', async () => {
+    expect((await lireLeGuide(`${relu('2026-12-01')}${CORPS}`, FICHIER, 'fr')).reviewedOn).toBe('2026-12-01');
+    expect((await lireLeGuide(`${relu('2027-01-10')}${CORPS}`, FICHIER, 'fr')).reviewedOn).toBe('2027-01-10');
+    expect(await refus(`${relu('2026-11-30')}${CORPS}`)).toContain('postérieur à « reviewedOn »');
+    expect(await refus(`${relu('hier')}${CORPS}`)).toContain('reviewedOn');
+  });
+
+  it('refuse une relecture datée dans une seule langue', async () => {
+    const racine = mkdtempSync(join(tmpdir(), 'guides-'));
+    mkdirSync(join(racine, 'fr'));
+    mkdirSync(join(racine, 'en'));
+    writeFileSync(join(racine, 'fr', 'essai.mdx'), `${relu('2026-12-02')}${CORPS}`);
+    writeFileSync(join(racine, 'en', 'essai.mdx'), `${EN_TETE}${CORPS}`);
+    await expect(lireLesGuides(racine)).rejects.toThrow(/^content\/guides\/en\/essai\.mdx : « reviewedOn »/);
   });
 
   it('refuse un fichier dont le nom n’est pas son slug', async () => {

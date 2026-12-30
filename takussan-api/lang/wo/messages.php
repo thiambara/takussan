@@ -42,7 +42,6 @@ return [
     'tag_in_use' => 'Tag bii ñu ngi koy jëfandikoo ci benn walla ay kër walla ay kiliyaan.',
 
     // Lease
-    'lease_cannot_terminate' => 'Luwé yi jàpp walla yi ñu baaxal rekk la ñu mën tas.',
     'lease_renewal_status_not_renewable' => 'Luwé yi jàpp walla yi jeex rekk la ñu mën a yeesalaat.',
     'lease_renewal_active_child_exists' => 'Luwé bii am na ba noppi avenant bu jàpp. Tasal ko walla xaarël ba mu jeex.',
     'lease_renewal_max_chain_exceeded' => 'Yeesalaat bi du wàcc :max niveau.',

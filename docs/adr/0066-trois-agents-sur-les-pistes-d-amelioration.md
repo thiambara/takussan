@@ -1,6 +1,8 @@
 # ADR-0066 — Trois agents planifiés traitent le fichier de pistes : l'explorateur relève, le mesureur re-mesure et classe, l'implémenteur corrige ce qui est classé autonome ; tout passe par une PR vers `pre-dev`, vérifiée avant le push par un script et non par l'agent
 
 - **Statut** : Accepté (2026-10-15), amendé trois fois le 2026-10-17 (l'implémenteur livre par lot, puis par famille ; `impacted-tests` filtré et parallèle)
+- **Amendé le 2026-12-23** : plafond de 100 fichiers de tests en local (cf. l'amendement en fin de document)
+- **Amendé le 2026-12-26** : l'explorateur n'ajoute plus d'angle, jusqu'à nouvel ordre (cf. l'amendement en fin de document)
 - **Date** : 2026-10-15
 - **Tickets** : aucun (outillage du porteur)
 
@@ -43,7 +45,7 @@ que chaque agent lit en premier : elles sont écrites une seule fois.
 
 | Agent | Lit | Écrit | Un passage |
 |---|---|---|---|
-| `pistes-explorateur` | le tableau des angles | une section `## Angle N` ; la ligne de l'angle passe à `fait` ; 0 à 3 angles proposés | un angle |
+| `pistes-explorateur` | le tableau des angles | une section `## Angle N` ; la ligne de l'angle passe à `fait` ; 0 à 3 angles proposés (aucun depuis le 2026-12-26) | un angle |
 | `pistes-mesureur` | `--liste "à mesurer"` | `Statut` et `Mesure` des entrées traitées | 8 entrées au plus |
 | `pistes-implementeur` | `--liste "validé"`, puis `--liste "retenu · autonome"` | un ticket par piste, le code, ses tests ; `Statut` et `Mesure` | un lot de 1 à 10 pistes d'une même famille, en une PR (amendements du 2026-10-17 et du 2026-10-21) |
 
@@ -1168,3 +1170,26 @@ pid vit encore. Une PR qu'un autre passage répare :
   - deux écritures dont le texte citait un chemin protégé.
 
   Les quatre ont été corrigées et ajoutées aux cas d'ablation, qui sont 67 depuis.
+
+## Amendement du 2026-12-23 — plafond de 100 fichiers de tests en local
+
+Décision du porteur du 2026-12-23. Un passage de l'implémenteur 1 a joué 920 fichiers de tests pour réparer une PR (67 min
+sur #1771) : la sélection de la carte d'impact n'avait pas de borne.
+
+**Au-delà de 100 fichiers de tests, l'implémenteur ne lance pas la sélection** : il joue les tests qu'il nomme lui-même, le
+dit dans le corps de PR, et la CI joue le reste. Vaut pour l'implémentation comme pour la réparation, à l'API comme au front.
+
+## Second amendement du 2026-12-23 — les textes légaux ne sont pas une référence
+
+Décision du porteur du 2026-12-23. Les conditions générales, la politique de confidentialité et les mentions légales n'ont pas
+été relues. **Jusqu'à nouvel ordre, aucun agent ne tient un écart entre elles et le code pour un défaut du code**, et
+l'explorateur n'ouvre ni angle ni entrée sur leur contenu. Un défaut qui s'établit sans elles se relève comme avant. La règle
+est écrite dans `.agent/agents/pistes/commun.md`.
+
+## Amendement du 2026-12-26 — l'explorateur n'ajoute plus d'angle
+
+Décision du porteur du 2026-12-26. **Jusqu'à ce qu'il en reparle, l'explorateur ne propose aucun angle neuf.** Il relève toujours, un par
+passage, les angles déjà « à faire » : 47 ce jour-là. Quand il n'en reste plus, il ne démarre plus. Les autres rôles ne changent pas.
+
+La consigne est dans `.agent/agents/pistes/explorateur.md`, et `scripts/check-pistes.mjs` refuse un passage qui ajoute un angle
+(`ANGLES_NEUFS_MAX`). Reprendre, c'est remettre cette constante à 3 et la consigne d'avant.

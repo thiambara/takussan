@@ -66,13 +66,17 @@ export async function lireTexte(type: TypeDeLieu, id: number, locale: LangueDeTe
   return (await appelBff<{ data: TexteDuLieuLu }>(chemin(type, id, locale))).data;
 }
 
-export async function enregistrerTexte(type: TypeDeLieu, id: number, locale: LangueDeTexte, saisie: SaisieDeTexte): Promise<TexteDuLieuLu> {
-  return (await appelBff<{ data: TexteDuLieuLu }>(chemin(type, id, locale), { method: 'PUT', body: saisie })).data;
+/**
+ * P330.06 (ADR-0153) — `versionLue` : l'`updated_at` lu, `null` quand il n'y avait pas de texte. Un texte changé depuis est
+ * refusé (409 `place_text.changed`), et rien n'est écrit. Même règle pour le brouillon de l'IA.
+ */
+export async function enregistrerTexte(type: TypeDeLieu, id: number, locale: LangueDeTexte, saisie: SaisieDeTexte, versionLue: string | null): Promise<TexteDuLieuLu> {
+  return (await appelBff<{ data: TexteDuLieuLu }>(chemin(type, id, locale), { method: 'PUT', body: { ...saisie, updated_at: versionLue } })).data;
 }
 
 /** Le brouillon de l'IA REMPLACE le texte de cette langue, et le remet en brouillon s'il était publié. */
-export async function redigerBrouillon(type: TypeDeLieu, id: number, locale: LangueDeTexte): Promise<TexteDuLieuLu> {
-  return (await appelBff<{ data: TexteDuLieuLu }>(chemin(type, id, locale, '/draft'), { method: 'POST' })).data;
+export async function redigerBrouillon(type: TypeDeLieu, id: number, locale: LangueDeTexte, versionLue: string | null): Promise<TexteDuLieuLu> {
+  return (await appelBff<{ data: TexteDuLieuLu }>(chemin(type, id, locale, '/draft'), { method: 'POST', body: { updated_at: versionLue } })).data;
 }
 
 /**

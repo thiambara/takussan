@@ -12,11 +12,14 @@ import { EmptyState } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { useFocusFinal } from '@/hooks/useFocusFinal';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { cibleDeLigne, repliDeLaListe } from '@/lib/focus-de-ligne';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { clesDesAlertes, type FamilleDAlerte, type RegleDAlerte } from '@/lib/queries/alertes';
 import { deleteAlertRule, patchAlertRule, testAlertRule } from '@/lib/queries/super-admin';
+import { retirerDuCache } from '@/lib/retirer-du-cache';
 import { cn } from '@/lib/utils';
 
 import { canalDuWebhook, DialogueDeRegle } from './DialogueDeRegle';
@@ -26,13 +29,16 @@ import { useDepuis, useLibelleCanal, useLibelleEvenement, useLibelleFamille, use
 /** Toutes les routes `admin/alert-rules*` : aucune ne déclare de geste, `super_admin` seul. */
 const GESTE_REGLES = 'super_admin' as const;
 
+/** P306.02 — le nom de la liste, pour le focus après une suppression. */
+const LISTE = 'regles-d-alerte';
+
 /** « ops@takussan.sn + 1 » : la première adresse, ou le NOM du canal d'un webhook — jamais son URL. */
 function usePrevenusDeLaRegle() {
   const t = useTranslations('superAdmin.alerts');
   const canal = useLibelleCanal();
   return (regle: RegleDAlerte) => {
     const noms = [
-      ...(regle.recipients.emails ?? []),
+      ...(regle.recipients.emails ?? []).filter((e) => !regle.departed_emails?.includes(e)),
       ...(regle.recipients.webhooks ?? []).map((url) => canal(canalDuWebhook(url) ?? 'webhook')),
     ];
     if (noms.length === 0) return '—';
@@ -129,6 +135,12 @@ function PastilleDesactivee() {
   return <span className="flex-none rounded-full bg-foreground/10 px-2 py-0.5 text-[0.6875rem] font-medium text-encre-douce">{t('rules.inactive')}</span>;
 }
 
+/** P387.02 — tous les destinataires sont partis, ou il n'y en a jamais eu : la règle ne prévient personne. */
+function PersonneNEstPrevenu() {
+  const t = useTranslations('superAdmin.alerts');
+  return <span className="block text-legende font-medium whitespace-normal text-warning">{t('rules.nobody')}</span>;
+}
+
 function Canaux({ regle }: { readonly regle: RegleDAlerte }) {
   const canal = useLibelleCanal();
   return (
@@ -166,13 +178,17 @@ function TableDesRegles({ regles, familles, onModifier, onSupprimer }: {
             <span className="truncate font-semibold">{libelle(r.event)}</span>
             {r.is_active ? null : <PastilleDesactivee />}
           </span>
-          <span className="block text-legende text-muted-foreground">{famille(familles?.[r.event] ?? 'securite')}</span>
+          {r.event_known ? (
+            <span className="block text-legende text-muted-foreground">{famille(familles?.[r.event] ?? 'securite')}</span>
+          ) : (
+            <span className="block text-legende font-medium text-warning">{t('rules.eventRemoved')}</span>
+          )}
         </span>
       ),
     },
     // Largeurs de la maquette a-2 (`colgroup` 150 · 170 · 72 · 120 · 110 · 168), en rem : hors de l'échelle de densité.
     { id: 'canaux', header: t('cols.channels'), className: 'w-[9.375rem]', cell: (r) => <span className={cn(!r.is_active && 'opacity-60')}><Canaux regle={r} /></span> },
-    { id: 'prevenus', header: t('cols.notified'), className: 'w-[10.625rem] max-w-[10.625rem] truncate text-muted-foreground', cell: (r) => prevenus(r) },
+    { id: 'prevenus', header: t('cols.notified'), className: 'w-[10.625rem] max-w-[10.625rem] truncate text-muted-foreground', cell: (r) => (r.reaches_someone === false ? <PersonneNEstPrevenu /> : prevenus(r)) },
     { id: 'active', header: t('cols.active'), className: 'w-[4.5rem]', cell: (r) => <Interrupteur regle={r} /> },
     {
       id: 'derniere',
@@ -189,8 +205,8 @@ function TableDesRegles({ regles, familles, onModifier, onSupprimer }: {
       className: 'w-[10.5rem]',
       cell: (r) => (
         <span className="flex items-center justify-end gap-1">
-          <BoutonTester regleId={r.id} />
-          <Button type="button" variant="ghost" size="icon-sm" aria-label={t('rules.editAria', { evenement: libelle(r.event) })} onClick={() => onModifier(r)}>
+          {r.event_known ? <BoutonTester regleId={r.id} /> : null}
+          <Button {...cibleDeLigne(LISTE, r.id)} type="button" variant="ghost" size="icon-sm" aria-label={t('rules.editAria', { evenement: libelle(r.event) })} onClick={() => onModifier(r)}>
             <Pencil className="size-3.5 stroke-2" aria-hidden="true" />
           </Button>
           <Button type="button" variant="ghost" size="icon-sm" aria-label={`${tCommon('actions.delete')} — ${libelle(r.event)}`} onClick={() => onSupprimer(r)}>
@@ -209,6 +225,7 @@ function TableDesRegles({ regles, familles, onModifier, onSupprimer }: {
       rowKey={(r) => r.id}
       rowProps={(r) => ({ 'data-testid': `regle-${r.id}`, className: cn(!r.is_active && 'bg-muted/40') })}
       // `table-fixed`, comme la maquette : les largeurs des colonnes font foi, l'événement prend le reste.
+      colonneLibre={9}
       className="[&_table]:table-fixed"
       data-testid="table-des-regles"
     />
@@ -225,13 +242,15 @@ function ListeDesReglesTelephone({ regles }: { readonly regles: readonly RegleDA
     <div data-testid="regles-telephone">
       <ul className="-mx-4 divide-y divide-border border-y border-border bg-card">
         {regles.map((r) => (
-          <li key={r.id} className={cn('flex min-h-16 items-center gap-3 px-4', !r.is_active && 'opacity-60')}>
+          <li key={r.id} className={cn('flex min-h-16 items-center gap-3 px-4', (!r.event_known || r.reaches_someone === false) && 'py-2', !r.is_active && 'opacity-60')}>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-base font-semibold">{libelle(r.event)}</span>
               <span className="block truncate text-sm text-muted-foreground">
                 {r.channels.map(canal).join(' · ')} ·{' '}
                 {r.last_fired_at ? t('phone.lastTime', { quand: depuis(r.last_fired_at) }) : t('phone.neverFired')}
               </span>
+              {r.event_known ? null : <span className="block text-sm font-medium text-warning">{t('rules.eventRemoved')}</span>}
+              {r.reaches_someone === false ? <PersonneNEstPrevenu /> : null}
             </span>
             <span className={cn('flex-none rounded-full px-2 py-0.5 text-xs font-medium', r.is_active ? 'bg-success/12 text-success' : 'bg-foreground/10 text-encre-douce')}>
               {r.is_active ? t('rules.active') : t('rules.inactive')}
@@ -259,11 +278,14 @@ export function ReglesDesAlertes() {
   const [dialogue, setDialogue] = useState<{ regle: RegleDAlerte | null } | null>(null);
   const [aSupprimer, setASupprimer] = useState<RegleDAlerte | null>(null);
   const libelle = useLibelleEvenement();
+  const focus = useFocusFinal(LISTE, 'declencheur');
   const supprimer = useMutation({
     mutationFn: deleteAlertRule,
-    onSuccess: async () => {
-      await client.invalidateQueries({ queryKey: clesDesAlertes.regles });
+    onSuccess: (_reponse, id) => {
+      retirerDuCache(client, { cle: clesDesAlertes.regles, estElle: (r: RegleDAlerte) => r.id === id });
+      focus.marquerPartie();
       setASupprimer(null);
+      void client.invalidateQueries({ queryKey: clesDesAlertes.regles });
     },
   });
 
@@ -272,7 +294,7 @@ export function ReglesDesAlertes() {
   const familles = lecture.data?.catalogue_families;
   const nouvelle = telephone ? null : (
     <Geste geste={GESTE_REGLES}>
-      <Button type="button" onClick={() => setDialogue({ regle: null })}>
+      <Button {...repliDeLaListe(LISTE)} type="button" onClick={() => setDialogue({ regle: null })}>
         <Plus className="size-4 stroke-2" aria-hidden="true" />
         {t('newRule')}
       </Button>
@@ -288,6 +310,7 @@ export function ReglesDesAlertes() {
       lecture={{
         chargement: lecture.isPending,
         erreur: lecture.error,
+        donnee: lecture.data,
         onRetry: () => void lecture.refetch(),
         vide: regles.length === 0,
         classeDeLigne: 'h-13',
@@ -310,12 +333,24 @@ export function ReglesDesAlertes() {
       {telephone ? (
         <ListeDesReglesTelephone regles={regles} />
       ) : (
-        <TableDesRegles regles={regles} familles={familles} onModifier={(r) => setDialogue({ regle: r })} onSupprimer={setASupprimer} />
+        <TableDesRegles
+          regles={regles}
+          familles={familles}
+          onModifier={(r) => {
+            setDialogue({ regle: r });
+            // P330.04 — la liste a pu changer depuis sa lecture : le dialogue s'ouvre et la relit.
+            void client.invalidateQueries({ queryKey: clesDesAlertes.regles });
+          }}
+          onSupprimer={(r) => {
+            focus.retenir(r.id);
+            setASupprimer(r);
+          }}
+        />
       )}
       {dialogue ? (
         <DialogueDeRegle
           key={dialogue.regle?.id ?? 'nouvelle'}
-          regle={dialogue.regle}
+          regle={regles.find((r) => r.id === dialogue.regle?.id) ?? dialogue.regle}
           catalogue={catalogue}
           familles={familles}
           open
@@ -339,6 +374,7 @@ export function ReglesDesAlertes() {
         pending={supprimer.isPending}
         // P228.04 (TCK-2216) — le refus de la suppression se dit dans la modale.
         error={supprimer.error}
+        finalFocus={focus.finalFocus}
         onConfirm={() => aSupprimer && supprimer.mutate(aSupprimer.id)}
       />
     </PageDeConsole>

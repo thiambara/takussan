@@ -22,6 +22,12 @@ class MarkLemonSqueezyWebhookAuthenticated
 
     public function handle(WebhookReceived $event): void
     {
+        $this->authentifier();
+    }
+
+    /** TCK-3649 — aussi pour un corps illisible, que le paquet n'annonce par aucun événement. */
+    public function authentifier(): void
+    {
         if ((string) config('lemon-squeezy.signing_secret', '') === '') {
             return;
         }

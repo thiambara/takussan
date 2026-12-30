@@ -8,12 +8,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { FormGlobalError } from '@/components/forms/FormError';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { ApiError } from '@/lib/api';
 
 export type PreuveSecondFacteur = { two_factor_code: string } | { recovery_code: string };
 
 interface DefiSecondFacteurProps {
-  /** Soumet la preuve ; une erreur levée s'affiche sous le titre, et la saisie reste ouverte. */
+  /** Soumet la preuve ; une erreur levée s'affiche sous le titre, et la saisie reste ouverte — sauf si le défi est mort. */
   readonly onValider: (preuve: PreuveSecondFacteur) => Promise<void>;
+  /** Sortir vers la connexion : « Annuler », ou « Se reconnecter » quand le défi est mort. */
   readonly onAnnuler: () => void;
 }
 
@@ -30,6 +32,8 @@ export function DefiSecondFacteur({ onValider, onAnnuler }: DefiSecondFacteurPro
   const [code, setCode] = useState('');
   const [erreur, setErreur] = useState<string | null>(null);
   const [enCours, setEnCours] = useState(false);
+  // TCK-3996 — le défi a expiré ou a déjà servi : aucun code ne passera plus, il faut repartir de la connexion.
+  const [defiMort, setDefiMort] = useState(false);
 
   async function soumettre(event: React.FormEvent) {
     event.preventDefault();
@@ -40,9 +44,22 @@ export function DefiSecondFacteur({ onValider, onAnnuler }: DefiSecondFacteurPro
     } catch (err) {
       setErreur(messageErreur(err, t2fa('invalidCode')));
       setCode('');
+      if (err instanceof ApiError && err.codeMetier === 'oauth_challenge_invalid') setDefiMort(true);
     } finally {
       setEnCours(false);
     }
+  }
+
+  if (defiMort) {
+    return (
+      <div>
+        <h1 className="font-headline text-3xl md:text-4xl font-bold tracking-tight text-balance mb-6">{t2fa('title')}</h1>
+        <FormGlobalError>{erreur}</FormGlobalError>
+        <Button type="button" onClick={onAnnuler} className="w-full rounded-full h-11 text-base font-semibold">
+          {t2fa('reconnect')}
+        </Button>
+      </div>
+    );
   }
 
   return (

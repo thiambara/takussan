@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { Check, CircleAlert, ReceiptText } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
@@ -30,13 +31,17 @@ function moisCapitalise(f: Formatteurs, iso: string): string {
   return mois.charAt(0).toLocaleUpperCase(f.locale) + mois.slice(1);
 }
 
-export type NatureDeLigne = 'caution' | 'cautionRendue' | 'charges' | 'loyer' | 'reservation';
+export type NatureDeLigne = 'caution' | 'cautionRendue' | 'charges' | 'loyer' | 'penalite' | 'prix' | 'regularisation' | 'reservation';
 
 export function natureDe(row: Pick<PaymentHistoryRow, 'source' | 'payment_type'>): NatureDeLigne {
   if (row.source !== 'lease') return 'reservation';
   if (row.payment_type === 'deposit') return 'caution';
   if (row.payment_type === 'deposit_refund') return 'cautionRendue';
   if (row.payment_type === 'charges') return 'charges';
+  if (row.payment_type === 'sale_price') return 'prix';
+  // TCK-4058 — posées à la main par l'agence, elles se lisaient sous le mois, comme un loyer.
+  if (row.payment_type === 'regularization') return 'regularisation';
+  if (row.payment_type === 'penalty') return 'penalite';
   return 'loyer';
 }
 
@@ -58,8 +63,8 @@ function useLigne() {
         ? t('caution')
         : nature === 'cautionRendue'
           ? t('cautionRendue')
-          : nature === 'reservation'
-            ? t('reservation')
+          : nature === 'reservation' || nature === 'prix' || nature === 'regularisation' || nature === 'penalite'
+            ? t(nature)
             : row.period_start
               ? nature === 'charges'
                 ? chargesDe(row.period_start)
@@ -68,12 +73,20 @@ function useLigne() {
     const paye = row.status === 'paid' && row.paid_at ? (nature === 'caution' ? t('verseeLe', { date: f.jourMois(row.paid_at) }) : t('payeLe', { date: f.jourMois(row.paid_at) })) : null;
     const moyen = estMethode(row.payment_method) ? tMethode(row.payment_method) : null;
     // La quittance d'un loyer ou de charges payés ; le reçu de la caution versée (même document de l'API,
-    // TCK-594). Ni la caution rendue ni la réservation n'en ont.
-    const piece = nature === 'loyer' || nature === 'charges' ? 'quittance' : nature === 'caution' ? 'recu' : null;
+    // TCK-594) et celui d'un paiement de réservation (TCK-3682). La caution rendue n'en a pas.
+    const piece = nature === 'loyer' || nature === 'charges' ? 'quittance' : nature === 'cautionRendue' ? null : 'recu';
+    const chemin =
+      nature === 'reservation'
+        ? cheminApi`/api/booking-payments/${row.id}/receipt`
+        : row.lease_id !== null
+          ? cheminApi`/api/leases/${row.lease_id}/receipts/${row.id}/pdf`
+          : null;
+    // TCK-3744 (P320.03) — le reçu d'une réservation reste servi une fois tout remboursé, et le dit.
+    const servie = row.status === 'paid' || (nature === 'reservation' && row.status === 'refunded');
     const quittance =
-      row.source === 'lease' && row.status === 'paid' && piece !== null && row.lease_id !== null
+      servie && piece !== null && chemin !== null
         ? {
-            chemin: cheminApi`/api/leases/${row.lease_id}/receipts/${row.id}/pdf`,
+            chemin,
             nom: `${piece}-${row.reference_number ?? row.id}.pdf`,
             court: piece === 'quittance' ? t('quittance') : t('recu'),
             long: piece === 'quittance' ? t('quittancePdf') : t('recuPdf'),
@@ -93,8 +106,20 @@ function useLigne() {
         : null;
     const statut = !paye && estStatut(row.status) ? { tone: PAYMENT_STATUS_TONE[row.status], label: tStatut(row.status) } : null;
     const echeance = !paye && row.due_date ? t('echeanceLe', { date: f.jourMois(row.due_date) }) : null;
-    return { libelle, paye, moyen, quittance, penalite, statut, echeance, montant: f.montantCourt(row.amount, row.currency) };
+    const lien = nature === 'reservation' && row.booking_id !== null ? `/app/bookings/${row.booking_id}` : null;
+    return { libelle, lien, paye, moyen, quittance, penalite, statut, echeance, montant: f.montantCourt(row.amount, row.currency) };
   };
+}
+
+/** Le nom de la ligne ; une réservation mène à sa fiche (TCK-3682). */
+function LibelleDeLigne({ libelle, lien }: { readonly libelle: string; readonly lien: string | null }) {
+  return lien ? (
+    <Link href={lien} className="underline-offset-2 outline-none hover:underline focus-visible:underline">
+      {libelle}
+    </Link>
+  ) : (
+    libelle
+  );
 }
 
 function NoteDePenalite({ penalite, compacte }: { readonly penalite: { readonly due: boolean; readonly texte: string }; readonly compacte?: boolean }) {
@@ -134,7 +159,9 @@ export function HistoriqueDuLocataire({ lignes }: { readonly lignes: readonly Pa
           <li key={`${row.source}-${row.id}`} className="px-4 py-3.5">
             <div className="flex items-center gap-3">
               <div className="min-w-0 flex-1">
-                <p className="truncate text-corps font-semibold text-foreground">{l.libelle}</p>
+                <p className="truncate text-corps font-semibold text-foreground">
+                  <LibelleDeLigne libelle={l.libelle} lien={l.lien} />
+                </p>
                 {l.paye ? (
                   <p className="mt-0.5 flex items-center gap-1.5 text-ui text-encre-douce">
                     <Check className="size-3.5 flex-none text-success" aria-hidden="true" />
@@ -178,7 +205,9 @@ export function HistoriqueDuLocataire({ lignes }: { readonly lignes: readonly Pa
             {lues.map(({ row, l }) => (
               <tr key={`${row.source}-${row.id}`} className="align-top">
                 <td className="px-4 py-3">
-                  <p className="whitespace-nowrap font-semibold text-foreground">{l.libelle}</p>
+                  <p className="whitespace-nowrap font-semibold text-foreground">
+                  <LibelleDeLigne libelle={l.libelle} lien={l.lien} />
+                </p>
                   {row.reference_number ? <p className="whitespace-nowrap text-xs text-muted-foreground">{row.reference_number}</p> : null}
                   {l.penalite ? <NoteDePenalite penalite={l.penalite} compacte /> : null}
                 </td>

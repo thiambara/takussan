@@ -18,7 +18,7 @@
  */
 
 import { useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import {
   Sheet,
@@ -30,17 +30,22 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { neufAChaqueOuverture } from '@/components/ui/neuf-a-chaque-ouverture';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/context/AuthContext';
 import { ApiError } from '@/lib/api';
 import { avecGardeDoubleFacteur } from '@/lib/double-facteur';
+import { estProfilPerdu } from '@/lib/profil-perdu';
 import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-contexte';
+import { RefusDansLaSurface } from '@/components/feedback/RefusDansLaSurface';
+import { erreursSansChamp } from '@/lib/erreurs-sans-champ';
 import {
   inviteOwner,
   type InviteOwnerPayload,
   type InvitationSummary,
 } from '@/lib/queries/owners';
 import type { ApiResponse } from '@/types/api';
+import { usePerimer } from '@/hooks/useEcriture';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 
 export type InviteOwnerSheetProps = {
@@ -67,6 +72,9 @@ type FormState = {
   company_name: string;
 };
 
+/** Les champs qui montrent leur erreur ; celle de toute autre clé se dit au-dessus des boutons (P287.01). */
+const CHAMPS_AFFICHES = ['email', 'first_name', 'last_name', 'phone'] as const;
+
 const EMPTY_FORM: FormState = {
   email: '',
   first_name: '',
@@ -76,7 +84,9 @@ const EMPTY_FORM: FormState = {
   company_name: '',
 };
 
-export function InviteOwnerSheet({
+export const InviteOwnerSheet = neufAChaqueOuverture(InviteOwnerSheetContenu);
+
+function InviteOwnerSheetContenu({
   open,
   onOpenChange,
   agencyId,
@@ -86,12 +96,14 @@ export function InviteOwnerSheet({
   const t = useTranslations('owners.invite');
   const messageErreur = useMessageErreurApi();
   const toast = useToast();
-  const queryClient = useQueryClient();
+  const perimer = usePerimer();
   const { token } = useAuth();
   // TCK-1203 — inviter un bailleur exige la 2FA de l'agence (`OwnerInvitationController`).
   const garde = useGardeDoubleFacteur();
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
+  // P287.03 (ADR-0133 § 14) — tout autre refus se dit dans la feuille, pas dans un toast.
+  const [refus, setRefus] = useState<string | null>(null);
 
   const mutation = useMutation<ApiResponse<InvitationSummary>, ApiError, InviteOwnerPayload>({
     mutationFn: (payload) => {
@@ -102,14 +114,13 @@ export function InviteOwnerSheet({
     },
     onSuccess: async (response, saisie) => {
       toast.add({ title: t('toasts.success_title'), type: 'success' });
-      setForm(EMPTY_FORM);
-      setFieldErrors({});
       onOpenChange(false);
       onInvited?.(response.data, saisie);
-      await queryClient.invalidateQueries({ queryKey: ['owners', agencyId] });
+      await perimer('bailleur');
     },
     onError: (error) => {
-      if (error.status === 422 && error.validationErrors) {
+      if (estProfilPerdu(error)) return;
+      if (error.validationErrors && error.messagesDeValidation().length > 0) {
         setFieldErrors(error.validationErrors);
         return;
       }
@@ -122,7 +133,7 @@ export function InviteOwnerSheet({
           : error.status === 403
             ? t('errors.forbidden')
             : messageErreur(error);
-      toast.add({ title: t('toasts.error_title'), description, type: 'error' });
+      setRefus(description);
     },
   });
 
@@ -140,6 +151,8 @@ export function InviteOwnerSheet({
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (mutation.isPending) return;
+    setFieldErrors({});
+    setRefus(null);
 
     const payload: InviteOwnerPayload = {
       email: form.email.trim(),
@@ -157,15 +170,16 @@ export function InviteOwnerSheet({
     return fieldErrors[key]?.[0];
   }
 
+  // Pendant l'envoi, la feuille reste ouverte (« Annuler » y est déjà inerte) : fermée, son refus ne se lirait nulle part.
+  function changerOuverture(suivant: boolean) {
+    if (mutation.isPending) return;
+    onOpenChange(suivant);
+  }
+
   return (
     <Sheet
       open={open}
-      onOpenChange={(nextOpen) => {
-        onOpenChange(nextOpen);
-        if (!nextOpen) {
-          setFieldErrors({});
-        }
-      }}
+      onOpenChange={changerOuverture}
     >
       <SheetContent
         side="right"
@@ -302,16 +316,22 @@ export function InviteOwnerSheet({
             </div>
           ) : null}
 
+          <RefusDansLaSurface
+            titre={refus === null ? undefined : t('toasts.error_title')}
+            raisons={refus === null ? erreursSansChamp(fieldErrors, form.owner_type === 'company' ? [...CHAMPS_AFFICHES, 'company_name'] : CHAMPS_AFFICHES) : [refus]}
+          />
+
           <div className="flex justify-end gap-2 pt-2">
             <Button
               type="button"
               variant="outline"
-              onClick={() => onOpenChange(false)}
+              onClick={() => changerOuverture(false)}
               disabled={mutation.isPending}
             >
               {t('cta.cancel')}
             </Button>
-            <Button type="submit" disabled={mutation.isPending}>
+            {/* P287.09 — `disabled` seul ferait perdre le focus au navigateur : il reste sur le bouton pendant l'envoi. */}
+            <Button type="submit" disabled={mutation.isPending} focusableWhenDisabled={mutation.isPending}>
               {mutation.isPending ? t('cta.submitting') : t('cta.submit')}
             </Button>
           </div>

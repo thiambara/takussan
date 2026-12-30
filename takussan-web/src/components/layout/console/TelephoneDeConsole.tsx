@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ReactNode, type RefObject } from 'react';
+import { useRef, useState, type MouseEvent as EvenementDeClic, type ReactNode, type RefObject } from 'react';
 import Link from 'next/link';
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 import { ChevronDown, Menu, MoreHorizontal, Search, X } from 'lucide-react';
@@ -246,10 +246,12 @@ interface MenuProps {
   readonly entreeActive: string | null;
   readonly comptes: ReadonlyMap<string, number>;
   readonly sante: EtatDeSante | null;
+  /** Reçoit le clic du lien d'une page. */
+  readonly onNavigate?: (evenement: EvenementDeClic<HTMLElement>) => void;
 }
 
 /** T4 — le Menu : compte et niveau en tête, familles repliables (l'active dépliée), langue et compte au pied. */
-export function MenuDeConsole({ user, ouvert, onOuvertChange, familles, familleActive, entreeActive, comptes, sante }: MenuProps) {
+export function MenuDeConsole({ user, ouvert, onOuvertChange, familles, familleActive, entreeActive, comptes, sante, onNavigate }: MenuProps) {
   const t = useTranslations('nav.superAdmin');
   const tCoque = useTranslations('nav.superAdmin.coque');
   const tNav = useTranslations('nav');
@@ -264,6 +266,13 @@ export function MenuDeConsole({ user, ouvert, onOuvertChange, familles, familleA
   }
   useVerrouDeDefilement(ouvert);
   const fermer = () => onOuvertChange(false);
+  // ADR-0156 § 2 — fermé par le choix d'une page, le Menu ne reprend pas le focus : il va à la page.
+  const fermeParUnLien = useRef(false);
+  const focusAuRetour = () => {
+    const parUnLien = fermeParUnLien.current;
+    fermeParUnLien.current = false;
+    return !parUnLien;
+  };
 
   return (
     <Sheet open={ouvert} onOpenChange={(o) => onOuvertChange(o)} modal="trap-focus">
@@ -271,6 +280,7 @@ export function MenuDeConsole({ user, ouvert, onOuvertChange, familles, familleA
         <SheetOverlay className="bg-foreground/35 md:hidden" />
         <DialogPrimitive.Popup
           aria-modal="true"
+          finalFocus={focusAuRetour}
           data-slot="menu-de-la-console"
           className={cn(
             'fixed inset-x-0 bottom-0 z-50 flex h-[92dvh] flex-col rounded-t-2xl bg-card text-card-foreground shadow-feuille outline-none md:hidden',
@@ -325,7 +335,11 @@ export function MenuDeConsole({ user, ouvert, onOuvertChange, familles, familleA
                           <li key={entree.id}>
                             <Link
                               href={entree.href}
-                              onClick={fermer}
+                              onClick={(evenement) => {
+                                fermeParUnLien.current = true;
+                                onNavigate?.(evenement);
+                                fermer();
+                              }}
                               aria-current={actif ? 'page' : undefined}
                               className={cn(
                                 'ml-8 flex h-11 items-center gap-2 rounded-lg px-3 text-corps',

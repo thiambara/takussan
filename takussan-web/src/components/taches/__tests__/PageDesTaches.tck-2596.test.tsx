@@ -4,7 +4,7 @@
  * les corps envoyés.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import userEvent from '@testing-library/user-event';
 
@@ -19,7 +19,9 @@ const etat = vi.hoisted(() => ({
   taches: [] as unknown[],
   dernierePage: 1,
   panne: false,
+  gestePanne: false,
   membresRefuses: false,
+  serigneLitLaFiche: true,
 }));
 
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ user: { id: 7, first_name: 'Sokhna', last_name: 'Sene', roles: ['agent'], agency_id: 3 }, token: 'jeton' }) }));
@@ -30,12 +32,13 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ replace, push: vi.fn(), 
 
 const SOKHNA = { id: 7, name: 'Sokhna Sene' };
 const SERIGNE = { id: 6, name: 'Serigne Ndoye' };
-const tache = (o: Record<string, unknown>) => ({ status: 'open', priority: 'medium', assignee: SOKHNA, creator: SOKHNA, taskable: null, due_at: null, created_at: '2026-10-09T10:00:00Z', ...o });
+const tache = (o: Record<string, unknown>) => ({ status: 'open', priority: 'medium', assignee: SOKHNA, creator: SOKHNA, taskable: null, due_at: null, created_at: '2026-10-09T10:00:00Z', abilities: { update: true, delete: true }, ...o });
 const EN_RETARD = tache({
   id: 1,
   title: 'Faire signer l’état des lieux d’entrée',
   due_at: '2026-10-17T09:00:00Z',
   creator: SERIGNE,
+  abilities: { update: true, delete: false },
   taskable: { type: 'property', id: 8, label: 'F2 Grand Yoff', phone: null },
 });
 const DU_JOUR = tache({
@@ -52,6 +55,7 @@ vi.mock('@/lib/api', async (original) => {
     apiRequest: vi.fn(async (chemin: string, options: { method?: string; body?: unknown } = {}) => {
       const methode = options.method ?? 'GET';
       etat.appels.push({ chemin, methode, corps: options.body });
+      if (methode === 'PATCH' && etat.gestePanne) throw new vrai.ApiError(500, { message: 'x' });
       if (methode === 'PATCH') return { data: { ...(etat.taches.find((t) => chemin.endsWith(`/${(t as { id: number }).id}`)) as object), ...(options.body as object) } };
       if (methode === 'POST') return { data: tache({ id: 99, title: (options.body as { title: string }).title }) };
       if (methode !== 'GET') return null;
@@ -68,7 +72,7 @@ vi.mock('@/lib/api', async (original) => {
       }
       if (route.startsWith('/api/agencies/3/members')) {
         if (etat.membresRefuses) throw new vrai.ApiError(403, { message: 'non' });
-        return page([{ id: 6, first_name: 'Serigne', last_name: 'Ndoye' }]);
+        return page([{ id: 6, first_name: 'Serigne', last_name: 'Ndoye', ...(p.get('reads_customer') === '4' ? { reads_customer: etat.serigneLitLaFiche } : {}) }]);
       }
       if (route === '/api/customers') return page([{ id: 4, first_name: 'Mariama', last_name: 'Fall' }]);
       return page([]);
@@ -93,7 +97,7 @@ const ecritures = (methode: string) => etat.appels.filter((a) => a.methode === m
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(MAINTENANT);
-  Object.assign(etat, { appels: [], taches: [EN_RETARD, DU_JOUR], dernierePage: 1, panne: false, membresRefuses: false });
+  Object.assign(etat, { appels: [], taches: [EN_RETARD, DU_JOUR], dernierePage: 1, panne: false, gestePanne: false, membresRefuses: false, serigneLitLaFiche: true });
   replace.mockReset();
 });
 afterEach(() => vi.useRealTimers());
@@ -106,6 +110,7 @@ describe('Tâches — sources et pastilles', () => {
     expect(liste.get('filter[due]')).toBe('overdue,today');
     expect(liste.get('sort')).toBe('due_at');
     expect(liste.get('fields[tasks]')!.split(',')).toEqual(expect.arrayContaining(['assigned_to_id', 'created_by_id', 'created_at']));
+    expect(liste.get('include')).toBe('abilities');
 
     const comptes = lectures().filter((p) => p.get('per_page') === '1');
     expect(comptes.map((p) => [p.get('filter[due]'), p.get('filter[status]')])).toEqual(
@@ -168,6 +173,20 @@ describe('Tâches — sources et pastilles', () => {
 });
 
 describe('Tâches — gestes', () => {
+  it('P368.03 — l’échec de « Marquer faite » ne reste pas sous la tâche ouverte ensuite', async () => {
+    monter();
+    fireEvent.click(await screen.findByRole('button', { name: /^Relancer Yacine/ }));
+    etat.gestePanne = true;
+    fireEvent.click(await screen.findByRole('button', { name: 'Marquer faite' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+
+    // Dès `xl`, la fiche est un panneau : une autre tâche se touche sans le fermer.
+    fireEvent.click(screen.getByRole('button', { name: /^Faire signer/, hidden: true }));
+
+    expect(await within(screen.getByRole('dialog')).findByText(/Faire signer/)).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('cocher marque la tâche faite', async () => {
     monter();
     fireEvent.click(await screen.findByRole('checkbox', { name: 'Marquer « Relancer Yacine (offre villa) » comme faite' }));
@@ -202,6 +221,45 @@ describe('Tâches — gestes', () => {
     fireEvent.click(within(feuille).getByRole('button', { name: 'Confirmer la suppression' }));
     await waitFor(() => expect(ecritures('DELETE')).toHaveLength(1));
     expect(ecritures('DELETE')[0]!.chemin).toBe('/api/tasks/3');
+  });
+
+  /** TCK-3701 — une tâche n'ouvre pas la fiche : la personne qui ne la lit pas se voit au moment de choisir. */
+  it('sur la tâche d’un client, l’assigné qui ne lit pas sa fiche est signalé dans la liste, et une fois assigné', async () => {
+    etat.serigneLitLaFiche = false;
+    monter();
+    fireEvent.click(await screen.findByText('Relancer Yacine (offre villa)'));
+    let feuille = await screen.findByRole('dialog');
+    await waitFor(() => expect(etat.appels.some((a) => a.chemin.includes('reads_customer=4'))).toBe(true));
+    await userEvent.click(await within(feuille).findByRole('combobox', { name: 'Assignée à' }));
+    expect(await screen.findByRole('option', { name: 'Serigne Ndoye · ne lit pas la fiche' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Moi' })).toBeInTheDocument();
+    expect(within(feuille).queryByText(/ne peut pas ouvrir la fiche/)).toBeNull();
+    cleanup();
+
+    etat.taches = [{ ...DU_JOUR, assignee: SERIGNE }];
+    monter();
+    fireEvent.click(await screen.findByText('Relancer Yacine (offre villa)'));
+    feuille = await screen.findByRole('dialog');
+    expect(await within(feuille).findByText(/ne peut pas ouvrir la fiche de ce client/)).toBeInTheDocument();
+  });
+
+  it('sur la tâche d’un bien, aucune fiche client n’est jugée', async () => {
+    monter();
+    fireEvent.click(await screen.findByText('Faire signer l’état des lieux d’entrée'));
+    await screen.findByRole('dialog');
+    await waitFor(() => expect(etat.appels.some((a) => a.chemin.startsWith('/api/agencies/3/members'))).toBe(true));
+    expect(etat.appels.some((a) => a.chemin.includes('reads_customer'))).toBe(false);
+  });
+
+  it('« Nouvelle tâche » : l’assigné choisi qui ne lit pas la fiche est signalé', async () => {
+    etat.serigneLitLaFiche = false;
+    monter({}, { ouvrirNouvelle: true });
+    const feuille = await screen.findByRole('dialog');
+    fireEvent.change(within(feuille).getByRole('searchbox', { name: /Chercher un client/ }), { target: { value: 'Ma' } });
+    fireEvent.click(await within(feuille).findByRole('button', { name: 'Mariama Fall' }, { timeout: 2000 }));
+    await userEvent.click(await within(feuille).findByRole('combobox', { name: 'Assignée à' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Serigne Ndoye · ne lit pas la fiche' }));
+    expect(await within(feuille).findByText(/ne peut pas ouvrir la fiche de ce client/)).toBeInTheDocument();
   });
 
   it('sans la liste du personnel (403), « Moi » reste seul : aucun choix d’assigné', async () => {

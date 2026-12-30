@@ -5,6 +5,7 @@ import { VerifierLAdresse } from '@/components/auth/VerifierLAdresse';
 import { intentionDeLaRequete, une, type RechercheDeLaPage } from '@/components/auth/intention-de-la-requete';
 import { cheminDEntree } from '@/components/auth/liens-de-l-entree';
 import { lireActionDEntree } from '@/components/auth/lien-connexion';
+import { ApiError } from '@/lib/api';
 import { avecRedirection } from '@/lib/redirection-interne';
 import { utilisateurDuRendu } from '@/lib/utilisateur-du-rendu';
 import type { User } from '@/types/user';
@@ -27,8 +28,10 @@ export default async function VerifyEmailPage({ searchParams }: { readonly searc
   let user: User | null = null;
   try {
     user = await utilisateurDuRendu();
-  } catch {
-    user = null;
+  } catch (err) {
+    // TCK-3510 (P286.12) — seul un 401 dit « personne de connecté ». Une panne va à la page d'erreur : renvoyée à la
+    // connexion, une personne connectée en repartait vers son espace, et perdait cet écran.
+    if (!(err instanceof ApiError && err.status === 401)) throw err;
   }
 
   if (!user) redirect(cheminDEntree('/auth/login', origine, { voie: 'email' }));

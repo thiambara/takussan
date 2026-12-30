@@ -48,7 +48,20 @@ vi.mock('@/lib/queries/candidature-et-bail', () => ({
   useAjouterUnGarant: () => ({ mutateAsync: gestes.ajouter, isPending: false }),
   useRetirerUnGarant: () => ({ mutateAsync: gestes.retirer, isPending: false }),
 }));
-vi.mock('@/lib/queries/leases', () => ({ useLeaseDefaults: () => ({ data: { data: { property_id: 9, type: 'residential_rent' } } }) }));
+const REGLAGES = vi.hoisted(() => ({
+  property_id: 9,
+  type: 'residential_rent',
+  currency: 'XOF',
+  monthly_charges: { value: 25_000, source: 'property' },
+  payment_day: { value: 5, source: 'agency' },
+  late_fee_percent: { value: 5, source: 'agency' },
+  late_fee_grace_days: { value: 6, source: 'agency' },
+  early_termination_penalty_months: { value: 3, source: 'agency' },
+  notice_period_days: { value: 30, source: 'platform' },
+  agency_commission_rate: { value: 8, source: 'agency' },
+}));
+const reglages = vi.hoisted(() => ({ lus: null as Record<string, unknown> | null }));
+vi.mock('@/lib/queries/leases', () => ({ useLeaseDefaults: () => ({ data: reglages.lus ? { data: reglages.lus } : undefined }) }));
 
 /** Mouhamed a visité, reçu le lien après la visite, puis déposé sa candidature (e6). */
 const MOUHAMED = {
@@ -120,6 +133,7 @@ describe('BookingDetail — la candidature arrive, puis le bail (TCK-2878)', () 
     ecran.maintenant = new Date('2026-11-09T09:12:00Z');
     lu.fil = [];
     lu.derniere = 1;
+    reglages.lus = REGLAGES;
   });
 
   it('AC1 — à 390, une candidature par invitation dit « par le lien envoyé après la visite »', () => {
@@ -209,6 +223,61 @@ describe('BookingDetail — la candidature arrive, puis le bail (TCK-2878)', () 
     expect(corps).toMatchObject({ property_id: 9, tenant_id: 3, booking_id: 42, type: 'residential_rent', start_date: '2026-12-01', end_date: '2027-11-30', monthly_rent: 300_000, deposit_amount: 600_000 });
     expect(corps).not.toHaveProperty('guarantor_id');
     await waitFor(() => expect(routeur.push).toHaveBeenCalledWith('/app/leases/77'));
+  });
+
+  describe('les termes du bien et de l’agence (TCK-3628, P304.01)', () => {
+    const ouvrir = () => {
+      gestes.creer.mockResolvedValue({ data: { id: 77 } });
+      rendre(ACCEPTEE);
+      fireEvent.click(screen.getByRole('button', { name: fr.bookings.detail.actions.createLease }));
+    };
+    const creerLeBail = () => fireEvent.click(screen.getAllByRole('button', { name: tFiche.bailRepris.creer }).at(-1)!);
+    const champ = (libelle: string) => screen.getByLabelText(libelle);
+
+    it('se lisent avant la création, et partent tels quels sans rien changer', async () => {
+      ouvrir();
+      expect((champ(fr.lease.form.charges) as HTMLInputElement).value.replace(/\s/g, ' ')).toBe('25 000');
+      expect(champ(fr.lease.form.paymentDay)).toHaveValue('5');
+      expect(champ(fr.lease.fiche.termes.penalite)).toHaveValue('5');
+      expect(champ(fr.lease.fiche.termes.delai)).toHaveValue('6');
+      expect(champ(fr.lease.form.indemnite.titre)).toHaveValue('3');
+      expect(champ(fr.lease.form.preavis.titre)).toHaveValue('30');
+      creerLeBail();
+      await waitFor(() => expect(gestes.creer).toHaveBeenCalledTimes(1));
+      expect(gestes.creer.mock.calls[0]![0]).toEqual({
+        property_id: 9, tenant_id: 3, booking_id: 42, type: 'residential_rent', currency: 'XOF',
+        start_date: '2026-12-01', end_date: '2027-11-30', monthly_rent: 300_000, deposit_amount: 600_000,
+        monthly_charges: 25_000, payment_day: 5, late_fee_percent: 5, late_fee_grace_days: 6, early_termination_penalty_months: 3, notice_period_days: 30,
+      });
+    });
+
+    it('se corrigent ; hors des bornes, le champ le dit et rien ne part', async () => {
+      ouvrir();
+      fireEvent.change(champ(fr.lease.fiche.termes.penalite), { target: { value: '60' } });
+      creerLeBail();
+      expect(await screen.findByText(fr.validation.lease.lateFeePercentInvalid)).toBeInTheDocument();
+      expect(gestes.creer).not.toHaveBeenCalled();
+      fireEvent.change(champ(fr.lease.fiche.termes.penalite), { target: { value: '0' } });
+      fireEvent.change(champ(fr.lease.form.charges), { target: { value: '40000' } });
+      creerLeBail();
+      await waitFor(() => expect(gestes.creer).toHaveBeenCalledTimes(1));
+      expect(gestes.creer.mock.calls[0]![0]).toMatchObject({ late_fee_percent: 0, monthly_charges: 40_000 });
+    });
+
+    it('un bien sans charges laisse le champ vide, et la clé absente', async () => {
+      reglages.lus = { ...REGLAGES, monthly_charges: null };
+      ouvrir();
+      expect(champ(fr.lease.form.charges)).toHaveValue('');
+      creerLeBail();
+      await waitFor(() => expect(gestes.creer).toHaveBeenCalledTimes(1));
+      expect(gestes.creer.mock.calls[0]![0]).not.toHaveProperty('monthly_charges');
+    });
+
+    it('réglages pas encore lus : rien ne se crée à l’aveugle', () => {
+      reglages.lus = null;
+      ouvrir();
+      expect(screen.getAllByRole('button', { name: tFiche.bailRepris.creer }).at(-1)!).toBeDisabled();
+    });
   });
 
   it('AC5 — à 1440, « Le fil de Mouhamed » liste la candidature, le lien envoyé, le compte rendu, la visite et la demande ; « Fiche client »', () => {

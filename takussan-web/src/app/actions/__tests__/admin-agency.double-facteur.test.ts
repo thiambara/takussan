@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * TCK-761 (P15.04) — `admin-agency.ts` rend le `code` d'un refus de second facteur, comme
  * `admin-settings.ts` depuis TCK-293. Une action serveur ne transmet pas d'`ApiError` : sans ce
@@ -28,8 +29,8 @@ beforeEach(() => apiRequestMock.mockReset());
 
 describe('admin-agency — le refus de second facteur garde son code', () => {
   it.each([
-    ['updateAgencyAction', () => actions.updateAgencyAction(7, { name: 'Dakar Immo' } as never)],
-    ['confirmPayoutThresholdAction', () => actions.confirmPayoutThresholdAction(7, 100000)],
+    ['updateAgencyAction', () => actions.updateAgencyAction(7, { name: 'Dakar Immo' } as never, null)],
+    ['confirmPayoutThresholdAction', () => actions.confirmPayoutThresholdAction(7, 100000, null)],
   ])('%s : `code` sur un 403 de second facteur, rien sur un autre refus', async (_nom, lancer) => {
     apiRequestMock.mockRejectedValueOnce(new ApiError(403, { code: 'two_factor_required' }));
     await expect(lancer()).resolves.toMatchObject({ ok: false, status: 403, code: 'two_factor_required' });

@@ -7,6 +7,7 @@ use App\Models\Agency;
 use App\Models\Enums\Currency;
 use App\Models\Enums\InvoiceStatus;
 use App\Models\Enums\LeasePaymentType;
+use App\Models\Enums\LeaseType;
 use App\Models\Enums\PayeeRole;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Enums\PayoutStatus;
@@ -19,6 +20,7 @@ use App\Services\Inventory\InventoryRetention;
 use App\Services\Media\PrivateMediaAccess;
 use App\Services\Model\PayoutService;
 use App\Services\Model\ReferenceNumberGenerator;
+use App\Services\Property\BailleurDuBien;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -41,7 +43,7 @@ class DepositRefundService
 {
     /**
      * @param  array<string,mixed>  $data  amount, reason?, attachments?: list<int>
-     * @return array{lease: Lease, payment: LeasePayment, payout: Payout, invoice: ?Invoice}
+     * @return array{lease: Lease, payment: LeasePayment, payout: ?Payout, invoice: ?Invoice} sans reversement ni facture quand le bailleur détient la caution
      */
     public function refund(Lease $lease, User $issuedBy, array $data): array
     {
@@ -49,7 +51,8 @@ class DepositRefundService
         // change under contention so they're worth failing fast on.
         abort_code_unless(GestesDuBail::enFinDeBail($lease), 422, 'deposit_refund.lease_not_ended');
 
-        $deposit = (float) ($lease->deposit_amount ?? 0);
+        // ADR-0174 — une vente annulée rend tout ce que l'acheteur a versé, acompte prévu ou non.
+        $deposit = $lease->type === LeaseType::Sale ? $lease->collectedDeposit() : (float) ($lease->deposit_amount ?? 0);
         abort_code_if($deposit <= 0, 422, 'deposit_refund.no_deposit');
 
         // TCK-736 (P04.08) — rendu, retenu et cumul s'arrondissent à l'unité de la devise du bail.
@@ -78,6 +81,10 @@ class DepositRefundService
             // (`Lease::collectedDeposit`), et le refus le dit plutôt que « déjà remboursée ».
             abort_code_if($lease->collectedDeposit() <= 0, 422, 'deposit_refund.not_collected');
 
+            // P351.02 (ADR-0159, point 4) — reçue par le bailleur, la caution est chez lui : lui seul la rend, sans l'agence.
+            $parLeBailleur = $lease->cautionChezLeBailleur();
+            abort_code_if($parLeBailleur && ! BailleurDuBien::est($issuedBy, $lease->landlord_id, $lease->agency_id, $lease), 422, 'deposit_refund.held_by_landlord');
+
             $remaining = (float) $lease->deposit_remaining;
             abort_code_if($remaining <= 0, 422, 'deposit_refund.already_refunded');
             abort_code_if(
@@ -92,7 +99,7 @@ class DepositRefundService
             $retained = Currency::roundAmount($remaining - $amount, $currency);
             $now = now();
 
-            $payment = LeasePayment::create([
+            $payment = (new LeasePayment)->fill([
                 'lease_id' => $lease->id,
                 'reference_number' => ReferenceNumberGenerator::leasePayment(),
                 'payer_id' => $lease->tenant_id,
@@ -100,15 +107,19 @@ class DepositRefundService
                 'payment_type' => LeasePaymentType::DepositRefund->value,
                 'amount' => $amount,
                 'currency' => $currency,
-                'status' => PaymentStatus::Pending,
+                'status' => $parLeBailleur ? PaymentStatus::Paid : PaymentStatus::Pending,
+                'paid_at' => $parLeBailleur ? $now : null,
                 'due_date' => $now->copy()->addDays(30)->toDateString(),
                 'period_start' => $now->toDateString(),
                 'period_end' => $now->copy()->addDays(30)->toDateString(),
                 'notes' => $reason !== '' ? $reason : null,
             ]);
+            $payment->received_by_landlord = $parLeBailleur;
+            $payment->save();
 
             $invoice = null;
-            if ($retained > 0 && $lease->tenant_id) {
+            // La part qu'il retient reste chez lui : elle se lit sur le bail, et l'agence n'a rien à facturer.
+            if ($retained > 0 && $lease->tenant_id && ! $parLeBailleur) {
                 $invoice = Invoice::create([
                     'invoiceable_type' => Lease::class,
                     'invoiceable_id' => $lease->id,
@@ -139,10 +150,10 @@ class DepositRefundService
                 ? Agency::query()->whereKey($lease->agency_id)->lockForUpdate()->first()
                 : null;
             $status = $agency === null ? PayoutStatus::Pending : app(PayoutService::class)->initialStatus(
-                $agency, $amount, null, PayeeRole::Tenant, $lease->tenant_id !== null ? (int) $lease->tenant_id : null,
+                $agency, $amount, $currency, null, PayeeRole::Tenant, $lease->tenant_id !== null ? (int) $lease->tenant_id : null,
             );
 
-            $payout = Payout::create([
+            $payout = $parLeBailleur ? null : Payout::create([
                 'lease_id' => $lease->id,
                 'agency_id' => $lease->agency_id,
                 'landlord_id' => $lease->landlord_id,
@@ -175,6 +186,7 @@ class DepositRefundService
                 'deposit_refunded_amount' => $totalRefunded,
                 'deposit_refunded_at' => $now,
                 'deposit_refund_reason' => $reason !== '' ? $reason : $lease->deposit_refund_reason,
+                ...($parLeBailleur ? ['deposit_retained_amount' => $retained > 0 ? $retained : null] : []),
             ])->save();
 
             $attachments = $data['attachments'] ?? [];
@@ -196,7 +208,8 @@ class DepositRefundService
                     'refunded' => $amount,
                     'retained' => $retained,
                     'reason' => $reason !== '' ? $reason : null,
-                    'payout_id' => $payout->id,
+                    'payout_id' => $payout?->id,
+                    ...($parLeBailleur ? ['returned_by_landlord' => true] : []),
                     'invoice_id' => $invoice?->id,
                 ])
                 ->event('deposit_refunded')
@@ -208,13 +221,13 @@ class DepositRefundService
             return [
                 'lease' => $lease,
                 'payment' => $payment->fresh(),
-                'payout' => $payout->fresh(),
+                'payout' => $payout?->fresh(),
                 'invoice' => $invoice?->fresh(),
             ];
         });
 
         $agency = $lease->agency_id !== null ? Agency::query()->find($lease->agency_id) : null;
-        if ($agency !== null) {
+        if ($agency !== null && $result['payout'] !== null) {
             app(PayoutService::class)->notifyApprovers($result['payout'], $agency);
         }
 
@@ -231,12 +244,14 @@ class DepositRefundService
      *     deposit_refunded_at: ?string,
      *     deposit_refund_reason: ?string,
      *     state: 'none'|'partial'|'full',
+     *     held_by_landlord: bool,
+     *     payout_pending: bool,
      *     attachments: list<array{id:int,name:string,url:string}>,
      * }
      */
     public function state(Lease $lease): array
     {
-        $deposit = (float) ($lease->deposit_amount ?? 0);
+        $deposit = $lease->type === LeaseType::Sale ? $lease->collectedDeposit() : (float) ($lease->deposit_amount ?? 0);
         $refunded = (float) ($lease->deposit_refunded_amount ?? 0);
         $remaining = (float) $lease->deposit_remaining;
 
@@ -267,6 +282,11 @@ class DepositRefundService
             'deposit_refunded_at' => $lease->deposit_refunded_at?->toISOString(),
             'deposit_refund_reason' => $lease->deposit_refund_reason,
             'state' => $state,
+            // P351.02 — « vous la détenez » pour le bailleur, « détenue par le bailleur » pour l'agence.
+            'held_by_landlord' => $lease->cautionChezLeBailleur(),
+            // P355.03 — une restitution enregistrée n'est pas encore versée : l'écran ne dit pas « remboursée ».
+            'payout_pending' => Payout::query()->where('lease_id', $lease->id)->where('payee_role', PayeeRole::Tenant->value)
+                ->whereNull('refunded_payment_id')->whereIn('status', array_column(PayoutStatus::upcoming(), 'value'))->exists(),
             'attachments' => $attachments,
         ] + InventoryRetention::proposedFor($lease); // TCK-2646 — la retenue proposée par la dernière sortie signée.
     }

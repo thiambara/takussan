@@ -5,14 +5,17 @@ namespace App\Models;
 use App\Jobs\SendTaskDueReminders;
 use App\Models\Bases\AbstractModel;
 use App\Models\Bases\Auditable;
+use App\Models\Contracts\HasAuditAgency;
 use App\Models\Enums\AgencyRoleBaseType;
 use App\Models\Enums\TaskPriority;
 use App\Models\Enums\TaskStatus;
 use App\Models\Enums\UserStatus;
 use App\Policies\TaskPolicy;
+use App\Services\Crm\GestesDeLaTache;
 use App\Services\Lecture\TachesLisibles;
 use App\Sorts\TaskPrioritySort;
 use App\Support\Http\ParametreUnique;
+use App\Support\Query\InclusionLueParLeControleur;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -24,9 +27,10 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Carbon;
 use Spatie\Activitylog\Support\LogOptions;
 use Spatie\QueryBuilder\AllowedFilter;
+use Spatie\QueryBuilder\AllowedInclude;
 use Spatie\QueryBuilder\AllowedSort;
 
-class Task extends AbstractModel
+class Task extends AbstractModel implements HasAuditAgency
 {
     use Auditable, HasFactory, SoftDeletes;
 
@@ -45,18 +49,43 @@ class Task extends AbstractModel
      */
     public const REMINDER_MARKER = 'reminder_24h_sent_at';
 
+    /**
+     * TCK-3543 (P299.06) — l'échéance ou l'assigné vient d'un AUTRE que l'assigné, trop tard pour le rappel de la veille :
+     * {@see SendTaskDueReminders} rappelle la tâche au passage suivant. Un geste de l'assigné pour lui-même l'efface.
+     */
+    public const LATE_ENTRUST_MARKER = 'entrusted_late';
+
+    /**
+     * Le rappel de la veille s'arrête 23 h avant l'échéance, et le balayage est horaire : confiée moins de 24 h avant, une
+     * tâche peut passer entre les deux.
+     */
+    private const LATE_ENTRUST_HOURS = 24;
+
     protected static function booted(): void
     {
-        static::updating(function (Task $task) {
+        static::saving(function (Task $task) {
             if (! $task->isDirty(['due_at', 'assigned_to_id'])) {
                 return;
             }
             $metadata = $task->metadata ?? [];
-            if (array_key_exists(self::REMINDER_MARKER, $metadata)) {
-                unset($metadata[self::REMINDER_MARKER]);
+            unset($metadata[self::REMINDER_MARKER], $metadata[self::LATE_ENTRUST_MARKER]);
+            if ($task->entrustedLate()) {
+                $metadata[self::LATE_ENTRUST_MARKER] = true;
+            }
+            if ($metadata !== ($task->metadata ?? [])) {
                 $task->metadata = $metadata;
             }
         });
+    }
+
+    private function entrustedLate(): bool
+    {
+        $auteur = auth()->id();
+
+        return $auteur !== null
+            && $this->assigned_to_id !== null
+            && (int) $this->assigned_to_id !== (int) $auteur
+            && $this->due_at?->lt(now()->addHours(self::LATE_ENTRUST_HOURS)) === true;
     }
 
     /**
@@ -77,6 +106,8 @@ class Task extends AbstractModel
 
     protected $fillable = [
         'title', 'description', 'taskable_id', 'taskable_type',
+        // TCK-4040 — la visite dont elle est la suite : aucune requête ne la nomme, le serveur la pose.
+        'visit_id',
         'assigned_to_id', 'created_by_id', 'due_at', 'completed_at',
         'status', 'priority', 'metadata',
     ];
@@ -107,6 +138,17 @@ class Task extends AbstractModel
 
     // TCK-2595 — `assignedTo` : l'assigné sous le nom du contrat de la vue d'équipe (`{id, name}`).
     protected static array $requestLoadable = ['assignee', 'creator', 'assignedTo'];
+
+    /**
+     * P257.05 (TCK-3127, ADR-0139 § 5) — `include=abilities` : les gestes de l'appelant sur chaque ligne,
+     * jugés par le contrôleur pour toute la page ({@see GestesDeLaTache::pourLaPage()}).
+     *
+     * @return array<int, AllowedInclude>
+     */
+    protected static function getAllowedQueryIncludes(): array
+    {
+        return [...parent::getAllowedQueryIncludes(), AllowedInclude::custom('abilities', new InclusionLueParLeControleur)];
+    }
 
     protected static array $queryFields = [
         'id', 'title', 'taskable_id', 'taskable_type',
@@ -181,6 +223,12 @@ class Task extends AbstractModel
         $agencyId = $this->parentRecord()?->getAttribute('agency_id');
 
         return $agencyId !== null ? (int) $agencyId : null;
+    }
+
+    /** TCK-4024 (ADR-0044) — l'agence d'une activité sur cette tâche est celle de son parent, supprimé compris. */
+    public function auditAgencyId(): ?int
+    {
+        return $this->parentAgencyId();
     }
 
     /**

@@ -8,9 +8,12 @@ import { apiRequest, buildQueryString, type ApiError, type RequestOptions } from
 import type { ApiResponse, PaginatedResponse, SpatieQueryParams } from '@/types/api';
 import type { BookingStatus } from '@/types/booking';
 import type { CustomerListItem } from '@/types/customer';
-import type { Guarantor, Lease, LeaseDefaults, LeasePayment, LeaseSignatureRole } from '@/types/lease';
+import type { DeclarationDeReprise, Guarantor, Lease, LeaseDefaults, LeasePayment, LeaseSignatureRole } from '@/types/lease';
 import type { PropertyListItem } from '@/types/property';
 import { cheminApi, requete } from '@/lib/chemin-api';
+import type { TermesDuBail } from '@/lib/schemas/lease';
+import { agencyReportingKeys } from './agency-reporting';
+import { choixDuBailKeys } from './cles-des-familles';
 import { lireToutesLesPages, PAR_PAGE_MAX } from './toutes-les-pages';
 
 /**
@@ -90,6 +93,29 @@ export const STATUTS_BIEN_POUR_UN_BAIL = [
   'rejected',
 ] as const;
 
+/** Ce que le formulaire du bail lit d'un bien, dans la liste comme seul (`useBienNommePourUnBail`). */
+const LECTURE_DU_BIEN_DU_BAIL: SpatieQueryParams = {
+  fields: {
+    properties: [
+      'id',
+      'reference_number',
+      'title',
+      'slug',
+      'price',
+      'currency',
+      'type',
+      'contract_type',
+      'status',
+      'visibility',
+      'created_at',
+      // TCK-997 — la clé de `include=owner` : le récapitulatif nomme le titulaire du bien.
+      'user_id',
+    ],
+  },
+  // TCK-2643 — `occupancy` : l'étape « Bien » propose les biens VACANTS d'abord (TCK-2637).
+  include: ['owner', 'occupancy'],
+};
+
 /**
  * TCK-1371 (P135.04) — TOUS les biens louables, page par page. Une seule page de 100, sans
  * recherche, laissait hors du sélecteur les biens qui venaient après dans l'ordre alphabétique.
@@ -98,31 +124,13 @@ export function useLeasePropertyOptions() {
   const locale = useLocale();
   const { token } = useAuth();
   const spatieParams: SpatieQueryParams = {
-    fields: {
-      properties: [
-        'id',
-        'reference_number',
-        'title',
-        'slug',
-        'price',
-        'currency',
-        'type',
-        'contract_type',
-        'status',
-        'visibility',
-        'created_at',
-        // TCK-997 — la clé de `include=owner` : le récapitulatif nomme le titulaire du bien.
-        'user_id',
-      ],
-    },
-    // TCK-2643 — `occupancy` : l'étape « Bien » propose les biens VACANTS d'abord (TCK-2637).
-    include: ['owner', 'occupancy'],
+    ...LECTURE_DU_BIEN_DU_BAIL,
     filter: { status: STATUTS_BIEN_POUR_UN_BAIL },
     sort: ['title'],
   };
 
   return useQuery<PaginatedResponse<PropertyListItem>, ApiError>({
-    queryKey: ['leases', 'property-options'],
+    queryKey: choixDuBailKeys.biens(),
     queryFn: ({ signal }) =>
       lireToutesLesPages((page) =>
         apiRequest<PaginatedResponse<PropertyListItem>>(
@@ -131,6 +139,18 @@ export function useLeasePropertyOptions() {
         ),
       ),
   });
+}
+
+/**
+ * TCK-3604 (P300.02) — le bien que `?property=` nomme, quand la liste ci-dessus ne le porte pas : lu seul, quel que soit
+ * son statut, pour le retenir (loué et sans bail en cours) ou dire pourquoi il ne l'est pas. Une liste vide : introuvable.
+ */
+export function useBienNommePourUnBail(propertyId: number) {
+  return useApiQuery<PaginatedResponse<PropertyListItem>>(
+    choixDuBailKeys.bienNomme(propertyId),
+    '/api/properties',
+    { params: { ...LECTURE_DU_BIEN_DU_BAIL, filter: { id: propertyId }, per_page: 1 } },
+  );
 }
 
 /**
@@ -163,7 +183,14 @@ export function useAllOngoingLeases() {
   });
 }
 
-export function useLeaseCustomerOptions(search?: string) {
+/** Un locataire proposé : le bailleur n'en reçoit ni le téléphone ni l'e-mail. */
+type LocataireProposable = Pick<CustomerListItem, 'id' | 'first_name' | 'last_name' | 'user_id'> & Partial<Pick<CustomerListItem, 'phone' | 'email'>>;
+
+/**
+ * Les locataires à proposer. Le personnel cherche dans les fiches de l'agence ; le bailleur (`bienDuBailleur`, TCK-3699),
+ * parmi les clients de ses réservations et de ses baux pour ce bien : l'API lui ferme les fiches. `0` : aucun bien choisi.
+ */
+export function useLeaseCustomerOptions(search?: string, bienDuBailleur?: number) {
   const spatieParams: SpatieQueryParams = {
     fields: {
       customers: [
@@ -184,10 +211,14 @@ export function useLeaseCustomerOptions(search?: string) {
     per_page: 50,
   };
 
-  return useApiQuery<PaginatedResponse<CustomerListItem>>(
-    ['leases', 'customer-options', search ?? ''],
-    '/api/customers',
-    { params: spatieParams },
+  const duBailleur = bienDuBailleur !== undefined;
+
+  return useApiQuery<{ readonly data: readonly LocataireProposable[] }>(
+    duBailleur ? ['leases', 'tenant-options', bienDuBailleur, search ?? ''] : [...choixDuBailKeys.clients(), search ?? ''],
+    duBailleur ? '/api/leases/tenant-options' : '/api/customers',
+    duBailleur
+      ? { params: { extra: { property_id: bienDuBailleur, ...(search ? { search } : {}) } }, enabled: bienDuBailleur > 0 }
+      : { params: spatieParams },
   );
 }
 
@@ -198,7 +229,7 @@ export function useLeaseCustomerOptions(search?: string) {
  */
 export function useLeaseCustomer(customerId: number | null | undefined) {
   return useApiQuery<ApiResponse<CustomerListItem>>(
-    ['leases', 'customer', customerId ?? 0],
+    choixDuBailKeys.client(customerId ?? 0),
     cheminApi`/api/customers/${customerId ?? 0}`,
     // Un `show` rend la ressource entière et ignore `fields` (P60.03) : rien à lui envoyer.
     { enabled: Boolean(customerId && customerId > 0) },
@@ -286,6 +317,7 @@ const LEASE_PAYMENT_FIELDS: string[] = [
   'late_fee_amount',
   'late_fee_applied_at',
   'late_fee_paid_at',
+  'late_fee_refund_amount',
   'late_fee_outstanding',
   'late_fee_payable_online',
   'amount_due',
@@ -364,7 +396,6 @@ export type CreateLeasePayload = {
   monthly_rent?: number;
   sale_price?: number;
   deposit_amount: number;
-  currency?: string;
   payment_frequency?: 'monthly' | 'quarterly' | 'yearly';
   payment_day?: number;
   terms?: string;
@@ -377,12 +408,14 @@ export type CreateLeasePayload = {
   early_termination_penalty_months?: number;
   // TCK-2912 — le préavis, en jours (1 à 365, TCK-2906).
   notice_period_days?: number;
+  // TCK-3626 — le personnel seul, jamais `commission_rate` : sur une location, il figerait le taux des reversements.
+  commission_amount?: number;
 };
 
 export function useCreateLease() {
   return useApiMutation<ApiResponse<Lease>, CreateLeasePayload>(
     { path: '/api/leases', method: 'POST' },
-    { invalidate: [['leases', 'list']] },
+    { idempotence: true, invalidate: [['leases', 'list']] },
   );
 }
 
@@ -390,7 +423,7 @@ export function useCreateLease() {
  * TCK-596 §4B (ADR-0042 §6) — la voie PAPIER : le contrat signé hors plateforme, numérisé (PDF ou
  * image, 10 Mo), est obligatoire. La signature en ligne passe par les trois crochets suivants.
  */
-export type ActivateLeaseOnPaperPayload = { contract: File };
+export type ActivateLeaseOnPaperPayload = { contract: File } & Partial<DeclarationDeReprise>;
 
 export function useActivateLease(id: number) {
   return useApiMutation<ApiResponse<Lease>, ActivateLeaseOnPaperPayload>(
@@ -401,6 +434,10 @@ export function useActivateLease(id: number) {
       body: (vars) => {
         const fd = new FormData();
         fd.append('contract', vars.contract);
+        // TCK-3756 — ce qui était réglé avant Takussan ; un formulaire multipart ne porte que du texte.
+        if (vars.rent_settled_until !== undefined) fd.append('rent_settled_until', vars.rent_settled_until);
+        if (vars.deposit_settled !== undefined) fd.append('deposit_settled', vars.deposit_settled ? '1' : '0');
+        if (vars.arrears_rent !== undefined) fd.append('arrears_rent', String(vars.arrears_rent));
         return fd;
       },
     },
@@ -417,12 +454,12 @@ export function useActivateLease(id: number) {
 
 /**
  * TCK-2643 — ce qu'un bail neuf reprend du bien, de l'agence et de la plateforme, avec la source de
- * chaque valeur. Lu dès qu'un bien est choisi ; rien n'est écrit.
+ * chaque valeur. Lu dès qu'un bien est choisi ; rien n'est écrit. `leaseId` : le brouillon à faire signer (TCK-3540).
  */
-export function useLeaseDefaults(propertyId: number | null | undefined) {
+export function useLeaseDefaults(propertyId: number | null | undefined, leaseId?: number) {
   return useApiQuery<ApiResponse<LeaseDefaults>>(
-    ['leases', 'defaults', propertyId ?? 0],
-    cheminApi`/api/leases/defaults${requete(new URLSearchParams({ property_id: String(propertyId ?? 0) }))}`,
+    ['leases', 'defaults', propertyId ?? 0, ...(leaseId === undefined ? [] : [leaseId])],
+    cheminApi`/api/leases/defaults${requete(new URLSearchParams({ property_id: String(propertyId ?? 0), ...(leaseId === undefined ? {} : { lease_id: String(leaseId) }) }))}`,
     // TCK-2832 — relus au retour sur l'onglet : « Modifier » ouvre les réglages de l'agence dans un
     // autre onglet, et le réglage changé là préremplit ici les champs que l'agent n'a pas touchés.
     { enabled: Boolean(propertyId && propertyId > 0), staleTime: 0 },
@@ -434,15 +471,15 @@ export function useLeaseDefaults(propertyId: number | null | undefined) {
  * le POST, il se passe donc à l'appel (`useRequestLeaseSignature` le lie au rendu).
  */
 export function useDemanderLaSignature() {
-  return useApiMutation<ApiResponse<Lease>, { readonly leaseId: number }>(
-    { path: (vars) => cheminApi`/api/leases/${vars.leaseId}/signature-request`, method: 'POST', body: () => undefined },
+  return useApiMutation<ApiResponse<Lease>, { readonly leaseId: number; readonly reprise?: DeclarationDeReprise }>(
+    { path: (vars) => cheminApi`/api/leases/${vars.leaseId}/signature-request`, method: 'POST', body: (vars) => vars.reprise },
     { invalidate: [['leases', 'list']] },
   );
 }
 
 /** TCK-596 §4B (ADR-0042 §1) — le gestionnaire fige le contrat ; le bail passe `pending_signature`. */
 export function useRequestLeaseSignature(id: number) {
-  return useApiMutation<ApiResponse<Lease>, void>(
+  return useApiMutation<ApiResponse<Lease>, DeclarationDeReprise | void>(
     { path: cheminApi`/api/leases/${id}/signature-request`, method: 'POST' },
     { invalidate: [['leases', 'list'], ['leases', 'detail', id]] },
   );
@@ -452,7 +489,7 @@ export type LeaseSignatureCodeSent = { channel: 'sms' | 'mail'; destination: str
 
 /** TCK-596 §4B (ADR-0042 §2) — envoie au signataire le code qui vaut signature. */
 export function useSendLeaseSignatureCode(id: number) {
-  return useApiMutation<ApiResponse<LeaseSignatureCodeSent>, { role: LeaseSignatureRole }>({
+  return useApiMutation<ApiResponse<LeaseSignatureCodeSent>, { role: LeaseSignatureRole; expected_version?: string }>({
     path: cheminApi`/api/leases/${id}/signature/otp`,
     method: 'POST',
   });
@@ -460,13 +497,50 @@ export function useSendLeaseSignatureCode(id: number) {
 
 /** TCK-596 §4B — saisit le code ; la seconde signature active le bail (échéancier compris). */
 export function useSignLease(id: number) {
-  return useApiMutation<ApiResponse<Lease>, { role: LeaseSignatureRole; code: string }>(
+  return useApiMutation<ApiResponse<Lease>, { role: LeaseSignatureRole; code: string; expected_version?: string }>(
     { path: cheminApi`/api/leases/${id}/signature`, method: 'POST' },
     {
+      relireSurErreur: true,
       invalidate: [
         ['leases', 'list'],
         ['leases', 'detail', id],
         ['leases', 'payments', id],
+      ],
+    },
+  );
+}
+
+/**
+ * TCK-3578 (P304.03) — les termes d'un brouillon, les seules clés changées. L'historique se relit : la modification y
+ * est journalisée. Un refus (`lease.terms_locked`, bail signé entre-temps) relit la fiche, dont le geste disparaît.
+ */
+export function useModifierLesTermes(id: number) {
+  return useApiMutation<ApiResponse<Lease>, Partial<TermesDuBail>>(
+    { path: cheminApi`/api/leases/${id}`, method: 'PATCH' },
+    {
+      relireSurErreur: true,
+      // La feuille se remplit de la lecture : rouverte, elle remontrerait les anciens termes.
+      attendreLaRelecture: true,
+      invalidate: [
+        ['leases', 'detail', id],
+        ['leases', 'historique', id],
+        ['leases', 'list'],
+      ],
+    },
+  );
+}
+
+/** P351.07 (ADR-0049) — l'administrateur complète, une fois, l'agent et la commission d'un bail activé par le bailleur. */
+export function useCompleterLaCommission(id: number) {
+  return useApiMutation<ApiResponse<Lease>, { commission_amount: number; agent_id?: number }>(
+    { path: cheminApi`/api/leases/${id}`, method: 'PATCH' },
+    {
+      relireSurErreur: true,
+      attendreLaRelecture: true,
+      invalidate: [
+        ['leases', 'detail', id],
+        ['leases', 'historique', id],
+        ['leases', 'list'],
       ],
     },
   );
@@ -520,6 +594,25 @@ export function useMarkLeasePaymentPaid(leaseId: number) {
         ['leases', 'detail', leaseId],
         ['leases', 'payments', leaseId],
         ['leases', 'list'],
+        // P322.05 — l'accueil, la fiche du bien et « Impayés » lisent les échéances par l'historique.
+        ['payments', 'history'],
+        agencyReportingKeys.finance,
+      ],
+    },
+  );
+}
+
+/** TCK-4062 (ADR-0174) — une part du prix d'une vente, reçue ; 422 `lease_payment.exceeds_sale_price` au-delà du reste. */
+export function useRecordSalePayment(leaseId: number) {
+  return useApiMutation<ApiResponse<LeasePayment>, Omit<MarkLeasePaymentPaidPayload, 'paymentId'> & { amount: number }>(
+    { path: cheminApi`/api/leases/${leaseId}/sale-payments`, method: 'POST' },
+    {
+      invalidate: [
+        ['leases', 'detail', leaseId],
+        ['leases', 'payments', leaseId],
+        ['leases', 'list'],
+        ['payments', 'history'],
+        agencyReportingKeys.finance,
       ],
     },
   );
@@ -552,6 +645,8 @@ export function useMarkLateFeePaid(leaseId: number) {
       invalidate: [
         ['leases', 'payments', leaseId],
         ['leases', 'detail', leaseId],
+        ['payments', 'history'],
+        agencyReportingKeys.finance,
       ],
     },
   );
@@ -572,6 +667,64 @@ export function useMarkDuplicateRefunded(leaseId: number) {
       invalidate: [
         ['leases', 'payments', leaseId],
         ['leases', 'detail', leaseId],
+      ],
+    },
+  );
+}
+
+/** P349.01 — l'agence annule un encaissement saisi à la main par erreur, motif obligatoire : l'échéance redevient due. */
+export function useAnnulLeasePayment(leaseId: number) {
+  return useApiMutation<ApiResponse<LeasePayment>, { paymentId: number; reason: string }>(
+    {
+      path: ({ paymentId }) => cheminApi`/api/lease-payments/${paymentId}/annul`,
+      method: 'POST',
+      body: ({ reason }) => ({ reason }),
+    },
+    {
+      invalidate: [
+        ['leases', 'payments', leaseId],
+        ['leases', 'detail', leaseId],
+        ['leases', 'list'],
+        ['payments', 'history'],
+        agencyReportingKeys.finance,
+      ],
+    },
+  );
+}
+
+/** P349.04 — de même pour le règlement d'une pénalité, seul : elle redevient due, le loyer ne bouge pas. */
+export function useAnnulLateFee(leaseId: number) {
+  return useApiMutation<ApiResponse<LeasePayment>, { paymentId: number; reason: string }>(
+    {
+      path: ({ paymentId }) => cheminApi`/api/lease-payments/${paymentId}/late-fee/annul`,
+      method: 'POST',
+      body: ({ reason }) => ({ reason }),
+    },
+    {
+      invalidate: [
+        ['leases', 'payments', leaseId],
+        ['leases', 'detail', leaseId],
+        ['payments', 'history'],
+        agencyReportingKeys.finance,
+      ],
+    },
+  );
+}
+
+/** P345.04 — l'agence abandonne une échéance de loyer jamais encaissée, motif obligatoire. Sous second facteur. */
+export function useWriteOffLeasePayment(leaseId: number) {
+  return useApiMutation<ApiResponse<LeasePayment>, { paymentId: number; reason: string }>(
+    {
+      path: ({ paymentId }) => cheminApi`/api/lease-payments/${paymentId}/write-off`,
+      method: 'POST',
+      body: ({ reason }) => ({ reason }),
+    },
+    {
+      invalidate: [
+        ['leases', 'payments', leaseId],
+        ['leases', 'detail', leaseId],
+        ['payments', 'history'],
+        agencyReportingKeys.finance,
       ],
     },
   );
@@ -605,9 +758,28 @@ export function useGenerateSchedule(leaseId: number) {
   return useApiMutation<ApiResponse<{ payments_created: number }>, GenerateSchedulePayload>(
     { path: cheminApi`/api/leases/${leaseId}/payments/generate-schedule`, method: 'POST' },
     {
+      // « Générer » s'efface quand les échéances sont lues : il resterait offert.
+      attendreLaRelecture: true,
       invalidate: [
         ['leases', 'detail', leaseId],
         ['leases', 'payments', leaseId],
+        ['payments', 'history'],
+      ],
+    },
+  );
+}
+
+/** TCK-3758 (ADR-0152 § 5) — émettre les loyers des mois signalés que l'agence choisit (`AAAA-MM`). */
+export function useIssueMissingRents(leaseId: number) {
+  return useApiMutation<ApiResponse<{ payments_created: number }>, { readonly months: readonly string[] }>(
+    { path: cheminApi`/api/leases/${leaseId}/missing-rents`, method: 'POST' },
+    {
+      relireSurErreur: true,
+      invalidate: [
+        ['leases', 'list'],
+        ['leases', 'detail', leaseId],
+        ['leases', 'payments', leaseId],
+        ['payments', 'history'],
       ],
     },
   );
@@ -683,6 +855,8 @@ export function useUpdateGuarantor(guarantorId: number, leaseId: number) {
   return useApiMutation<ApiResponse<Guarantor>, Partial<CreateGuarantorPayload>>(
     { path: cheminApi`/api/guarantors/${guarantorId}`, method: 'PUT' },
     {
+      // La feuille se remplit de la lecture : rouverte, elle remontrerait l'ancien garant.
+      attendreLaRelecture: true,
       invalidate: [
         ['leases', 'detail', leaseId],
         ['leases', 'guarantors', leaseId],
@@ -698,8 +872,12 @@ export type DepositRefundState = {
   deposit_refunded_amount: number;
   deposit_remaining: number;
   deposit_refunded_at: string | null;
+  /** P355.03 — la restitution est enregistrée, son versement pas encore fait. */
+  payout_pending?: boolean;
   deposit_refund_reason: string | null;
   state: 'none' | 'partial' | 'full';
+  /** P351.02 (ADR-0159, point 4) — le bailleur l'a reçue et la détient : lui seul la rend. */
+  held_by_landlord?: boolean;
   attachments: Array<{ id: number; name: string; url: string }>;
 };
 
@@ -793,6 +971,21 @@ export function useCancelEarlyTermination(leaseId: number) {
   );
 }
 
+/** P355.02 — l'agence renonce à l'indemnité de départ encore due, motif obligatoire : le bail se clôt à sa date. Sous second facteur. */
+export function useWaiveExitPenalty(leaseId: number) {
+  return useApiMutation<ApiResponse<Lease>, { reason: string }>(
+    { path: cheminApi`/api/leases/${leaseId}/early-termination/waive-penalty`, method: 'POST' },
+    {
+      invalidate: [
+        ['leases', 'detail', leaseId],
+        ['leases', 'list'],
+        ['invoices'],
+        agencyReportingKeys.finance,
+      ],
+    },
+  );
+}
+
 /**
  * TCK-2764 — la réponse de `DELETE /api/leases/{id}` : la candidature d'origine telle qu'elle est
  * restée (l'abandon ne la ferme pas), `null` quand le bail n'est tiré d'aucune réservation.
@@ -812,12 +1005,15 @@ export type AbandonLeaseDraftResponse = {
 export function useAbandonLeaseDraft(leaseId: number) {
   return useApiMutation<AbandonLeaseDraftResponse, { reason?: string }>(
     { path: cheminApi`/api/leases/${leaseId}`, method: 'DELETE' },
-    { invalidate: [['leases', 'list']] },
+    {
+      invalidate: [['leases', 'list']],
+      retirer: () => [{ cle: ['leases', 'list'], estElle: (b: { readonly id: number }) => b.id === leaseId }],
+    },
   );
 }
 
 /** TCK-2764 — le geste qui ferme la candidature d'origine : `reject` si `pending`, `cancel` si `confirmed`. */
-export type FermetureDeCandidature = { readonly id: number; readonly geste: 'reject' | 'cancel' };
+export type FermetureDeCandidature = { readonly id: number; readonly geste: 'reject' | 'cancel'; readonly motif: string };
 
 /**
  * TCK-2764 — fermer la candidature d'origine APRÈS l'abandon, par son geste existant (et ses avis) :
@@ -828,7 +1024,8 @@ export function useFermerLaCandidatureDOrigine() {
     {
       path: ({ id, geste }) => (geste === 'reject' ? cheminApi`/api/bookings/${id}/reject` : cheminApi`/api/bookings/${id}/cancel`),
       method: 'POST',
-      body: () => ({}),
+      // TCK-4091 (P391.04) — le motif part au candidat, comme depuis la feuille de décision.
+      body: ({ geste, motif }) => (geste === 'reject' ? { reason_code: 'other', message: motif } : { reason: motif }),
     },
     { invalidate: [['bookings', 'list']] },
   );

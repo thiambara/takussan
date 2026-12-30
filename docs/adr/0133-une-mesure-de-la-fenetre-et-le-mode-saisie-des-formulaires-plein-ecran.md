@@ -1,6 +1,6 @@
 # ADR-0133 — Une seule mesure de la fenêtre pour toute l'application, et le mode saisie des formulaires plein écran
 
-- **Statut** : Accepté le 2026-11-21 (maquette « L'écran économe » validée au téléphone par le porteur ; décision « 1a » du même jour : le mode clavier dans la branche de la publication) — amendé le 2026-11-22 : les surfaces superposées, la conversation et la recherche (« fait a et b » du porteur, chantier 2)
+- **Statut** : Accepté le 2026-11-21 (maquette « L'écran économe » validée au téléphone par le porteur ; décision « 1a » du même jour : le mode clavier dans la branche de la publication) — amendé le 2026-11-22 : les surfaces superposées, la conversation et la recherche (« fait a et b » du porteur, chantier 2) ; amendé le 2026-12-23 : les dialogues et les `Sheet` d'avant, puis les barres d'action, les toasts et les grands écrans tactiles
 - **Date** : 2026-11-21
 - **Tickets** : TCK-2988 ; amendement : TCK-2995 (feuilles et panneaux), TCK-2996 (messagerie), TCK-2997 (recherche)
 - **S'appuie sur** : [ADR-0107](0107-la-densite-du-bureau-est-un-jeu-de-jetons.md) (les valeurs sur l'échelle)
@@ -176,3 +176,53 @@ clavier d'iPhone ne réduit pas. Et elles sont montées dans un portail, hors de
 - **Ce que seul un téléphone juge** : la géométrie réelle du clavier et le défilement que Safari impose pour
   montrer le champ (`offsetTop`). Relevé en émulation : avec un décalage de 150 px, chaque surface reste dans
   `[--vue-top, --vue-top + --vue-h]`.
+
+## Amendement du 2026-12-23 — les dialogues et les `Sheet` d'avant
+
+*Validé par la session, sur la délégation du porteur du même jour (piste P259.02).*
+
+### Contexte
+
+Relevé en émulation à 390 × 844 et 360 × 740, clavier simulé de 336 px : le bouton d'envoi de « Créer la
+facture », de la deuxième étape du renouvellement d'un bail et de l'invitation d'un bailleur reste sous le
+clavier, surface défilée au bout. `DialogContent` et `SheetContent` n'ont aucun réglage de saisie : l'amendement
+du 2026-11-22 ne citait pas les dialogues, et écartait les `SheetContent side="bottom"` d'avant.
+
+### Décision
+
+11. **`DialogContent` et `SheetContent` suivent le clavier, dans la primitive.** Sous `md`, en saisie :
+    - la surface tient dans la fenêtre visible (`--vue-top`, `--vue-h`) et son corps défile ;
+    - `SuiviDeLaFenetre`, monté dans son contenu, ramène le champ focalisé en vue.
+    - Rien ne change hors saisie, ni dès `md`. La règle 10 vaut ici : aucun geste n'est retiré.
+    - Une surface qui a déjà son propre réglage le garde (feuilles, panneaux, recherche, palette).
+12. **La portée est toute l'application**, site public et console compris : un réglage par dialogue laisserait le
+    prochain dialogue sans réglage.
+
+### Conséquences
+
+- L'exclusion des `SheetContent side="bottom"` d'avant, écrite au 2026-11-22, est levée.
+- **À juger sur l'iPhone du porteur** : Safari peut décaler la fenêtre visible. L'émulation ne le montre pas.
+
+## Second amendement du 2026-12-23 — les barres d'action, les toasts et les grands écrans tactiles
+
+*Validé par la session, sur la délégation du porteur du même jour (pistes P270.02 à P270.06).*
+
+### Contexte
+
+Relevé en émulation, clavier simulé : l'action du tunnel de réservation, du document protégé et du tiroir des filtres
+reste sous le clavier, comme le toast qui dit un refus. Le § 11 bornait le réglage des primitives à `md` : un téléphone
+couché (844 px) et une tablette (820 px) n'en ont aucun.
+
+### Décision
+
+13. **Une barre d'action collée en bas d'un écran où l'on tape se pose sur le clavier en saisie**, et l'écran s'abonne à
+    la mesure : tunnel de réservation, `BasDeLien`, tiroir des filtres. Hors saisie, sa place ne change pas.
+14. **Un refus se dit dans la surface où l'on tape**, au-dessus de son bouton, et non dans un toast. Un toast levé en
+    saisie se pose au-dessus du clavier (`--toast-bas` ajoute `--clavier`).
+15. **Le réglage de saisie des primitives vaut à toute largeur.** Il remplace la borne à `md` des § 7 et § 11 : la saisie
+    tactile suffit à le déclencher. Rien ne change à la souris ni hors saisie. Un panneau latéral garde son côté et sa
+    largeur, et se cale sur la fenêtre visible.
+
+### Conséquences
+
+- **À juger sur un téléphone couché et sur une tablette** : la hauteur de leurs claviers est supposée ici, non relevée.

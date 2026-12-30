@@ -57,10 +57,11 @@ const CLE = ['super-admin', 'integrations'] as const;
 /** Les catégories connues ; leur libellé vit dans `superAdmin.integrations.categories.*`. */
 export const INTEGRATION_CATEGORIES = new Set(['payments', 'messaging', 'email', 'storage', 'other']);
 
-type EtatAffiche = 'healthy' | 'failed' | 'disabled' | 'jamais';
+type EtatAffiche = 'healthy' | 'failed' | 'disabled' | 'jamais' | 'provider_retired';
 
 /** L'état lu : « Jamais testée » quand aucun contrôle n'a eu lieu (plus d'« État inconnu »). */
 export function etatAffiche(integration: Pick<AdminIntegration, 'status' | 'last_health_check_at'>): EtatAffiche {
+  if (integration.status === 'provider_retired') return 'provider_retired';
   if (integration.status === 'disabled') return 'disabled';
   if (!integration.last_health_check_at) return 'jamais';
   if (integration.status === 'failed' || integration.status === 'healthy') return integration.status;
@@ -72,6 +73,7 @@ const TONS_D_ETAT: Record<EtatAffiche, StatusTone> = {
   failed: 'danger',
   disabled: 'neutral',
   jamais: 'neutral',
+  provider_retired: 'neutral',
 };
 
 /** Les tons d'une notification reçue (`IntegrationWebhookLog.status`). */
@@ -180,7 +182,7 @@ export function PageDesIntegrations() {
       title={tPage('title')}
       description={tPage('subtitle')}
       sousNavigation={sousNavigation}
-      lecture={{ chargement: query.isPending, erreur: query.data ? null : query.error, onRetry: () => void query.refetch(), quoi: 'liste', classeDeLigne: 'h-10' }}
+      lecture={{ chargement: query.isPending, erreur: query.data ? null : query.error, donnee: query.data, onRetry: () => void query.refetch(), quoi: 'liste', classeDeLigne: 'h-10' }}
     >
       <div className={cn('space-y-4', telephone && '-mx-4 space-y-0', panneauOuvert && 'xl:mr-[30rem]')}>
         {!telephone ? <FournisseursDeLaPlateforme /> : null}
@@ -427,7 +429,8 @@ function PanneauDIntegration({
   const t = useTranslations('superAdmin.integrations');
   const lib = useLibelles();
   const fmt = useFormatteurs();
-  const peutAgir = usePeutAgir(GESTE_SUPER_ADMIN);
+  // TCK-3450 — un fournisseur retiré ne se teste plus et ne reçoit plus d'identifiants : l'API refuse les deux.
+  const peutAgir = usePeutAgir(GESTE_SUPER_ADMIN) && integration?.status !== 'provider_retired';
   const gesteDeLAgence = gesteDeLaRoute('/super-admin/agencies/1');
   const [remplacer, setRemplacer] = useState(false);
 
@@ -469,7 +472,7 @@ function PanneauDIntegration({
           </Link>
         </Geste>
       ) : null}
-      {telephone ? <p className="text-[0.8125rem] text-muted-foreground">{t('telephone.auBureau')}</p> : null}
+      {telephone && integration.status !== 'provider_retired' ? <p className="text-[0.8125rem] text-muted-foreground">{t('telephone.auBureau')}</p> : null}
     </div>
   ) : null;
 
@@ -493,7 +496,7 @@ function PanneauDIntegration({
           integration && peutAgir ? (
             // Passe de fidélité (TCK-3076) : les deux gestes au pied du panneau, comme la maquette.
             <>
-              <IntegrationTestButton integrationId={integration.id} className="flex-1" />
+              <IntegrationTestButton key={integration.id} integrationId={integration.id} className="flex-1" />
               <Button type="button" variant="outline" className="flex-1" onClick={() => setRemplacer(true)}>
                 <Replace className="size-3.5" aria-hidden="true" />
                 {t('panneau.remplacer')}

@@ -65,6 +65,14 @@ describe('<ColonneDeContexte> (TCK-2632)', () => {
     expect(bien).toHaveTextContent('TK-THS-001');
   });
 
+  it('TCK-4064 — sans page publique, le titre du bien reste, sans lien', () => {
+    reponse = { data: { property: { ...BIEN, has_public_page: false }, lease: null, maintenance: null, customer: CLIENT } };
+    render(withIntl(<ColonneDeContexte conversationId={7} ouverte onOuvrir={() => {}} />));
+    const bien = within(screen.getByTestId('contexte-bien'));
+    expect(bien.getByText('Maison avec jardin · Thiès')).toBeInTheDocument();
+    expect(bien.queryByRole('link')).toBeNull();
+  });
+
   it('AC5 — la fiche du client : l’étape, le téléphone, l’agent, et le lien vers la fiche', () => {
     render(withIntl(<ColonneDeContexte conversationId={7} ouverte onOuvrir={() => {}} />));
     const client = screen.getByTestId('contexte-client');

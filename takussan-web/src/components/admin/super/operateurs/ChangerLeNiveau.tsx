@@ -43,6 +43,7 @@ export function ChangerLeNiveau({
   readonly onChange: () => void;
 }) {
   const t = useTranslations('superAdmin.operateurs.niveau');
+  const tOperateurs = useTranslations('superAdmin.operateurs');
   const tNiveaux = useTranslations('superAdmin.operatorLevels');
   const fmt = useFormatteurs();
   const toast = useToast();
@@ -113,6 +114,10 @@ export function ChangerLeNiveau({
     <>
       {t(`effet.${choisi}`)}
       {actuel === 'super_admin' ? ` ${t('consultation')}` : null}
+      {/* TCK-3455 (P293.08) — la baisse de niveau qui laisse l'appelant seul super-admin. */}
+      {operateur.leaves_you_sole_super_admin
+        ? ` ${tOperateurs('seulSuperAdmin', { count: operateur.leaves_you_sole_super_admin.payouts_to_approve })}`
+        : null}
     </>
   ) : undefined;
 

@@ -1,3 +1,4 @@
+import { montantsLus, unMontantPositif, type MontantEnDevise } from '@/lib/format/par-devise';
 import { variationDuDernierMois } from './graduations';
 
 /**
@@ -16,12 +17,12 @@ export type ContexteDuChiffre =
   | { readonly cle: 'echeances'; readonly n: number }
   | { readonly cle: 'loues'; readonly occupes: number; readonly eligibles: number }
   | { readonly cle: 'publies'; readonly total: number }
-  | { readonly cle: 'surAttendus'; readonly montant: number }
-  | { readonly cle: 'cetteAnnee'; readonly montant: number }
+  | { readonly cle: 'surAttendus'; readonly montant: number; readonly montants?: readonly MontantEnDevise[] }
+  | { readonly cle: 'cetteAnnee'; readonly montant: number; readonly montants?: readonly MontantEnDevise[] }
   | { readonly cle: 'bauxCetteAnnee'; readonly n: number }
   /** TCK-2791 — sous « Mois dernier » : le mois servi n'est plus « ce mois », ni son année forcément « cette année ». */
   | { readonly cle: 'bauxDuMoisDernier'; readonly n: number; readonly annee: string }
-  | { readonly cle: 'enAnnee'; readonly montant: number; readonly annee: string }
+  | { readonly cle: 'enAnnee'; readonly montant: number; readonly montants?: readonly MontantEnDevise[]; readonly annee: string }
   | { readonly cle: 'septJours' }
   | { readonly cle: 'seuil'; readonly valeur: number }
   | { readonly cle: 'portefeuille'; readonly loues: number; readonly libres: number; readonly autres: number };
@@ -33,6 +34,8 @@ export interface ChiffreDuRapport {
   readonly libelle?: string;
   readonly valeur: number | null;
   readonly forme: FormeDuChiffre;
+  /** TCK-3246 (P268.09) — un montant par devise, celle de l'agence d'abord ; absent si l'API ne dit pas la sienne. */
+  readonly montants?: readonly MontantEnDevise[];
   readonly contexte?: ContexteDuChiffre;
   readonly ton?: 'danger' | 'succes';
   /** La liste qu'il compte ; absent quand cette persona ne l'ouvre pas : la tuile se rend sans lien. */
@@ -104,6 +107,12 @@ export const LISTES_DES_CHIFFRES = {
   pipeline: '/app/reports/pipeline',
   equipe: '/app/reports/team',
 } as const;
+
+/** `montants` à étaler : la clé `cle` d'un bloc de l'API, par devise. */
+export const parDevise = (bloc: object | null | undefined, cle: string): { readonly montants?: readonly MontantEnDevise[] } => {
+  const montants = montantsLus(bloc, cle);
+  return montants ? { montants } : {};
+};
 
 const nombre = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
@@ -203,6 +212,7 @@ export function chiffresDeLAgence(
       libelle: k.label,
       valeur: nombre(k.value),
       forme: FORMES[k.format] ?? 'nombre',
+      ...(k.format === 'currency' ? parDevise(k, 'value') : {}),
       // TCK-2801 — le seuil suit « Taux d'impayés » aussi quand l'agence a choisi ses chiffres (relevé du 2026-11-14).
       ...(k.metric === 'unpaid_rate_percent' && seuils.unpaid_rate_percent !== undefined
         ? { contexte: { cle: 'seuil' as const, valeur: seuils.unpaid_rate_percent } }
@@ -218,6 +228,7 @@ export function chiffresDeLAgence(
       cle: 'encaisse',
       valeur: nombre(f.revenue_month),
       forme: 'montant',
+      ...parDevise(f, 'revenue_month'),
       ...(v ? { contexte: v } : {}),
       ...(v?.cle === 'variation' && v.pourcent !== 0 ? { ton: v.pourcent > 0 ? ('succes' as const) : ('danger' as const) } : {}),
       href: LISTES_DES_CHIFFRES.encaissements,
@@ -226,6 +237,7 @@ export function chiffresDeLAgence(
       cle: 'impayes',
       valeur: nombre(f.overdue_amount),
       forme: 'montant',
+      ...parDevise(f, 'overdue_amount'),
       contexte: { cle: 'echeances', n: f.overdue_count },
       ...(f.overdue_count > 0 ? { ton: 'danger' as const } : {}),
       href: impayes,
@@ -337,11 +349,12 @@ export function chiffresDeLAgent(
       cle: 'commissions',
       valeur: nombre(resume.finance?.commissions_month),
       forme: 'montant',
+      ...parDevise(resume.finance, 'commissions_month'),
       ...(nombre(resume.finance?.commissions_year) !== null
         ? {
             contexte: passe
-              ? { cle: 'enAnnee' as const, montant: nombre(resume.finance?.commissions_year) ?? 0, annee }
-              : { cle: 'cetteAnnee' as const, montant: nombre(resume.finance?.commissions_year) ?? 0 },
+              ? { cle: 'enAnnee' as const, montant: nombre(resume.finance?.commissions_year) ?? 0, ...parDevise(resume.finance, 'commissions_year'), annee }
+              : { cle: 'cetteAnnee' as const, montant: nombre(resume.finance?.commissions_year) ?? 0, ...parDevise(resume.finance, 'commissions_year') },
           }
         : {}),
       href: LISTES_DES_CHIFFRES.commissions + (agence ? '?scope=agency' : ''),
@@ -384,6 +397,7 @@ export function chiffresDuBailleur(
   {
     etatsDuJour = null,
     attenduDeLaPeriode,
+    attendusDeLaPeriode,
   }: {
     readonly etatsDuJour?: readonly string[] | null;
     /**
@@ -391,6 +405,8 @@ export function chiffresDuBailleur(
      * période ne se lit pas sur le loyer d'UN mois. `null` : rien à dire.
      */
     readonly attenduDeLaPeriode?: number | null;
+    /** TCK-3246 (P268.09) — le même attendu par devise, quand la série dit la sienne. */
+    readonly attendusDeLaPeriode?: readonly MontantEnDevise[];
   } = {},
 ): ChiffreDuRapport[] {
   const total = nombre(resume.portfolio?.total) ?? 0;
@@ -400,6 +416,13 @@ export function chiffresDuBailleur(
   // TCK-2791 — l'attendu est le loyer des baux en cours AUJOURD'HUI : sous « Mois dernier », pas de « sur … attendus ».
   const attendu =
     attenduDeLaPeriode !== undefined ? attenduDeLaPeriode : etatsDuJour?.includes('finance.expected_monthly') ? null : nombre(resume.finance?.expected_monthly);
+  // Rien d'attendu dans la devise de l'agence n'efface pas ce qui l'est dans une autre.
+  const attendus =
+    attenduDeLaPeriode !== undefined
+      ? attendusDeLaPeriode
+      : etatsDuJour?.includes('finance.expected_monthly')
+        ? undefined
+        : montantsLus(resume.finance, 'expected_monthly');
   const base = baseDOccupation(resume.occupancy);
   return [
     {
@@ -423,13 +446,17 @@ export function chiffresDuBailleur(
       cle: 'encaisse',
       valeur: nombre(resume.finance?.cashflow_month),
       forme: 'montant',
-      ...(attendu ? { contexte: { cle: 'surAttendus' as const, montant: attendu } } : {}),
+      ...parDevise(resume.finance, 'cashflow_month'),
+      ...(attendu || unMontantPositif(attendus ?? [])
+        ? { contexte: { cle: 'surAttendus' as const, montant: attendu ?? 0, ...(attendus ? { montants: attendus } : {}) } }
+        : {}),
       href: LISTES_DES_CHIFFRES.encaissements,
     },
     {
       cle: 'impayes',
       valeur: nombre(resume.finance?.overdue_amount),
       forme: 'montant',
+      ...parDevise(resume.finance, 'overdue_amount'),
       contexte: { cle: 'echeances', n: enRetard },
       ...(enRetard > 0 ? { ton: 'danger' as const } : {}),
       href: LISTES_DES_CHIFFRES.enRetard,

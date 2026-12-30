@@ -40,6 +40,7 @@ const { ProfileContactSection } = await import('../ProfileContactSection');
 
 vi.mock('../security/TwoFactorSection', () => ({ TwoFactorSection: () => null }));
 vi.mock('../security/ActiveSessionsSection', () => ({ ActiveSessionsSection: () => null }));
+vi.mock('../security/ComptesConnectesSection', () => ({ ComptesConnectesSection: () => null }));
 vi.mock('../security/AccountDeletionSection', () => ({ AccountDeletionSection: () => null }));
 
 const COMPTE: User = {

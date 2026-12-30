@@ -10,6 +10,7 @@ import { PuceDeFiltre, RangeeDePuces } from '@/components/ui/puce-de-filtre';
 import { Skeleton } from '@/components/ui/skeleton';
 import { STATUTS_DE_COMMISSION } from '@/lib/commissions/vue';
 import { useAnnulees, useCompteDesCommissions, type CommissionEntryStatus, type UseCommissionEntriesParams } from '@/lib/queries/commissions';
+import { direLesMontants } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import type { PaginationMeta } from '@/types/api';
 import { cn } from '@/lib/utils';
@@ -90,7 +91,7 @@ export function MontantAnnule({ annulees, className }: { readonly annulees: Comp
   const t = useTranslations('commissions');
   const f = useFormatteurs();
   if (!annulees || annulees.compte === 0) return null;
-  const montant = f.montantCourt(annulees.montant, annulees.devise);
+  const montant = direLesMontants(annulees.montants, f.montantCourt);
   return (
     <span data-slot="montant-annule" className={cn('text-ui text-muted-foreground tabular-nums', className)}>
       {annulees.tronque ? t('annulePlancher', { montant }) : t('annule', { montant })}

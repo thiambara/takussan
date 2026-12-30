@@ -122,6 +122,28 @@ class BookingConditionsTest extends TestCase
             ->assertJsonPath('data.entry_amount', 1650000);
     }
 
+    /** P333.01 — les trois cas de la mesure : l'annonce et la candidature disent le même total. */
+    public function test_the_listing_and_the_application_agree_on_the_entry_amount(): void
+    {
+        $cas = [
+            [['advance_months' => null, 'deposit_months' => 2, 'agency_fee_months' => null, 'monthly_charges' => null], 900000],
+            [['advance_months' => 1, 'deposit_months' => 2, 'agency_fee_months' => null, 'monthly_charges' => '20000'], 920000],
+            [['advance_months' => 2, 'deposit_months' => 2, 'agency_fee_months' => 1, 'monthly_charges' => '10000'], 1520000],
+        ];
+
+        foreach ($cas as [$bien, $total]) {
+            $this->monthly->update($bien);
+            $this->assertEquals($total, $this->getJson("/api/public/properties/{$this->monthly->slug}")->assertOk()->json('data.entry_cost.total'));
+
+            $id = $this->application()->assertCreated()->assertJsonPath('data.entry_amount', $total)->json('data.id');
+
+            // Les charges du bien changent ensuite : la candidature garde les siennes.
+            $this->monthly->update(['monthly_charges' => '55000']);
+            $this->getJson("/api/bookings/{$id}")->assertOk()->assertJsonPath('data.entry_amount', $total);
+            Booking::query()->forceDelete();
+        }
+    }
+
     public function test_the_deposit_follows_the_amount_of_the_application_not_the_list_price(): void
     {
         $this->application(['total_amount' => 280000])
@@ -142,7 +164,7 @@ class BookingConditionsTest extends TestCase
         $booking = Booking::query()->sole();
         $this->assertSame(OfferFinancing::Cash, $booking->financing);
         // Une offre n'écrit pas les colonnes d'une candidature.
-        foreach (['term_months', 'renewable', 'security_deposit_months', 'security_deposit_amount', 'advance_months_at_booking', 'agency_fee_months_at_booking'] as $colonne) {
+        foreach (['term_months', 'renewable', 'security_deposit_months', 'security_deposit_amount', 'advance_months_at_booking', 'agency_fee_months_at_booking', 'monthly_charges_at_booking'] as $colonne) {
             $this->assertNull($booking->{$colonne}, $colonne);
         }
     }
@@ -233,7 +255,7 @@ class BookingConditionsTest extends TestCase
 
         $booking = Booking::query()->sole();
         $this->assertSame(BookingKind::Stay, $booking->kind);
-        foreach (['term_months', 'renewable', 'security_deposit_months', 'security_deposit_amount', 'advance_months_at_booking', 'agency_fee_months_at_booking', 'financing', 'signature_within_days', 'conditions'] as $colonne) {
+        foreach (['term_months', 'renewable', 'security_deposit_months', 'security_deposit_amount', 'advance_months_at_booking', 'agency_fee_months_at_booking', 'monthly_charges_at_booking', 'financing', 'signature_within_days', 'conditions'] as $colonne) {
             $this->assertNull($booking->{$colonne}, $colonne);
         }
     }

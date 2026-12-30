@@ -21,15 +21,18 @@ import {
 import { useTranslations } from 'next-intl';
 
 import { IconeWhatsApp } from '@/components/crm/IconeWhatsApp';
+import { ErreurDeLecture } from '@/components/feedback';
 import { PagePleineLargeur } from '@/components/layout/PagePleineLargeur';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardHeader, CardTitle } from '@/components/ui/card';
 import { IconeDeLigne, LigneDeListe, MontantDeLigne } from '@/components/ui/ligne-de-liste';
 import { Skeleton } from '@/components/ui/skeleton';
+import { direLesMontants, montantsDe } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { bornesDuMois, dateDuMois, moisPrecedent } from '@/lib/finances/mois';
 import { usePaymentsHistory, usePayouts } from '@/lib/queries/payments';
-import type { FinanceSummary } from '@/lib/queries/agency-reporting';
+import { natureDeLErreur } from '@/lib/nature-de-l-erreur';
+import type { CompteEtMontant, FinanceSummary } from '@/lib/queries/agency-reporting';
 import { cn } from '@/lib/utils';
 import type { PaymentHistoryRow, Payout } from '@/types/invoice';
 
@@ -57,12 +60,15 @@ import type { OngletArgent } from '@/lib/finances/vue-argent';
  */
 
 export interface ContexteDuPoint {
+  /** L'agence affichée : chaque lecture du point du mois porte sur elle seule (P258.01). */
+  readonly agencyId: number | undefined;
   readonly mois: string;
   /** `?period=` tel que l'adresse le porte : les liens vers un registre le gardent. */
   readonly periodeDansLUrl: string | null;
   readonly synthese: FinanceSummary | undefined;
-  readonly syntheseEnCours: boolean;
-  readonly syntheseRefusee: boolean;
+  /** TCK-3138 — l'erreur d'une synthèse jamais reçue (`null` sinon) : ni un squelette sans fin, ni un mois vide. */
+  readonly erreurDeLaSynthese: unknown;
+  readonly relireLaSynthese: () => void;
   readonly gestes: GestesDeLArgent;
   readonly rapprochement: boolean;
   /** `null` sans `payments.export`. */
@@ -85,7 +91,8 @@ function useVariation(synthese: FinanceSummary | undefined, mois: string, chiffr
   const f = useFormatteurs();
   const nomDuMois = useNomDuMois();
   if (!synthese) return null;
-  const v = variationSurLeMoisPrecedent(synthese.collected.amount, synthese.collected.previous_amount);
+  // TCK-3192 — avec plusieurs devises, un pourcentage n'en dirait qu'une sous un montant qui en porte deux : le compte.
+  const v = synthese.collected.other_currencies ? null : variationSurLeMoisPrecedent(synthese.collected.amount, synthese.collected.previous_amount);
   if (v === null) return <span>{t('paiements', { count: synthese.collected.count })}</span>;
   const Fleche = v >= 0 ? TrendingUp : TrendingDown;
   return (
@@ -96,6 +103,46 @@ function useVariation(synthese: FinanceSummary | undefined, mois: string, chiffr
         mois: nomDuMois(moisPrecedent(mois)),
       })}
     </span>
+  );
+}
+
+/** À la place des tuiles : le refus dit sa phrase, une panne propose « Réessayer ». */
+function SyntheseIllisible({ ctx }: { readonly ctx: ContexteDuPoint }) {
+  const t = useTranslations('admin.finances.argent');
+  const tReste = useTranslations('admin.reconciliation.reste');
+  const tCommon = useTranslations('common');
+  if (natureDeLErreur(ctx.erreurDeLaSynthese) === 'refus') {
+    return <p className="rounded-xl border border-border bg-card p-4 text-ui text-muted-foreground">{t('syntheseRefusee')}</p>;
+  }
+  return (
+    <ErreurDeLecture
+      erreur={ctx.erreurDeLaSynthese}
+      message={tReste('erreurCompteurs')}
+      onRetry={ctx.relireLaSynthese}
+      retryLabel={tCommon('actions.retry')}
+    />
+  );
+}
+
+/** Une lecture qui a échoué SANS rien rendre : des lignes déjà reçues restent à l'écran si leur relecture échoue. */
+interface Lecture {
+  readonly data: unknown;
+  readonly error: unknown;
+  readonly refetch: () => unknown;
+}
+const enErreur = (lecture: Lecture) => lecture.error !== null && lecture.data === undefined;
+
+/** Le bloc d'erreur d'une liste du point du mois ; `message` par défaut : « Une erreur est survenue ». */
+function ListeIllisible({ lecture, message, className }: { readonly lecture: Lecture; readonly message?: string; readonly className?: string }) {
+  const t = useTranslations('common');
+  return (
+    <ErreurDeLecture
+      className={className}
+      erreur={lecture.error}
+      message={message ?? t('status.error')}
+      onRetry={() => void lecture.refetch()}
+      retryLabel={t('actions.retry')}
+    />
   );
 }
 
@@ -118,8 +165,8 @@ export function PointDuMoisTelephone(ctx: ContexteDuPoint) {
   const { synthese, gestes, periodeDansLUrl: periode } = ctx;
   const variation = useVariation(synthese, ctx.mois, 0);
   const { du, au } = bornesDuMois(ctx.mois);
-  const derniers = usePaymentsHistory({ status: 'paid', paid_from: du, paid_to: au, per_page: 4, include: ['payer', 'property'] });
-  const montant = (n: number) => f.montantCourt(n, synthese?.currency);
+  const derniers = usePaymentsHistory({ agency_id: ctx.agencyId, status: 'paid', paid_from: du, paid_to: au, per_page: 4, include: ['payer', 'property'] });
+  const montant = (de: CompteEtMontant) => direLesMontants(montantsDe(de, 'amount', synthese?.currency), f.montantCourt);
 
   const lignesAFaire = synthese
     ? [
@@ -135,7 +182,7 @@ export function PointDuMoisTelephone(ctx: ContexteDuPoint) {
               </IconeDeLigne>
             }
             titre={t('aFaire.impayes', { count: synthese.overdue.count })}
-            detail={t('aFaire.impayesDetail', { montant: montant(synthese.overdue.amount), jamais: synthese.overdue.never_reminded_count })}
+            detail={t('aFaire.impayesDetail', { montant: montant(synthese.overdue), jamais: synthese.overdue.never_reminded_count })}
           />
         ) : null,
         gestes.peutApprouver && synthese.payouts_awaiting_approval.count > 0 ? (
@@ -151,7 +198,7 @@ export function PointDuMoisTelephone(ctx: ContexteDuPoint) {
             }
             titre={t('aFaire.reversements', { count: synthese.payouts_awaiting_approval.count })}
             detail={t('aFaire.reversementsDetail', {
-              montant: montant(synthese.payouts_awaiting_approval.amount),
+              montant: montant(synthese.payouts_awaiting_approval),
               bailleurs: synthese.payouts_awaiting_approval.landlords_count,
             })}
           />
@@ -168,7 +215,7 @@ export function PointDuMoisTelephone(ctx: ContexteDuPoint) {
               </IconeDeLigne>
             }
             titre={t('aFaire.factures', { count: synthese.invoices_draft.count })}
-            detail={t('aFaire.facturesDetail', { montant: montant(synthese.invoices_draft.amount) })}
+            detail={t('aFaire.facturesDetail', { montant: montant(synthese.invoices_draft) })}
           />
         ) : null,
       ].filter(Boolean)
@@ -178,14 +225,14 @@ export function PointDuMoisTelephone(ctx: ContexteDuPoint) {
     // TCK-2691 — pleine largeur : la marge de l'enveloppe (`py-6`) tombe, l'écran pose la maquette (`px-4 pt-4 pb-8`).
     <PagePleineLargeur data-testid="point-du-mois" className="pb-8 pt-4">
       <div className="px-4">
-        {ctx.syntheseRefusee ? (
-          <p className="rounded-xl border border-border bg-card p-4 text-ui text-muted-foreground">{t('syntheseRefusee')}</p>
+        {ctx.erreurDeLaSynthese ? (
+          <SyntheseIllisible ctx={ctx} />
         ) : (
           <div className="grid grid-cols-2 gap-3">
             <Link href={lienDOnglet('encaissements', periode)} className="rounded-xl border border-border bg-card p-3.5 outline-none focus-visible:ring-3 focus-visible:ring-ring">
               <p className="text-ui text-muted-foreground">{t('tuiles.encaisse')}</p>
               <div className="mt-1.5 font-display text-affiche-26 font-semibold leading-none tracking-titre tabular-nums">
-                {synthese ? f.montantAbrege(synthese.collected.amount, synthese.currency) : <Skeleton className="h-6 w-20" />}
+                {synthese ? direLesMontants(montantsDe(synthese.collected, 'amount', synthese.currency), f.montantAbrege) : <Skeleton className="h-6 w-20" />}
               </div>
               {/* `inline-flex` comme la maquette : la ligne prend la hauteur de la ligne du parent (24 px), pas 19 px. */}
               <p className="mt-2.5 inline-flex items-center text-xs">{variation}</p>
@@ -198,7 +245,7 @@ export function PointDuMoisTelephone(ctx: ContexteDuPoint) {
                 {t('tuiles.impayes')} <TriangleAlert className="size-4" strokeWidth={1.75} aria-hidden="true" />
               </p>
               <div className="mt-1.5 font-display text-affiche-26 font-semibold leading-none tracking-titre tabular-nums">
-                {synthese ? f.montantAbrege(synthese.overdue.amount, synthese.currency) : <Skeleton className="h-6 w-20" />}
+                {synthese ? direLesMontants(montantsDe(synthese.overdue, 'amount', synthese.currency), f.montantAbrege) : <Skeleton className="h-6 w-20" />}
               </div>
               <p className="mt-2.5 text-xs font-medium text-encre-douce">
                 {synthese ? t('tuiles.bauxEnRetard', { count: synthese.overdue.leases_count }) : null}
@@ -224,7 +271,11 @@ export function PointDuMoisTelephone(ctx: ContexteDuPoint) {
           >
             {t('derniers.titre')}
           </Rubrique>
-          <ListeDesDerniers rows={derniers.data?.data} chargement={derniers.isLoading} />
+          {enErreur(derniers) ? (
+            <ListeIllisible lecture={derniers} message={t('encaissements.erreur')} />
+          ) : (
+            <ListeDesDerniers rows={derniers.data?.data} chargement={derniers.isLoading} />
+          )}
         </section>
 
         <section className="mt-6">
@@ -292,7 +343,7 @@ export function PointDuMoisTelephone(ctx: ContexteDuPoint) {
                   titre={t('creer.facture')}
                   detail={
                     synthese && synthese.invoices_draft.count > 0
-                      ? t('creer.factureDetail', { count: synthese.invoices_draft.count, montant: montant(synthese.invoices_draft.amount) })
+                      ? t('creer.factureDetail', { count: synthese.invoices_draft.count, montant: montant(synthese.invoices_draft) })
                       : undefined
                   }
                 />
@@ -384,7 +435,7 @@ export function TuilesDuMois(ctx: ContexteDuPoint) {
   const nomDuMois = useNomDuMois();
   const { synthese, periodeDansLUrl: periode } = ctx;
   const variation = useVariation(synthese, ctx.mois, 1);
-  const montant = (n: number) => f.montantCourt(n, synthese?.currency);
+  const montant = (de: CompteEtMontant) => direLesMontants(montantsDe(de, 'amount', synthese?.currency), f.montantCourt);
   const attente = <Skeleton className="h-7 w-40" />;
   // TCK-2720 — « N bailleurs · M à approuver » (la maquette), lus sur l'UNION des deux files : un
   // bailleur qui attend un reversement à approuver ET un autre à verser n'y compte qu'une fois. Sans
@@ -394,23 +445,21 @@ export function TuilesDuMois(ctx: ContexteDuPoint) {
       ? t('argent.tuiles.reversementsBailleurs', { bailleurs: ouverts.landlords_count, aApprouver: aApprouver.count })
       : t('argent.tuiles.reversementsDetail', { count: ouverts.count, aApprouver: aApprouver.count });
 
-  if (ctx.syntheseRefusee) {
-    return <p className="rounded-xl border border-border bg-card p-4 text-ui text-muted-foreground">{t('argent.syntheseRefusee')}</p>;
-  }
+  if (ctx.erreurDeLaSynthese) return <SyntheseIllisible ctx={ctx} />;
 
   return (
     <div data-testid="tuiles-du-mois" className="grid grid-cols-2 gap-4 xl:grid-cols-4">
       <TuileBureau
         href={lienDOnglet('encaissements', periode)}
         libelle={t('kpis.collectedIn', { mois: nomDuMois(ctx.mois) })}
-        valeur={synthese ? montant(synthese.collected.amount) : attente}
+        valeur={synthese ? montant(synthese.collected) : attente}
         detail={variation}
       />
       <TuileBureau
         danger
         href={lienDOnglet('impayes', periode)}
         libelle={t('kpis.overdue')}
-        valeur={synthese ? montant(synthese.overdue.amount) : attente}
+        valeur={synthese ? montant(synthese.overdue) : attente}
         detail={
           synthese
             ? t('argent.tuiles.bauxEtAnciens', { baux: synthese.overdue.leases_count, anciens: synthese.overdue.by_age.over_30.count })
@@ -420,14 +469,14 @@ export function TuilesDuMois(ctx: ContexteDuPoint) {
       <TuileBureau
         href={lienDOnglet('reversements', periode)}
         libelle={t('kpis.pendingPayouts')}
-        valeur={synthese ? montant(synthese.payouts_open.amount) : attente}
+        valeur={synthese ? montant(synthese.payouts_open) : attente}
         detail={synthese ? detailDesReversements(synthese) : null}
       />
       <TuileBureau
         href={lienDOnglet('factures', periode)}
         libelle={t('kpis.invoicesToIssue')}
         valeur={synthese ? f.nombre(synthese.invoices_draft.count) : attente}
-        detail={synthese ? t('argent.tuiles.facturesDetail', { montant: montant(synthese.invoices_draft.amount) }) : null}
+        detail={synthese ? t('argent.tuiles.facturesDetail', { montant: montant(synthese.invoices_draft) }) : null}
       />
     </div>
   );
@@ -448,9 +497,9 @@ export function AFaireEtDerniers(ctx: ContexteDuPoint) {
   const l = useLectureDEncaissement();
   const { synthese, gestes, periodeDansLUrl: periode } = ctx;
   const { du, au } = bornesDuMois(ctx.mois);
-  const anciens = usePaymentsHistory({ days_late_min: 1, sort: '-days_late', per_page: 5, include: ['payer', 'property', 'reminders'] });
-  const aApprouver = usePayouts({ status: 'awaiting_approval', per_page: 3, enabled: gestes.peutApprouver && (synthese?.payouts_awaiting_approval.count ?? 0) > 0 });
-  const derniers = usePaymentsHistory({ status: 'paid', paid_from: du, paid_to: au, per_page: 8, include: ['payer', 'property'] });
+  const anciens = usePaymentsHistory({ agency_id: ctx.agencyId, days_late_min: 1, sort: '-days_late', per_page: 5, include: ['payer', 'property', 'reminders'] });
+  const aApprouver = usePayouts({ status: 'awaiting_approval', per_page: 3, avecGestes: true, enabled: gestes.peutApprouver && (synthese?.payouts_awaiting_approval.count ?? 0) > 0 });
+  const derniers = usePaymentsHistory({ agency_id: ctx.agencyId, status: 'paid', paid_from: du, paid_to: au, per_page: 8, include: ['payer', 'property'] });
   const lignesAnciennes = anciens.data?.data ?? [];
   const reversements = aApprouver.data?.data ?? [];
   // TCK-2922 — la relance d'une ligne (la feuille de l'écran Impayés, en panneau dès `md`), et le refus d'un reversement.
@@ -474,7 +523,14 @@ export function AFaireEtDerniers(ctx: ContexteDuPoint) {
   return (
     <div className="mt-6 grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_min(calc(var(--spacing)*120),calc(100%-var(--spacing)*161))]">
       <div className="space-y-6">
-        {lignesAnciennes.length > 0 ? (
+        {enErreur(anciens) ? (
+          <Card className="gap-0 py-0">
+            <CardHeader filet>
+              <CardTitle>{t('aFaire.plusAnciens')}</CardTitle>
+            </CardHeader>
+            <ListeIllisible lecture={anciens} className="m-4" />
+          </Card>
+        ) : lignesAnciennes.length > 0 ? (
           <Card className="gap-0 py-0">
             <CardHeader filet>
               <CardTitle>{t('aFaire.plusAnciens')}</CardTitle>
@@ -525,7 +581,14 @@ export function AFaireEtDerniers(ctx: ContexteDuPoint) {
           </Card>
         ) : null}
 
-        {reversements.length > 0 ? (
+        {enErreur(aApprouver) ? (
+          <Card className="gap-0 py-0">
+            <CardHeader filet>
+              <CardTitle>{t('aFaire.aApprouverTitre')}</CardTitle>
+            </CardHeader>
+            <ListeIllisible lecture={aApprouver} className="m-4" />
+          </Card>
+        ) : reversements.length > 0 ? (
           <Card className="gap-0 py-0">
             <CardHeader filet>
               <CardTitle>{t('aFaire.aApprouverTitre')}</CardTitle>
@@ -569,6 +632,8 @@ export function AFaireEtDerniers(ctx: ContexteDuPoint) {
         </CardHeader>
         {derniers.isLoading ? (
           <Skeleton className="m-4 h-60" />
+        ) : enErreur(derniers) ? (
+          <ListeIllisible lecture={derniers} message={t('encaissements.erreur')} className="m-4" />
         ) : (derniers.data?.data ?? []).length === 0 ? (
           <p className="p-4 text-ui text-muted-foreground">{t('derniers.vide')}</p>
         ) : (

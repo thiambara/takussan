@@ -5,11 +5,12 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Base\Controller;
 use App\Http\Requests\MediaUploadRequest;
 use App\Http\Resources\MediaResource;
-use App\Models\Enums\InventoryStatus;
-use App\Models\Inventory;
-use App\Models\Lease;
 use App\Models\MaintenanceRequest;
+use App\Models\Property;
 use App\Models\User;
+use App\Services\Agency\AgenceDeLObjet;
+use App\Services\Property\PropertyRewriteModeration;
+use App\Support\Security\DroitsSousSuspension;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
@@ -60,87 +61,43 @@ class MediaController extends Controller
         // (TCK-1760). fresh() would discard our reference and could (theoretically) return null.
         $media->refresh();
 
+        $this->signalerPhotoDeBien($target, $media);
+
         return $this->json([
             'data' => (new MediaResource($media))->resolve($request),
         ], Response::HTTP_CREATED);
     }
 
-    public function destroy(Media $media): JsonResponse
-    {
-        // TCK-596 (ADR-0042 §1) — une pièce de preuve ne se supprime par AUCUNE route
-        // générique, super-admin compris : jugé AVANT la policy, que `Gate::before` court-circuite.
-        abort_code_if(self::isLockedEvidence($media), 403, 'media.evidence_locked');
-
-        Gate::authorize('delete', $media);
-
-        $media->delete();
-
-        return $this->json(null, Response::HTTP_NO_CONTENT);
-    }
-
     /**
-     * TCK-596 — les médias qui sont des PREUVES : le contrat de bail figé que les parties signent
-     * (`signed_contract`, son empreinte est dans `leases.contract_sha256`), et les photos d'un état
-     * des lieux sorti du brouillon (elles entrent dans son empreinte figée). Leur route de retrait
-     * propre, quand elle existe, porte ses gardes ; la route générique n'en a aucune.
+     * TCK-3646 (P310.05 ; ADR-0043, amendement du 2026-11-16) — une photo de bien ajoutée ici est la même
+     * réécriture que par `properties/{p}/media` : elle repasse par la file de l'agence.
      */
-    private static function isLockedEvidence(Media $media): bool
+    private function signalerPhotoDeBien(?Model $cible, Media $media): void
     {
-        if ($media->collection_name === 'signed_contract' && $media->model_type === (new Lease)->getMorphClass()) {
-            return true;
+        if ($cible instanceof Property && $media->collection_name === 'photos') {
+            app(PropertyRewriteModeration::class)->afterOffColumnRewrite($cible);
         }
-
-        if ($media->collection_name === 'room_photos' && $media->model_type === (new Inventory)->getMorphClass()) {
-            // `value()` d'Eloquent applique le cast : c'est l'enum qui revient, pas la chaîne.
-            $status = Inventory::query()->whereKey($media->model_id)->value('status');
-
-            return $status !== null && $status !== InventoryStatus::Draft;
-        }
-
-        return false;
     }
 
     /**
      * Authorize the current user to attach media to the given target.
      *
      * Strategy:
-     *   0. Super admins pass, explicitly and first (see below).
      *   1. If the target has a policy with an `update` method registered,
      *      delegate to it.
      *   2. Otherwise, fall back to user_id ownership or self-targeting.
      *
-     * ⚠ TCK-290 — this docblock used to claim the super_admin bypass applied
-     * to the method as a whole. It did not, and step 0 is what makes the claim
-     * true instead of deleting it. Only branch 1 consults the Gate, so only
-     * branch 1 reached the `Gate::before` bypass; the fallback never touches
-     * the Gate, so for any `model_type` without a policy whose instance is
-     * neither the calling `User` nor carries a `user_id`, it denied EVERYONE —
-     * super admins included. That is exactly what made the agency-logo upload
-     * impossible before `AgencyPolicy` existed, and **the overwhelming majority
-     * of models have no policy at all** (`ls app/Policies` against the model
-     * classes under `app/Models` — the ratio is roughly one in five, and no
-     * number is written here because it moves with every model added). Fixing
-     * it by adding one policy fixed one model and left all the others broken
-     * the same way, waiting for the next person to trip on it. The bypass
-     * belongs where every branch sees it.
-     *
-     * It changes nothing for the models that DO have a policy — those already
-     * granted super admins through `Gate::before` — so the whole of its effect
-     * is the fallback branch it was always meant to cover.
+     * ⚠ TCK-290 — la branche 2 n'interroge jamais la Gate : un modèle sans policy, qui n'est ni le
+     * compte appelant ni porteur d'un `user_id`, refuse TOUT LE MONDE. Lui écrire une policy.
      */
     protected function authorizeAttach(MediaUploadRequest $request, $target): void
     {
         $user = $request->user();
 
-        // Step 0 — the global `Gate::before` bypass, written out here because
-        // the fallback below never asks the Gate anything.
-        if ($user->agitEnConsole()) {
-            return;
-        }
-
         // TCK-600 (ADR-0048 §3, verif-600 O2) — le second chemin d'une pièce d'intervention : le
         // prestataire assigné n'en joint plus à une intervention d'une agence suspendue.
-        abort_code_if($target instanceof MaintenanceRequest && $target->lockedForProvider($user), 423, 'agency.suspended');
+        throw_if($target instanceof MaintenanceRequest && $target->lockedForProvider($user),
+            DroitsSousSuspension::refus($user, $target instanceof MaintenanceRequest ? app(AgenceDeLObjet::class)->pour($target) : null));
 
         // Try policy-based authorization first. TCK-592 (verif-592 passe 2, N3) — une policy qui
         // expose `attachMedia` y porte la règle propre à l'ajout d'une pièce (l'état terminal d'une

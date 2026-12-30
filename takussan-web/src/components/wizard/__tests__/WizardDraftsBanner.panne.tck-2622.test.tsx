@@ -1,8 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, waitFor } from '@testing-library/react';
-import { NextIntlClientProvider } from 'next-intl';
+import { waitFor } from '@testing-library/react';
 
-import frMessages from '@/messages/fr.json';
+import { rendre as rendreAvecCompte } from '@/test/rendu';
 import { WizardDraftsBanner } from '../WizardDraftsBanner';
 
 /**
@@ -10,11 +9,7 @@ import { WizardDraftsBanner } from '../WizardDraftsBanner';
  * § 2) ne casse pas l'accueil. Le bandeau ne rend rien, et aucun message d'erreur ne couvre la page.
  */
 function rendre() {
-  return render(
-    <NextIntlClientProvider locale="fr" messages={frMessages}>
-      <WizardDraftsBanner />
-    </NextIntlClientProvider>,
-  );
+  return rendreAvecCompte(<WizardDraftsBanner />);
 }
 
 afterEach(() => {

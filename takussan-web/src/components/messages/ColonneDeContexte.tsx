@@ -167,12 +167,16 @@ function ContenuDuContexte({ contexte }: { readonly contexte: ConversationContex
               )}
               <PropertyStatusBadge status={bien.status} />
             </div>
-            <Link
-              href={`/properties/${bien.slug}`}
-              className="mt-0.5 block truncate text-sm underline-offset-2 hover:underline focus-visible:underline"
-            >
-              {bien.title}
-            </Link>
+            {bien.has_public_page === false ? (
+              <p className="mt-0.5 truncate text-sm">{bien.title}</p>
+            ) : (
+              <Link
+                href={`/properties/${bien.slug}`}
+                className="mt-0.5 block truncate text-sm underline-offset-2 hover:underline focus-visible:underline"
+              >
+                {bien.title}
+              </Link>
+            )}
             {bien.reference_number ? (
               <p className="truncate text-ui text-muted-foreground">{bien.reference_number}</p>
             ) : null}

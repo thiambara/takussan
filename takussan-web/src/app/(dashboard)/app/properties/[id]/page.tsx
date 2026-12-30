@@ -9,6 +9,7 @@ import { EmptyState } from '@/components/feedback';
 import { buttonVariants } from '@/components/ui/button';
 import { getToken } from '@/lib/session';
 import { phrasesDesMotifs } from '@/lib/biens/motifs-hors-ligne';
+import { nomDeLaFiche } from '@/lib/detail/nom-de-la-fiche';
 import { exigerRessource, lireBienDuRendu } from '@/lib/detail/ressource-de-detail';
 import { ApiError } from '@/lib/api';
 import { PropertyMatchingCustomers } from '@/components/crm/PropertyMatchingCustomers';
@@ -29,6 +30,7 @@ import { agenceDuBien } from '@/lib/visites/agence-du-bien';
 import { PropertyStatusBadge } from '@/components/property-dashboard/PropertyStatusBadge';
 import { PropertyVisibilityBadge } from '@/components/property-dashboard/PropertyVisibilityBadge';
 import { PropertyModerationBanner } from '@/components/property-form/PropertyModerationBanner';
+import { SignalementLoueEncoreEnLigne } from '@/components/property-dashboard/LoueEncoreEnLigne';
 import { QuestionDeDisponibilite } from '@/components/property-dashboard/QuestionDeDisponibilite';
 import { PROPERTY_ENUM_NAMESPACES, enumLabel } from '@/components/property-form/options';
 import { contractTypeValues, propertyTypeValues } from '@/lib/schemas/property';
@@ -37,15 +39,17 @@ import { PageHeader } from '@/components/console';
 import { StatusBadge } from '@/components/console/StatusBadge';
 import { CarteInterventionsEnCours } from '@/components/property-dashboard/fiche/CarteInterventionsEnCours';
 import { PagePleineLargeur } from '@/components/layout/PagePleineLargeur';
+import { capacitesPourLaFiche } from '@/lib/owners/capacites-de-la-fiche';
 import { ouvreLaFicheDuBailleur } from '@/lib/owners/fiche-accessible';
 import { isAdmin, isAgent } from '@/lib/roles';
 import { cn } from '@/lib/utils';
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   // TCK-2831 — la sonde du layout (mémoïsée) : une fiche absente garde le titre de l'introuvable.
-  await exigerRessource('properties', (await params).id);
+  const id = await exigerRessource('properties', (await params).id);
   const t = await getTranslations('dashboard.pages.propertyDetail');
-  return { title: t('metaTitle') };
+  const nom = await nomDeLaFiche('properties', id);
+  return { title: nom ? t('metaTitleNomme', { nom }) : t('metaTitle') };
 }
 
 /**
@@ -122,10 +126,11 @@ export default async function Page({ params, searchParams }: { params: Params; s
   // TCK-2639 — le nom du bailleur mène à sa fiche (`/app/owners/{id}`) pour qui cette page s'ouvre,
   // par le prédicat de sa garde (d1 : `isAdmin` l'offrait au super-admin, que la page renvoie vers
   // `/app`). L'API rend `owner_profile_id` au super-admin, à qui `GET /api/owners/{id}` est ouvert.
-  const lienVersLeBailleur = ouvreLaFicheDuBailleur(roles);
+  const lienVersLeBailleur = ouvreLaFicheDuBailleur(roles, await capacitesPourLaFiche(roles));
 
   const tagsResult = await fetchTagsAction({ filters: { type: 'amenity' } });
-  const tags = tagsResult.ok ? (tagsResult.data?.data ?? []) : [];
+  // TCK-3382 — `null` : illisible, à ne pas confondre avec un catalogue vide (`ChampEquipements`).
+  const tags = tagsResult.ok ? (tagsResult.data?.data ?? []) : null;
 
   const planifier = (placeReservee: boolean) => (
     <PlanifierUneVisite
@@ -269,6 +274,7 @@ export default async function Page({ params, searchParams }: { params: Params; s
 
       <div className="space-y-6 empty:hidden max-md:px-4">
         <PropertyModerationBanner property={property} />
+        <SignalementLoueEncoreEnLigne property={property} forme="carte" />
         {/* TCK-2432 — l'annonce d'origine d'un bien publié par le Radar a disparu : la question à son titulaire. */}
         <QuestionDeDisponibilite propertyId={property.id} />
       </div>

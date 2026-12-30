@@ -73,8 +73,6 @@ class ReviewModerationScopeTest extends ApiTestCase
             ->assertForbidden();
         $this->patchJson("/api/reviews/{$reviewB->id}/moderate", ['decision' => 'approve'])
             ->assertForbidden();
-        $this->postJson("/api/reviews/{$reviewB->id}/approve")->assertForbidden();
-        $this->postJson("/api/reviews/{$reviewB->id}/reject")->assertForbidden();
         $this->getJson("/api/reviews/{$reviewB->id}/reports")->assertForbidden();
 
         $reviewB->refresh();
@@ -150,7 +148,7 @@ class ReviewModerationScopeTest extends ApiTestCase
         $this->patchJson("/api/reviews/{$reviewA->id}/moderate", ['decision' => 'approve'])
             ->assertOk()
             ->assertJsonPath('data.status', ReviewStatus::Approved->value);
-        $this->postJson("/api/reviews/{$other->id}/reject")
+        $this->patchJson("/api/reviews/{$other->id}/moderate", ['decision' => 'hide', 'reason_code' => 'spam'])
             ->assertOk()
             ->assertJsonPath('data.status', ReviewStatus::Rejected->value);
         $this->getJson("/api/reviews/{$reported->id}/reports")
@@ -179,7 +177,6 @@ class ReviewModerationScopeTest extends ApiTestCase
         foreach ([$low, $reported] as $published) {
             $this->patchJson("/api/reviews/{$published->id}/moderate", ['decision' => 'hide', 'reason_code' => 'off_topic'])
                 ->assertForbidden();
-            $this->postJson("/api/reviews/{$published->id}/reject")->assertForbidden();
         }
 
         $this->assertSame(ReviewStatus::Approved, $low->refresh()->status);
@@ -218,14 +215,14 @@ class ReviewModerationScopeTest extends ApiTestCase
         $onAgencyA = $this->reviewOn($this->agencyA, ReviewStatus::Pending, ['is_approved' => false]);
         $this->actingAsApi($this->adminA);
 
-        $this->postJson("/api/reviews/{$onAgencyA->id}/approve")->assertForbidden();
+        $this->patchJson("/api/reviews/{$onAgencyA->id}/moderate", ['decision' => 'approve'])->assertForbidden();
         $this->assertSame(ReviewStatus::Pending, $onAgencyA->refresh()->status);
 
         $super = User::factory()->withTwoFactor()->create();
         $this->materializeRoleProfile($super, 'super_admin');
         $this->actingAsApi($super);
         // ADR-0144 § 5 — la plateforme, c'est la console : la route d'agence ne lui accorde rien.
-        $this->postJson("/api/reviews/{$onAgencyA->id}/approve")->assertForbidden();
+        $this->patchJson("/api/reviews/{$onAgencyA->id}/moderate", ['decision' => 'approve'])->assertForbidden();
         $this->assertSame(ReviewStatus::Pending, $onAgencyA->refresh()->status);
         $this->postJson("/api/admin/moderation/review:{$onAgencyA->id}/decide", ['decision' => 'approve'])->assertOk();
         $this->assertSame(ReviewStatus::Approved, $onAgencyA->refresh()->status);
@@ -240,7 +237,7 @@ class ReviewModerationScopeTest extends ApiTestCase
         $this->actingAsApi($this->adminA->fresh());
 
         $this->getJson('/api/reviews')->assertForbidden();
-        $this->postJson("/api/reviews/{$reviewA->id}/approve")->assertForbidden();
+        $this->patchJson("/api/reviews/{$reviewA->id}/moderate", ['decision' => 'approve'])->assertForbidden();
     }
 
     public function test_an_individual_agency_admin_does_not_moderate(): void
@@ -254,7 +251,7 @@ class ReviewModerationScopeTest extends ApiTestCase
         $this->actingAsApi($host);
 
         $this->getJson('/api/reviews')->assertForbidden();
-        $this->postJson("/api/reviews/{$review->id}/approve")->assertForbidden();
+        $this->patchJson("/api/reviews/{$review->id}/moderate", ['decision' => 'approve'])->assertForbidden();
     }
 
     public function test_an_author_still_lists_their_own_reviews_with_their_own_pending_count(): void
@@ -331,5 +328,36 @@ class ReviewModerationScopeTest extends ApiTestCase
 
         $this->actingAsApi($publisher->fresh());
         $this->postJson("/api/reviews/{$review->id}/reply", ['reply_content' => 'x'])->assertForbidden();
+    }
+
+    /** P267.07 (TCK-3253, ADR-0138) — bien en corbeille, la réponse se juge sur l'agence figée de l'avis. */
+    public function test_the_agency_keeps_the_reply_when_the_property_is_deleted(): void
+    {
+        $agent = User::factory()->create();
+        $this->materializeRoleProfile($agent, 'agent', $this->agencyA);
+        $agentB = User::factory()->create();
+        $this->materializeRoleProfile($agentB, 'agent', $this->agencyB);
+        $landlord = User::factory()->create(['agency_id' => $this->agencyA->id]);
+        $gone = User::factory()->create();
+        $this->materializeRoleProfile($gone, 'agent', $this->agencyA);
+        $gone->agentProfiles()->delete();
+
+        foreach (['in place', 'deleted'] as $state) {
+            $review = $this->reviewOn($this->propertyA, ReviewStatus::Approved, ['author_id' => User::factory()]);
+            if ($state === 'deleted') {
+                $this->propertyA->delete();
+            }
+
+            foreach ([$this->adminA, $agent] as $staff) {
+                $this->actingAsApi($staff->fresh());
+                $this->assertSame(200, $this->postJson("/api/reviews/{$review->id}/reply", ['reply_content' => 'Merci'])->status(), $state);
+                $this->assertSame(200, $this->deleteJson("/api/reviews/{$review->id}/reply")->status(), $state);
+            }
+            foreach ([$agentB, $landlord, $gone] as $other) {
+                $this->actingAsApi($other->fresh());
+                $this->assertSame(403, $this->postJson("/api/reviews/{$review->id}/reply", ['reply_content' => 'x'])->status(), $state);
+                $this->assertSame(403, $this->deleteJson("/api/reviews/{$review->id}/reply")->status(), $state);
+            }
+        }
     }
 }

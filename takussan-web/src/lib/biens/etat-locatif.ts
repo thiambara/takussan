@@ -1,5 +1,5 @@
 import { nomAffichable } from '@/lib/identite';
-import type { PropertyListItem } from '@/types/property';
+import type { OccupationDuBien, PropertyListItem } from '@/types/property';
 
 /**
  * TCK-2638 — ce que la ligne du mode Gestion dit d'un bien, lu du bloc `occupancy` de TCK-2637 :
@@ -23,6 +23,7 @@ export type EtatDuMois =
   | { readonly ton: 'neutre'; readonly cle: 'rembourse' }
   | { readonly ton: 'neutre'; readonly cle: 'aEcheance'; readonly date: string | null }
   | { readonly ton: 'info'; readonly cle: 'preavis'; readonly date: string | null }
+  | { readonly ton: 'info'; readonly cle: 'loueAPartirDu'; readonly date: string }
   | { readonly ton: 'avertissement'; readonly cle: 'vacantDepuis'; readonly jours: number }
   | { readonly ton: 'avertissement'; readonly cle: 'vacant' };
 
@@ -33,6 +34,11 @@ function joursDepuis(date: string, aujourdhui: Date): number {
   const debut = Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10)));
   const jour = Date.UTC(aujourdhui.getUTCFullYear(), aujourdhui.getUTCMonth(), aujourdhui.getUTCDate());
   return Math.max(0, Math.round((jour - debut) / UN_JOUR));
+}
+
+/** TCK-4072 (P372.04) — le jour où le locataire sort : la date du congé d'un bail en préavis, sinon le terme ; `null` sans elle. */
+export function finDeLOccupation(occupation: OccupationDuBien | null | undefined): string | null {
+  return occupation?.lease?.effective_end_date ?? occupation?.lease?.end_date ?? null;
 }
 
 /** Une vente, lue du contrat ou de l'état que l'API rend (`not_rental`, TCK-2638) : l'un suffit. */
@@ -51,7 +57,7 @@ export function ligneOccupant(p: PropertyListItem, _aujourdhui: Date): LigneOccu
   return {
     cle: 'locataire',
     nom: nomAffichable(occupation.tenant),
-    fin: occupation.lease?.end_date ?? null,
+    fin: finDeLOccupation(occupation),
   };
 }
 
@@ -61,12 +67,14 @@ export function etatDuMois(p: PropertyListItem, aujourdhui: Date): EtatDuMois | 
   const occupation = p.occupancy;
   if (!occupation) return null;
   if (occupation.state === 'vacant') {
+    // TCK-3538 — le prochain bail est signé : le bien n'est plus à relouer.
+    if (occupation.next_lease) return { ton: 'info', cle: 'loueAPartirDu', date: occupation.next_lease.start_date };
     return occupation.vacant_since
       ? { ton: 'avertissement', cle: 'vacantDepuis', jours: joursDepuis(occupation.vacant_since, aujourdhui) }
       : { ton: 'avertissement', cle: 'vacant' };
   }
   if (occupation.state === 'notice') {
-    return { ton: 'info', cle: 'preavis', date: occupation.lease?.end_date ?? null };
+    return { ton: 'info', cle: 'preavis', date: finDeLOccupation(occupation) };
   }
   const mois = occupation.current_month;
   switch (mois?.status) {
@@ -107,7 +115,7 @@ export function loyerDuBien(p: PropertyListItem): {
   return { montant: p.price, devise: p.currency ?? 'XOF', periode: p.rent_period ?? 'monthly' };
 }
 
-/** « Publier l'annonce » : un bien à louer, vacant, qui n'est pas en ligne. */
+/** « Publier l'annonce » : un bien à louer, vacant, qui n'est pas en ligne, et dont aucun bail signé ne va commencer. */
 export function publicationProposee(p: PropertyListItem): boolean {
-  return !estAVendre(p) && p.occupancy?.state === 'vacant' && p.is_online === false;
+  return !estAVendre(p) && p.occupancy?.state === 'vacant' && !p.occupancy.next_lease && p.is_online === false;
 }

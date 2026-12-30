@@ -14,6 +14,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { withIntl } from '@/test/intl';
 import { ToastProvider } from '@/components/ui/toast';
+import { termesDuBailRepris } from '@/lib/reservations/candidature';
+import type { Booking } from '@/types/booking';
 import { SaisirUneDemande } from '../SaisirUneDemande';
 import { EntreeSaisieDemande } from '../EntreeSaisieDemande';
 import profilsAgent from '@/components/visits/__tests__/fixtures/r2-profils-agent.json';
@@ -121,7 +123,8 @@ describe('TCK-2580 — la nature se déduit du bien', () => {
     expect(within(d).getByText('Ce bien est à louer : la demande est une candidature.')).toBeInTheDocument();
     // Le loyer affiché sert de valeur par défaut, groupé par l'insécable U+00A0 (TCK-2714) ; l'unité est dans le champ.
     expect(within(d).getByLabelText('Loyer proposé')).toHaveValue('250\u00a0000');
-    expect(within(d).getByText('F/mois')).toBeInTheDocument();
+    // Le montant proposé et, depuis TCK-3892, le revenu du candidat.
+    expect(within(d).getAllByText('F/mois')).toHaveLength(2);
     expect(within(d).getByRole('button', { name: 'Enregistrer la candidature' })).toBeInTheDocument();
   });
 
@@ -131,16 +134,20 @@ describe('TCK-2580 — la nature se déduit du bien', () => {
     await waitFor(() => expect(within(d).getByRole('radio', { name: 'Offre d’achat' })).toHaveAttribute('aria-checked', 'true'));
     expect(within(d).getByRole('radio', { name: 'Candidature' })).toHaveAttribute('aria-disabled', 'true');
     expect(within(d).getByRole('button', { name: 'Enregistrer l’offre' })).toBeInTheDocument();
+    for (const champ of [/^Durée proposée/, 'Renouvelable', /^Revenu du candidat/]) expect(within(d).queryByLabelText(champ)).toBeNull();
   });
 
-  it('location à la nuit : aucune des deux, la raison, et rien à enregistrer', async () => {
+  it('location à la nuit : « Séjour » cochée, dates et personnes, aucun montant à saisir', async () => {
     monter(<SaisirUneDemande open onOpenChange={() => {}} client={BINETA} bien={{ id: 42 }} />);
     const d = await feuille();
-    expect(await within(d).findByText(/un séjour se réserve depuis son calendrier/)).toBeInTheDocument();
+    await waitFor(() => expect(within(d).getByRole('radio', { name: 'Séjour' })).toHaveAttribute('aria-checked', 'true'));
     for (const nom of ['Candidature', 'Offre d’achat']) {
-      expect(within(d).getByRole('radio', { name: nom })).toHaveAttribute('aria-checked', 'false');
+      expect(within(d).getByRole('radio', { name: nom })).toHaveAttribute('aria-disabled', 'true');
     }
-    expect(within(d).getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
+    expect(within(d).queryByText(/pas ici/)).toBeNull();
+    expect(within(d).queryByLabelText(/Loyer|Montant/)).toBeNull();
+    // Un séjour n'a pas de dossier à compléter.
+    expect(within(d).getByText('Le client sera prévenu.')).toBeInTheDocument();
   });
 });
 
@@ -161,10 +168,38 @@ describe('TCK-2580 — le corps envoyé, lu sur la requête', () => {
       customer_id: 269,
       total_amount: 250000,
       start_date: '2026-12-01',
+      // TCK-3892 — les 12 mois renouvelables sont ceux que l'écran montrait ; le revenu laissé vide ne part pas.
+      term_months: 12,
+      renewable: true,
       notes: 'Elle confirme après la visite.',
     });
     // Succès : la réservation créée s'ouvre.
     await waitFor(() => expect(pousser).toHaveBeenCalledWith('/app/bookings/901'));
+  });
+
+  it('TCK-3892 — 6 mois non renouvelables et un revenu : ils partent, et le bail repris finit au bout de 6 mois', async () => {
+    const user = userEvent.setup();
+    monter(<SaisirUneDemande open onOpenChange={() => {}} client={BINETA} bien={{ id: 40 }} />);
+    const d = await feuille();
+    const duree = await within(d).findByLabelText(/^Durée proposée/);
+    expect(duree).toHaveValue('12');
+    expect(within(d).getByLabelText('Renouvelable')).toBeChecked();
+    await user.type(within(d).getByLabelText(/Date d’entrée/), '2026-12-01');
+    await user.clear(duree);
+    await user.click(within(d).getByLabelText('Renouvelable'));
+    await user.type(within(d).getByLabelText(/^Revenu du candidat/), '900000');
+
+    // Vide, la durée ne part pas en silence : l'API écrirait 12 mois.
+    await user.click(within(d).getByRole('button', { name: 'Enregistrer la candidature' }));
+    expect(await within(d).findByText('Indiquez une durée de 1 à 120 mois.')).toBeInTheDocument();
+    expect(envois).toHaveLength(0);
+
+    await user.type(duree, '6');
+    await user.click(within(d).getByRole('button', { name: 'Enregistrer la candidature' }));
+    await waitFor(() => expect(envois).toHaveLength(1));
+    const corps = envois[0]!.corps;
+    expect(corps).toMatchObject({ term_months: 6, renewable: false, declared_monthly_income: 900000 });
+    expect(termesDuBailRepris(corps as unknown as Booking).end_date).toBe('2027-05-31');
   });
 
   it('AC2 — offre de 85 M sur 95 M affichés : « −10,5 % », et le montant libre part tel quel', async () => {
@@ -189,6 +224,45 @@ describe('TCK-2580 — le corps envoyé, lu sur la requête', () => {
     expect(envois[0]!.corps).not.toHaveProperty('start_date');
     // `onSuccess` remplace l'ouverture de la réservation (la suite d'une visite, TCK-2581).
     await waitFor(() => expect(apres).toHaveBeenCalledWith(expect.objectContaining({ id: 901 })));
+    expect(pousser).not.toHaveBeenCalled();
+  });
+
+  it('séjour : client, dates, personnes ; le devis du tunnel s’affiche et aucun montant ne part', async () => {
+    const user = userEvent.setup();
+    monter(<SaisirUneDemande open onOpenChange={() => {}} client={BINETA} bien={{ id: 42 }} />);
+    const d = await feuille();
+    const bouton = await within(d).findByRole('button', { name: 'Enregistrer le séjour' });
+    await user.type(within(d).getByLabelText(/^Arrivée/), '2027-12-04');
+    await user.type(within(d).getByLabelText(/^Départ/), '2027-12-04');
+    await user.click(bouton);
+    expect(await within(d).findByText('Indiquez un départ après l’arrivée.')).toBeInTheDocument();
+    expect(envois).toHaveLength(0);
+
+    await user.clear(within(d).getByLabelText(/^Départ/));
+    await user.type(within(d).getByLabelText(/^Départ/), '2027-12-07');
+    await user.clear(within(d).getByLabelText(/^Personnes/));
+    await user.type(within(d).getByLabelText(/^Personnes/), '3');
+    // 3 nuits à 55 000 : 165 000, dont 30 % d'acompte.
+    const devis = d.querySelector('[data-slot="devis-du-sejour"]')?.textContent?.replace(/\s/g, '');
+    expect(devis).toContain('165000FCFApour3nuits');
+    expect(devis).toContain('Acompte30%:49500FCFA');
+    await user.click(bouton);
+
+    await waitFor(() => expect(envois).toHaveLength(1));
+    expect(envois[0]!.corps).toEqual({ kind: 'stay', property_id: 42, customer_id: 269, start_date: '2027-12-04', end_date: '2027-12-07', guests: 3 });
+    await waitFor(() => expect(pousser).toHaveBeenCalledWith('/app/bookings/901'));
+  });
+
+  it('séjour : des nuits déjà prises se disent sous « Départ », en texte du front', async () => {
+    const user = userEvent.setup();
+    reponseDuPost = { status: 422, corps: { code: 'booking.dates_overlap', message: '…' } };
+    monter(<SaisirUneDemande open onOpenChange={() => {}} client={BINETA} bien={{ id: 42 }} />);
+    const d = await feuille();
+    await user.type(await within(d).findByLabelText(/^Arrivée/), '2027-12-04');
+    await user.type(within(d).getByLabelText(/^Départ/), '2027-12-07');
+    await user.click(within(d).getByRole('button', { name: 'Enregistrer le séjour' }));
+    const alerte = await within(d).findByText(/est déjà réservée/);
+    expect(alerte.parentElement).toHaveTextContent('Départ');
     expect(pousser).not.toHaveBeenCalled();
   });
 
@@ -266,8 +340,7 @@ describe('TCK-2580 — l’entrée, au personnel seulement (AC4)', () => {
         <EntreeSaisieDemande variante="fiche" client={BINETA} />
       </>,
     );
-    expect(screen.getByRole('button', { name: 'Saisir une demande' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Saisir une candidature ou une offre' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Saisir une demande' })).toHaveLength(2);
   });
 
   it('le bailleur ne l’a ni sur la page Réservations ni sur la fiche client (DOM)', () => {
@@ -285,7 +358,7 @@ describe('TCK-2580 — l’entrée, au personnel seulement (AC4)', () => {
   it('fermée, la feuille rend le focus au bouton qui l’a ouverte', async () => {
     const user = userEvent.setup();
     monter(<EntreeSaisieDemande variante="fiche" client={BINETA} />);
-    const bouton = screen.getByRole('button', { name: 'Saisir une candidature ou une offre' });
+    const bouton = screen.getByRole('button', { name: 'Saisir une demande' });
     await user.click(bouton);
     const d = await feuille();
     await user.click(within(d).getByRole('button', { name: 'Fermer' }));

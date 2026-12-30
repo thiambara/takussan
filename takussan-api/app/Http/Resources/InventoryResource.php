@@ -7,6 +7,7 @@ use App\Http\Resources\Bases\BaseResource;
 use App\Models\Inventory;
 use App\Models\User;
 use App\Services\Inventory\GestesDeLEtatDesLieux;
+use App\Services\Inventory\IdentiteDesPieces;
 use App\Services\Inventory\InventoryRetention;
 use App\Services\Inventory\InventorySignatureService;
 use App\Services\Lease\LandlordSignatory;
@@ -44,7 +45,7 @@ class InventoryResource extends BaseResource
             'conducted_at' => $this->iso($this->conducted_at),
             'status' => $this->status?->value,
             'general_condition' => $this->general_condition?->value,
-            'rooms' => $this->viewer !== null ? $this->roomsWithEntryThumbnails() : $this->rooms,
+            'rooms' => $this->viewer !== null ? $this->roomsWithEntryThumbnails() : $this->pieces(),
             'notes' => $this->notes,
             // TCK-2646 — pour une sortie, l'entrée signée qu'elle reprend ; et la somme des retenues
             // proposées par ses éléments (nulle pour une entrée).
@@ -82,13 +83,18 @@ class InventoryResource extends BaseResource
             'pdf_sent_to' => $this->when($this->viewer !== null, fn (): array => $this->pdfSentTo()),
             'traceability_hash' => $this->traceability_hash,
             'room_photos' => $this->whenLoaded('media', fn () => $this->roomPhotos()),
+            // P367.01 — ce que le signataire renvoie avec son accord (`expected_version`).
+            'content_version' => $this->when(
+                $this->viewer !== null && $this->signatures !== null,
+                fn () => $this->signatures->versionALire($this->resource),
+            ),
             'can_sign_as' => $this->when(
                 $this->viewer !== null && $this->signatures !== null,
-                fn () => $this->canSignAs(),
+                fn () => $this->droits(['roles' => $this->canSignAs()])['roles'],
             ),
             // P189.02 (TCK-1869), TCK-3011 (ADR-0139) — chaque geste que l'API accepterait maintenant, policy et
             // état compris : l'écran les jugeait sur le statut (puis sur `update && status`).
-            'abilities' => $this->when($this->viewer !== null, fn (): array => app(GestesDeLEtatDesLieux::class)->pour($this->viewer, $this->resource)),
+            'abilities' => $this->when($this->viewer !== null, fn (): array => $this->droits(app(GestesDeLEtatDesLieux::class)->pour($this->viewer, $this->resource), lecteur: $this->viewer)),
             // TCK-2648 — les parties et les signataires NOMMÉS, sous `show` seulement (chargés par le
             // contrôleur) : un id et un nom, jamais un téléphone ni un e-mail.
             'tenant' => $this->when($this->viewer !== null, fn (): ?array => $this->tenant === null ? null : [
@@ -114,6 +120,8 @@ class InventoryResource extends BaseResource
                 'id' => $this->property->id,
                 'title' => $this->property->title,
                 'slug' => $this->property->slug,
+                // TCK-4064 (P364.04) — au détail seul : faux, le lien mènerait à une page introuvable.
+                ...($this->property->publicPageFlag() !== null ? ['has_public_page' => $this->property->publicPageFlag()] : []),
             ] : null),
             'lease' => $this->whenLoaded('lease', fn () => $this->lease ? [
                 'id' => $this->lease->id,
@@ -171,7 +179,7 @@ class InventoryResource extends BaseResource
      */
     private function roomsWithEntryThumbnails(): ?array
     {
-        $rooms = $this->rooms;
+        $rooms = $this->pieces();
         if (! is_array($rooms) || $this->entry_inventory_id === null) {
             return $rooms;
         }
@@ -267,36 +275,49 @@ class InventoryResource extends BaseResource
      * TCK-2088 (P180.02) — `preview_url` sert la `preview` (600 px) à la grille, `url` l'original au
      * clic ; tant que la file n'a pas produit la `preview`, `preview_url` est l'original.
      *
-     * @return list<array{room_name: string, photos: list<array{id: int, url: string, preview_url: string, room_name: string}>}>
+     * TCK-3812 — par identifiant de pièce : la photo d'une pièce ou d'un élément renommés sort sous le nom
+     * d'aujourd'hui. `room_id` est nul pour le groupe d'une pièce disparue, qui garde le nom de la photo.
+     *
+     * @return list<array{room_id: ?string, room_name: string, photos: list<array<string, mixed>>}>
      */
     private function roomPhotos(): array
     {
         $access = app(PrivateMediaAccess::class);
+        $rooms = IdentiteDesPieces::completer($this->rooms);
         $groups = [];
-        foreach ($this->rooms ?? [] as $room) {
+        foreach ($rooms as $room) {
             if (is_array($room) && is_string($room['name'] ?? null)) {
-                $groups[$room['name']] = [];
+                $groups[$room['id']] = ['room_id' => $room['id'], 'room_name' => $room['name'], 'photos' => []];
             }
         }
 
         foreach ($this->media->where('collection_name', 'room_photos')->sortBy('id') as $media) {
-            $name = (string) $media->getCustomProperty('room_name');
+            [$room, $element] = IdentiteDesPieces::deLaPhoto($rooms, $media);
+            $name = (string) ($room['name'] ?? $media->getCustomProperty('room_name'));
+            $cle = $room['id'] ?? "\0".$name;
+            $groups[$cle] ??= ['room_id' => null, 'room_name' => $name, 'photos' => []];
             $url = $access->signedUrl($media);
-            $groups[$name][] = [
+            $groups[$cle]['photos'][] = [
                 'id' => (int) $media->id,
                 'url' => $url,
                 'preview_url' => $access->signedConversionUrl($media, 'preview') ?? $url,
                 'room_name' => $name,
                 // TCK-2646 — l'élément photographié, nul pour une vue de la pièce.
-                'element_label' => $media->getCustomProperty('element_label'),
+                'element_label' => $element['label'] ?? $media->getCustomProperty('element_label'),
+                'element_id' => $element['id'] ?? $media->getCustomProperty('element_id'),
             ];
         }
 
-        $out = [];
-        foreach ($groups as $name => $photos) {
-            $out[] = ['room_name' => (string) $name, 'photos' => $photos];
-        }
+        return array_values($groups);
+    }
 
-        return $out;
+    /**
+     * Les pièces, avec leur identifiant : celui qu'elles portent, ou celui déduit du nom (rien n'est écrit).
+     *
+     * @return array<int, mixed>|null
+     */
+    private function pieces(): ?array
+    {
+        return is_array($this->rooms) ? IdentiteDesPieces::completer($this->rooms) : $this->rooms;
     }
 }

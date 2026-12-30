@@ -25,6 +25,9 @@ import { cn } from '@/lib/utils';
 /** Les événements dont la phrase porte l'avant → après quand un seul champ a changé. */
 const AVEC_CHANGEMENT = new Set(['super_admin_setting_updated', 'super_admin_feature_flag_updated']);
 
+/** Les événements dont le champ changé est la clé d'un réglage, de la plateforme ou d'une agence (TCK-3379). */
+const REGLAGES = new Set(['super_admin_setting_updated', 'agency_setting_updated']);
+
 /** Le libellé traduit d'un événement : le journal d'agence, puis celui de la console, puis les alertes, puis la clé. */
 export function useLibelleDEvenement() {
   const tAgence = useTranslations('admin.audit.events');
@@ -108,7 +111,7 @@ export function useLibelleDeChamp() {
   const t = useTranslations('superAdmin.journal.champs');
   const reglage = useLibelleDeReglage();
   return (activite: ActiviteNommee, champ: string) => {
-    if (activite.subject?.type === 'platform_setting' || activite.event === 'super_admin_setting_updated') return reglage(champ);
+    if (activite.subject?.type === 'platform_setting' || (activite.event !== null && REGLAGES.has(activite.event))) return reglage(champ);
     return t.has(champ) ? t(champ) : champ;
   };
 }

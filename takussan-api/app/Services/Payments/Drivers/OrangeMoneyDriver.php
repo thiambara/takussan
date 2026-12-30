@@ -7,6 +7,7 @@ use App\Models\Integration;
 use App\Services\Payments\Dto\CheckoutSession;
 use App\Services\Payments\Dto\PaymentEvent;
 use App\Services\Payments\Dto\PaymentStatus;
+use App\Services\Webhooks\CorpsDeWebhook;
 use App\Support\Logging\ProviderResponseContext;
 use App\Support\Logging\SafeExceptionContext;
 use Closure;
@@ -129,6 +130,12 @@ class OrangeMoneyDriver implements PaymentDriverContract
         return new PaymentStatus($status, $externalId, is_array($data) ? $data : []);
     }
 
+    /** Ce fournisseur n'offre pas de fermer une session ouverte (ADR-0160, point 7). */
+    public function expire(string $externalId): bool
+    {
+        return false;
+    }
+
     public function handleWebhook(Request $request): PaymentEvent
     {
         $secret = $this->credential('webhook_secret');
@@ -136,6 +143,7 @@ class OrangeMoneyDriver implements PaymentDriverContract
 
         $expected = hash_hmac('sha256', $request->getContent(), $secret);
         abort_code_unless($signature !== '' && hash_equals($expected, $signature), 401, 'webhook.signature_invalid');
+        CorpsDeWebhook::exigerLisible($request);
 
         $payload = $request->all();
         $transactionId = (string) ($payload['pay_token'] ?? $payload['txnid'] ?? '');

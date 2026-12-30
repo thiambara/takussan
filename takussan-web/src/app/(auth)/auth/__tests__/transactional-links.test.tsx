@@ -1,26 +1,15 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import VerifyEmailHashPage from '../verify-email/[id]/[hash]/page';
 import ResetPasswordPage from '../reset-password/page';
 import { FormulaireDeConnexion as LoginPage } from '../login/FormulaireDeConnexion';
-// TCK-286 — `withIntl` pour les pages CLIENT ; `mockTraductionsServeur` pour la page de
-// vérification, qui est un composant serveur : `getTranslations` y résout la locale via
-// `next/headers`, absent sous jsdom. Les assertions sont inchangées.
 import { withIntl } from '@/test/intl';
 import { ApiError } from '@/lib/api';
 
 const apiRequestMock = vi.fn();
-const getTokenMock = vi.fn();
 const resetPasswordMock = vi.fn();
 const pushMock = vi.fn();
 let searchParams = new URLSearchParams();
-
-vi.mock('next-intl/server', async () => (await import('@/test/intl')).mockTraductionsServeur());
-
-vi.mock('@/lib/session', () => ({
-  getToken: () => getTokenMock(),
-}));
 
 // La VRAIE `ApiError` (TCK-3008) : l'écran lit `codeMetier` et `proseServeur`, qu'une classe
 // recopiée ici n'avait pas — le test restait sur une forme que l'API ne lève plus.
@@ -48,50 +37,9 @@ vi.mock('next/navigation', () => ({
 describe('transactional auth links', () => {
   beforeEach(() => {
     apiRequestMock.mockReset();
-    getTokenMock.mockReset();
     resetPasswordMock.mockReset();
     pushMock.mockReset();
     searchParams = new URLSearchParams();
-  });
-
-  it('consumes the frontend email verification link through the signed API path', async () => {
-    getTokenMock.mockResolvedValue('token-123');
-    apiRequestMock.mockResolvedValue({ message: 'Email verified successfully.' });
-
-    render(
-      await VerifyEmailHashPage({
-        params: Promise.resolve({ id: '42', hash: 'abc123' }),
-        searchParams: Promise.resolve({
-          expires: '1778246400',
-          signature: 'signed',
-        }),
-      }),
-    );
-
-    expect(apiRequestMock).toHaveBeenCalledWith(
-      '/api/auth/verify-email/42/abc123?expires=1778246400&signature=signed',
-      { token: 'token-123' },
-    );
-    expect(screen.getByText('Adresse email vérifiée')).toBeInTheDocument();
-  });
-
-  it('TCK-624 — sans session, le lien se vérifie quand même et propose de se connecter', async () => {
-    getTokenMock.mockResolvedValue(undefined);
-    apiRequestMock.mockResolvedValue({ message: 'Email verified successfully.' });
-
-    render(
-      await VerifyEmailHashPage({
-        params: Promise.resolve({ id: '42', hash: 'abc123' }),
-        searchParams: Promise.resolve({ expires: '1778246400', signature: 'signed' }),
-      }),
-    );
-
-    expect(apiRequestMock).toHaveBeenCalledWith(
-      '/api/auth/verify-email/42/abc123?expires=1778246400&signature=signed',
-      {},
-    );
-    expect(screen.getByText('Adresse email vérifiée')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Se connecter' })).toHaveAttribute('href', '/auth/login');
   });
 
   it('submits a reset link and redirects to the login success message', async () => {
@@ -143,6 +91,34 @@ describe('transactional auth links', () => {
     expect(await screen.findByText(attendu)).toBeInTheDocument();
     if (attendu !== message) expect(screen.queryByText(message)).not.toBeInTheDocument();
     expect(pushMock).not.toHaveBeenCalled();
+  });
+
+  // P340.05 (TCK-3946) — le lien mort ne se découvre qu'au refus : l'écran mène alors à un nouveau lien. Un lien
+  // d'activation garde l'écran d'aujourd'hui : un lien ordinaire perdrait `activation=1`.
+  it.each([
+    ['lien ordinaire mort', '', 'password_reset.invalid_link', true],
+    ['un autre refus', '', 'un.code_inconnu', false],
+    ['lien d’activation mort', '&activation=1', 'password_reset.invalid_link', false],
+  ])('%s : le formulaire cède la place à « Demander un nouveau lien » seulement pour un lien ordinaire mort', async (_cas, suite, code, remplace) => {
+    const user = userEvent.setup();
+    searchParams = new URLSearchParams(`token=reset-token&email=astou%40example.com${suite}`);
+    resetPasswordMock.mockRejectedValue(new ApiError(422, { code, message: 'Refus de l’API.' }));
+
+    render(withIntl(<ResetPasswordPage />));
+    // Rien n'est vérifié à l'ouverture : le formulaire est là, et aucun appel n'est parti.
+    expect(resetPasswordMock).not.toHaveBeenCalled();
+    await user.type(screen.getByLabelText('Nouveau mot de passe'), 'newpassword123');
+    await user.type(screen.getByLabelText('Confirmer le mot de passe'), 'newpassword123');
+    await user.click(screen.getByRole('button', { name: 'Définir le nouveau mot de passe' }));
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    if (remplace) {
+      expect(screen.getByRole('link', { name: 'Demander un nouveau lien' })).toHaveAttribute('href', '/auth/forgot-password');
+      expect(screen.queryByLabelText('Nouveau mot de passe')).not.toBeInTheDocument();
+    } else {
+      expect(screen.getByLabelText('Nouveau mot de passe')).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Demander un nouveau lien' })).not.toBeInTheDocument();
+    }
   });
 
   // TCK-781 (P15.07, P13.09) — le lien d'activation du gérant provisionné porte `activation=1` :

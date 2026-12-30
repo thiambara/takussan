@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Check, Pencil, Phone, Trash2, TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
@@ -11,25 +11,16 @@ import { Cocher, GESTE, GESTE_CONTOUR } from '@/components/journee/pieces';
 import { Button } from '@/components/ui/button';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { Input } from '@/components/ui/input';
+import { useFocusDemande } from '@/hooks/useFocusDemande';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { echeanceDuReport, type Report } from '@/lib/journee/journee';
-import { useModifierTache, useSupprimerTache, type ModificationDeTache, type TacheDeLaPage } from '@/lib/queries/taches';
+import { useModifierTache, useNonLecteursDeLaFiche, useSupprimerTache, type ModificationDeTache, type TacheDeLaPage } from '@/lib/queries/taches';
 import { echeanceDeLaDate, estFaite } from '@/lib/taches/taches';
 import type { AgencyStaffMember } from '@/types/agent-crm';
 import { cn } from '@/lib/utils';
 import { ChoixDansUneListe } from './ChoixDansUneListe';
 import { prenomDe, useEcheanceEnClair } from './LigneDeTache';
-
-/** Qui peut modifier une tâche : son assigné ou son créateur (`TaskPolicy::update`). */
-export function peutModifier(tache: Pick<TacheDeLaPage, 'assignee' | 'creator'>, moi: number | null): boolean {
-  return moi !== null && (tache.assignee?.id === moi || tache.creator?.id === moi);
-}
-
-/** « Supprimer » n'est offert qu'au créateur (`TaskPolicy::delete`). */
-export function peutSupprimer(tache: Pick<TacheDeLaPage, 'creator'>, moi: number | null): boolean {
-  return moi !== null && tache.creator?.id === moi;
-}
 
 const lienDeLaCible = (c: NonNullable<TacheDeLaPage['taskable']>) => (c.type === 'customer' ? `/app/customers/${c.id}` : `/app/properties/${c.id}`);
 
@@ -53,19 +44,26 @@ interface FicheDeTacheProps {
  */
 export function FicheDeTache({ tache, maintenant, moi, membres, onModifiee, onSupprimee, enEdition = false }: FicheDeTacheProps) {
   const t = useTranslations('taches.fiche');
+  const tLecture = useTranslations('taches.lecture');
   const f = useFormatteurs();
   const messageErreur = useMessageErreurApi();
   const echeanceEnClair = useEcheanceEnClair();
   const idAssigne = useId();
   const modifier = useModifierTache();
   const supprimer = useSupprimerTache();
-  const [titre, setTitre] = useState<string | null>(enEdition && peutModifier(tache, moi) ? tache.title : null);
+  const [titre, setTitre] = useState<string | null>(enEdition && tache.abilities?.update === true ? tache.title : null);
   const [choisir, setChoisir] = useState(false);
   const [date, setDate] = useState('');
   const [confirmer, setConfirmer] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
+  // P306.05 — ce qui se ferme rend le focus au bouton qui l'a ouvert.
+  const crayon = useRef<HTMLButtonElement>(null);
+  const boutonSupprimer = useRef<HTMLButtonElement>(null);
+  const boutonAnnuler = useRef<HTMLButtonElement>(null);
+  const demanderLeFocus = useFocusDemande();
 
-  const modifiable = peutModifier(tache, moi);
+  // P257.05 (ADR-0139) — les gestes sont ceux que l'API sert : le remplaçant d'un absent modifie sa tâche.
+  const modifiable = tache.abilities?.update === true;
   const faite = estFaite(tache);
   const { texte, retard } = echeanceEnClair(tache, maintenant);
   const cible = tache.taskable;
@@ -88,6 +86,8 @@ export function FicheDeTache({ tache, maintenant, moi, membres, onModifiee, onSu
 
   const reporter = (r: Report) => envoyer({ due_at: echeanceDuReport(r, maintenant) });
 
+  // TCK-3701 — la personne qui ne lit pas la fiche se voit au moment de choisir.
+  const nonLecteurs = useNonLecteursDeLaFiche(modifiable && cible?.type === 'customer' ? cible.id : null);
   // L'assigné courant, puis le personnel ; « Moi » toujours, même quand la liste est refusée.
   const choix = [
     ...(moi !== null ? [{ id: moi, name: t('moi') }] : []),
@@ -119,18 +119,24 @@ export function FicheDeTache({ tache, maintenant, moi, membres, onModifiee, onSu
             onSubmit={(e) => {
               e.preventDefault();
               const propre = titre.trim();
-              if (propre && propre !== tache.title) envoyer({ title: propre }, () => setTitre(null));
-              else setTitre(null);
+              const depuis = document.activeElement;
+              const fermer = () => {
+                setTitre(null);
+                demanderLeFocus(() => crayon.current, depuis);
+              };
+              if (propre && propre !== tache.title) envoyer({ title: propre }, fermer);
+              else fermer();
             }}
           >
-            <Input profil="phrase" placeholder={t('titreExemple')} ref={(champ) => champ?.focus()} value={titre} onChange={(e) => setTitre(e.target.value)} aria-label={t('titre')} maxLength={255} />
-            <Button type="submit" size="sm" disabled={!titre.trim() || modifier.isPending}>
+            <Input profil="phrase" placeholder={t('titreExemple')} ref={(champ) => champ?.focus()} value={titre} onChange={(e) => setTitre(e.target.value)} aria-label={t('titre')} maxLength={255} readOnly={modifier.isPending} />
+            <Button type="submit" size="sm" disabled={!titre.trim()} enAttente={modifier.isPending}>
               {t('enregistrer')}
             </Button>
           </form>
         )}
         {modifiable && titre === null ? (
           <button
+            ref={crayon}
             type="button"
             aria-label={t('modifierLeTitre')}
             onClick={() => setTitre(tache.title)}
@@ -199,7 +205,7 @@ export function FicheDeTache({ tache, maintenant, moi, membres, onModifiee, onSu
                 className="ml-auto w-auto max-w-full border-transparent bg-transparent shadow-none"
                 valeur={tache.assignee ? String(tache.assignee.id) : ''}
                 disabled={modifier.isPending}
-                options={[...(tache.assignee ? [] : [{ value: '', label: t('personne') }]), ...choix.map((m) => ({ value: String(m.id), label: m.name }))]}
+                options={[...(tache.assignee ? [] : [{ value: '', label: t('personne') }]), ...choix.map((m) => ({ value: String(m.id), label: nonLecteurs.has(m.id) ? tLecture('option', { nom: m.name }) : m.name }))]}
                 onChange={(v) => {
                   const id = Number.parseInt(v, 10);
                   if (Number.isInteger(id)) envoyer({ assigned_to_id: id });
@@ -208,6 +214,11 @@ export function FicheDeTache({ tache, maintenant, moi, membres, onModifiee, onSu
             ) : (
               <span id={idAssigne}>{tache.assignee ? (tache.assignee.id === moi ? t('moi') : tache.assignee.name) : t('personne')}</span>
             )}
+            {tache.assignee && nonLecteurs.has(tache.assignee.id) ? (
+              <p role="status" className="pb-1 text-ui text-muted-foreground">
+                {tLecture('note')}
+              </p>
+            ) : null}
           </dd>
         </div>
         {tache.created_at ? (
@@ -246,13 +257,13 @@ export function FicheDeTache({ tache, maintenant, moi, membres, onModifiee, onSu
         </p>
       ) : null}
 
-      {peutSupprimer(tache, moi) ? (
+      {tache.abilities?.delete === true ? (
         confirmer ? (
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <Button
               type="button"
               variant="destructive"
-              disabled={supprimer.isPending}
+              enAttente={supprimer.isPending}
               onClick={() =>
                 supprimer.mutate(
                   { id: tache.id },
@@ -262,14 +273,26 @@ export function FicheDeTache({ tache, maintenant, moi, membres, onModifiee, onSu
             >
               {t('confirmerSuppression')}
             </Button>
-            <Button type="button" variant="ghost" onClick={() => setConfirmer(false)}>
+            <Button
+              ref={boutonAnnuler}
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                setConfirmer(false);
+                demanderLeFocus(() => boutonSupprimer.current, boutonAnnuler.current);
+              }}
+            >
               {t('annuler')}
             </Button>
           </div>
         ) : (
           <button
+            ref={boutonSupprimer}
             type="button"
-            onClick={() => setConfirmer(true)}
+            onClick={() => {
+              setConfirmer(true);
+              demanderLeFocus(() => boutonAnnuler.current, boutonSupprimer.current);
+            }}
             className="mt-3 flex h-11 items-center gap-2 rounded-md text-corps font-medium text-destructive outline-none focus-visible:ring-3 focus-visible:ring-ring"
           >
             <Trash2 className="size-4" strokeWidth={1.75} aria-hidden="true" />
@@ -282,13 +305,13 @@ export function FicheDeTache({ tache, maintenant, moi, membres, onModifiee, onSu
 }
 
 /** Le pied de la feuille : « Marquer faite » (ou « Rouvrir »). */
-export function PiedDeFicheDeTache({ tache, moi, onModifiee }: { readonly tache: TacheDeLaPage; readonly moi: number | null; readonly onModifiee: (t: TacheDeLaPage) => void }) {
+export function PiedDeFicheDeTache({ tache, onModifiee }: { readonly tache: TacheDeLaPage; readonly onModifiee: (t: TacheDeLaPage) => void }) {
   const t = useTranslations('taches.fiche');
   const messageErreur = useMessageErreurApi();
   const modifier = useModifierTache();
   const [erreur, setErreur] = useState<string | null>(null);
   const faite = estFaite(tache);
-  if (!peutModifier(tache, moi)) return null;
+  if (tache.abilities?.update !== true) return null;
   return (
     <div className="w-full">
       {erreur ? (

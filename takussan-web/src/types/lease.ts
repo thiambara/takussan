@@ -3,7 +3,9 @@
  * Aligned with `docs/models-spec.md#14-lease-`, `#15-leasepayment-`, `#27-guarantor-`.
  */
 
-import type { BookingStatus } from '@/types/booking';
+import type { AgencySuspension } from '@/types/agency-suspension';
+import type { BookingStatus, CustomerReach } from '@/types/booking';
+import type { VisiteAVenir } from '@/types/demande-ouverte';
 
 export type LeaseStatus =
   | 'draft'
@@ -27,6 +29,8 @@ export type LeasePaymentType =
   | 'deposit'
   | 'deposit_refund'
   | 'regularization'
+  // TCK-4062 — une part du prix d'une vente.
+  | 'sale_price'
   | 'penalty';
 
 // TCK-593 — les valeurs de `PaymentStatus` côté API, à l'identique (`partial` n'y a jamais
@@ -82,20 +86,25 @@ export type Lease = {
    */
   late_fee_percent?: number | null;
   late_fee_grace_days?: number | null;
-  terms: string | null;
-  special_conditions: string | null;
-  guarantor_id: number | null;
+  /** TCK-3552 — les clauses du contrat ; rendues par le détail seul (`GET /api/leases/{id}`). */
+  terms?: string | null;
+  special_conditions?: string | null;
   signed_at: string | null;
   terminated_at: string | null;
-  termination_reason: string | null;
   // TCK-090 — early-termination workflow snapshot. Always present on the
   // resource (the columns exist; null when no request is open).
   early_termination_requested_at?: string | null;
   early_termination_requested_by?: number | null;
+  /** TCK-3902 — la partie qui a demandé la rupture ; `null` sur une demande ancienne sans auteur ; détail seul. */
+  early_termination_requested_by_party?: 'tenant' | 'landlord' | 'agency' | 'platform' | null;
   early_termination_effective_date?: string | null;
   early_termination_penalty_amount?: number | null;
   /** P98.05 — mois que la résiliation exécutera (figés sur le bail, sinon le réglage) ; détail seul. */
   early_termination_penalty_months?: number;
+  /** TCK-3863 — faux sans date de fin : aucune indemnité, seul le préavis ; détail seul. */
+  early_termination_penalty_applies?: boolean;
+  /** P355.02 — l'agence a renoncé à l'indemnité : elle n'est plus due. */
+  early_termination_penalty_waived_at?: string | null;
   early_termination_reason?: string | null;
   early_termination_invoice_id?: number | null;
   notice_period_days?: number | null;
@@ -109,17 +118,21 @@ export type Lease = {
   can_request_signature?: boolean;
   /** La voie papier : gestionnaire ET signataire possible pour le bailleur (`leases.sign`). */
   can_activate_on_paper?: boolean;
+  /** TCK-3783 (P327.09) — ce qui empêche de conclure ce brouillon (bien archivé ou vendu), à qui le gère ; `null` : rien. */
+  readonly conclusion_refusal?: 'lease.property_closed' | null;
   /**
    * P152.02 — les quatre gestes que `LeasePolicy` juge par capacité, jugés par l'API pour
    * l'utilisateur courant. Rendus par le détail seul ; absents, rien n'est offert.
    */
   abilities?: LeaseAbilities;
+  /** TCK-3617 — l'agence du bail est suspendue, dit au tiers (locataire). */
+  agency_suspension?: AgencySuspension | null;
   /**
    * TCK-2764 — la candidature d'où le bail est tiré et son statut, au seul lecteur qui peut abandonner
    * (détail) ; `null` quand le bail n'est tiré d'aucune réservation. Le dialogue d'abandon propose de
    * la fermer par son propre geste.
    */
-  origin_booking?: { readonly id: number; readonly status: BookingStatus } | null;
+  origin_booking?: { readonly id: number; readonly status: BookingStatus; readonly customer_reach?: CustomerReach | null } | null;
   /**
    * TCK-2764 r1, puis 4a — un état des lieux ENGAGÉ existe sur le brouillon (envoyé en signature, signé,
    * contesté, ou portant une signature) : l'API refuse l'abandon (`lease.abandon_has_inventory`). Un état
@@ -144,8 +157,38 @@ export type Lease = {
   documents_count?: number;
   /** TCK-2906 — `include=historyCount` : les entrées de l'onglet « Historique » ; absent pour qui ne le lit pas. */
   history_count?: number;
+  /** TCK-3756 (ADR-0152) — ce qui était réglé avant Takussan ; `rent_settled_until` est le premier jour du dernier mois réglé. Détail seul. */
+  settlement?: SettlementDuBail | null;
+  /** La question que l'envoi en signature et l'activation attendent ; `null` quand le bail ne commence pas dans le passé. */
+  settlement_question?: QuestionDeReprise | null;
+  /** TCK-4062 (ADR-0174) — l'argent d'une vente : prix, versé (acompte compris), reste, et ce qu'une saisie peut encore porter ; `null` hors d'une vente. Détail seul. */
+  sale_settlement?: { readonly price: number; readonly received: number; readonly remaining: number; readonly recordable: number } | null;
+  /** TCK-3758 (ADR-0152) — les mois signalés sans loyer (`AAAA-MM`), à qui peut les émettre. Détail seul. */
+  missing_rent_months?: readonly string[];
   created_at: string;
-  updated_at: string;
+};
+
+export type SettlementDuBail = {
+  readonly rent_settled_until: string | null;
+  readonly deposit_settled: boolean;
+  readonly arrears_rent: number | null;
+  readonly declared_at: string | null;
+};
+
+export type QuestionDeReprise = {
+  /** Du mois de début au dernier mois payable d'avance (`AAAA-MM`). */
+  readonly months: { readonly from: string; readonly to: string };
+  /** Faux sans caution, et sur un renouvellement : la caution vit sur le bail d'origine. */
+  readonly deposit: boolean;
+  /** Déjà répondu à un envoi précédent. */
+  readonly declared: boolean;
+};
+
+/** Le corps envoyé : `none`, ou le dernier mois réglé (`AAAA-MM`). */
+export type DeclarationDeReprise = {
+  readonly rent_settled_until: string;
+  readonly deposit_settled?: boolean;
+  readonly arrears_rent?: number;
 };
 
 /** TCK-2906 — `maintenance_summary` du bail et du bien : total, ouvertes, la dernière ouverte (`status` : la valeur de l'enum). */
@@ -186,10 +229,24 @@ export interface LeaseAbilities {
   readonly request_early_termination: boolean;
   /** TCK-3011 — annuler le préavis : en préavis, avant sa date d'effet, indemnité non payée. */
   readonly cancel_early_termination?: boolean;
+  /** P355.02 — renoncer à l'indemnité de départ encore due. */
+  readonly waive_exit_penalty?: boolean;
+  /** TCK-3536 (P300.01) — le bail court, son bien est encore en ligne, et le lecteur peut le passer « Loué ». */
+  readonly mark_property_rented?: boolean;
+  /** TCK-3610 (P300.09) — la vente est signée, son bien n'est pas encore « Vendu », et le lecteur peut l'y passer. */
+  readonly mark_property_sold?: boolean;
+  /** TCK-4061 — la vente est annulée, son bien est resté « Vendu », et le lecteur peut le remettre en vente. */
+  readonly relist_property?: boolean;
+  /** TCK-4062 — saisir une part du prix d'une vente signée. */
+  readonly record_sale_payment?: boolean;
+  /** TCK-3578 (P304.03) — modifier les termes : un brouillon, par qui gère le bail. */
+  readonly edit_terms?: boolean;
   /** TCK-3011 — poser une ligne (charges, régularisation, pénalité) sur un bail qui court. */
   readonly add_payment?: boolean;
   /** TCK-3011 — générer l'échéancier d'un bail actif dont aucun loyer n'est émis. */
   readonly generate_schedule?: boolean;
+  /** TCK-3758 (ADR-0152) — des mois sont signalés sans loyer (`missing_rent_months`), et le lecteur peut les émettre. */
+  readonly issue_missing_rents?: boolean;
   /** TCK-3011 — envoyer, ou renvoyer, en signature : un brouillon ou un bail qui l'attend. */
   readonly request_signature?: boolean;
   /** TCK-3011 — signer le contrat figé, pour un rôle que le lecteur tient et n'a pas encore signé. */
@@ -221,6 +278,8 @@ export interface LeaseAbilities {
    * Optionnel : absent, rien n'est offert.
    */
   readonly attach_guarantor?: boolean;
+  /** P351.07 (ADR-0049) — le bailleur a activé ce bail sans commission : l'administrateur la complète, une fois. */
+  readonly complete_commission?: boolean;
 }
 
 /**
@@ -255,6 +314,8 @@ export type LeasePayment = {
   lease_id: number;
   payer_id: number;
   collector_id: number | null;
+  /** P351.01 (ADR-0159) — reçu par le bailleur : l'agence ne le détient pas. */
+  received_by_landlord?: boolean;
   amount: number;
   currency: Currency;
   payment_method: LeasePaymentMethod | null;
@@ -296,11 +357,20 @@ export type LeasePayment = {
    * gestion le constate par « Doublon remboursé ». Optionnel : une réponse antérieure ne le porte pas.
    */
   duplicate_refund_pending?: boolean;
+  /** ADR-0159, point 7 — Takussan a encaissé cette somme : l'agence n'a pas de geste. */
+  duplicate_refund_by_platform?: boolean;
+  /** ADR-0159, point 9 — ce qui reste à rendre, un remboursement partiel déduit ; `null` s'il n'y a rien. */
+  duplicate_refund_amount?: number | null;
   /**
    * TCK-2958 (ADR-0128 § 4) — les gestes du lecteur sur l'échéance, jugés par l'API ; rendus par
    * l'échéancier du bail et repris par la carte du fil. Optionnel : une réponse antérieure ne les porte pas.
    */
-  abilities?: { pay: boolean; remind: boolean; record_payment: boolean };
+  abilities?: { pay: boolean; remind: boolean; record_payment: boolean; write_off?: boolean; annul_payment?: boolean; annul_late_fee?: boolean };
+  /**
+   * TCK-3186 (P264.06) — la dernière ouverture du lien de paiement en cours (`null` : aucun lien, ou jamais ouvert).
+   * Rendue par l'échéancier à l'agence seule.
+   */
+  payment_link_opened_at?: string | null;
   notes: string | null;
   created_at: string;
 };
@@ -332,6 +402,14 @@ export type SourceDuDefaut = 'property' | 'agency' | 'platform';
 
 export type DefautDuBail<T = number> = { readonly value: T; readonly source: SourceDuDefaut };
 
+/** TCK-3606 — un séjour confirmé, sans son voyageur : `end_date` est le jour du départ. */
+export interface SejourConfirme {
+  readonly id: number;
+  readonly reference_number: string | null;
+  readonly start_date: string;
+  readonly end_date: string;
+}
+
 /**
  * TCK-2643 — `GET /api/leases/defaults?property_id=` (`App\Services\Lease\LeaseDefaults`). Préremplir
  * n'est pas imposer : le formulaire n'écrit que les champs que l'agent n'a pas touchés. `null` : rien
@@ -349,7 +427,6 @@ export type LeaseDefaults = {
   readonly deposit_amount: DefautDuBail | null;
   readonly advance_months: DefautDuBail | null;
   readonly agency_fee_months: DefautDuBail | null;
-  readonly entry_cost: { readonly total: number } | null;
   readonly payment_day: DefautDuBail;
   readonly late_fee_percent: DefautDuBail;
   readonly late_fee_grace_days: DefautDuBail;
@@ -359,8 +436,29 @@ export type LeaseDefaults = {
   readonly notice_period_days?: DefautDuBail;
   /** TCK-2734 — les candidatures ouvertes du bien, que la création du bail clôturera (ou complétera). */
   readonly open_applications: readonly { readonly id: number; readonly customer_id: number }[];
-  /** Au personnel seul, en INFORMATION : jamais un terme du bail (le bail suit le taux de l'agence). */
+  /** TCK-3540 (P300.07) — les visites à venir que l'appelant peut annuler ; vide pour un renouvellement et une vente. */
+  readonly upcoming_visits?: readonly VisiteAVenir[];
+  /**
+   * ADR-0148 (TCK-3479) — les baux en cours du bien (`active`, `terminating`), ventes exceptées ; `end_date` est la fin
+   * effective (celle du préavis), `null` sans terme. Absent d'une API antérieure.
+   */
+  readonly ongoing_leases?: readonly {
+    readonly id: number;
+    readonly reference_number: string | null;
+    readonly start_date: string;
+    readonly end_date: string | null;
+  }[];
+  /** ADR-0148 (TCK-3610) — la vente déjà signée du bien : une seconde ne prendra pas effet. Absent d'une API antérieure. */
+  readonly active_sales?: readonly { readonly id: number; readonly reference_number: string | null; readonly start_date: string }[];
+  /**
+   * TCK-3606 (P300.03) — les séjours confirmés à venir du bien ; pour un brouillon, ceux que ses dates recouvrent. Vide
+   * pour une vente. Absent d'une API antérieure.
+   */
+  readonly confirmed_stays?: readonly SejourConfirme[];
+  /** À qui fixe la commission seul, et jamais un terme du bail ; il préremplit la commission d'une vente (TCK-3626). */
   readonly agency_commission_rate?: DefautDuBail | null;
+  /** TCK-3867 — l'appelant écrit ce taux : le lien vers le réglage, quand il manque. Servi avec lui. */
+  readonly can_edit_commission_rate?: boolean;
   /** TCK-2832 — l'appelant écrit les réglages de bail de l'agence du bien : l'encart montre « Modifier ». */
   readonly can_edit_agency_settings?: boolean;
 };

@@ -45,7 +45,7 @@ function monter() {
     withIntl(
       <QueryClientProvider client={client}>
         <ToastProvider>
-          <NotificationPreferencesMatrix persona="bailleur" />
+          <NotificationPreferencesMatrix personas={['bailleur']} />
         </ToastProvider>
       </QueryClientProvider>,
     ),

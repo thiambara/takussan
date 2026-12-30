@@ -4,10 +4,12 @@ namespace App\Policies;
 
 use App\Http\Resources\PropertyVisitResource;
 use App\Models\Agency;
+use App\Models\Property;
 use App\Models\PropertyVisit;
 use App\Models\User;
 use App\Rules\PersonnelDeLAgence;
 use App\Services\Membership\MembershipCapabilityResolver;
+use App\Services\Property\BailleurDuBien;
 use App\Services\Property\PrimaryPropertyContact;
 use App\Services\Visit\VisitesLisibles;
 use Illuminate\Database\Eloquent\Model;
@@ -32,27 +34,25 @@ class PropertyVisitPolicy extends BasePolicy
     }
 
     /**
-     * Administrer une visite : les mêmes, **sans le visiteur ni le client**. Un visiteur annule
-     * sa visite par l'endpoint dédié, qui passe par `view`.
+     * Administrer une visite — la déplacer, la clore, l'annuler au nom du bien : {@see self::agitPourLeBien()},
+     * et rien d'autre (TCK-3325, P273.08). Un visiteur annule sa visite par l'endpoint dédié, qui passe par
+     * `view` ; le bailleur à qui l'agence le confie confirme par {@see self::confirm()}.
      */
     public function update(User $user, Model $model): bool
     {
-        if (! $model instanceof PropertyVisit) {
-            return false;
-        }
+        return $model instanceof PropertyVisit && self::agitPourLeBien($user, $model);
+    }
 
-        $property = $model->property;
+    /** TCK-3325 — confirmer, le seul geste que `update` ne couvre pas pour tous : {@see self::peutConfirmer()}. */
+    public function confirm(User $user, PropertyVisit $visit): bool
+    {
+        return self::peutConfirmer($user, $visit);
+    }
 
-        // TCK-587 (ADR-0031 §2, passe 2 N2) — le propriétaire suspendu dans l'agence du bien ne
-        // déplace ni n'annule plus la visite. TCK-590 (passe 3) : sur un bien d'AGENCE, aucun
-        // bailleur, actif ou bloqué, n'écrit plus une visite — `update`, `confirm`, `complete` et
-        // `cancel` passent par `PropertyVisitController::agitPourLeBien`, réservé au personnel.
-        // La branche `landlordWrites` ne décide donc plus que pour un bien sans agence.
-        // Passes 4 et 5 (X1, X1′) — le personnel, comme dans `view` : `personnelActifDe`.
-        return $user->agitEnConsole()
-            || $model->agent_id === $user->id
-            || ($property && $this->landlordWrites($user, $property->user_id, $property->agency_id))
-            || ($property && PersonnelDeLAgence::personnelActifDe($user, $property->agency_id));
+    /** TCK-3325 — le code du refus d'un geste : qui lit la visite apprend qu'il revient à l'agence. */
+    public static function codeDuRefus(User $user, PropertyVisit $visit): string
+    {
+        return $user->can('view', $visit) ? 'visit.staff_only' : 'http.forbidden';
     }
 
     /**
@@ -82,7 +82,7 @@ class PropertyVisitPolicy extends BasePolicy
         }
 
         return $user->agitEnConsole()
-            || PersonnelDeLAgence::personnelActifDe($user, $model->property?->agency_id);
+            || PersonnelDeLAgence::personnelActifDe($user, VisitesLisibles::bien($model)?->agency_id);
     }
 
     /**
@@ -99,7 +99,7 @@ class PropertyVisitPolicy extends BasePolicy
      */
     public static function refusDeLaFicheDepuisLaVisite(User $user, PropertyVisit $visit): ?array
     {
-        $agencyId = $visit->property?->agency_id;
+        $agencyId = VisitesLisibles::bien($visit)?->agency_id;
         // Personnel actif de l'agence du bien, quel que soit l'espace ouvert : sinon, 403. Personnel
         // de cette agence mais sous l'espace d'une autre, la fiche naîtrait ailleurs : 422.
         if ($agencyId === null || ! PrimaryPropertyContact::joignable($user)
@@ -118,13 +118,12 @@ class PropertyVisitPolicy extends BasePolicy
 
     /**
      * P152.04 — GÉRER la visite : confirmer, clore, déclarer manquée, déplacer ou annuler au nom de
-     * ceux qui gèrent le bien, c'est `update` ET {@see agitPourLeBien()}, comme le contrôleur.
-     * TCK-2589 — la règle d'`abilities.manage` du show de visite ET de `upcoming_visits[].manage` de
-     * la fiche client : une seule méthode, pour que les deux ne divergent pas.
+     * ceux qui gèrent le bien, c'est `update`, donc {@see agitPourLeBien()}, comme le contrôleur.
+     * La règle d'`abilities.manage` du show de visite.
      */
     public static function gere(User $user, PropertyVisit $visit): bool
     {
-        return $user->can('update', $visit) && self::agitPourLeBien($user, $visit);
+        return $user->can('update', $visit);
     }
 
     /**
@@ -136,25 +135,24 @@ class PropertyVisitPolicy extends BasePolicy
      *   · **bien d'agence** : le super-admin et le personnel ACTIF de l'agence du bien, rien
      *     d'autre. Le bailleur n'est pas « l'agence » de la contrainte 4 ;
      *   · **bien sans agence** : le super-admin, l'agent de la visite s'il est joignable, et le
-     *     propriétaire (cf. `PrimaryPropertyContact::estProprietaire`).
+     *     propriétaire (cf. `PrimaryPropertyContact::estProprietaire`) ;
+     *   · **bien en corbeille** : la même règle, jugée sur ce bien ; **bien absent** : personne
+     *     (P257.01, ADR-0138, amendement du 2026-12-23).
      *
      * Vérification adverse (M3, puis passe 2 : M7 et écart b) — un bailleur de l'agence annulait
      * ou déplaçait la visite du bien d'un AUTRE bailleur, l'agent parti créateur du bien celle de
-     * « son » bien, et chaque déplacement partait en SMS au visiteur (le relais B2′). Depuis la
-     * fusion de TCK-587, `PropertyVisitPolicy::update` refuse le bailleur tiers ; elle garde le
-     * propriétaire d'un bien d'agence (`landlordWrites`), que cette règle refuse ici (écart b,
-     * décision de la session). Les deux gardes se recouvrent pour le bailleur tiers : l'ablation
-     * de l'une seule laisse le test vert, celle des deux le rougit.
+     * « son » bien, et chaque déplacement partait en SMS au visiteur (le relais B2′). Depuis TCK-3325,
+     * {@see self::update()} est cette règle.
      */
     public static function agitPourLeBien(User $user, PropertyVisit $visit): bool
     {
-        $property = $visit->property;
+        $property = VisitesLisibles::bien($visit);
 
         if ($user->agitEnConsole()) {
             return true;
         }
         if ($property === null) {
-            return $visit->agent_id === $user->id;
+            return false;
         }
         if ($property->agency_id !== null) {
             return PersonnelDeLAgence::personnelActifDe($user, $property->agency_id);
@@ -173,10 +171,10 @@ class PropertyVisitPolicy extends BasePolicy
      */
     public static function peutConfirmer(User $user, PropertyVisit $visit): bool
     {
-        $property = $visit->property;
+        $property = VisitesLisibles::bien($visit);
 
         return self::agitPourLeBien($user, $visit)
-            || ($property !== null && self::bailleurConfirme($user, $property->agency_id, $property->user_id));
+            || ($property !== null && self::bailleurConfirme($user, $property->agency_id, $property->user_id, $property));
     }
 
     /**
@@ -184,10 +182,11 @@ class PropertyVisitPolicy extends BasePolicy
      * désigné par `properties.user_id`, ET {@see bailleurConfirmeDans()} cette agence. Un bien sans
      * agence n'en relève pas : son hôte confirme déjà par {@see agitPourLeBien()}.
      */
-    public static function bailleurConfirme(User $user, mixed $agencyId, mixed $ownerId): bool
+    public static function bailleurConfirme(User $user, mixed $agencyId, mixed $ownerId, Property $bien): bool
     {
         return $agencyId !== null && $ownerId !== null && (int) $ownerId === (int) $user->id
-            && self::bailleurConfirmeDans($user, (int) $agencyId);
+            && self::bailleurConfirmeDans($user, (int) $agencyId)
+            && ! BailleurDuBien::gardeParLAgence($bien);
     }
 
     /**

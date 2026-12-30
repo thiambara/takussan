@@ -106,6 +106,7 @@ function jeuDAlertes(): AlerteDeclenchee[] {
 
 function regle(partiel: Partial<RegleDAlerte> & Pick<RegleDAlerte, 'id' | 'event'>): RegleDAlerte {
   return {
+    event_known: true,
     channels: ['email'],
     recipients: { emails: ['ops@takussan.sn'], webhooks: [] },
     is_active: true,
@@ -314,7 +315,9 @@ describe('AC4 — l’interrupteur, et une modification qui ne réactive pas', (
     monter(<ReglesDesAlertes />, SUPER);
 
     await user.click(await screen.findByRole('button', { name: 'Modifier la règle : Rafale d’échecs de tâches' }));
-    await user.click(within(await screen.findByTestId('dialogue-de-regle')).getByRole('button', { name: 'Enregistrer' }));
+    const dialogue = within(await screen.findByTestId('dialogue-de-regle'));
+    await user.type(dialogue.getByLabelText('Adresses e-mail'), 'astreinte@takussan.sn ');
+    await user.click(dialogue.getByRole('button', { name: 'Enregistrer' }));
 
     await waitFor(() => expect(api.appels('/api/admin/alert-rules/8')).toHaveLength(1));
     expect(api.appels('/api/admin/alert-rules/8')[0].corps).not.toHaveProperty('is_active');
@@ -340,6 +343,60 @@ describe('AC4 — l’interrupteur, et une modification qui ne réactive pas', (
     // La table nomme le canal, jamais l'URL.
     expect(within(screen.getByTestId('regle-9')).getByText('Discord', { selector: 'td' })).toBeInTheDocument();
     expect(document.body.innerHTML).not.toContain('ultra-secret-token');
+  });
+});
+
+describe('TCK-3448 — une règle sur un événement sorti du catalogue', () => {
+  const RETIREE = regle({ id: 11, event: 'ops_ancien_evenement', event_known: false });
+  const MENTION = 'Événement retiré : cette règle ne sonnera plus.';
+
+  it('la table le dit à la place de la famille, sans « Tester » ; couper, modifier et supprimer restent', async () => {
+    chemin = '/super-admin/alerts/rules';
+    servirLeJournal();
+    servirLesRegles([RETIREE, regle({ id: 12, event: 'ops_failed_jobs_spike' })]);
+    monter(<ReglesDesAlertes />, SUPER);
+
+    const morte = within(await screen.findByTestId('regle-11'));
+    expect(morte.getByText(MENTION)).toBeInTheDocument();
+    expect(morte.queryByText('Sécurité')).toBeNull();
+    expect(morte.queryByRole('button', { name: 'Tester' })).toBeNull();
+    expect(morte.getByRole('switch')).toBeEnabled();
+    expect(morte.getByRole('button', { name: /^Modifier la règle/ })).toBeEnabled();
+    expect(morte.getByRole('button', { name: /^Supprimer/ })).toBeEnabled();
+
+    const vivante = within(screen.getByTestId('regle-12'));
+    expect(vivante.queryByText(MENTION)).toBeNull();
+    expect(vivante.getByRole('button', { name: 'Tester' })).toBeEnabled();
+  });
+
+  it('le dialogue n’offre pas le test ; choisir un événement du catalogue la répare', async () => {
+    chemin = '/super-admin/alerts/rules';
+    servirLeJournal();
+    servirLesRegles([RETIREE]);
+    const user = userEvent.setup();
+    monter(<ReglesDesAlertes />, SUPER);
+
+    await user.click(await screen.findByRole('button', { name: /^Modifier la règle/ }));
+    const dialogue = within(await screen.findByTestId('dialogue-de-regle'));
+    expect(dialogue.getByText(MENTION)).toBeInTheDocument();
+    expect(dialogue.queryByRole('button', { name: 'Envoyer un test à ces destinataires' })).toBeNull();
+    expect(dialogue.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
+
+    await user.click(dialogue.getByRole('combobox', { name: 'Événement' }));
+    await user.click(await screen.findByRole('option', { name: 'Rafale d’échecs de tâches' }));
+    expect(dialogue.queryByText(MENTION)).toBeNull();
+    await user.click(dialogue.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(api.appels('/api/admin/alert-rules/11')).toHaveLength(1));
+    expect(api.appels('/api/admin/alert-rules/11')[0].corps).toMatchObject({ event: 'ops_failed_jobs_spike' });
+  });
+
+  it('au téléphone, la mention se lit aussi', async () => {
+    chemin = '/super-admin/alerts/rules';
+    servirLeJournal();
+    servirLesRegles([RETIREE]);
+    auTelephone();
+    monter(<ReglesDesAlertes />, SUPER);
+    expect(within(await screen.findByTestId('regles-telephone')).getByText(MENTION)).toBeInTheDocument();
   });
 });
 
@@ -409,9 +466,12 @@ describe('AC5 — le dialogue par canal', () => {
     monter(<ReglesDesAlertes />, SUPER);
 
     await user.click(await screen.findByRole('button', { name: /^Modifier la règle/ }));
-    await user.click(within(await screen.findByTestId('dialogue-de-regle')).getByRole('button', { name: 'Enregistrer' }));
+    const dialogue = within(await screen.findByTestId('dialogue-de-regle'));
+    await user.click(dialogue.getByRole('switch', { name: 'E-mail' }));
+    await user.type(dialogue.getByLabelText('Adresses e-mail'), 'ops@takussan.sn ');
+    await user.click(dialogue.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => expect(api.appels('/api/admin/alert-rules/3')).toHaveLength(1));
-    expect((api.appels('/api/admin/alert-rules/3')[0].corps as { recipients: unknown }).recipients).toEqual({ emails: [], webhooks: [SLACK, slack2, autre] });
+    expect((api.appels('/api/admin/alert-rules/3')[0].corps as { recipients: unknown }).recipients).toEqual({ emails: ['ops@takussan.sn'], webhooks: [SLACK, slack2, autre] });
   });
 
   it('« Envoyer un test » sur une règle enregistrée : « Test envoyé », ou le refus de l’API', async () => {
@@ -458,6 +518,51 @@ describe('Pas de régression (TCK-600, TCK-2216) — tester, supprimer, catalogu
     await user.type(screen.getByTestId('confirm-action-input'), 'SUPPRIMER');
     await user.click(screen.getByTestId('confirm-action-submit'));
     expect(await screen.findByRole('alert')).toHaveTextContent('Refusé par l’API');
+  });
+
+  describe('P306.02 — le focus après une suppression', () => {
+    const TROIS = [regle({ id: 1, event: 'ops_failed_jobs_spike' }), regle({ id: 2, event: 'super_admin_payout_approved' }), regle({ id: 3, event: 'webhook_processing_failed' })];
+    const modifier = (id: number) => within(screen.getByTestId(`regle-${id}`)).getByRole('button', { name: /^Modifier/ });
+
+    async function supprimer(id: number, depart: RegleDAlerte[]) {
+      chemin = '/super-admin/alerts/rules';
+      servirLeJournal();
+      const etat = { regles: depart };
+      api.sur('GET', '/api/admin/alert-rules', () => ({ data: etat.regles, catalogue: [], catalogue_families: CATALOGUE_FAMILIES }));
+      api.sur('DELETE', `/api/admin/alert-rules/${id}`, () => {
+        etat.regles = etat.regles.filter((r) => r.id !== id);
+        return {};
+      });
+      const user = userEvent.setup();
+      monter(<ReglesDesAlertes />, SUPER);
+      await user.click(within(await screen.findByTestId(`regle-${id}`)).getByRole('button', { name: /^Supprimer — / }));
+      await user.type(screen.getByTestId('confirm-action-input'), 'SUPPRIMER');
+      return user;
+    }
+
+    it.each([
+      ['la suivante', 2, 3],
+      ['la précédente, pour la dernière', 3, 2],
+    ])('va à %s, sur « Modifier »', async (_cas, id, voisine) => {
+      const user = await supprimer(id, TROIS);
+      await user.click(screen.getByTestId('confirm-action-submit'));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      await waitFor(() => expect(modifier(voisine)).toHaveFocus());
+      expect(screen.queryByTestId(`regle-${id}`)).toBeNull();
+    });
+
+    it('va à « Nouvelle règle » quand la liste est vide', async () => {
+      const user = await supprimer(1, [TROIS[0]!]);
+      await user.click(screen.getByTestId('confirm-action-submit'));
+      await screen.findByTestId('aucune-regle');
+      await waitFor(() => expect(screen.getAllByRole('button', { name: 'Nouvelle règle' })[0]).toHaveFocus());
+    });
+
+    it('annulé, revient au bouton d’origine', async () => {
+      const user = await supprimer(2, TROIS);
+      await user.click(screen.getByRole('button', { name: 'Annuler' }));
+      await waitFor(() => expect(within(screen.getByTestId('regle-2')).getByRole('button', { name: /^Supprimer — / })).toHaveFocus());
+    });
   });
 
   it('chaque événement alertable de l’API a un libellé et une phrase, dans les trois langues', () => {
@@ -516,5 +621,101 @@ describe('le refus de l’API reste dans le flux (`ApiError`)', () => {
     expect(await screen.findByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
     expect(screen.queryByText('boom')).toBeNull();
     expect(ApiError).toBeDefined();
+  });
+});
+
+describe('P330.04 — le dialogue relit la règle à l’ouverture et n’envoie que ce qui change', () => {
+  const ASTREINTE = { emails: ['ops@takussan.sn', 'astreinte@takussan.sn'], webhooks: [] };
+
+  async function monterLesRegles() {
+    chemin = '/super-admin/alerts/rules';
+    servirLeJournal();
+    const serveur = servirLesRegles([regle({ id: 5, event: 'ops_failed_jobs_spike' })]);
+    const user = userEvent.setup();
+    const { client } = monter(<ReglesDesAlertes />, SUPER);
+    const modifier = await screen.findByRole('button', { name: /^Modifier la règle/ });
+    const changerAilleurs = () => {
+      serveur.regles = [regle({ id: 5, event: 'ops_failed_jobs_spike', recipients: ASTREINTE })];
+    };
+    const ouvrir = async () => {
+      await user.click(modifier);
+      return within(await screen.findByTestId('dialogue-de-regle'));
+    };
+    return { user, client, changerAilleurs, ouvrir };
+  }
+
+  it('l’adresse ajoutée par un collègue se voit, et survit à l’ajout d’un canal avec son webhook', async () => {
+    const { user, changerAilleurs, ouvrir } = await monterLesRegles();
+    changerAilleurs();
+    const dialogue = await ouvrir();
+    expect(await dialogue.findByText('astreinte@takussan.sn')).toBeInTheDocument();
+
+    await user.click(dialogue.getByRole('switch', { name: 'Slack' }));
+    await user.type(dialogue.getByLabelText('Adresse du webhook Slack'), SLACK);
+    await user.click(dialogue.getByRole('button', { name: 'Enregistrer' }));
+
+    await waitFor(() => expect(api.appels('/api/admin/alert-rules/5')).toHaveLength(1));
+    expect(api.appels('/api/admin/alert-rules/5')[0].corps).toEqual({ channels: ['email', 'slack'], recipients: { ...ASTREINTE, webhooks: [SLACK] } });
+  });
+
+  it('les adresses touchées ici et changées ailleurs : la saisie reste, l’écran dit la version et propose d’en repartir', async () => {
+    const { user, client, changerAilleurs, ouvrir } = await monterLesRegles();
+    const dialogue = await ouvrir();
+    await user.type(dialogue.getByLabelText('Adresses e-mail'), 'nuit@takussan.sn ');
+    expect(dialogue.queryByText(/Ce réglage a changé/)).toBeNull();
+
+    changerAilleurs();
+    await client.refetchQueries({ queryKey: ['super-admin', 'alert-rules'] });
+    expect(await dialogue.findByText(/Ce réglage a changé pendant que la fenêtre était ouverte/)).toHaveTextContent('astreinte@takussan.sn');
+    expect(dialogue.getByText('nuit@takussan.sn')).toBeInTheDocument();
+
+    await user.click(dialogue.getByRole('button', { name: 'Repartir de la version enregistrée' }));
+    expect(dialogue.queryByText('nuit@takussan.sn')).toBeNull();
+    expect(dialogue.getByText('astreinte@takussan.sn')).toBeInTheDocument();
+    expect(dialogue.queryByText(/Ce réglage a changé/)).toBeNull();
+  });
+
+  it('rien de changé : « Enregistrer » ferme sans rien envoyer', async () => {
+    const { user, ouvrir } = await monterLesRegles();
+    const dialogue = await ouvrir();
+    await user.click(dialogue.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(screen.queryByTestId('dialogue-de-regle')).toBeNull());
+    expect(api.appels('/api/admin/alert-rules/5')).toHaveLength(0);
+  });
+});
+
+describe('TCK-4087 (P387) — une règle dont les destinataires sont partis', () => {
+  const VIDEE = regle({
+    id: 21,
+    event: 'ops_failed_jobs_spike',
+    recipients: { emails: ['parti@example.test'], webhooks: [] },
+    departed_emails: ['parti@example.test'],
+    reaches_someone: false,
+  });
+  const PERSONNE = 'Personne n’est prévenu : ajoutez un destinataire.';
+
+  it('la table et le dialogue le disent', async () => {
+    chemin = '/super-admin/alerts/rules';
+    servirLeJournal();
+    servirLesRegles([VIDEE, regle({ id: 22, event: 'super_admin_payout_approved' })]);
+    const user = userEvent.setup();
+    monter(<ReglesDesAlertes />, SUPER);
+
+    const videe = within(await screen.findByTestId('regle-21'));
+    expect(videe.getByText(PERSONNE)).toBeInTheDocument();
+    expect(videe.queryByText('parti@example.test')).toBeNull();
+    expect(within(screen.getByTestId('regle-22')).queryByText(PERSONNE)).toBeNull();
+
+    await user.click(videe.getByRole('button', { name: /^Modifier la règle/ }));
+    expect(within(await screen.findByTestId('dialogue-de-regle')).getByText(/parti@example\.test ne reçoit plus rien/)).toBeInTheDocument();
+  });
+
+  it('au téléphone aussi', async () => {
+    chemin = '/super-admin/alerts/rules';
+    servirLeJournal();
+    servirLesRegles([VIDEE]);
+    auTelephone();
+    monter(<ReglesDesAlertes />, SUPER);
+    expect(within(await screen.findByTestId('regles-telephone')).getByText(PERSONNE)).toBeInTheDocument();
   });
 });

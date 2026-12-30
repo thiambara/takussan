@@ -154,6 +154,10 @@ jamais deux pistes à moitié.
        le 2026-10-24, `PortfolioMetrics.php` a rougi `DashboardQueryBudgetTest` pendant deux heures
        de CI, alors que la carte reliait les deux. Un rouge de cette sélection se traite comme un
        rouge de tes pistes. Si la sélection est **vide**, dis-le dans le corps de PR.
+     - **Jamais plus de 100 fichiers de tests en local** (porteur, 2026-12-23 ; amendement d'ADR-0066). Compte
+       les fichiers de la sélection avant de la lancer. Au-delà de 100, ne la lance pas : joue les
+       classes que tu nommes ci-dessus, écris le compte dans le corps de PR, et laisse la CI jouer le
+       reste. Même plafond en réparation, et au front pour `vitest run`.
    - Front :
      - `npx eslint <fichiers touchés>` ;
      - `npx tsc --noEmit` ;

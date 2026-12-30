@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
+import { useAuth } from '@/context/AuthContext';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { usePaymentsHistory } from '@/lib/queries/payments';
 
@@ -83,7 +84,8 @@ export function OngletsDesRapports({ onglets, aria, transmetLaPortee = false }: 
 function PastilleDesImpayes() {
   const t = useTranslations('rapports');
   const f = useFormatteurs();
-  const lecture = usePaymentsHistory({ days_late_min: 1, sort: '-days_late', page: 1, per_page: 1 });
+  const { user } = useAuth();
+  const lecture = usePaymentsHistory({ agency_id: user?.agency_id ?? undefined, days_late_min: 1, sort: '-days_late', page: 1, per_page: 1 });
   const n = lecture.isError ? undefined : lecture.data?.meta?.total;
   if (typeof n !== 'number' || n <= 0) return null;
   return (

@@ -8,6 +8,7 @@ use App\Models\Customer;
 use App\Models\Enums\BookingKind;
 use App\Models\Enums\ContractType;
 use App\Models\Enums\Currency;
+use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -152,5 +153,16 @@ class StaffRecordsOfferTest extends TestCase
         $this->offer(['expires_at' => '2026-11-20T11:00:00+01:00'])->assertCreated();
 
         $this->assertSame('2026-11-20 10:00:00', Booking::query()->sole()->getRawOriginal('expires_at'));
+    }
+
+    /** TCK-4090 (P339.03) — l'agent qui a saisi le bien se voyait répondre « votre propre bien ». Bailleur de l'agence, il l'est vraiment. */
+    public function test_l_agent_qui_a_saisi_le_bien_enregistre_l_offre_d_un_client(): void
+    {
+        $this->sale->forceFill(['user_id' => $this->agent->id])->save();
+        $this->offer()->assertCreated();
+
+        OwnerProfile::factory()->create(['user_id' => $this->agent->id, 'agency_id' => $this->sale->agency_id]);
+        $this->offer(['customer_id' => Customer::factory()->create(['agency_id' => $this->sale->agency_id])->id])
+            ->assertForbidden()->assertJsonPath('code', 'booking.own_property');
     }
 }

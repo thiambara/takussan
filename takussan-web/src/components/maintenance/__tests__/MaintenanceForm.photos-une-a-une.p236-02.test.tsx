@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
+import { fermetureRetenue } from '@/test/fermeture';
 import { withIntl } from '@/test/intl';
 import { ToastProvider, Toaster } from '@/components/ui/toast';
 import { MaintenanceForm } from '../MaintenanceForm';
@@ -9,7 +10,7 @@ const routeur = { push: vi.fn(), back: vi.fn() };
 vi.mock('next/navigation', () => ({ useRouter: () => routeur }));
 
 const create = { mutateAsync: vi.fn(), isPending: false };
-const upload = { mutateAsync: vi.fn(), isPending: false };
+const upload = { mutateAsync: vi.fn(), relire: vi.fn(), isPending: false };
 
 vi.mock('@/lib/queries/maintenance', () => ({
   useCreateMaintenanceRequest: () => create,
@@ -74,15 +75,16 @@ describe('<MaintenanceForm> — photos une à une (P236.02)', () => {
     );
   });
 
-  it('le premier échec arrête l’envoi et lève l’avertissement', async () => {
-    upload.mutateAsync.mockResolvedValueOnce({}).mockRejectedValueOnce(new Error('refus'));
+  /** P350.06 (TCK-4034) — la décision renverse le premier comportement de P236.02 : l'échec arrêtait l'envoi. */
+  it('un échec n’arrête plus l’envoi, et l’avertissement compte la photo manquante', async () => {
+    upload.mutateAsync.mockResolvedValueOnce({}).mockRejectedValueOnce(new Error('refus')).mockResolvedValue({});
     monter();
     choisir(photos(5));
     fireEvent.click(screen.getByRole('button', { name: 'Signaler le problème' }));
 
-    expect(await screen.findByText('Photos non envoyées')).toBeInTheDocument();
+    expect(await screen.findByText(/1 photo sur 5/)).toBeInTheDocument();
     await waitFor(() => expect(routeur.push).toHaveBeenCalledWith('/app/maintenance/42'));
-    expect(upload.mutateAsync).toHaveBeenCalledTimes(2);
+    expect(upload.mutateAsync).toHaveBeenCalledTimes(5);
   });
 
   it('la borne de 20 se lit sous le sélecteur', () => {
@@ -99,5 +101,16 @@ describe('<MaintenanceForm> — photos une à une (P236.02)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Signaler le problème' }));
     await waitFor(() => expect(routeur.push).toHaveBeenCalledWith('/app/maintenance/42'));
     expect(upload.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  // P388.01 (TCK-4088)
+  it('des photos choisies, ou un titre saisi, retiennent la fermeture de la page avant l’envoi', () => {
+    const { unmount } = render(withIntl(<ToastProvider><MaintenanceForm propertyId={3} /></ToastProvider>));
+    expect(fermetureRetenue()).toBe(false);
+    choisir(photos(1));
+    expect(fermetureRetenue()).toBe(true);
+    unmount();
+    monter();
+    expect(fermetureRetenue()).toBe(true);
   });
 });

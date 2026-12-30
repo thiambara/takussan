@@ -10,11 +10,14 @@ use App\Http\Resources\Api\Admin\RadarListingResource;
 use App\Http\Resources\ConversationContextResource;
 use App\Http\Resources\CustomerResource;
 use App\Http\Resources\DocumentVersionResource;
+use App\Http\Resources\LeasePaymentResource;
 use App\Http\Resources\LeaseResource;
 use App\Http\Resources\MaintenanceJournalEntryResource;
 use App\Http\Resources\MediaResource;
 use App\Http\Resources\OwnerProfileDetailResource;
+use App\Http\Resources\PayoutClawbackResource;
 use App\Http\Resources\PayoutMethodResource;
+use App\Http\Resources\PayoutResource;
 use App\Http\Resources\PropertyResource;
 use App\Http\Resources\PropertyVisitResource;
 use App\Models\Agency;
@@ -29,6 +32,7 @@ use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\MaintenanceRequest;
 use App\Models\Payout;
+use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\Profiles\PlatformProfile;
 use App\Models\Property;
@@ -44,6 +48,7 @@ use App\Services\Lease\LeaseDueSummary;
 use App\Services\Maintenance\MaintenanceJournal;
 use App\Services\Messaging\ConversationThreadContext;
 use App\Services\Owners\OwnerDirectory;
+use App\Services\Payout\ReprisesEnCours;
 use App\Services\Property\PropertyOccupancy;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -55,6 +60,7 @@ use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Throwable;
@@ -141,6 +147,13 @@ final class ResourceSubjects
         if ($resource === PropertyVisitResource::class) {
             $bien = Property::factory()->create(['agency_id' => Agency::factory()->create()->id]);
             $sujets['PropertyVisit (personnel)'] = self::modele(PropertyVisit::class, $resource, ['property_id' => $bien->id]);
+        }
+
+        // TCK-3186 — `payment_link_opened_at` n'est servi qu'au personnel de l'agence du bail ; le bail de la factory n'a
+        // pas d'agence. Un second sujet, sur un bail d'agence, que {@see self::commeLeControleur()} fait lire à son agent.
+        if ($resource === LeasePaymentResource::class) {
+            $bail = Lease::factory()->create(['agency_id' => Agency::factory()->create()->id]);
+            $sujets['LeasePayment (personnel)'] = self::modele(LeasePayment::class, $resource, ['lease_id' => $bail->id]);
         }
 
         // TCK-2637 — le bloc `occupancy` porte des dates (bail, échéance du mois, `vacant_since`) : un
@@ -230,6 +243,18 @@ final class ResourceSubjects
         // (`avecLocataire`) : sans cet appel il n'est jamais rendu. Ouvert ici sans `fields[customers]`, le bloc entier.
         if ($instance instanceof LeaseResource) {
             return $instance->avecLocataire(true, null);
+        }
+
+        // TCK-3209 — `PayoutController::show` (et la réponse de chaque geste) pose le lecteur (`forViewer`), qui ouvre
+        // `abilities` (des booléens) et `held_by_segregation` (`approve`, `pay` ou nul) : aucune date.
+        if ($instance instanceof PayoutResource && $instance->resource instanceof Payout) {
+            return $instance->forViewer(User::factory()->create());
+        }
+
+        // TCK-3186 — `LeasePaymentController::index` pose le lecteur (`avecGestes`), qui ouvre `abilities` et, pour qui
+        // relance, `payment_link_opened_at` : une date. Lu ici par un agent de l'agence du bail (`remind`).
+        if ($instance instanceof LeasePaymentResource && $instance->resource->lease?->agency_id !== null) {
+            return $instance->avecGestes(AgentProfile::factory()->create(['agency_id' => $instance->resource->lease->agency_id])->user);
         }
 
         return $instance;
@@ -569,6 +594,20 @@ final class ResourceSubjects
                     'Activity, système' => tap($systeme, self::hydraterLesDates(...)),
                 ];
             })(),
+            // TCK-4012 — une reprise lue par la liste même du contrôleur : `refunded_at` sort de la base en chaîne SQL brute.
+            PayoutClawbackResource::class => [
+                'DB::table, par la liste' => (function (): object {
+                    $agent = AgentProfile::factory()->create();
+                    $payout = Payout::factory()->create(['agency_id' => $agent->agency_id, 'payee_role' => PayeeRole::Landlord, 'status' => PayoutStatus::Completed]);
+                    DB::table('payout_clawbacks')->insert([
+                        'agency_id' => $agent->agency_id, 'landlord_id' => $payout->landlord_id, 'part' => 'payment', 'source_payout_id' => $payout->id,
+                        'refund_amount' => 30000, 'commission_rate' => 8, 'commission_amount' => 2400, 'amount' => 27600, 'currency' => 'XOF',
+                        'refunded_at' => Carbon::parse(self::INSTANT, 'UTC')->toDateTimeString(),
+                    ]);
+
+                    return app(ReprisesEnCours::class)->liste($agent->user, 1)->items()[0];
+                })(),
+            ],
             default => [],
         };
     }

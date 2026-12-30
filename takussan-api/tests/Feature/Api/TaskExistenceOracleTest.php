@@ -5,6 +5,7 @@ namespace Tests\Feature\Api;
 use App\Models\Agency;
 use App\Models\Customer;
 use App\Models\Property;
+use App\Models\Task;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
@@ -110,5 +111,26 @@ class TaskExistenceOracleTest extends TestCase
         $this->task(['taskable_id' => 1, 'taskable_type' => Customer::class, 'assigned_to_id' => 'abc'])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['assigned_to_id']);
+    }
+
+    /** TCK-3703 (P309.06) — la modification rend, comme la création, un seul refus. */
+    public function test_reassigner_a_un_compte_absent_recoit_la_reponse_d_un_compte_etranger(): void
+    {
+        $agent = User::factory()->withAgentProfile($this->tierce)->create();
+        Sanctum::actingAs($agent);
+        $task = Task::factory()->forCustomer(Customer::factory()->create(['agency_id' => $this->tierce->id]))
+            ->create(['created_by_id' => $agent->id, 'assigned_to_id' => $agent->id]);
+        $etranger = User::factory()->withAgentProfile(Agency::factory()->create())->create();
+
+        $deLEtranger = $this->verdict($this->putJson("/api/tasks/{$task->id}", ['assigned_to_id' => $etranger->id]));
+        $absent = $this->verdict($this->putJson("/api/tasks/{$task->id}", ['assigned_to_id' => self::ABSENT]));
+
+        $this->assertSame(422, $deLEtranger[0]);
+        $this->assertSame('task.assignee_not_staff', $deLEtranger[1]['code'] ?? null);
+        $this->assertSame($deLEtranger, $absent);
+        $this->assertSame($agent->id, $task->fresh()->assigned_to_id);
+
+        $this->putJson("/api/tasks/{$task->id}", ['assigned_to_id' => 'abc'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['assigned_to_id']);
     }
 }

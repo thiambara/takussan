@@ -23,6 +23,7 @@
 
 import { keepPreviousData } from '@tanstack/react-query';
 import { useApiQuery } from '@/hooks/useApiQuery';
+import { biensKeys } from '@/lib/queries/cles-des-familles';
 import type {
   PaginatedResponse,
   SpatieQueryParams,
@@ -97,7 +98,7 @@ export const PROPERTY_CARD_FIELDS = [
 ] as const;
 
 export const propertiesQueryKeys = {
-  all: ['properties'] as const,
+  all: biensKeys.all(),
   list: (params: SpatieQueryParams | undefined) =>
     ['properties', 'list', params ?? {}] as const,
   map: (bounds: string, filters: Record<string, string | undefined>) =>

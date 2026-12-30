@@ -46,10 +46,9 @@ class SetPrimaryContactCustomerRequest extends BaseFormRequest
             'user_id' => [
                 'required',
                 'integer',
-                'exists:users,id',
                 // TCK-591 — le référent est du PERSONNEL de l'agence du client (agent, admin
-                // d'agence). `exists:users,id` acceptait n'importe quel compte de la plateforme,
-                // un agent d'une autre agence ou un bailleur compris.
+                // d'agence). Un compte absent reçoit le même refus qu'un compte étranger : pas de règle
+                // `exists` ici, son message en plus disait lequel existe (TCK-3703).
                 function (string $attribute, mixed $value, Closure $fail): void {
                     $agencyId = $this->route('customer')?->agency_id;
                     $target = User::find((int) $value);

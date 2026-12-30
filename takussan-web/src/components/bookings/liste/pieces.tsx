@@ -72,6 +72,17 @@ export function StatutDeLaDemande({ statut, className }: { readonly statut: Book
   return <StatusBadge tone={BOOKING_STATUS_TONE[statut]} label={libelle} className={className} />;
 }
 
+/**
+ * TCK-3740 (P320.01) — « Acompte payé » sous le statut d'un séjour, quand ce qui est réglé (`amount_paid`,
+ * servi par la liste) couvre l'acompte demandé ; sans acompte demandé, dès la première somme.
+ */
+export function AcomptePaye({ b, className }: { readonly b: Pick<Booking, 'kind' | 'amount_paid' | 'deposit_amount'>; readonly className?: string }) {
+  const t = useTranslations('bookings.liste');
+  const paye = b.amount_paid ?? 0;
+  if (b.kind !== 'stay' || paye <= 0 || paye < (b.deposit_amount ?? 0)) return null;
+  return <span className={cn('text-ui font-medium whitespace-nowrap text-encre-douce', className)}>{t('acomptePaye')}</span>;
+}
+
 /** « Terrain à Dakar-Plateau · Dakar-Plateau » : le titre du bien et son quartier. */
 export function useBienEtQuartier() {
   const t = useTranslations('bookings');

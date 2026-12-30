@@ -31,7 +31,6 @@ const { BIENS, CLIENTS, AUTH, ROUTEUR, CREATION, SIGNATURE, DEFAUTS, LOCATAIRES,
     deposit_amount: { value: 1_340_000, source: 'property' },
     advance_months: { value: 1, source: 'property' },
     agency_fee_months: null,
-    entry_cost: { total: 2_035_000 },
     payment_day: { value: 1, source: 'platform' },
     late_fee_percent: { value: 5, source: 'agency' },
     late_fee_grace_days: { value: 5, source: 'agency' },
@@ -41,7 +40,6 @@ const { BIENS, CLIENTS, AUTH, ROUTEUR, CREATION, SIGNATURE, DEFAUTS, LOCATAIRES,
       { id: 90, customer_id: 7 },
       { id: 91, customer_id: 8 },
     ],
-    agency_commission_rate: { value: 8, source: 'agency' },
     ...surcharge,
   });
   return {
@@ -75,7 +73,6 @@ const { BIENS, CLIENTS, AUTH, ROUTEUR, CREATION, SIGNATURE, DEFAUTS, LOCATAIRES,
             deposit_months: null,
             deposit_amount: null,
             advance_months: null,
-            entry_cost: null,
             open_applications: [],
           }),
         },
@@ -92,7 +89,6 @@ const { BIENS, CLIENTS, AUTH, ROUTEUR, CREATION, SIGNATURE, DEFAUTS, LOCATAIRES,
             deposit_months: null,
             deposit_amount: null,
             advance_months: null,
-            entry_cost: null,
             late_fee_percent: { value: 0, source: 'platform' },
             late_fee_grace_days: { value: 0, source: 'platform' },
             open_applications: [],
@@ -124,6 +120,7 @@ const { BIENS, CLIENTS, AUTH, ROUTEUR, CREATION, SIGNATURE, DEFAUTS, LOCATAIRES,
   };
 });
 
+vi.mock('@/hooks/useWizardDraft', () => import('@/test/doublure-sans-brouillon'));
 vi.mock('next/navigation', () => ({ useRouter: () => ROUTEUR }));
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => AUTH }));
 vi.mock('@/lib/queries/leases', () => ({

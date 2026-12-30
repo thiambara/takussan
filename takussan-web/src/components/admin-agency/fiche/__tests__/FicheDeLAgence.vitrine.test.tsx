@@ -183,7 +183,7 @@ describe('Fiche de l’agence — la vitrine de la fiche publique (TCK-2524)', (
     await user.clear(raison(1));
     await user.click(screen.getByRole('button', { name: 'Retirer « Bien 10 » de la sélection' }));
     expect(await enregistrer(user)).toEqual({ tagline: null, highlights: null, showcase_property_ids: null });
-    expect(ACTIONS.updateAgencyAction).toHaveBeenCalledWith(1, { tagline: null, highlights: null, showcase_property_ids: null });
+    expect(ACTIONS.updateAgencyAction).toHaveBeenCalledWith(1, { tagline: null, highlights: null, showcase_property_ids: null }, null);
     expect(await screen.findByText(fr.admin.agencyConfig.successSaved)).toBeInTheDocument();
   });
 
@@ -366,5 +366,23 @@ describe('Fiche de l’agence — « Utiliser cette sélection » : vos biens le
     });
     ouvrir();
     expect(await screen.findByTestId('suggestion-vitrine')).toHaveTextContent('64 autres biens publiés. Suggestion : vos biens les plus vus ce mois.');
+  });
+
+  it('TCK-3579 — raisons et sélection touchées, changées ailleurs : chaque ligne dit la valeur lisible, et la reprend seule', async () => {
+    const user = userEvent.setup();
+    const avant = { ...AGENCE, id: 1, tagline: null, highlights: ['Une'], showcase_property_ids: [10] };
+    const { relire } = rendreLaFiche(avant, { section: 'publique', vitrine: true });
+    await screen.findByRole('button', { name: 'Ajouter « Bien 11 » à la sélection' });
+    await user.type(raison(1), ' de plus');
+    await choisir(user, 11);
+    relire({ ...avant, highlights: ['Deux', 'Trois'], showcase_property_ids: [12, 13] });
+
+    expect(await screen.findByText('La valeur enregistrée a changé entre-temps : Deux · Trois')).toBeInTheDocument();
+    expect(screen.getByText('La valeur enregistrée a changé entre-temps : Bien 12, Bien 13')).toBeInTheDocument();
+    await user.click(screen.getAllByRole('button', { name: 'Reprendre cette valeur' })[0]);
+    expect(raison(1)).toHaveValue('Deux');
+    expect(raison(2)).toHaveValue('Trois');
+    // La sélection, elle, garde la saisie : elle part seule.
+    expect(await enregistrer(user)).toEqual({ showcase_property_ids: [10, 11] });
   });
 });

@@ -34,7 +34,7 @@ export default async function Page() {
   // Toutes les lectures partent ensemble ; une panne n'en retient aucune (l'API tranche de toute façon).
   const [capacites, crmTags, agence] = await Promise.all([
     personnel ? capacitesDuProfilActif().catch(() => null) : Promise.resolve(null),
-    token ? fetchCrmTags(token).catch(() => []) : Promise.resolve([]),
+    token ? fetchCrmTags(token).catch(() => null) : Promise.resolve([]),
     token && user.agency_id ? resolveAgencyOrNull(token, user.agency_id, 'crm/pipeline (nom)').catch(() => null) : Promise.resolve(null),
   ]);
   const lecteur = { personnel, admin, agence: personnel && (capacites ?? []).includes('crm.view_all') };

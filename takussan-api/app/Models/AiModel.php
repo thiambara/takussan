@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Bases\AbstractModel;
+use App\Models\Enums\AiModelKind;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 /**
@@ -17,10 +18,11 @@ class AiModel extends AbstractModel
     /** Les quatre tarifs d'un modèle. */
     public const PRICES = ['input', 'output', 'cache_read', 'cache_write'];
 
-    protected $fillable = ['provider', 'model', 'input', 'output', 'cache_read', 'cache_write', 'active', 'updated_by_id'];
+    protected $fillable = ['provider', 'model', 'input', 'output', 'cache_read', 'cache_write', 'active', 'kind', 'updated_by_id'];
 
     protected $casts = [
         'active' => 'boolean',
+        'kind' => AiModelKind::class,
     ];
 
     /** @return array{input: string, output: string, cache_read: string, cache_write: string} */

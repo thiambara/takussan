@@ -21,6 +21,7 @@ import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { formaterTelephone } from '@/lib/phone';
 import { useConversation, useConversationContext, useToggleMute } from '@/lib/queries/conversations';
 import { cn } from '@/lib/utils';
+import { LienVersLeBien } from './LienVersLeBien';
 import { titreDeConversation } from './ConversationList';
 import { useGesteDuClient } from './useGesteDuClient';
 import type { GestesDuFil } from './GestesDuFil';
@@ -89,7 +90,9 @@ export function FeuilleDuFil({ conversationId, open, onOpenChange, gestes }: Feu
   const titre = conversation
     ? titreDeConversation(conversation, user?.id, t('conversationTitleFallback', { id: String(conversationId) }))
     : t('conversationTitleFallback', { id: String(conversationId) });
-  const sourdine = Boolean(conversation?.participants?.find((p) => p.user_id === user?.id && !p.left_at)?.is_muted);
+  // TCK-3385 — `null` : la conversation n'est pas lue, son état est inconnu. La bascule attend, plutôt que d'écrire l'inverse
+  // d'une valeur supposée.
+  const sourdine = conversation ? Boolean(conversation.participants?.find((p) => p.user_id === user?.id && !p.left_at)?.is_muted) : null;
   const bien = contexteData?.data?.property ?? null;
   const client = contexteData?.data?.customer ?? null;
   const telephone = client && isReachable(client.phone) ? client.phone : null;
@@ -126,8 +129,8 @@ export function FeuilleDuFil({ conversationId, open, onOpenChange, gestes }: Feu
           </p>
         ) : null}
         {bien ? (
-          <Link
-            href={`/properties/${bien.slug}`}
+          <LienVersLeBien
+            bien={bien}
             data-testid="feuille-du-fil-bien"
             className="mt-2 flex items-center gap-3 rounded-xl border border-border bg-background p-2.5 outline-none focus-visible:ring-3 focus-visible:ring-ring"
           >
@@ -154,7 +157,7 @@ export function FeuilleDuFil({ conversationId, open, onOpenChange, gestes }: Feu
                 ) : null}
               </span>
             </span>
-          </Link>
+          </LienVersLeBien>
         ) : null}
 
         {/* TCK-2973 — la fiabilité des participants, pour le seul personnel (`commitments_records`). */}
@@ -232,6 +235,7 @@ export function FeuilleDuFil({ conversationId, open, onOpenChange, gestes }: Feu
               <ChevronRight className="size-4 flex-none text-muted-foreground" aria-hidden="true" />
             </a>
           ) : null}
+          {sourdine === null ? null : (
           <button
             type="button"
             onClick={() => {
@@ -251,6 +255,7 @@ export function FeuilleDuFil({ conversationId, open, onOpenChange, gestes }: Feu
             <span className="min-w-0 flex-1 font-medium">{sourdine ? t('group.info.unmute') : t('group.info.mute')}</span>
             <ChevronRight className="size-4 flex-none text-muted-foreground" aria-hidden="true" />
           </button>
+          )}
           {gestes ? (
             <>
               <button

@@ -82,7 +82,8 @@ class TokenLifetimeTest extends TestCase
     {
         Setting::query()->create([
             'key' => 'platform.session_max_minutes',
-            'value' => 2,
+            // Le plancher du catalogue : en dessous, la lecture ramène à 15 (TCK-3502).
+            'value' => 15,
             'scope' => SettingScope::Global,
             'scope_id' => null,
         ]);
@@ -93,7 +94,7 @@ class TokenLifetimeTest extends TestCase
         $token = $this->seConnecter('admin@example.com');
         $this->me($token)->assertOk();
 
-        $this->travel(1)->minutes();
+        $this->travel(14)->minutes();
         $this->me($token)->assertOk();
         $this->travel(61)->seconds();
         $this->me($token)->assertUnauthorized();

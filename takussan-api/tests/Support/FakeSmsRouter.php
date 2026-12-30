@@ -25,6 +25,9 @@ class FakeSmsRouter extends SmsRouterDriver
     public array $sent = [];
 
     /** Le constructeur du vrai routeur n'est pas appelé : le faux n'a aucune dépendance. */
+    /** @var list<string> les numéros que tous les fournisseurs refusent franchement (E.164). */
+    public array $refused = [];
+
     public function __construct() {}
 
     public static function install(): self
@@ -45,6 +48,11 @@ class FakeSmsRouter extends SmsRouterDriver
         $results = [];
         foreach ((array) $to as $recipient) {
             $number = PhoneNumber::normalize($recipient);
+            if (in_array($number, $this->refused, true)) {
+                $results[$number] = SmsResult::failed($number, 'fake', 'provider_down');
+
+                continue;
+            }
             $this->sent[] = ['to' => $number, 'message' => $message, 'context' => $context];
             $results[$number] = SmsResult::sent($number, 'fake', 'fake_'.count($this->sent));
         }

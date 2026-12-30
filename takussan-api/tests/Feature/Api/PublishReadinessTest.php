@@ -30,13 +30,13 @@ class PublishReadinessTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->user = User::factory()->create(['first_name' => 'Awa', 'phone' => '+221770000901', 'phone_verified_at' => null]);
+        $this->user = User::factory()->hoteIndividuel()->create(['first_name' => 'Awa', 'phone' => '+221770000901', 'phone_verified_at' => null]);
         Sanctum::actingAs($this->user);
     }
 
     private function brouillon(?User $auteur = null, array $attributs = []): Property
     {
-        return Property::factory()->draft()->create($attributs + ['user_id' => ($auteur ?? $this->user)->id, 'agency_id' => null]);
+        return Property::factory()->draft()->deLHote($auteur ?? $this->user)->create($attributs);
     }
 
     public function test_sans_numero_verifie_refuse(): void
@@ -157,7 +157,7 @@ class PublishReadinessTest extends TestCase
 
     public function test_republier_un_bien_deja_en_ligne_ne_redemande_rien(): void
     {
-        $enLigne = Property::factory()->create(['user_id' => $this->user->id, 'agency_id' => null]);
+        $enLigne = Property::factory()->deLHote($this->user)->create();
 
         $this->postJson("/api/properties/{$enLigne->id}/publish")->assertOk();
     }
@@ -266,7 +266,7 @@ class PublishReadinessTest extends TestCase
     /** Retirer un bien par son statut n'est pas publier : rien n'est exigé. */
     public function test_retirer_par_le_statut_n_exige_rien(): void
     {
-        $enLigne = Property::factory()->create(['user_id' => $this->user->id, 'agency_id' => null]);
+        $enLigne = Property::factory()->deLHote($this->user)->create();
 
         $this->putJson("/api/properties/{$enLigne->id}/status", ['status' => 'unavailable'])->assertOk();
     }

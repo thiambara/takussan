@@ -15,10 +15,12 @@ use Illuminate\Support\Facades\Http;
  * sa propre couture. Le faux répond à la place de `api.wave.com` (`Http::fake`) : le VRAI
  * `WaveDriver` construit la requête, lit la réponse et la traduit — patron de {@see FakeSmsRouter}.
  *
- * Il répond aux deux appels du pilote, au format de Wave :
+ * Il répond aux trois appels du pilote, au format de Wave :
  * - `POST /v1/checkout/sessions` → `{id, wave_launch_url}`, identifiants `<préfixe>1`, `<préfixe>2`…
  *   numérotés par appel, réponses en erreur comprises ;
- * - `GET /v1/checkout/sessions/{id}` → `{id, payment_status}`, `payment_status` réglable.
+ * - `POST /v1/checkout/sessions/{id}/expire` → 200, ou 409 si {@see refuserLExpiration()} ;
+ * - `GET /v1/checkout/sessions/{id}` → `{id, payment_status, when_completed}`, `payment_status` réglable ;
+ *   `when_completed`, en UTC, quand la session est close (docs.wave.com/checkout) : maintenant par défaut.
  *
  * Un rappel s'exécute PENDANT l'appel (la latence du fournisseur, où un webhook, un renouvellement
  * ou une seconde initiation peuvent arriver) : il reçoit l'identifiant du payable
@@ -45,6 +47,9 @@ final class FakeWave
     /** Le `payment_status` que Wave rend à la vérification : en cours par défaut. */
     public string $statutALaVerification = 'processing';
 
+    /** L'heure de paiement que rend une session réglée, ou `null` pour une réponse sans heure. */
+    private string|false|null $payeeLe = false;
+
     /** @var (Closure(int): void)|null */
     private ?Closure $pendantLeCheckout = null;
 
@@ -52,6 +57,11 @@ final class FakeWave
     private ?Closure $pendantLaVerification = null;
 
     private int $echecsAVenir = 0;
+
+    /** @var list<string> les sessions que Wave a fermées à notre demande */
+    public array $expirations = [];
+
+    private bool $refuseLExpiration = false;
 
     private function __construct(private readonly string $prefixe, private readonly string $lancement) {}
 
@@ -90,6 +100,14 @@ final class FakeWave
         return $this;
     }
 
+    /** La session est réglée, et Wave dit quand (`when_completed`) ; `null` : sa réponse ne porte pas d'heure. */
+    public function regleeLe(?string $quand): self
+    {
+        $this->payeeLe = $quand;
+
+        return $this->reglerALaVerification();
+    }
+
     /** Le prochain checkout reçoit une 503 : le pilote la rend en 502 `payment.provider_unavailable`. */
     public function echouerLeProchainCheckout(): self
     {
@@ -98,8 +116,25 @@ final class FakeWave
         return $this;
     }
 
+    /** La session est déjà payée ou expirée chez Wave : il refuse de la fermer. */
+    public function refuserLExpiration(): self
+    {
+        $this->refuseLExpiration = true;
+
+        return $this;
+    }
+
     private function repondre(Request $requete): mixed
     {
+        if (preg_match('#/sessions/([^/]+)/expire$#', $requete->url(), $m) === 1) {
+            if ($this->refuseLExpiration) {
+                return Http::response(['code' => 'checkout-session-not-open'], 409);
+            }
+            $this->expirations[] = $m[1];
+
+            return Http::response(null, 200);
+        }
+
         if ($requete->method() === 'POST') {
             $this->appels++;
             if ($this->pendantLeCheckout !== null) {
@@ -130,6 +165,10 @@ final class FakeWave
         }
         $this->verifications[] = $session;
 
-        return Http::response(['id' => $session, 'payment_status' => $this->statutALaVerification], 200);
+        $reglee = $this->statutALaVerification === self::REGLE;
+        $quand = $this->payeeLe === false ? now()->toIso8601ZuluString() : $this->payeeLe;
+
+        return Http::response(['id' => $session, 'payment_status' => $this->statutALaVerification]
+            + ($reglee && $quand !== null ? ['when_completed' => $quand] : []), 200);
     }
 }

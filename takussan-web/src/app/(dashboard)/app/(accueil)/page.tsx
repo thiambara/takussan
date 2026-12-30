@@ -5,7 +5,7 @@ import { getTranslations } from 'next-intl/server';
 import { getMeAction } from '@/app/actions/auth';
 import { fetchAgencyAction } from '@/app/actions/admin-agency';
 import { AFaireAdmin } from '@/components/accueil/admin/AFaireAdmin';
-import { EquipeDuJour } from '@/components/accueil/admin/EquipeDuJour';
+import { PlaceDeLEquipe } from '@/components/accueil/admin/PlaceDeLEquipe';
 import { ResumeDuJour } from '@/components/accueil/admin/ResumeDuJour';
 import { AFaireBailleur, type FilesDeLHote } from '@/components/accueil/bailleur/AFaireBailleur';
 import { DemarrerDuBailleur } from '@/components/accueil/bailleur/DemarrerDuBailleur';
@@ -27,9 +27,11 @@ import { EntreeDansLesLieux } from '@/components/accueil/locataire/EntreeDansLes
 import { ErreurDeLaSituation } from '@/components/accueil/locataire/ErreurDeLaSituation';
 import { InterventionsEnCours } from '@/components/accueil/locataire/InterventionsEnCours';
 import { CeQuiMAttend, DocumentsRecents } from '@/components/accueil/locataire/MaSituation';
+import { LoyerDuLocataireAussi } from '@/components/accueil/locataire/LoyerDuLocataireAussi';
 import { MonLogement } from '@/components/accueil/locataire/MonLogement';
 import { ResumeDuLocataire } from '@/components/accueil/locataire/ResumeDuLocataire';
 import { AChiffrer, JourneeDuPrestataire, ResumeDuPrestataire } from '@/components/accueil/prestataire/AccueilDuPrestataire';
+import { InterventionQuiAttend } from '@/components/accueil/prestataire/InterventionQuiAttend';
 import { SocleDeLAccueil } from '@/components/accueil/SocleDeLAccueil';
 import { BrandingBanner } from '@/components/agency/BrandingBanner';
 import { DashboardEmpty } from '@/components/dashboard/DashboardEmpty';
@@ -38,6 +40,7 @@ import { TenantOnboardingChecklistWidget } from '@/components/tenant/TenantOnboa
 import { WizardDraftsBanner } from '@/components/wizard/WizardDraftsBanner';
 import { localeDeLaRequete } from '@/i18n/locale-serveur';
 import { chiffresDuMois, rapportDuMois, type ChiffreDuMois } from '@/lib/accueil/chiffres-du-mois';
+import { lireInterventionQuiAttend } from '@/lib/accueil/intervention-qui-attend';
 import { lireLoyersDuMois } from '@/lib/accueil/loyers-du-mois';
 import { vueBailleurOuverte } from '@/lib/access/tableau-du-bailleur';
 import { fetchOwnerDashboard } from '@/lib/queries/dashboard';
@@ -161,9 +164,10 @@ export default async function DashboardPage() {
 
   // TCK-2622 — les blocs se choisissent par PERSONA (ADR-0089), celui de la coque : le profil actif,
   // jamais l'union des rôles (la cause des raccourcis faux du client).
+  const profilActif = profilLieDeLaCoque(await getActiveProfileId(), user);
   const persona = resoudrePersona({
     roles: user.roles,
-    typeProfilActif: typeDuProfilActif(profilLieDeLaCoque(await getActiveProfileId(), user)),
+    typeProfilActif: typeDuProfilActif(profilActif),
     agenceIndividuelle: kind === 'individual',
   });
 
@@ -171,7 +175,7 @@ export default async function DashboardPage() {
   // sa décision, et son équipe du jour. Les lectures sont bornées à l'agence active par l'API.
   // TCK-2854 — son accueil ne lit `/dashboard/me` que pour « Ce mois » : la page ne l'attend pas, le bloc
   // se dessine (squelette) pendant que « À faire » rend. Le persona `admin-agence` vient du profil actif
-  // ou, sans profil actif, de `TYPE_DOMINANT` (owner, agent, agency_admin…) : un compte qui a aussi le rôle
+  // ou, sans profil actif, de `TYPE_DOMINANT` (agent, agency_admin, owner…) : un compte qui a aussi le rôle
   // `agent` y est donc l'agent. Côté API, `DashboardRoleResolver::resolve` juge `isAgencyAdminAt` AVANT
   // `isAgentAt` : l'admin de l'agence active reçoit la vue `agency_admin`, jamais `agent` — la journée de
   // l'agent ne se décide pas sur ce chemin.
@@ -183,7 +187,17 @@ export default async function DashboardPage() {
   // chiffres en bas. Le rôle est celui du profil ACTIF (`dashboard/me`) ; si la lecture a échoué, le
   // persona décide, et la journée montre ses chiffres en « — ».
   if (payload ? payload.data.role === 'agent' : lecture === 'echec' && persona === 'agent') {
-    return <MaJournee chiffres={payload?.data.metrics ?? {}} bandeau={<WizardDraftsBanner />} />;
+    // P376.02 (TCK-4076) — l'agent qui loue un logement : son loyer dû et son entrée dans les lieux, comme les autres personas.
+    const bandeau = isTenant(user.roles) ? (
+      <>
+        <LoyerDuLocataireAussi />
+        <TenantOnboardingChecklistWidget />
+        <WizardDraftsBanner />
+      </>
+    ) : (
+      <WizardDraftsBanner />
+    );
+    return <MaJournee chiffres={payload?.data.metrics ?? {}} bandeau={bandeau} />;
   }
 
   const prenom = prenomDe(user);
@@ -211,6 +225,8 @@ export default async function DashboardPage() {
   const accueilLocataire = persona === 'locataire';
   const accueilClient = persona === 'client';
   const accueilPrestataire = persona === 'prestataire';
+  // P305.03 — l'intervention de l'invitation, tant qu'elle attend : l'assistant quitté, rien d'autre n'y menait.
+  const interventionQuiAttend = accueilPrestataire ? await lireInterventionQuiAttend(profilActif) : null;
   const situation = (accueilLocataire || accueilClient) && payload?.data.role === 'tenant' ? lireLaSituation(payload.data.metrics) : null;
   const invitation = accueilClient ? await lireInvitationARechercher(user.preferences, locale) : null;
   // TCK-2853 — « Chercher un bien » (tête du bureau, pleine largeur au téléphone).
@@ -247,7 +263,9 @@ export default async function DashboardPage() {
       actions={rechercheDuClient ? <ChercherUnBien href={rechercheDuClient} pleineLargeur={false} /> : undefined}
       bandeaux={
         <>
+          {interventionQuiAttend ? <InterventionQuiAttend {...interventionQuiAttend} /> : null}
           {showBrandingBanner ? <BrandingBanner /> : null}
+          {isTenant(user.roles) && !accueilLocataire ? <LoyerDuLocataireAussi /> : null}
           {/* TCK-250 — Resumable wizard drafts banner. Renders nothing when no drafts. */}
           <WizardDraftsBanner />
           {/* TCK-266 / TCK-492 — la check-list d'entrée dans les lieux. `tenant` est le prédicat JUSTE
@@ -262,7 +280,11 @@ export default async function DashboardPage() {
       vide={chiffres !== null && chiffres.length === 0 && !accueilClient && !accueilPrestataire ? <DashboardEmpty roles={user.roles} /> : null}
       blocs={
         accueilAdmin !== null ? (
-          <AFaireAdmin agencyId={accueilAdmin} />
+          <div>
+            <AFaireAdmin agencyId={accueilAdmin} />
+            {/* TCK-3852 — rien n'attend : l'équipe passe sous « Tout est à jour », au bureau large. */}
+            <PlaceDeLEquipe place="blocs" agencyId={accueilAdmin} />
+          </div>
         ) : accueilBailleur ? (
           <>
             {/* TCK-2850 — à gauche au-dessus de « À faire » ; à droite au bureau large quand rien n'attend (e6). */}
@@ -310,7 +332,7 @@ export default async function DashboardPage() {
       }
       colonne={
         accueilAdmin !== null ? (
-          <EquipeDuJour agencyId={accueilAdmin} />
+          <PlaceDeLEquipe place="colonne" agencyId={accueilAdmin} />
         ) : accueilBailleur ? (
           <EnCoursSurVosBiens landlordId={user.id} />
         ) : accueilLocataire ? (

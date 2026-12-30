@@ -197,8 +197,7 @@ class AgentDaySuggestionsTest extends ApiTestCase
     }
 
     /**
-     * AC5 — cloisonnement : le client d'une autre agence (l'agent en est référent) et, pour un agent
-     * sans `crm.view_all`, la fiche ajoutée par un collègue dont il est référent, n'y paraissent pas.
+     * AC5 — cloisonnement : le client d'une autre agence n'y paraît pas, même si l'agent en est référent.
      */
     public function test_le_client_d_une_autre_agence_n_est_jamais_suggere(): void
     {
@@ -220,16 +219,27 @@ class AgentDaySuggestionsTest extends ApiTestCase
         $this->assertSame(['follow_up' => null, 'matches' => null], $suggestions);
     }
 
-    public function test_sans_crm_view_all_la_fiche_ajoutee_par_un_collegue_reste_invisible(): void
+    /** TCK-3701 — ADR-0031, amendement du 2026-12-25, point 2 : le référent en titre lit la fiche, qui que ce soit qui l'ait ajoutée. */
+    public function test_sans_crm_view_all_la_fiche_d_un_collegue_n_est_suggeree_qu_au_referent_en_titre(): void
     {
         $role = AgencyRole::factory()->for($this->agency)->withCapabilities([Capability::PropertiesCreate])->create();
         $restreint = $this->personnel($this->agency, agencyRole: $role);
         $this->assertFalse($restreint->can(Capability::CrmViewAll->value));
 
-        // Il en est le référent, mais c'est le collègue qui l'a ajoutée.
-        $this->fiche('Khady', 'Mbaye', 20, $restreint, ['added_by_id' => $this->collegue->id, 'seeking_contract_type' => 'rent']);
+        // Le collègue l'a ajoutée, et en est le référent : elle n'est pas à lui.
+        $fiche = $this->fiche('Khady', 'Mbaye', 20, $this->collegue, ['seeking_contract_type' => 'rent']);
         $this->bien('Mermoz');
+        $this->assertSame(['follow_up' => null, 'matches' => null], $this->suggestions($restreint));
 
+        // Il en devient le référent en titre : elle lui est suggérée.
+        $fiche->relationships()->update(['is_primary' => false, 'status' => 'inactive']);
+        $this->referent($fiche, $restreint);
+        $suggestions = $this->suggestions($restreint);
+        $this->assertSame($fiche->id, $suggestions['follow_up']['customer']['id']);
+        $this->assertSame($fiche->id, $suggestions['matches']['customer']['id']);
+
+        // Remplacé : elle ne l'est plus.
+        $fiche->relationships()->where('user_id', $restreint->id)->update(['is_primary' => false, 'status' => 'inactive']);
         $this->assertSame(['follow_up' => null, 'matches' => null], $this->suggestions($restreint));
 
         // Le même agent voit la fiche qu'il a lui-même ajoutée.

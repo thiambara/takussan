@@ -43,16 +43,13 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('agencies/{agency}/payout-threshold/confirm', [AgencyController::class, 'confirmPayoutThreshold'])
         ->name('agencies.payout-threshold.confirm');
 
-    // Agent management (legacy aliases kept — /members is the TCK-015 canonical path).
+    // L'équipe : une route par geste, sous `members` (TCK-015 ; alias retirés par TCK-3650, P310.10).
     // TCK-2365 (P242.01, décision du porteur ; ADR-0031) — `POST agencies/{agency}/members` et son
     // alias `POST …/agents` sont retirées : elles faisaient d'un compte quelconque un agent ACTIF,
     // sans accord. Un compte existant entre dans l'équipe par l'invitation (`agents/invite`, au
     // rôle agent ou administrateur).
-    Route::delete('agencies/{agency}/agents/{user}', [AgencyController::class, 'removeAgent'])->name('agencies.agents.destroy');
     Route::get('agencies/{agency}/members', [AgencyController::class, 'listMembers'])->name('agencies.members.index');
     Route::delete('agencies/{agency}/members/{user}', [AgencyController::class, 'removeAgent'])->name('agencies.members.destroy');
-    // PATCH alias for member role assignment — mirrors the PUT canonical route.
-    Route::patch('agencies/{agency}/members/{user}', [AgencyMemberRoleController::class, 'update'])->name('agencies.members.update');
 
     // Agency-scoped member role assignment.
     Route::put('agencies/{agency}/members/{user}/role', [AgencyMemberRoleController::class, 'update'])->name('agencies.members.role.update');
@@ -136,6 +133,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::patch('agencies/{agency}/service-providers/{sp_profile}/collaboration', [ServiceProviderCollaborationController::class, 'updateForAgency'])
         ->whereNumber('sp_profile')
         ->name('agencies.serviceProviders.collaboration.update');
+    // TCK-4052 — ses passages à venir, lus avant de le mettre en pause.
+    Route::get('agencies/{agency}/service-providers/{sp_profile}/upcoming-visits', [ServiceProviderCollaborationController::class, 'upcomingVisits'])
+        ->whereNumber('sp_profile')
+        ->name('agencies.serviceProviders.upcomingVisits');
 
     // TCK-267 — agency-side upgrade request flow (`individual → standard`).
     // Submission is multipart (statuts_doc upload). Revoke is reachable

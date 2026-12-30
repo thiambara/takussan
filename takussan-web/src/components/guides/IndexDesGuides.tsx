@@ -8,7 +8,7 @@ import { NavbarSpacer } from '@/components/home/NavbarSpacer';
 import { CONTENU_PRINCIPAL_ID } from '@/components/shared/contenu-principal';
 import { cheminLocalise } from '@/i18n/routing';
 import { jsonLdFilDAriane } from '@/lib/fil-d-ariane';
-import { type Guide, THEMES_DES_GUIDES } from '@/lib/guides/contenu';
+import { type Guide, THEMES_DES_GUIDES, tousRelus } from '@/lib/guides/contenu';
 import { maillonsDuGuide } from '@/lib/guides/jsonld-guide';
 import type { LangueDeGuide } from '@/lib/guides/langues';
 import { CHEMIN_DE_L_INDICE } from '@/lib/indice/indice';
@@ -47,7 +47,7 @@ export async function IndexDesGuides({ langue, guides }: IndexDesGuidesProps) {
           <FilDuGuide maillons={maillons} langue={langue} libelle={t('breadcrumb.label')} />
           <header className="mt-4 max-w-2xl">
             <h1 className="font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">{t('index.title')}</h1>
-            <p className="mt-3 text-lg leading-relaxed text-encre-douce text-pretty">{t('index.lead')}</p>
+            <p className="mt-3 text-lg leading-relaxed text-encre-douce text-pretty">{t(tousRelus(guides) ? 'index.leadReviewed' : 'index.lead')}</p>
           </header>
 
           {themes.length > 0 ? (
@@ -82,13 +82,17 @@ export async function IndexDesGuides({ langue, guides }: IndexDesGuidesProps) {
                 {une.title}
               </span>
               <span className="mt-3 block max-w-3xl text-base leading-relaxed text-encre-douce">{une.description}</span>
-              <span className="mt-5 flex items-center gap-2 text-sm text-muted-foreground">
-                <BadgeCheck className="size-4 text-success" aria-hidden="true" />
-                {t('signature.reviewedBy', { nom: une.reviewedBy })}
-              </span>
-              <span className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
-                <Clock className="size-4" aria-hidden="true" />
-                {t('signature.minutes', { count: une.minutes })} · {await dateDuGuide(une)}
+              <span className="mt-5 flex flex-col gap-1">
+                {une.reviewedOn !== null ? (
+                  <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <BadgeCheck className="size-4 text-success" aria-hidden="true" />
+                    {t('signature.reviewedBy', { nom: une.reviewedBy })}
+                  </span>
+                ) : null}
+                <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Clock className="size-4" aria-hidden="true" />
+                  {t('signature.minutes', { count: une.minutes })} · {await dateDuGuide(une)}
+                </span>
               </span>
             </NextLink>
           ) : (

@@ -72,10 +72,20 @@ describe('DecisionDuDevis — TCK-2654 (L3b)', () => {
     expect(screen.getByText('Un refus demande un motif ; un nouveau devis pourra vous être soumis.')).toBeTruthy();
   });
 
+  it('TCK-3435 (P289.08) — une vignette qui ne se charge pas laisse place à l’original', async () => {
+    reseau.fiche = fiche({ media: { photos: [{ id: 1, name: 'a.jpg', mime_type: 'image/jpeg', size: 1, url: 'https://api.test/a', thumbnail_url: 'https://api.test/a-t', created_at: null }], before_photos: [], completion_photos: [] } });
+    monter({ avecPhotos: true });
+    const image = await screen.findByRole('img');
+    expect(image.getAttribute('src')).toBe('https://api.test/a-t');
+    fireEvent.error(image);
+    expect(screen.getByRole('img').getAttribute('src')).toBe('https://api.test/a');
+  });
+
   it('« Approuver » envoie POST …/quote/approve, puis appelle `onApprouve`', async () => {
     const onApprouve = vi.fn();
     monter({ onApprouve });
     fireEvent.click(await screen.findByRole('button', { name: /^Approuver .*485.000/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Confirmer : / }));
     await waitFor(() => expect(onApprouve).toHaveBeenCalledTimes(1));
     expect(reseau.appels).toContainEqual({ path: '/api/maintenance-requests/42/quote/approve', method: 'POST' });
   });
@@ -86,6 +96,7 @@ describe('DecisionDuDevis — TCK-2654 (L3b)', () => {
     const onRefuse = vi.fn();
     monter({ onApprouve, onRefuse });
     fireEvent.click(await screen.findByRole('button', { name: /^Approuver/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Confirmer : / }));
     await waitFor(() => expect(onRefuse).toHaveBeenCalledTimes(1));
     expect(onApprouve).not.toHaveBeenCalled();
   });
@@ -99,6 +110,14 @@ describe('DecisionDuDevis — TCK-2654 (L3b)', () => {
     fireEvent.submit(boite.querySelector('form') as HTMLFormElement);
     await waitFor(() => expect(onRejete).toHaveBeenCalledTimes(1));
     expect(reseau.appels.some((a) => a.method === 'POST' && a.path === '/api/maintenance-requests/42/quote/reject')).toBe(true);
+  });
+
+  it('TCK-4059 (P359.02) — un devis expiré : la phrase et « Refuser », sans « Approuver »', async () => {
+    reseau.fiche = fiche({ abilities: { can_decide_quote: true, can_approve_quote: false } });
+    monter();
+    expect(await screen.findByText(/^Ce devis n’est plus valable/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Approuver/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Refuser' })).toBeTruthy();
   });
 
   it('sans `can_decide_quote` : ni « Approuver » ni « Refuser » ; sans plafond servi : aucun rappel', async () => {

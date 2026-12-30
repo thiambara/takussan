@@ -174,13 +174,15 @@ class PublicInvitationPreviewTest extends TestCase
         $this->assertNull($this->apercu($invitation->token)->assertOk()->json('data.agency.public_phone'));
     }
 
-    /** Ni celui d'une agence suspendue : sa fiche a quitté le site (TCK-600, ADR-0048). */
+    /** Ni celui d'une agence suspendue : sa fiche a quitté le site (TCK-600, ADR-0048), et l'invitation attend (TCK-3609). */
     public function test_le_telephone_d_une_agence_suspendue_n_est_pas_public(): void
     {
         $this->agency->update(['status' => AgencyStatus::Suspended]);
         $invitation = $this->invitation(['role' => 'owner']);
 
-        $this->assertNull($this->apercu($invitation->token)->assertOk()->json('data.agency.public_phone'));
+        $ferme = $this->apercu($invitation->token)->assertStatus(410)->assertJsonPath('code', 'invitation.token_suspended');
+        $this->assertArrayHasKey('public_phone', $ferme->json('agency'));
+        $this->assertNull($ferme->json('agency.public_phone'));
     }
 
     /** AC2 — jeton inconnu : 404, le message et le code, rien d'autre. */

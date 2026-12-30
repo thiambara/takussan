@@ -140,7 +140,10 @@ export function useRemoveFavoriteMutation() {
       method: 'DELETE',
       body: () => undefined,
     },
-    { invalidate: [favoritesQueryKeys.all] },
+    {
+      invalidate: [favoritesQueryKeys.all],
+      retirer: ({ variables }) => [{ cle: ['favorites', 'list'], estElle: (f: FavoriteItem) => f.property_id === variables.property_id }],
+    },
   );
 }
 
@@ -154,7 +157,11 @@ export function useUpdateFavoriteNotesMutation() {
       method: 'PATCH',
       body: ({ notes }) => ({ notes: notes === null || notes.trim() === '' ? null : notes }),
     },
-    { invalidate: [favoritesQueryKeys.all] },
+    {
+      // La note se referme sur la lecture : elle remontrerait l'ancienne.
+      attendreLaRelecture: true,
+      invalidate: [favoritesQueryKeys.all],
+    },
   );
 }
 

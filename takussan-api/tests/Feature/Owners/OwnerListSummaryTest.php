@@ -119,7 +119,7 @@ class OwnerListSummaryTest extends ApiTestCase
 
         [, $summary] = $this->lire($agency);
 
-        $this->assertSame(['owners' => 3, 'properties' => 3, 'remaining_to_pay' => null, 'with_remaining' => null, 'invitations' => 1], $summary);
+        $this->assertSame(['owners' => 3, 'properties' => 3, 'remaining_to_pay' => null, 'with_remaining' => null, 'invitations' => 1, 'currency' => null], $summary);
     }
 
     /**

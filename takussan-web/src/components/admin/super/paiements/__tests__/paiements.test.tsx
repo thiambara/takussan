@@ -9,13 +9,14 @@
  */
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { GardeDePageDeConsole } from '@/components/admin/super/briques';
 import { PaymentsConsole } from '@/components/admin/super/payments';
 import { PLATFORM_ABILITIES, type PlatformAbilities } from '@/lib/platform-abilities';
 import { aSuivreDuResume, CLE_RESUME_DES_PAIEMENTS } from '@/lib/queries/super-admin-coque';
 import { doublerLApi } from '@/test/api-simulee';
+import { simulerLaFenetre } from '@/test/fenetre-simulee';
 import { navigationDeTest } from '@/test/navigation-url';
 import { rendre } from '@/test/rendu';
 import type { PaymentMetric, PaymentSummaryResponse, PaymentSupervisionRow, WebhookLog } from '@/types/super-admin';
@@ -134,22 +135,7 @@ function monter(url = '', gestes: PlatformAbilities = SUPER) {
   return rendre(<PaymentsConsole />, { compte: COMPTE, gestes, url });
 }
 
-/** Au téléphone : `(max-width: 767px)` répond vrai. */
-function auTelephone() {
-  vi.spyOn(window, 'matchMedia').mockImplementation(
-    (query: string) =>
-      ({
-        matches: query.includes('767px'),
-        media: query,
-        onchange: null,
-        addListener: () => {},
-        removeListener: () => {},
-        addEventListener: () => {},
-        removeEventListener: () => {},
-        dispatchEvent: () => false,
-      }) as unknown as MediaQueryList,
-  );
-}
+const auTelephone = () => onTestFinished(simulerLaFenetre(390));
 
 const lectures = () => api.appels().filter((a) => a.methode === 'GET' && a.chemin === '/api/admin/payments');
 
@@ -237,6 +223,36 @@ describe('Paiements — la file « à suivre »', () => {
     expect(screen.getByText(/1 caution à rendre, comptée à part du total à suivre/)).toBeInTheDocument();
   });
 
+  it('les trop-payés encaissés par Takussan : un chiffre quand il y en a, et « Doublon remboursé » qui les constate (P352.01)', async () => {
+    const user = userEvent.setup();
+    const { unmount } = monter();
+    await screen.findByTestId('paiements-table');
+    expect(screen.queryByTestId('chiffre-duplicate_refund')).not.toBeInTheDocument();
+    unmount();
+
+    const totaux = RESUME.data.totals!;
+    api.sur('GET', '/api/admin/payments/summary', {
+      data: { ...RESUME.data, totals: { last_7_days: totaux.last_7_days, last_30_days: { ...totaux.last_30_days, duplicate_refund: metrique(1, 100_000) } } },
+    });
+    const tropPaye: PaymentSupervisionRow = { ...RETARDS[0], type: 'invoice', reason: 'duplicate_refund', id: 400, reference_number: 'FA-352', amount: 100_000, due_date: null, days_late: null };
+    api.sur('GET', '/api/admin/payments', ({ requete }) => page(requete.get('filter[status]') === 'duplicate_refund' ? [tropPaye] : RETARDS));
+    api.sur('POST', '/api/admin/payments/duplicate-refunded', { data: { duplicate_refund_pending: false } });
+    monter('motif=duplicate_refund');
+
+    const ligne = await screen.findByTestId('paiement-invoice-400');
+    expect(ligne).toHaveTextContent('Facture');
+    expect(ligne).toHaveTextContent('100 000 F');
+    expect(await screen.findByTestId('chiffre-duplicate_refund')).toHaveTextContent('Trop-payés à rembourser');
+    await user.click(within(ligne).getByRole('button', { name: 'Doublon remboursé' }));
+    const dialogue = await screen.findByRole('dialog');
+    expect(dialogue).toHaveTextContent(/100\s000\sF payés en trop par Moussa Diop pour FA-352/);
+    await user.click(within(dialogue).getByRole('button', { name: 'Doublon remboursé' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    const envois = api.appels('/api/admin/payments/duplicate-refunded');
+    expect(envois).toHaveLength(1);
+    expect(envois[0].corps).toEqual({ payable_type: 'invoice', payable_id: 400 });
+  });
+
   it('le fournisseur est une liste libellée, filtrée côté serveur ; une valeur inconnue de l’URL retombe sur « Tous »', async () => {
     monter('fournisseur=none&motif=bidon');
     await screen.findByTestId('paiements-table');
@@ -265,6 +281,18 @@ describe('Paiements — les notifications des fournisseurs', () => {
 
     await user.click(screen.getByRole('button', { name: /Non appariées/ }));
     await waitFor(() => expect(api.appels('/api/admin/webhook-logs').at(-1)!.requete.get('filter[unmatched]')).toBe('1'));
+  });
+
+  it('TCK-3320 — une notification refusée par un arrêt complet se dit telle, et se rejoue ; une vraie panne reste une erreur', async () => {
+    api.sur('GET', '/api/admin/webhook-logs', {
+      data: [JOURNAL[0]!, journal({ id: 14, status: 'failed', http_status: 503, error_code: 'maintenance.in_progress', matched_count: null, replayable: true })],
+      meta: { total: 2, per_page: 20, current_page: 1, last_page: 1 },
+    });
+    monter('onglet=notifications');
+    const refusee = await screen.findByTestId('webhook-log-14');
+    expect(refusee).toHaveTextContent('Refusée pendant une maintenance, à rejouer');
+    expect(within(refusee).getByRole('button', { name: /Rejouer/ })).toBeInTheDocument();
+    expect(screen.getByTestId('webhook-log-11')).toHaveTextContent('Erreur au traitement');
   });
 
   it('« Rejouer » exige la phrase, puis rejoue (second facteur par la garde) et dit l’issue (AC6)', async () => {
@@ -315,6 +343,33 @@ describe('Paiements — les notifications des fournisseurs', () => {
     expect(api.appels('/api/admin/webhook-logs')).toHaveLength(0);
     expect(screen.getByText('9 à suivre')).toBeInTheDocument();
     expect(screen.getByTestId('paiements-telephone')).toHaveTextContent('Loyer · en retard de 28 j · Orange Money');
+  });
+});
+
+describe('P338.02 (TCK-3928) — la file se lit à toute police : ses lignes sont en cartes sous `md`, en table dès `md`', () => {
+  // La table est `hidden md:block` : sous 48 rem, seules les cartes se voient.
+  it.each([
+    [700, 16],
+    [800, 20],
+    [1000, 24],
+    [1151, 24],
+  ])('%i px, police %i : les cartes, la fenêtre et l’heure du téléphone', async (largeur, police) => {
+    onTestFinished(simulerLaFenetre(largeur, { police }));
+    monter();
+    const cartes = await screen.findByTestId('paiements-telephone');
+    expect(within(cartes).getAllByRole('listitem')).toHaveLength(9);
+    expect(await screen.findByText(/^30 derniers jours · à jour à/)).toBeInTheDocument();
+  });
+
+  it.each([
+    [768, 16],
+    [1152, 24],
+  ])('%i px, police %i : la table seule', async (largeur, police) => {
+    onTestFinished(simulerLaFenetre(largeur, { police }));
+    monter();
+    await screen.findByTestId('paiements-table');
+    expect(screen.queryByTestId('paiements-telephone')).toBeNull();
+    expect(screen.getByRole('combobox', { name: 'Période' })).toBeInTheDocument();
   });
 });
 

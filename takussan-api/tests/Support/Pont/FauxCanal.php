@@ -48,6 +48,9 @@ final class FauxCanal implements CanalDuPont
     /** @var array<string, int> téléphone → compte accordé par le pont */
     public static array $comptes = [];
 
+    /** @var array<string, \DateTimeInterface> numéro → l'instant de son dernier accord ou de sa dernière opposition */
+    public static array $dates = [];
+
     public static bool $gabarits = false;
 
     public static bool $boutons = false;
@@ -65,6 +68,7 @@ final class FauxCanal implements CanalDuPont
         self::$envois = [];
         self::$fenetre = true;
         self::$comptes = [];
+        self::$dates = [];
         self::$gabarits = false;
         self::$boutons = false;
         self::$resultats = [];
@@ -95,8 +99,8 @@ final class FauxCanal implements CanalDuPont
 
         return new EtatDuNumero(
             accord: $accord,
-            accordLe: $accord === EtatDAccord::Accorde ? now() : null,
-            oppositionLe: $accord === EtatDAccord::Oppose ? now() : null,
+            accordLe: $accord === EtatDAccord::Accorde ? (self::$dates[$telephone] ?? now()) : null,
+            oppositionLe: $accord === EtatDAccord::Oppose ? (self::$dates[$telephone] ?? now()) : null,
             fenetreJusquA: self::$fenetre ? now()->addHours(24) : null,
         );
     }
@@ -194,11 +198,13 @@ final class FauxCanal implements CanalDuPont
     public function opposer(string $telephone, string $source): void
     {
         self::$accords[$telephone] = EtatDAccord::Oppose;
+        self::$dates[$telephone] = now();
     }
 
     public function accorder(string $telephone, string $source, ?int $userId = null): void
     {
         self::$accords[$telephone] = EtatDAccord::Accorde;
+        self::$dates[$telephone] = now();
         // TCK-2981 — le compte, seulement sous une source du pont (comme `WhatsappCloud::SOURCES_DU_COMPTE`).
         if (in_array($source, ['pont_invitation', 'pont_start'], true) && $userId !== null) {
             self::$comptes[$telephone] = $userId;

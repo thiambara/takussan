@@ -249,8 +249,8 @@ describe('Une réponse reçue non tranchée arrête tout démarchage vers l’an
     expect(screen.getByRole('button', { name: BOUTON_API })).toBeEnabled();
   });
 
-  it('un message qui a déjà son issue n’arrête rien, même avec une réponse reçue non confirmée (comme `whereNull(outcome)`)', async () => {
-    await rendre(annonceur({ whatsapp_api_available: true, outreaches: autreAnnonce({}, { outcome: 'question' }) }));
+  it('une réponse que l’issue du message a tranchée n’arrête rien, même non confirmée (TCK-3191, comme `scopeUnsettled()`)', async () => {
+    await rendre(annonceur({ whatsapp_api_available: true, outreaches: autreAnnonce({ settled_at: '2026-10-28T12:00:00+00:00' }, { outcome: 'question' }) }));
     expect(screen.queryByTestId('radar-annonceur-reponse-en-attente')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'J’ai envoyé le message' })).toBeEnabled();
   });

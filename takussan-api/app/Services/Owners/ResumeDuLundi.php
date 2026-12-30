@@ -4,6 +4,7 @@ namespace App\Services\Owners;
 
 use App\Domain\Notifications\NotificationCode;
 use App\Models\Agency;
+use App\Models\Enums\Currency;
 use App\Models\Enums\MaintenanceStatus;
 use App\Models\Enums\OwnerProfileStatus;
 use App\Models\Enums\PaymentStatus;
@@ -12,13 +13,20 @@ use App\Models\NotificationPreference;
 use App\Models\OwnerWeeklyDigest;
 use App\Models\User;
 use App\Notifications\OwnerWeeklyDigestNotification;
+use App\Services\Dashboard\CollectedPayments;
 use App\Services\Notifications\NotificationRenderer;
 use App\Services\Notifications\PreferenceResolver;
+use App\Services\Payout\PayoutCalculator;
 use App\Services\Pont\EtatDAccord;
+use App\Services\Pont\PersonneDuPont;
 use App\Services\Pont\RegistreDesCanaux;
 use App\Services\Pont\RoutageEntrant;
+use App\Services\Property\PrimaryPropertyContact;
+use App\Support\Jobs\EchecsIsoles;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 /**
  * TCK-2985 (ADR-0132 § 6) — le résumé du lundi du bailleur.
@@ -27,9 +35,11 @@ use Illuminate\Support\Facades\DB;
  *   au sens de `BailleurDuBien::est` (désigné par `properties.user_id` ET un profil propriétaire dans l'agence),
  *   profil ACTIF ; et seulement si le compte a allumé l'événement ({@see PreferenceResolver::active()}, jamais la
  *   case `inapp`). Un résumé par couple : un bailleur de deux agences en reçoit deux, chacun sans l'autre.
+ *   Un compte bloqué ou supprimé est écarté avant la réservation de la semaine, sans trace (TCK-3169).
  * - **La semaine** : la semaine ISO écoulée, lundi 00:00 → lundi suivant 00:00 exclu, heure de Dakar.
  * - **Le contenu** : des nombres et des totaux sur les SEULS biens du couple, rien de nominatif d'un locataire.
- * - **Idempotence** : `owner_weekly_digests` (unique par bailleur, agence, semaine), réservé AVANT l'envoi.
+ * - **Idempotence** : `owner_weekly_digests` (unique par bailleur, agence, semaine), réservé AVANT l'envoi. L'envoi qui lève
+ *   rend la réservation, sauf si un gabarit a pu partir (P282.07, TCK-3494).
  * - **Canal** : le gabarit par le pilote du pont ({@see self::parLePont()}), sinon l'e-mail
  *   ({@see OwnerWeeklyDigestNotification}, canal `mail` seul) ; jamais de SMS, jamais la cloche.
  */
@@ -44,10 +54,18 @@ final class ResumeDuLundi
      */
     public const GABARIT = 'resume_hebdo_bailleur';
 
+    /**
+     * TCK-3623 (P299.05) — la semaine d'un loyer reçu : celle de son enregistrement (saisie ou traitement en ligne), à défaut celle
+     * du paiement. Saisi après le lundi à sa vraie date, il n'entrait dans aucun résumé. Les rapports de l'agence comptent,
+     * eux, par `paid_at` : les totaux d'une même semaine peuvent différer.
+     */
+    private const RECU_LE_SQL = 'COALESCE(lease_payments.marked_paid_at, lease_payments.paid_at)';
+
     public function __construct(
         private readonly PreferenceResolver $preferences,
         private readonly RegistreDesCanaux $registre,
         private readonly NotificationRenderer $renderer,
+        private readonly PersonneDuPont $personnes,
     ) {}
 
     /** Le lundi 00:00 (heure de Dakar) de la semaine écoulée, à l'instant donné. */
@@ -56,38 +74,63 @@ final class ResumeDuLundi
         return ($maintenant ?? CarbonImmutable::now())->setTimezone(self::TIMEZONE)->startOfWeek(CarbonImmutable::MONDAY)->subWeek();
     }
 
-    /** @return int combien de résumés sont partis */
-    public function envoyer(?CarbonImmutable $maintenant = null): int
+    /**
+     * P282.07 (TCK-3494) — chaque couple est isolé : l'échec de l'un n'arrête pas les autres, et l'appelant lit `$echecs`.
+     *
+     * @return int combien de résumés sont partis
+     */
+    public function envoyer(EchecsIsoles $echecs, ?CarbonImmutable $maintenant = null): int
     {
         $debut = self::debutDeLaSemaineEcoulee($maintenant);
-        $fin = $debut->addWeek();
-        $semaine = $debut->format('o-\WW');
 
         $envoyes = 0;
         foreach ($this->destinataires() as [$userId, $agencyId, $biens]) {
-            $user = User::query()->find($userId);
-            $agence = Agency::query()->find($agencyId);
-            if ($user === null || $agence === null) {
-                continue;
-            }
-
-            // La réservation de la semaine : une seconde exécution n'envoie rien de plus. `insertOrIgnore`, jamais un
-            // `try/catch` : sous PostgreSQL, une violation abandonne la transaction entière.
-            $reserve = DB::table('owner_weekly_digests')->insertOrIgnore([
-                'user_id' => $userId, 'agency_id' => $agencyId, 'week' => $semaine, 'created_at' => now(), 'updated_at' => now(),
-            ]);
-            if ($reserve === 0) {
-                continue;
-            }
-            $trace = OwnerWeeklyDigest::query()->where(['user_id' => $userId, 'agency_id' => $agencyId, 'week' => $semaine])->firstOrFail();
-
-            $params = $this->contenu($biens, $debut, $fin) + ['agency' => (string) $agence->name];
-            $canal = $this->parLePont($user, $agence, $params) ?? $this->parEmail($user, $params);
-            $trace->forceFill(['channel' => $canal, 'sent_at' => $canal === null ? null : now()])->save();
-            $envoyes += $canal === null ? 0 : 1;
+            $echecs->isoler(['user_id' => $userId, 'agency_id' => $agencyId], function () use ($userId, $agencyId, $biens, $debut, &$envoyes): void {
+                $envoyes += (int) $this->envoyerAuCouple($userId, $agencyId, $biens, $debut);
+            });
         }
 
         return $envoyes;
+    }
+
+    /** @param  list<int>  $biens */
+    private function envoyerAuCouple(int $userId, int $agencyId, array $biens, CarbonImmutable $debut): bool
+    {
+        $semaine = $debut->format('o-\WW');
+        $user = User::query()->find($userId);
+        $agence = Agency::query()->find($agencyId);
+        // TCK-3169 (P263.03) — un compte non joignable s'écarte AVANT la réservation : le gabarit du pont ne passe pas
+        // par `NotificationSending`, et l'e-mail coupé par l'écouteur se noterait « envoyé ».
+        if (! PrimaryPropertyContact::joignable($user) || $agence === null) {
+            return false;
+        }
+
+        // La réservation de la semaine : une seconde exécution n'envoie rien de plus. `insertOrIgnore`, jamais un
+        // `try/catch` : sous PostgreSQL, une violation abandonne la transaction entière.
+        $reserve = DB::table('owner_weekly_digests')->insertOrIgnore([
+            'user_id' => $userId, 'agency_id' => $agencyId, 'week' => $semaine, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        if ($reserve === 0) {
+            return false;
+        }
+
+        // Vrai dès qu'un envoi a pu partir : la réservation reste alors, quoi qu'il arrive ensuite.
+        $aPuPartir = false;
+        try {
+            $params = $this->contenu($biens, $debut, $debut->addWeek(), PayoutCalculator::agencyCurrency($agence)->value) + ['agency' => (string) $agence->name];
+            $canal = $this->parLePont($user, $agence, $params, $aPuPartir) ?? $this->parEmail($user, $params);
+            $aPuPartir = true;
+            OwnerWeeklyDigest::query()->where(['user_id' => $userId, 'agency_id' => $agencyId, 'week' => $semaine])->firstOrFail()
+                ->forceFill(['channel' => $canal, 'sent_at' => $canal === null ? null : now()])->save();
+        } catch (Throwable $e) {
+            if (! $aPuPartir) {
+                OwnerWeeklyDigest::query()->where(['user_id' => $userId, 'agency_id' => $agencyId, 'week' => $semaine])->delete();
+            }
+
+            throw $e;
+        }
+
+        return $canal !== null;
     }
 
     /**
@@ -103,6 +146,7 @@ final class ResumeDuLundi
                 ->on('owner_profiles.agency_id', '=', 'properties.agency_id'))
             ->whereNull('properties.deleted_at')
             ->whereNotNull('properties.agency_id')
+            ->where('properties.held_by_agency', false)
             ->where('owner_profiles.status', OwnerProfileStatus::Active->value)
             ->orderBy('properties.user_id')->orderBy('properties.agency_id')->orderBy('properties.id')
             ->get(['properties.id', 'properties.user_id', 'properties.agency_id']);
@@ -137,30 +181,36 @@ final class ResumeDuLundi
     /**
      * Le contenu d'un résumé : les biens donnés, la semaine donnée. Paramètres BRUTS du code `owner.weekly_digest`.
      *
+     * TCK-3240 (P268.08) — un montant par devise, `$devise` (celle de l'agence) d'abord, jamais leur somme.
+     *
      * @param  list<int>  $biens
      * @return array<string, mixed>
      */
-    public function contenu(array $biens, CarbonImmutable $debut, CarbonImmutable $fin): array
+    public function contenu(array $biens, CarbonImmutable $debut, CarbonImmutable $fin, string $devise = Currency::XOF->value): array
     {
         $paiements = fn () => DB::table('lease_payments')
             ->join('leases', 'leases.id', '=', 'lease_payments.lease_id')
             ->whereIn('leases.property_id', $biens)
+            // P324.07 (TCK-3762) — des loyers et leurs suites, encaissés comme en retard : une caution est détenue, pas reçue.
+            ->whereIn('lease_payments.payment_type', CollectedPayments::leaseIncomeTypeValues())
             ->whereNull('lease_payments.deleted_at')
             ->whereNull('leases.deleted_at');
 
         $encaisses = $paiements()
             ->where('lease_payments.status', PaymentStatus::Paid->value)
-            ->where('lease_payments.paid_at', '>=', $debut->utc())
-            ->where('lease_payments.paid_at', '<', $fin->utc())
-            ->selectRaw('count(*) as n, coalesce(sum(lease_payments.amount), 0) as total, max(lease_payments.currency) as devise')
-            ->first();
+            ->whereRaw(self::RECU_LE_SQL.' >= ?', [$debut->utc()])
+            ->whereRaw(self::RECU_LE_SQL.' < ?', [$fin->utc()])
+            ->groupBy('lease_payments.currency')
+            ->selectRaw('lease_payments.currency, count(*) as n, coalesce(sum(lease_payments.amount), 0) as total')
+            ->get();
 
         // En retard au dimanche soir : une échéance non soldée dont la date est passée.
         $enRetard = $paiements()
             ->whereIn('lease_payments.status', [PaymentStatus::Late->value, PaymentStatus::Pending->value, PaymentStatus::PartiallyPaid->value])
             ->where('lease_payments.due_date', '<', $fin->toDateString())
-            ->selectRaw('count(*) as n, coalesce(sum(lease_payments.amount), 0) as total, max(lease_payments.currency) as devise')
-            ->first();
+            ->groupBy('lease_payments.currency')
+            ->selectRaw('lease_payments.currency, count(*) as n, coalesce(sum(lease_payments.amount), 0) as total')
+            ->get();
 
         $interventions = fn () => DB::table('maintenance_requests')->whereIn('property_id', $biens)->whereNull('deleted_at');
         $ouvertes = $interventions()->where('created_at', '>=', $debut->utc())->where('created_at', '<', $fin->utc())->count();
@@ -175,13 +225,16 @@ final class ResumeDuLundi
             ->where('confirmed_at', '>=', $debut->utc())->where('confirmed_at', '<', $fin->utc())
             ->count();
 
-        $devise = $encaisses->devise ?? $enRetard->devise ?? 'XOF';
+        $total = fn (Collection $lignes): array => NotificationRenderer::moneyByCurrency(
+            $lignes->mapWithKeys(fn (object $l): array => [(string) $l->currency => (float) $l->total])->all(),
+            $devise,
+        );
 
         return [
-            'paid_count' => (int) $encaisses->n,
-            'paid_total' => NotificationRenderer::money($encaisses->total, $encaisses->devise ?? $devise),
-            'late_count' => (int) $enRetard->n,
-            'late_total' => NotificationRenderer::money($enRetard->total, $enRetard->devise ?? $devise),
+            'paid_count' => (int) $encaisses->sum('n'),
+            'paid_total' => $total($encaisses),
+            'late_count' => (int) $enRetard->sum('n'),
+            'late_total' => $total($enRetard),
             'maintenance_opened' => $ouvertes,
             'maintenance_closed' => $closes,
             'visits' => $visites,
@@ -200,13 +253,18 @@ final class ResumeDuLundi
      * Ambigu : le canal, et pas d'e-mail (règle de TCK-766).
      *
      * @param  array<string, mixed>  $params
+     * @param  bool  $aPuPartir  mis à vrai avant d'appeler un pilote, rendu à faux sur un échec sûr
      * @return string|null le canal effectif, ou `null` : à l'e-mail
      */
-    private function parLePont(User $user, Agency $agence, array $params): ?string
+    private function parLePont(User $user, Agency $agence, array $params, bool &$aPuPartir): ?string
     {
         $code = NotificationCode::OwnerWeeklyDigest;
         $event = (string) $code->preferenceEvent();
         if (blank($user->phone) || ! $this->preferences->shouldSend($user, $event, PreferenceResolver::CHANNEL_WHATSAPP)) {
+            return null;
+        }
+        // TCK-3171 — un STOP reçu d'un autre de ses numéros vaut aussi ici : à l'e-mail.
+        if ($this->personnes->oppose($user)) {
             return null;
         }
         $telephone = (string) $user->phone;
@@ -225,8 +283,11 @@ final class ResumeDuLundi
                 continue;
             }
 
+            $aPuPartir = true;
             $resultat = $canal->envoyerGabarit($telephone, self::GABARIT, $locale, $variables, ['agency_id' => null]);
             if (! $resultat->envoye() && ! $resultat->ambigu) {
+                $aPuPartir = false;
+
                 continue;
             }
 

@@ -41,7 +41,7 @@ vi.mock('@/lib/biens/mode-memorise', () => ({ modeMemoriseDesBiens: async () => 
 vi.mock('@/components/property-dashboard/ModesDeLaListe', () => ({
   SelecteurDeMode: () => null,
   PastillesGestion: () => null,
-  TuilesGestion: () => null,
+  BandeOccupation: () => null,
   PastillesAnnonces: () => null,
   OngletsAnnonces: () => null,
   JaugeDuQuota: () => null,

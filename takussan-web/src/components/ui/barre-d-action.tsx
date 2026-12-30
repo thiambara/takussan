@@ -1,9 +1,10 @@
 "use client"
 
 import type * as React from "react"
-import { useSyncExternalStore } from "react"
+import { useRef, useSyncExternalStore } from "react"
 import { createPortal } from "react-dom"
 
+import { usePublierLaHauteurDeLaBarre } from "@/hooks/usePublierLaHauteurDeLaBarre"
 import { cn } from "@/lib/utils"
 
 /**
@@ -23,7 +24,8 @@ const abonner = () => () => {}
  *  · 69 px = filet 1 + `py-3` (12 + 12) + des boutons de la taille par défaut (`<Button>`, 44 px au
  *    pouce) — la « Page de détail » gelée (`app-coque` a-2), retenue au point porteur n° 1 (TCK-2712,
  *    4) contre les 73 px d'une action `size="xl"` (C § 2.3). La hauteur suit le contenu :
- *    `--barre-d-action-hauteur` (globals.css) suppose des boutons par défaut. `border-t border-border
+ *    la barre publie la sienne (`usePublierLaHauteurDeLaBarre`, TCK-3141) ; la valeur de globals.css,
+ *    qui suppose des boutons par défaut, n'est que le repli d'avant la mesure. `border-t border-border
  *    bg-card px-4 py-3`, ombre nommée `shadow-barre-collante` (TCK-2685).
  *  · Contenu : une action pleine largeur, ou deux à 50/50 (`gap-2`, chaque enfant `flex-1`) — le
  *    défaut. `secondaire` (TCK-2587, fiche d'une visite) resserre le geste secondaire à la largeur de
@@ -49,7 +51,7 @@ const abonner = () => () => {}
  * ⚠ FORMULAIRE : rendue en portail, la barre est HORS du `<form>` de la page dans le DOM. Son bouton
  * d'envoi le nomme : `<Button type="submit" form="<id du formulaire>">`. Sans `form`, il n'envoie rien.
  */
-interface BarreDActionProps extends React.ComponentProps<"div"> {
+interface BarreDActionProps extends React.ComponentPropsWithoutRef<"div"> {
   /** La barre est le bas de l'écran hors de la coque (aucune barre d'onglets sous elle). */
   readonly zoneSure?: boolean
   /** Le geste secondaire, à la largeur de son libellé : le premier ou le dernier enfant. Défaut : 50/50. */
@@ -69,10 +71,13 @@ function BarreDAction({ zoneSure = false, secondaire, taille, className, childre
     () => document.getElementById(EMPLACEMENT_BARRE_D_ACTION),
     () => null
   )
+  const ref = useRef<HTMLDivElement>(null)
+  usePublierLaHauteurDeLaBarre(ref, hydrate && emplacement !== null)
   if (!hydrate) return null
 
   const barre = (
     <div
+      ref={ref}
       data-slot="barre-d-action"
       data-zone-sure={zoneSure ? "" : undefined}
       data-secondaire={secondaire}

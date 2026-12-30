@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { Loader2, Pin, X } from 'lucide-react';
 
 import { ErrorState } from '@/components/feedback';
+import { PiedDeSurface } from '@/components/ui/pied-de-surface';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -520,14 +521,14 @@ function FormulaireCible({ cible, onFermer, onEnregistree }: FormulaireCibleProp
           ) : null}
         </div>
 
-        <div className="flex flex-none items-center gap-2 border-t border-border px-5 py-3">
+        <PiedDeSurface className="flex flex-none items-center gap-2 border-t border-border px-5 py-3">
           <Button type="button" variant="ghost" onClick={onFermer} className="text-encre-douce">{t('form.cancel')}</Button>
           <span className="flex-1" />
           <Button type="submit" disabled={!pret}>
             {enregistrer.isPending ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
             {cible ? t('form.save') : t('form.create')}
           </Button>
-        </div>
+        </PiedDeSurface>
       </form>
     </>
   );

@@ -8,6 +8,7 @@ use App\Models\Enums\AgencyStatus;
 use App\Models\Enums\AgencySubscriptionStatus;
 use App\Models\Plan;
 use App\Models\User;
+use App\Support\Jobs\EchecsIsoles;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -41,6 +42,7 @@ class AgencySubscriptionService
                 'current_period_start' => now(),
                 'current_period_end' => now()->addMonth(),
                 'platform_fee_pct_override' => data_get($data, 'overrides.platform_fee_pct'),
+                'platform_fee_cap_xof_override' => data_get($data, 'overrides.platform_fee_cap_xof'),
                 'limits_override' => data_get($data, 'overrides.limits'),
             ]);
 
@@ -60,11 +62,11 @@ class AgencySubscriptionService
      * l'abonnement ouvert, sans le clore : statut, essai et période restent ceux de la ligne.
      * `assign()` reste le changement de plan, qui clôt et ouvre une ligne neuve.
      *
-     * `platform_fee_pct` présent remplace la commission dérogée (`null` la retire) ; `limits` se
+     * `platform_fee_pct` présent remplace la commission dérogée (`null` la retire), `platform_fee_cap_xof` son plafond ; `limits` se
      * fusionne clé par clé sur les quotas dérogés, une clé à `null` retirée (« merge », spec 44).
      * Rend `null` sans abonnement ouvert.
      *
-     * @param  array{platform_fee_pct?: float|int|string|null, limits?: array<string, int|null>}  $data
+     * @param  array{platform_fee_pct?: float|int|string|null, platform_fee_cap_xof?: int|null, limits?: array<string, int|null>}  $data
      */
     public function updateOverrides(Agency $agency, User $actor, array $data): ?AgencySubscription
     {
@@ -81,11 +83,16 @@ class AgencySubscriptionService
 
             $before = [
                 'platform_fee_pct' => $subscription->platform_fee_pct_override,
+                'platform_fee_cap_xof' => $subscription->platform_fee_cap_xof_override,
                 'limits' => $subscription->limits_override,
             ];
 
             if (array_key_exists('platform_fee_pct', $data)) {
                 $subscription->platform_fee_pct_override = $data['platform_fee_pct'];
+            }
+
+            if (array_key_exists('platform_fee_cap_xof', $data)) {
+                $subscription->platform_fee_cap_xof_override = $data['platform_fee_cap_xof'];
             }
 
             if (array_key_exists('limits', $data)) {
@@ -107,6 +114,7 @@ class AgencySubscriptionService
                     'before' => $before,
                     'after' => [
                         'platform_fee_pct' => $subscription->platform_fee_pct_override,
+                        'platform_fee_cap_xof' => $subscription->platform_fee_cap_xof_override,
                         'limits' => $subscription->limits_override,
                     ],
                 ])
@@ -183,7 +191,7 @@ class AgencySubscriptionService
         ];
     }
 
-    /** @return array{plan: array{id: int, code: string, label: string}|null, monthly_amount: string|null, fee_pct: string, limits: array<string, mixed>} */
+    /** @return array{plan: array{id: int, code: string, label: string}|null, monthly_amount: string|null, fee_pct: string, fee_cap: string|null, limits: array<string, mixed>} */
     private function apercuDe(AgencySubscription $subscription, QuotaResolver $quotas): array
     {
         $plan = $subscription->plan;
@@ -193,6 +201,7 @@ class AgencySubscriptionService
             // Principe 3 — un montant décimal sort en chaîne.
             'monthly_amount' => $plan?->monthly_price_xof === null ? null : (string) $plan->monthly_price_xof,
             'fee_pct' => number_format($quotas->effectivePlatformFeePct($subscription), 2, '.', ''),
+            'fee_cap' => ($cap = $quotas->effectivePlatformFeeCap($subscription)) === null ? null : number_format($cap, 2, '.', ''),
             'limits' => $quotas->effectiveLimits($subscription),
         ];
     }
@@ -206,6 +215,9 @@ class AgencySubscriptionService
      * jusqu'à celle qui contient maintenant. Le mois ne déborde pas (`addMonthNoOverflow`) : une
      * période du 31 août finit le 30 septembre, pas le 1er octobre. Idempotente : seules les
      * périodes échues sont relues, chacune sous son verrou. Rend le nombre d'abonnements reconduits.
+     *
+     * TCK-3492 (P282.03) — un abonnement qui lève est rapporté et n'arrête pas les suivants ; le premier
+     * échec est relancé une fois tous traités.
      */
     public function renewPeriods(): int
     {
@@ -217,31 +229,33 @@ class AgencySubscriptionService
             ->pluck('id');
 
         $count = 0;
+        $echecs = new EchecsIsoles;
         foreach ($ids as $id) {
-            $renewed = DB::transaction(function () use ($id): bool {
-                $subscription = AgencySubscription::query()->whereKey($id)->lockForUpdate()->first();
-                if (! $subscription
-                    || $subscription->status !== AgencySubscriptionStatus::Active
-                    || $subscription->ended_at !== null
-                    || $subscription->current_period_end === null
-                    || $subscription->current_period_end->isFuture()) {
-                    return false;
-                }
+            $echecs->isoler(['agency_subscription_id' => $id], function () use ($id, &$count): void {
+                $count += DB::transaction(function () use ($id): bool {
+                    $subscription = AgencySubscription::query()->whereKey($id)->lockForUpdate()->first();
+                    if (! $subscription
+                        || $subscription->status !== AgencySubscriptionStatus::Active
+                        || $subscription->ended_at !== null
+                        || $subscription->current_period_end === null
+                        || $subscription->current_period_end->isFuture()) {
+                        return false;
+                    }
 
-                $start = $subscription->current_period_end->copy();
-                $end = $start->copy()->addMonthNoOverflow();
-                while ($end->lessThanOrEqualTo(now())) {
-                    $start = $end;
+                    $start = $subscription->current_period_end->copy();
                     $end = $start->copy()->addMonthNoOverflow();
-                }
+                    while ($end->lessThanOrEqualTo(now())) {
+                        $start = $end;
+                        $end = $start->copy()->addMonthNoOverflow();
+                    }
 
-                $subscription->update(['current_period_start' => $start, 'current_period_end' => $end]);
+                    $subscription->update(['current_period_start' => $start, 'current_period_end' => $end]);
 
-                return true;
+                    return true;
+                }) ? 1 : 0;
             });
-
-            $count += $renewed ? 1 : 0;
         }
+        $echecs->relancerLePremier();
 
         return $count;
     }
@@ -267,25 +281,27 @@ class AgencySubscriptionService
         // tous les critères de la sélection s'y rejugent, statut de l'agence compris. Une annulation,
         // une prolongation ou une suspension écrite depuis la sélection ne convertit plus l'essai.
         $count = 0;
+        $echecs = new EchecsIsoles;
         foreach ($ids as $id) {
-            $converted = DB::transaction(function () use ($id): bool {
-                $subscription = AgencySubscription::query()->whereKey($id)->lockForUpdate()->first();
-                if (! $subscription
-                    || $subscription->status !== AgencySubscriptionStatus::Trialing
-                    || $subscription->ended_at !== null
-                    || $subscription->trial_ends_at === null
-                    || $subscription->trial_ends_at->isFuture()
-                    || Agency::query()->whereKey($subscription->agency_id)->value('status') !== AgencyStatus::Active) {
-                    return false;
-                }
+            $echecs->isoler(['agency_subscription_id' => $id], function () use ($id, &$count): void {
+                $count += DB::transaction(function () use ($id): bool {
+                    $subscription = AgencySubscription::query()->whereKey($id)->lockForUpdate()->first();
+                    if (! $subscription
+                        || $subscription->status !== AgencySubscriptionStatus::Trialing
+                        || $subscription->ended_at !== null
+                        || $subscription->trial_ends_at === null
+                        || $subscription->trial_ends_at->isFuture()
+                        || Agency::query()->whereKey($subscription->agency_id)->value('status') !== AgencyStatus::Active) {
+                        return false;
+                    }
 
-                $subscription->update(['status' => AgencySubscriptionStatus::Active]);
+                    $subscription->update(['status' => AgencySubscriptionStatus::Active]);
 
-                return true;
+                    return true;
+                }) ? 1 : 0;
             });
-
-            $count += $converted ? 1 : 0;
         }
+        $echecs->relancerLePremier();
 
         return $count;
     }

@@ -13,6 +13,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useApiForm } from '@/hooks/useApiForm';
 import { useCan } from '@/hooks/useCan';
 import { avecGardeDoubleFacteur } from '@/lib/double-facteur';
+import { marquerUneEcriture } from '@/lib/marque-d-ecriture';
 import { inviteAgencyAgent } from '@/lib/queries/agency-invitations';
 import { formaterTelephone } from '@/lib/phone';
 import { cn } from '@/lib/utils';
@@ -147,6 +148,7 @@ export function FormulaireDInvitation({ id, agencyId, onEnvoyee, envoi, ref }: F
       }
     },
     onSuccess: (res, v) => {
+      marquerUneEcriture();
       const ouvert = onglet.current;
       onglet.current = null;
       if (ouvert) {

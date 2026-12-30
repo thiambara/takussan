@@ -87,24 +87,27 @@ class PublicSearchAlertController extends Controller
         return $this->json(['data' => ['status' => 'confirmed']]);
     }
 
-    /** Idempotent : un jeton inconnu ou déjà servi rend la même réponse. */
+    /**
+     * Idempotent : un jeton inconnu ou déjà servi rend la même réponse. TCK-3313 (P271.03) — l'alerte rattachée depuis à un
+     * compte n'a plus d'abonné à effacer : sa recherche est coupée (`off`), comme par le lien signé d'un compte.
+     */
     public function unsubscribe(UnsubscribePublicSearchAlertRequest $request): JsonResponse
     {
-        AlertSubscriber::query()
-            ->where('unsubscribe_token_hash', AlertSubscriber::tokenHash((string) $request->validated('token')))
-            ->first()
-            ?->eraseContact();
+        $hash = AlertSubscriber::tokenHash((string) $request->validated('token'));
+        AlertSubscriber::query()->where('unsubscribe_token_hash', $hash)->first()?->eraseContact();
+        SavedSearch::query()->duJetonDOrigine($hash)->update(['notification_frequency' => 'off', 'updated_at' => now()]);
 
         return $this->json(['data' => ['status' => 'unsubscribed']]);
     }
 
     /**
      * TCK-2513 — l'alerte à laquelle répond un lien : un jeton de CONFIRMATION encore valide (mêmes conditions que
-     * {@see self::confirmByToken()}), ou un jeton de DÉSINSCRIPTION. Une lecture ne consomme rien et ne confirme
+     * {@see self::confirmByToken()}), ou un jeton de DÉSINSCRIPTION, y compris celui d'une alerte rattachée depuis à un
+     * compte (TCK-3313). Une lecture ne consomme rien et ne confirme
      * rien : un analyseur de liens qui suit l'URL de la page n'agit sur personne.
      *
      * Tout jeton qui ne sert pas — inconnu, expiré, déjà consommé, abonné effacé — rend le MÊME 404, après les MÊMES
-     * deux requêtes : un jeton consommé a perdu son empreinte, il se cherche et se manque exactement comme un faux.
+     * trois requêtes : un jeton consommé a perdu son empreinte, il se cherche et se manque exactement comme un faux.
      * Aucun contact ne sort (ADR-0050 §4) ; les critères sont filtrés au vocabulaire fermé.
      */
     public function byToken(ShowPublicSearchAlertByTokenRequest $request, SearchService $searchService): JsonResponse
@@ -118,7 +121,9 @@ class PublicSearchAlertController extends Controller
             $subscriber = AlertSubscriber::query()->where('unsubscribe_token_hash', $hash)->first();
         }
 
-        $search = $subscriber?->savedSearches()->orderBy('id')->first();
+        $search = $subscriber !== null
+            ? $subscriber->savedSearches()->orderBy('id')->first()
+            : SavedSearch::query()->duJetonDOrigine($hash)->orderBy('id')->first();
         abort_if($search === null, 404);
 
         return $this->json(['data' => [
@@ -132,20 +137,17 @@ class PublicSearchAlertController extends Controller
 
     /**
      * TCK-2513 — espacer plutôt que couper : les recherches de CET abonné (la demande du lien) passent à `weekly`. Il
-     * n'est pas désinscrit. Un jeton inconnu rend la même réponse qu'un succès, comme {@see self::unsubscribe()}.
+     * n'est pas désinscrit. TCK-3313 : ou la recherche rattachée à un compte que désigne ce jeton. Un jeton inconnu rend la même réponse qu'un succès, comme {@see self::unsubscribe()}.
      */
     public function frequency(UpdatePublicSearchAlertFrequencyRequest $request): JsonResponse
     {
         $frequency = (string) $request->validated('frequency');
-        $subscriber = AlertSubscriber::query()
-            ->where('unsubscribe_token_hash', AlertSubscriber::tokenHash((string) $request->validated('token')))
-            ->first();
-
-        if ($subscriber !== null) {
-            SavedSearch::query()
-                ->where('alert_subscriber_id', $subscriber->id)
-                ->update(['notification_frequency' => $frequency, 'updated_at' => now()]);
-        }
+        $hash = AlertSubscriber::tokenHash((string) $request->validated('token'));
+        $subscriber = AlertSubscriber::query()->where('unsubscribe_token_hash', $hash)->first();
+        $searches = $subscriber !== null
+            ? SavedSearch::query()->where('alert_subscriber_id', $subscriber->id)
+            : SavedSearch::query()->duJetonDOrigine($hash);
+        $searches->update(['notification_frequency' => $frequency, 'updated_at' => now()]);
 
         return $this->json(['data' => ['status' => $frequency]]);
     }

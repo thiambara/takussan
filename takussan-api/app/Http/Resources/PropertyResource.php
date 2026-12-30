@@ -4,7 +4,7 @@ namespace App\Http\Resources;
 
 use App\Http\Resources\Bases\BaseResource;
 use App\Models\Agency;
-use App\Models\Document;
+use App\Models\Enums\ModerationReasonCode;
 use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
@@ -21,6 +21,7 @@ use App\Services\Membership\MembershipCapabilityResolver;
 use App\Services\Places\SlugPublicDeLieu;
 use App\Services\Property\BailleurDuBien;
 use App\Services\Property\CoutDEntree;
+use App\Services\Property\GestesDuBien;
 use App\Services\Property\HeuresDuSejour;
 use App\Services\Property\PrimaryPropertyContact;
 use App\Services\Property\PropertyContactNumbers;
@@ -97,6 +98,7 @@ class PropertyResource extends BaseResource
         // et la fiche ne pouvait pas entrer dans un cache partagé.
         $surfacePublique = $request->routeIs('public.*');
         $appelantConnu = $request->user() !== null && ! $surfacePublique;
+        $gestesDuBien = $this->resource instanceof Property ? $this->resource->gestes() : null;
         // TCK-603 — la liste pro et la réponse de « Changer l'agent responsable » rendent le contact
         // principal à côté de `owner`, seulement si `agency_id` et `user_id` sont chargés : sans eux, la
         // règle jugerait un bien d'agence comme celui d'un particulier.
@@ -125,7 +127,7 @@ class PropertyResource extends BaseResource
             //
             // ⚠ Les clés DÉRIVÉES restent inconditionnelles, et ce n'est pas un oubli :
             // `location`, `main_photo_url`, `photos`, `tags`,
-            // `media_extra`, `average_rating`, `reviews_count`, `price_history`, `documents`
+            // `media_extra`, `average_rating`, `reviews_count`, `price_history`
             // et les relations d'`include=` ne sont PAS des colonnes — elles ne peuvent pas
             // figurer dans `fields[properties]` (spatie rend 400 `InvalidFieldQuery`) et donc
             // aucun appelant ne peut les demander. Les gager sur `fields[]` les ferait
@@ -155,6 +157,9 @@ class PropertyResource extends BaseResource
             // contrôleur (`include=online`, `include=occupancy`) : rien sinon.
             ...($this->resource instanceof Property && $this->resource->onlineFlag() !== null
                 ? ['is_online' => $this->resource->onlineFlag()] : []),
+            // TCK-4064 (P364.02) — la page publique s'ouvre-t-elle ? Posé pour les écrans qui y mènent (`EtatPublicDuBien::marquer()`).
+            ...($this->resource instanceof Property && $this->resource->publicPageFlag() !== null
+                ? ['has_public_page' => $this->resource->publicPageFlag()] : []),
             // TCK-2678 (ADR-0097 § 5) — les codes de motif d'un bien hors ligne (`include=offlineReasons`),
             // posés par le seul `PropertyController` : ni une route publique ni un lecteur imbriqué ne les pose.
             ...($this->resource instanceof Property && $this->resource->offlineReasonsFlag() !== null
@@ -323,17 +328,20 @@ class PropertyResource extends BaseResource
             // TCK-999 (P15.06, Q5) — la fiche pro offre « Changer le titulaire » à qui le geste est
             // permis (`PropertyPolicy::transferOwner`) sur un bien que le personnel tient encore : la
             // même règle que l'API applique au geste (`PropertyOwnerTransfer::refus`, hors cible).
+            // P257.03 (ADR-0139) — et les gestes du bien ({@see GestesDuBien}) que `PropertyController` a posés : avec
+            // les deux premiers sur la fiche, seuls sur une ligne de liste (`include=abilities`), jamais sur la carte du fil.
             'abilities' => $this->when(
                 // TCK-2964 — ou la carte du fil (`avecGestes()`), pour un lecteur connecté.
-                ($isDetail || $this->gestes) && $appelantConnu,
-                fn (): array => [
+                ($isDetail || $this->gestes || $gestesDuBien !== null) && $appelantConnu,
+                fn (): array => $this->droits(! $isDetail && ! $this->gestes ? $gestesDuBien : [
+                    ...($gestesDuBien ?? []),
                     'transfer_owner' => $request->user()->can('transferOwner', $this->resource)
                         && ! TitulaireALaSaisie::tenuParUnBailleur($this->resource),
                     // TCK-2964 — « Demander une visite » : au lecteur qui lit le bien sans le gérer (ni
                     // personnel, ni bailleur — `PropertyPolicy::view` les retient), donc parce qu'il est
                     // publié. Ceux-là planifient, ils ne demandent pas (`StorePropertyVisitRequest`).
                     'request_visit' => ! $request->user()->can('view', $this->resource),
-                ],
+                ]),
             ),
             // TCK-1000 (P15.06, Q2) — « En attente de <nom> » : le bailleur invité pour qui le bien a
             // été saisi, lu par le personnel de l'agence du bien seulement (jamais un autre bailleur).
@@ -355,7 +363,6 @@ class PropertyResource extends BaseResource
                 $isDetail || $this->resource->relationLoaded('agency'),
                 fn () => $this->buildAgency()
             ),
-            'documents' => $this->when($isDetail, fn () => $this->buildDocuments()),
             'price_history' => $this->when($isDetail, fn () => $this->buildPriceHistory()),
             'published_at' => $this->whenHas('published_at', fn ($valeur) => $this->iso($valeur)),
             'created_at' => $this->whenHas('created_at', fn ($valeur) => $this->iso($valeur)),
@@ -376,7 +383,17 @@ class PropertyResource extends BaseResource
             // `properties.show`, authentifiée.
             'rejection_reason' => $this->when(
                 $appelantConnu,
-                fn () => $this->whenHas('rejection_reason'),
+                // TCK-4020 — sous le verrou de la plateforme, la précision de l'opérateur reste à la console.
+                fn () => $this->whenHas('rejection_reason', fn ($valeur) => $this->resource instanceof Property && ! $request->user()->agitEnConsole()
+                    ? $this->resource->motifDeRefusPourLAgence()
+                    : $valeur),
+            ),
+            // TCK-4020 — le bien retiré par la plateforme : le motif de la liste, nul s'il n'y en a pas.
+            'platform_hold' => $this->when(
+                $isDetail && $appelantConnu,
+                fn () => $this->whenHas('platform_hold_at', fn ($valeur): ?array => $valeur === null
+                    ? null
+                    : ['reason_code' => ModerationReasonCode::tryFrom((string) $this->platform_hold_reason)?->value]),
             ),
             // TCK-2672 — le code du motif, rendu à l'auteur avec le texte.
             'rejection_reason_code' => $this->when(
@@ -410,9 +427,13 @@ class PropertyResource extends BaseResource
     private function buildOccupancy(array $block): array
     {
         $block['vacant_since'] = $this->calendarDate($block['vacant_since']);
+        if (is_array($block['next_lease'] ?? null)) {
+            $block['next_lease']['start_date'] = $this->calendarDate($block['next_lease']['start_date']);
+        }
         if (is_array($block['lease'] ?? null)) {
             $block['lease']['start_date'] = $this->calendarDate($block['lease']['start_date']);
             $block['lease']['end_date'] = $this->calendarDate($block['lease']['end_date']);
+            $block['lease']['effective_end_date'] = $this->calendarDate($block['lease']['effective_end_date']);
         }
         if (is_array($block['current_month'] ?? null)) {
             $block['current_month']['due_date'] = $this->calendarDate($block['current_month']['due_date']);
@@ -516,7 +537,7 @@ class PropertyResource extends BaseResource
      */
     private function leBoostSeLitPar(User $user): bool
     {
-        return BailleurDuBien::est($user, $this->resource->getAttribute('user_id'), $this->resource->getAttribute('agency_id'))
+        return BailleurDuBien::est($user, $this->resource->getAttribute('user_id'), $this->resource->getAttribute('agency_id'), $this->resource)
             || $this->lePersonnelLit($user);
     }
 
@@ -525,7 +546,8 @@ class PropertyResource extends BaseResource
     {
         $agencyId = $this->resource->getAttribute('agency_id');
         $ownerId = $this->resource->getAttribute('user_id');
-        if ($agencyId === null || $ownerId === null) {
+        // TCK-3982 — un bien gardé par l'agence n'a pas de bailleur, donc pas de fiche à ouvrir.
+        if ($agencyId === null || $ownerId === null || BailleurDuBien::gardeParLAgence($this->resource)) {
             return null;
         }
         $profil = OwnerProfile::query()->where('agency_id', $agencyId)->where('user_id', $ownerId)->first();
@@ -639,40 +661,6 @@ class PropertyResource extends BaseResource
                 ? ['median_response_minutes' => $agency->median_response_minutes]
                 : []),
         ];
-    }
-
-    /**
-     * @return array<int, array<string, mixed>>
-     */
-    private function buildDocuments(): array
-    {
-        $documents = $this->resource->relationLoaded('documents')
-            ? $this->resource->documents
-            : $this->resource->documents()->get();
-
-        return $documents
-            ->filter(fn (Document $doc) => (bool) data_get($doc->metadata, 'public', false))
-            ->values()
-            ->map(function (Document $doc) {
-                // TCK-2300 (P231.02) — la version active : une nouvelle version d'un document public
-                // devient publique aussitôt.
-                $media = $doc->currentFile();
-
-                return [
-                    'id' => $doc->id,
-                    'name' => $doc->name,
-                    'type' => $doc->type?->value,
-                    'size' => $media?->size,
-                    // TCK-545 — URL STABLE, autorisée par l'état : `Document.file` est privée
-                    // (TCK-538), `getUrl()` n'y est servie par personne. Voir
-                    // `PublicPropertyDocumentController`.
-                    'url' => $media === null ? null : route('public.properties.documents.file', [
-                        'property' => $this->resource->getKey(),
-                        'document' => $doc->getKey(),
-                    ]),
-                    'public' => true,
-                ];
-            })->all();
     }
 
     /**

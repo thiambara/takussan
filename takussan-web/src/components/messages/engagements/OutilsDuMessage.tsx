@@ -45,6 +45,9 @@ export function useAppuiLong(surAppuiLong: (() => void) | undefined) {
 /**
  * TCK-2972 — « Noter un engagement » dans la barre du survol d'un message, au bureau (dès `md`). Visible au
  * survol de la bulle (`group/bulle`) et au clavier ; absent au téléphone, où l'appui long le remplace.
+ *
+ * TCK-3420 — invisible, il ne reçoit pas le pointeur : sur une tablette, qui ne survole pas, toucher le vide à côté
+ * d'une bulle ouvrait le formulaire. Il n'est pas retiré (`tactile:hidden`) : le clavier d'une tablette l'atteint.
  */
 export function BoutonNoter({ onNoter }: { readonly onNoter: () => void }) {
   const t = useTranslations('messaging.engagements.noter');
@@ -53,7 +56,7 @@ export function BoutonNoter({ onNoter }: { readonly onNoter: () => void }) {
       type="button"
       onClick={onNoter}
       data-testid="noter-un-engagement-depuis-le-message"
-      className="inline-flex h-8 flex-none items-center gap-1 self-center rounded-md bg-secondary px-2 text-xs font-semibold text-primary-deep opacity-0 outline-none group-hover/bulle:opacity-100 focus-visible:opacity-100 focus-visible:ring-3 focus-visible:ring-ring max-md:hidden"
+      className="inline-flex h-8 flex-none items-center gap-1 self-center rounded-md bg-secondary px-2 text-xs font-semibold text-primary-deep opacity-0 outline-none pointer-events-none group-hover/bulle:pointer-events-auto group-hover/bulle:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:ring-3 focus-visible:ring-ring max-md:hidden"
     >
       <Handshake className="size-4" strokeWidth={1.75} aria-hidden="true" />
       {t('geste')}

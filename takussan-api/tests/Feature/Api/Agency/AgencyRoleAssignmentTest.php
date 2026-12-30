@@ -12,12 +12,14 @@ use App\Models\Profiles\OwnerProfile;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\ApiTestCase;
+use Tests\Concerns\CreatesAgencyMembers;
 
 /**
  * TCK-279 AC7 — `PATCH /api/profiles/{profile}/agency-role`.
  */
 class AgencyRoleAssignmentTest extends ApiTestCase
 {
+    use CreatesAgencyMembers;
     use RefreshDatabase;
 
     private Agency $agency;
@@ -166,5 +168,53 @@ class AgencyRoleAssignmentTest extends ApiTestCase
         ])->assertOk();
 
         $this->assertTrue($owner->fresh()->canActAt(Capability::PropertiesCreate, $this->agency));
+    }
+
+    private function roleSysteme(AgencyRoleBaseType $type): AgencyRole
+    {
+        return AgencyRole::query()->where('agency_id', $this->agency->id)->where('base_profile_type', $type->value)
+            ->where('is_system', true)->firstOrFail();
+    }
+
+    /**
+     * TCK-3507 (P291.05 ; ADR-0031, amendement du 2026-12-24, point 4) — la seconde requête du constat : l'admin privé de
+     * `payouts.approve`, qui garde `team.assign_role`, se rendait le rôle système.
+     */
+    public function test_nul_ne_change_sa_propre_affectation_sauf_l_administrateur_principal(): void
+    {
+        $admin = $this->adminWithout($this->agency, Capability::PayoutsApprove, Capability::RolesEditCustom);
+        $profil = $admin->agencyAdminProfiles()->sole();
+        $avant = $profil->agency_role_id;
+        $corps = ['profile_type' => 'agency_admin', 'agency_role_id' => $this->roleSysteme(AgencyRoleBaseType::AgencyAdmin)->id];
+
+        $this->actingAsApi($admin)->patchJson("/api/profiles/{$profil->id}/agency-role", $corps)
+            ->assertForbidden()->assertJsonPath('code', 'agency_role.own_assignment');
+        $this->assertSame($avant, $profil->fresh()->agency_role_id);
+
+        $this->agency->update(['primary_admin_id' => $admin->id]);
+        $this->actingAsApi($admin->fresh())->patchJson("/api/profiles/{$profil->id}/agency-role", $corps)->assertOk();
+    }
+
+    /** TCK-3507 — on n'affecte à un collègue que ce qu'on tient ; ce qu'il a déjà n'est pas accordé. */
+    public function test_on_n_affecte_que_les_capacites_qu_on_tient(): void
+    {
+        $admin = $this->adminWithout($this->agency, Capability::PayoutsApprove);
+        $avec = AgencyRole::factory()->ofType(AgencyRoleBaseType::Agent)
+            ->withCapabilities([Capability::PayoutsApprove, Capability::PropertiesCreate])->create(['agency_id' => $this->agency->id]);
+        $autre = AgencyRole::factory()->ofType(AgencyRoleBaseType::Agent)
+            ->withCapabilities([Capability::PayoutsApprove, Capability::CrmExport])->create(['agency_id' => $this->agency->id]);
+        $collegue = AgentProfile::factory()->create(['agency_id' => $this->agency->id]);
+        $this->actingAsApi($admin);
+        $affecter = fn (AgencyRole $role) => $this->patchJson("/api/profiles/{$collegue->id}/agency-role", [
+            'profile_type' => 'agent', 'agency_role_id' => $role->id,
+        ]);
+
+        $affecter($avec)->assertForbidden()
+            ->assertJsonPath('code', 'agency_role.capability_not_held')
+            ->assertJsonPath('params.capabilities', [Capability::PayoutsApprove->value]);
+
+        $collegue->forceFill(['agency_role_id' => $avec->id])->save();
+        $affecter($autre)->assertOk();
+        $affecter($this->roleSysteme(AgencyRoleBaseType::Agent))->assertOk();
     }
 }

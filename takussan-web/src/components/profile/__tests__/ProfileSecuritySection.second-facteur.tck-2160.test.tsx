@@ -34,6 +34,8 @@ vi.mock('@/app/actions/account-deletion', () => ({
   cancelAccountDeletionAction: vi.fn(),
   requestAccountDeletionAction: vi.fn(),
   sendAccountDeletionStepUpCodeAction: vi.fn(),
+  getAgencesQuiFermentAction: async () => ({ ok: true, data: [] }),
+  getSommesDuesAuCompteAction: async () => ({ ok: true, data: [] }),
 }));
 
 vi.mock('next/navigation', () => ({
@@ -47,6 +49,7 @@ vi.mock('@/lib/queries/favorites', async (importOriginal) => ({
 
 vi.mock('../security/PhoneVerificationSection', () => ({ PhoneVerificationSection: () => null }));
 vi.mock('../security/ActiveSessionsSection', () => ({ ActiveSessionsSection: () => null }));
+vi.mock('../security/ComptesConnectesSection', () => ({ ComptesConnectesSection: () => null }));
 
 const { AuthProvider } = await import('@/context/AuthContext');
 const { ProfileSecuritySection } = await import('../ProfileSecuritySection');
@@ -146,5 +149,17 @@ describe('second facteur et contexte (TCK-2160, P202.02)', () => {
     await ouvrirSuppression(user);
     await screen.findByRole('dialog');
     await waitFor(() => expect(screen.queryByLabelText('Code de double authentification (6 chiffres)')).not.toBeInTheDocument());
+  });
+
+  // TCK-3677 (P317.05) — l'obligation que rend `/api/auth/me` va jusqu'à la section ; sans elle, rien ne change.
+  it.each([
+    ['imposée', { two_factor_mandatory: true }, false],
+    ['libre', { two_factor_mandatory: false }, true],
+    ['information absente', {}, true],
+  ] as const)('%s : « Désactiver » suit l’obligation du compte', (_cas, obligation, offert) => {
+    monter({ ...COMPTE, two_factor_enabled: true, ...obligation });
+
+    expect(screen.queryByRole('button', { name: /désactiver la double authentification/i }) !== null).toBe(offert);
+    expect(screen.queryByText(/obligatoire pour votre compte/) !== null).toBe(!offert);
   });
 });

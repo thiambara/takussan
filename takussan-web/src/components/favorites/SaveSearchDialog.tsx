@@ -6,6 +6,9 @@ import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
 import { useAuth } from '@/context/AuthContext';
+import { ApiError } from '@/lib/api';
+import { LienLocalise } from '@/components/shared/LienLocalise';
+import { garderLAlerte } from '@/components/favorites/alerte-commencee';
 import { useCreateSavedSearchMutation, type SavedSearchAlertChannel } from '@/lib/queries/saved-searches';
 import { PublicSearchAlertForm } from '@/components/favorites/PublicSearchAlertForm';
 import type { SearchFilters } from '@/types/search';
@@ -130,6 +133,7 @@ function CorpsDuDialogue({
   const [saved, setSaved] = useState<{ id: number; channels: SavedSearchAlertChannel[] | null } | null>(
     null,
   );
+  const [sessionFermee, setSessionFermee] = useState(false);
   const create = useCreateSavedSearchMutation();
 
   const redirectHref = (() => {
@@ -157,13 +161,20 @@ function CorpsDuDialogue({
       return;
     }
     setNameError(null);
+    setSessionFermee(false);
     try {
       const res = await create.mutateAsync(parsed.data);
       setSaved({
         id: res.data.id,
         channels: parsed.data.notification_frequency === 'off' ? null : (res.data.alert_channels ?? []),
       });
-    } catch {
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        // TCK-4083 — réessayer n'aboutirait pas : la connexion, et cette saisie rendue au retour.
+        garderLAlerte({ chemin: pathname, criteria, name: parsed.data.name, alerte: alsoAlert });
+        setSessionFermee(true);
+        return;
+      }
       setNameError(t('error'));
     }
   }
@@ -227,6 +238,15 @@ function CorpsDuDialogue({
                 <p className="text-xs text-destructive">{nameError}</p>
               )}
             </div>
+
+            {sessionFermee ? (
+              <p role="alert" className="text-sm text-destructive">
+                {t('sessionFermee')}{' '}
+                <LienLocalise href={redirectHref} className="underline underline-offset-2">
+                  {t('seReconnecter')}
+                </LienLocalise>
+              </p>
+            ) : null}
 
             <label className="flex items-start gap-2 text-sm text-foreground">
               <input

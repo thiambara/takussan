@@ -22,7 +22,7 @@ class ShowOriginRequestServiceProviderProfileRequest extends BaseFormRequest
      */
     public const CHAMPS = [
         'title', 'category', 'place', 'photo', 'quote',
-        'respond_by', 'reported_at', 'reference', 'reported_by_role', 'tenant_quote', 'detail_url',
+        'respond_by', 'reported_at', 'reference', 'reported_by_role', 'tenant_quote', 'detail_url', 'agency',
     ];
 
     public function authorize(): bool

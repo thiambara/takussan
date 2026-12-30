@@ -25,6 +25,7 @@ const { etat, requete, mutation } = vi.hoisted(() => {
   };
 });
 
+vi.mock('next/navigation', async () => (await import('@/test/navigation-url')).moduleNavigation);
 vi.mock('@/lib/queries/leases', () => ({
   useLease: requete,
   useLeasePayments: () => ({ data: { data: [] } }),

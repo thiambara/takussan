@@ -256,7 +256,7 @@ class MessageInitialRegleDEcritureTest extends ApiTestCase
     {
         PropertyCollaborator::create([
             'property_id' => $this->bien->id, 'user_id' => $this->agent->id,
-            'role' => CollaboratorRole::Agent->value, 'accepted_at' => now(),
+            'role' => CollaboratorRole::Agent->value,
         ]);
         $this->profile->forceFill(['status' => OwnerProfileStatus::Blocked])->save();
         $this->asUser($this->landlord);

@@ -2,10 +2,11 @@
 
 namespace App\Services\Visit;
 
+use App\Exceptions\ApiError;
 use App\Http\Resources\Bases\BaseResource;
-use App\Models\Customer;
 use App\Models\Enums\Capability;
 use App\Models\Enums\LastContactChannel;
+use App\Models\Enums\PropertyStatus;
 use App\Models\Enums\VisitCancelledBy;
 use App\Models\Enums\VisitStatus;
 use App\Models\Enums\VisitType;
@@ -15,8 +16,10 @@ use App\Models\PropertyVisit;
 use App\Models\User;
 use App\Policies\PropertyVisitPolicy;
 use App\Rules\PersonnelDeLAgence;
+use App\Services\Agency\FermetureDemandee;
 use App\Services\Crm\ContactGestureService;
 use App\Services\Messaging\FilDeLObjet;
+use App\Services\Property\BailleurDuBien;
 use App\Support\Logging\SafeExceptionContext;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
@@ -69,14 +72,27 @@ class GestesDeLaVisite
     /* ───────────────────────────── les gardes ───────────────────────────── */
 
     /**
-     * Confirmer (avec ou sans autre créneau) : `update` et {@see PropertyVisitPolicy::peutConfirmer()}
+     * Confirmer (avec ou sans autre créneau) : {@see PropertyVisitPolicy::peutConfirmer()}
      * (le personnel, ou le bailleur à qui l'agence le confie — TCK-2849), sur une visite à confirmer.
      */
     public static function peutConfirmer(User $user, PropertyVisit $visit): bool
     {
-        return $visit->status === VisitStatus::Scheduled
-            && Gate::forUser($user)->allows('update', $visit)
-            && PropertyVisitPolicy::peutConfirmer($user, $visit);
+        return $visit->status === VisitStatus::Scheduled && self::aLeDroitDeConfirmer($user, $visit);
+    }
+
+    /** Le droit de confirmer, sans l'état de la visite (TCK-3289) : la garde d'acteur de {@see confirmer()}. */
+    public static function aLeDroitDeConfirmer(User $user, PropertyVisit $visit): bool
+    {
+        return Gate::forUser($user)->allows('confirm', $visit);
+    }
+
+    /**
+     * TCK-3763 (P325.05, décision du porteur) — l'heure fixée est passée : la confirmer telle quelle est refusé
+     * (`visit.time_passed`), en fixer une à venir reste ouvert. Une tranche n'a pas d'heure ({@see self::ecrireLaConfirmation()}).
+     */
+    public static function heurePassee(PropertyVisit $visit): bool
+    {
+        return $visit->preferred_window === null && $visit->scheduled_at?->isPast() === true;
     }
 
     /** Clore (« Terminer ») : ceux qui gèrent la visite, sur une visite vivante. */
@@ -114,7 +130,7 @@ class GestesDeLaVisite
      */
     public static function peutPrendreEnCharge(User $user, PropertyVisit $visit): bool
     {
-        $agencyId = $visit->property?->agency_id;
+        $agencyId = VisitesLisibles::bien($visit)?->agency_id;
 
         return self::vivante($visit)
             && $visit->agent_id === null
@@ -129,16 +145,35 @@ class GestesDeLaVisite
             && self::attribue($user, $visit);
     }
 
-    /** Proposer un autre créneau : le demandeur seul (`PropertyVisitPolicy::reschedule`). */
+    /**
+     * Proposer un autre créneau : le demandeur seul (`PropertyVisitPolicy::reschedule`), tant que le bien peut encore
+     * se visiter. Vrai ici, {@see creneauxProposables()} lui rend la grille.
+     */
     public static function peutProposerUnCreneau(User $user, PropertyVisit $visit): bool
     {
-        return self::vivante($visit) && Gate::forUser($user)->allows('reschedule', $visit);
+        return self::vivante($visit)
+            && Gate::forUser($user)->allows('reschedule', $visit)
+            && ! self::bienParti($visit);
+    }
+
+    /** TCK-3855 (P327.06) — le bien de la visite est vendu ou archivé : elle s'annule encore, elle ne se reporte plus. */
+    public static function bienParti(PropertyVisit $visit): bool
+    {
+        $bien = VisitesLisibles::bien($visit);
+
+        return $bien === null || self::statutParti($bien->status);
+    }
+
+    /** Loué, indisponible ou en maintenance n'y est pas : la visite prise s'y reporte (décision du porteur). */
+    public static function statutParti(?PropertyStatus $statut): bool
+    {
+        return in_array($statut, [PropertyStatus::Sold, PropertyStatus::Archived], true);
     }
 
     /** `crm.assign` dans l'agence du bien de la visite (la règle de `bulk-assign` et de `update`). */
     public static function attribue(User $user, PropertyVisit $visit): bool
     {
-        $agency = $visit->property?->agency;
+        $agency = VisitesLisibles::bien($visit)?->agency;
 
         return $user->agitEnConsole()
             || ($agency !== null && $user->canActAt(Capability::CrmAssign, $agency));
@@ -174,9 +209,11 @@ class GestesDeLaVisite
      */
     public function demander(Property $property, ?User $visiteur, array $saisie): PropertyVisit
     {
-        $customerId = ($visiteur !== null && $property->agency_id !== null)
-            ? Customer::query()->where('user_id', $visiteur->id)->where('agency_id', $property->agency_id)->value('id')
-            : null;
+        // TCK-3953 — le bailleur ne demande pas la visite de son propre bien : l'agence traitait une
+        // demande sans objet. Avant toute écriture, donc avant tout avis ; `planifier()` ne change pas.
+        abort_code_if(BailleurDuBien::est($visiteur, $property->user_id, $property->agency_id, $property), 403, 'visit.own_property');
+
+        $customerId = $this->scheduling->ficheDuVisiteur($property, $visiteur);
 
         $attributs = [
             'property_id' => $property->id,
@@ -209,6 +246,8 @@ class GestesDeLaVisite
                 return $existante;
             }
 
+            $this->scheduling->assertAvantLaFermeture($property->agency_id, (new PropertyVisit(['scheduled_at' => $attributs['scheduled_at']]))->scheduled_at);
+
             // TCK-075 — le quota de visites actives, sous le même verrou de bien.
             $this->scheduling->assertQuota($property, $visiteur, $attributs['customer_id'], lockForUpdate: true);
 
@@ -239,6 +278,7 @@ class GestesDeLaVisite
 
             $candidate = new PropertyVisit($attributs);
             $candidate->property_id = $property->id;
+            $this->scheduling->assertAvantLaFermeture($property->agency_id, $candidate->scheduled_at);
             $this->scheduling->assertNoOverlap($candidate, lockForUpdate: true);
             // TCK-2744 — la visite naît confirmée : son agent ne doit pas être déjà ailleurs.
             $this->scheduling->assertAgentFree($candidate, $candidate->agent_id, $candidate->scheduled_at, $candidate->duration_minutes, lockForUpdate: true);
@@ -285,27 +325,48 @@ class GestesDeLaVisite
             ->first();
     }
 
+    /**
+     * TCK-3734 — une heure NEUVE ne tombe pas après la fermeture que l'effacement demandé entraînera.
+     * `$dejaPris` : confirmer un rendez-vous pris pour après la fermeture, c'est aussi en fixer l'heure
+     * (une tranche n'en a pas), et ce rendez-vous-là suit son cours.
+     */
+    private function refuserUnReportApresLaFermeture(PropertyVisit $visit, ?CarbonInterface $debut, bool $dejaPris = false): void
+    {
+        if ($debut === null) {
+            return;
+        }
+        $agence = VisitesLisibles::bien($visit)?->agency_id;
+        if ($dejaPris && $visit->scheduled_at !== null) {
+            $fermeture = app(FermetureDemandee::class)->de($agence);
+            if ($fermeture !== null && $visit->scheduled_at->gte($fermeture)) {
+                return;
+            }
+        }
+        $this->scheduling->assertAvantLaFermeture($agence, $debut);
+    }
+
     /* ───────────────────────────── confirmer ───────────────────────────── */
 
     /**
      * TCK-2982 (ADR-0128 § 4) — CONFIRMER, pour la route, le lot et le lien d'action :
      *
-     *  1. `PropertyVisitPolicy::update` (403 `http.forbidden`), puis `PropertyVisitPolicy::peutConfirmer`
-     *     (403 `visit.staff_only` ; TCK-2849 : le bailleur, quand l'agence le lui confie) ;
+     *  1. `PropertyVisitPolicy::confirm` (403 {@see PropertyVisitPolicy::codeDuRefus()} ; TCK-2849 : le
+     *     bailleur, quand l'agence le lui confie) ;
      *  2. {@see ecrireLaConfirmation()} : statut, tranche, chevauchement, agent, sous verrou ;
      *  3. l'avis au visiteur et, confirmée par le bailleur, le journal et l'avis à l'agent — après la
      *     transaction ; un avis qui échoue ne défait pas la confirmation (règle du lot, TCK-2585).
      *
+     * P370.03 (TCK-4070) — `$prendre` : une visite sans agent revient à qui la confirme. Jamais en lot (TCK-2585, AC3).
+     *
      * @return array{0: PropertyVisit, 1: bool|null} la visite, et le sort du SMS au visiteur (`null` : aucun en jeu)
      */
-    public function confirmer(User $acteur, PropertyVisit $visit, ?CarbonInterface $scheduledAt = null): array
+    public function confirmer(User $acteur, PropertyVisit $visit, ?CarbonInterface $scheduledAt = null, ?CarbonInterface $heureLue = null, bool $prendre = true): array
     {
-        Gate::forUser($acteur)->authorize('update', $visit);
-        abort_code_unless(PropertyVisitPolicy::peutConfirmer($acteur, $visit), 403, 'visit.staff_only');
+        abort_code_unless(self::aLeDroitDeConfirmer($acteur, $visit), 403, PropertyVisitPolicy::codeDuRefus($acteur, $visit));
         $parLeBailleur = ! PropertyVisitPolicy::agitPourLeBien($acteur, $visit);
         $avant = $visit->scheduled_at;
 
-        $visit = $this->ecrireLaConfirmation($visit, $scheduledAt);
+        $visit = $this->ecrireLaConfirmation($visit, $prendre ? $acteur : null, $scheduledAt, $heureLue);
         $visit->load('property', 'visitor');
 
         try {
@@ -323,32 +384,43 @@ class GestesDeLaVisite
 
     /**
      * La confirmation sous verrou : la visite relue (bien, puis visite), son statut rejugé
-     * (`visit.not_scheduled_confirm`), l'heure exigée pour une tranche (`visit.time_required`), le
+     * (`visit.not_scheduled_confirm`), l'heure exigée pour une tranche (`visit.time_required`) ou une heure
+     * passée (`visit.time_passed`), le
      * chevauchement du bien et l'agent libre, puis l'écriture. Deux confirmations simultanées ne
      * passent plus toutes deux (TCK-075 AC2).
      */
-    private function ecrireLaConfirmation(PropertyVisit $visit, ?CarbonInterface $scheduledAt = null): PropertyVisit
+    private function ecrireLaConfirmation(PropertyVisit $visit, ?User $preneur, ?CarbonInterface $scheduledAt = null, ?CarbonInterface $heureLue = null): PropertyVisit
     {
-        return DB::transaction(function () use ($visit, $scheduledAt) {
+        return DB::transaction(function () use ($visit, $preneur, $scheduledAt, $heureLue) {
             $fresh = $this->scheduling->verrouillerBienPuisVisite($visit);
 
             abort_code_unless($fresh->status === VisitStatus::Scheduled, 422, 'visit.not_scheduled_confirm');
+            // P367.05 — déplacée depuis la lecture : l'accord ne porte pas sur l'heure qu'il engagerait.
+            abort_code_if(
+                $heureLue !== null && $heureLue->getTimestamp() !== $fresh->scheduled_at?->getTimestamp(),
+                409,
+                'visit.schedule_changed_since_read',
+            );
 
             // TCK-2502 — une visite demandée par tranche (« mardi après-midi ») n'a pas d'heure :
             // la confirmer, c'est la fixer. Sans heure, le début de tranche serait confirmé comme
             // un rendez-vous réel, et les rappels partiraient pour lui.
             abort_code_if($fresh->preferred_window !== null && $scheduledAt === null, 422, 'visit.time_required');
+            // TCK-3763 — le visiteur lisait « confirmée » pour un jour écoulé.
+            abort_code_if($scheduledAt === null && self::heurePassee($fresh), 422, 'visit.time_passed');
 
             $start = $scheduledAt !== null ? Carbon::instance($scheduledAt) : null;
+            $this->refuserUnReportApresLaFermeture($fresh, $start, dejaPris: true);
             $this->scheduling->assertNoOverlap($fresh, $start, lockForUpdate: true);
             // TCK-2744 — et l'agent de la visite n'est pas déjà ailleurs à cette heure.
             $this->scheduling->assertAgentFree($fresh, $fresh->agent_id, $start ?? $fresh->scheduled_at, $fresh->duration_minutes, lockForUpdate: true);
 
             // Une heure posée lève la tranche — explicitement : l'heure fixée peut ÉGALER le début de
             // tranche (14:00 pour « l'après-midi »), et `scheduled_at` n'est alors pas modifié.
-            $fresh->update($start !== null
-                ? ['status' => VisitStatus::Confirmed, 'scheduled_at' => $start, 'preferred_window' => null]
-                : ['status' => VisitStatus::Confirmed]);
+            // P370.03 (TCK-4070) — une visite que personne ne tenait revient au membre de l'agence qui la confirme.
+            $agent = $fresh->agent_id ?? $this->agentLibre($fresh, $preneur, $start ?? $fresh->scheduled_at);
+            $fresh->update(['status' => VisitStatus::Confirmed, 'agent_id' => $agent]
+                + ($start !== null ? ['scheduled_at' => $start, 'preferred_window' => null] : []));
 
             // TCK-2961 (ADR-0128 § 3) — la visite confirmée parle dans le fil EXISTANT du prospect, après
             // le COMMIT (le verrou est encore tenu ici) ; aucun fil n'est ouvert pour elle.
@@ -356,6 +428,21 @@ class GestesDeLaVisite
 
             return $fresh;
         });
+    }
+
+    /** Qui confirme, s'il est du personnel de l'agence du bien et libre à cette heure ; pris ailleurs, la visite reste à prendre en charge. */
+    private function agentLibre(PropertyVisit $visit, ?User $acteur, ?CarbonInterface $debut): ?int
+    {
+        if (! PersonnelDeLAgence::personnelActifDe($acteur, VisitesLisibles::bien($visit)?->agency_id)) {
+            return null;
+        }
+        try {
+            $this->scheduling->assertAgentFree($visit, (int) $acteur->id, $debut, $visit->duration_minutes, lockForUpdate: true);
+        } catch (ApiError) {
+            return null;
+        }
+
+        return (int) $acteur->id;
     }
 
     /**
@@ -374,7 +461,7 @@ class GestesDeLaVisite
             ->causedBy($bailleur)
             ->withProperties([
                 // L'agence du bien : `PropertyVisit` ne porte pas d'`agency_id` (AuditAgencyResolver).
-                'agency_id' => $visit->property?->agency_id,
+                'agency_id' => VisitesLisibles::bien($visit)?->agency_id,
                 // TCK-2943 — la forme d'ADR-0018.
                 'scheduled_at' => BaseResource::instantOnWire($visit->scheduled_at),
                 'previous_scheduled_at' => $nouveauCreneau ? $avant?->format(DATE_ATOM) : null,
@@ -392,11 +479,31 @@ class GestesDeLaVisite
     /* ───────────────────────────── proposer un créneau ───────────────────────────── */
 
     /**
+     * TCK-3855 (P327.06) — la grille d'une journée où le demandeur choisit son autre créneau : celle de la route
+     * publique, sans dépendre de la publication du bien. Refusée comme le serait l'écriture.
+     *
+     * @return array{date: string, timezone: string, slots: list<array{start: string, label: string, available: bool}>}
+     */
+    public function creneauxProposables(User $acteur, PropertyVisit $visit, string $jour): array
+    {
+        Gate::forUser($acteur)->authorize('reschedule', $visit);
+        self::refuserUnReportImpossible($visit);
+
+        return $this->scheduling->grilleDuVisiteur(VisitesLisibles::bien($visit), $jour);
+    }
+
+    private static function refuserUnReportImpossible(PropertyVisit $visit): void
+    {
+        abort_code_unless(self::vivante($visit), 422, 'visit.reschedule_inactive');
+        abort_code_if(self::bienParti($visit), 422, 'visit.property_closed');
+    }
+
+    /**
      * TCK-590 — le DEMANDEUR propose un autre créneau (`PropertyVisitPolicy::reschedule`, 403
      * `http.forbidden` comme la route) : nouvelle heure, et la visite REPASSE en attente de
      * confirmation (`scheduled`), même si elle était confirmée. Sous verrou : 422
-     * `visit.reschedule_inactive` hors d'une visite vivante, puis le chevauchement du bien. L'agence
-     * est prévenue après la transaction.
+     * `visit.reschedule_inactive` hors d'une visite vivante, 422 `visit.property_closed` sur un bien vendu ou
+     * archivé, puis le chevauchement du bien. L'agence est prévenue après la transaction.
      */
     public function proposerUnCreneau(User $acteur, PropertyVisit $visit, CarbonInterface $scheduledAt): PropertyVisit
     {
@@ -404,8 +511,9 @@ class GestesDeLaVisite
 
         $visit = DB::transaction(function () use ($visit, $scheduledAt): PropertyVisit {
             $fresh = $this->scheduling->verrouillerBienPuisVisite($visit);
-            abort_code_unless(self::vivante($fresh), 422, 'visit.reschedule_inactive');
+            self::refuserUnReportImpossible($fresh);
 
+            $this->refuserUnReportApresLaFermeture($fresh, $scheduledAt);
             $this->scheduling->assertNoOverlap($fresh, Carbon::instance($scheduledAt), lockForUpdate: true);
 
             $fresh->update([
@@ -467,6 +575,7 @@ class GestesDeLaVisite
 
             if (array_key_exists('scheduled_at', $data) && ! $data['scheduled_at']?->equalTo($fresh->scheduled_at)) {
                 abort_code_unless(self::vivante($fresh), 422, 'visit.reschedule_inactive');
+                $this->refuserUnReportApresLaFermeture($fresh, $data['scheduled_at']);
             }
 
             if (array_key_exists('agent_id', $data)
@@ -557,8 +666,7 @@ class GestesDeLaVisite
      */
     public function declarerAbsent(User $acteur, PropertyVisit $visit): array
     {
-        Gate::forUser($acteur)->authorize('update', $visit);
-        abort_code_unless(PropertyVisitPolicy::agitPourLeBien($acteur, $visit), 403, 'visit.staff_only');
+        abort_code_unless(PropertyVisitPolicy::gere($acteur, $visit), 403, PropertyVisitPolicy::codeDuRefus($acteur, $visit));
 
         $visit = DB::transaction(function () use ($visit): PropertyVisit {
             $fresh = $this->scheduling->verrouillerBienPuisVisite($visit);

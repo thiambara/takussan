@@ -30,6 +30,8 @@ const PERMIS: Readonly<Record<string, Categorie>> = {
   'src/components/leads/boite/traiter.tsx': 'annuler',
   // TCK-2933 — « Annuler » du toast d'« Ignorer » un paiement sans ligne (Undo2) : défaire un geste, pas un retour.
   'src/components/admin/reconciliation/reste/Ignorer.tsx': 'annuler',
+  // TCK-4050 — l'icône (Undo2) de la file des remboursements de doublons : un argent rendu, pas un retour.
+  'src/components/admin/super/accueil/ATraiter.tsx': 'annuler',
   // TCK-2597 — « Précédent » de la barre de période de l'agenda : une période plus tôt, pas un retour.
   'src/components/agenda/pieces.tsx': 'periode',
   // TCK-2641 — le sélecteur de mois du relevé du bailleur : « mois précédent », pas un retour.
@@ -106,6 +108,8 @@ const PERMIS: Readonly<Record<string, Categorie>> = {
   'src/components/admin/super/moderation/conversations/DossierDuFil.tsx': 'hors-app',
   'src/components/admin/super/moderation/ListeDeModeration.tsx': 'pagination',
   'src/components/admin/super/moderation/conversations/FileDesConversations.tsx': 'pagination',
+  // TCK-3710 — « Remettre à payer » une commission notée payée par erreur (Undo2) : défaire un geste, pas un retour.
+  'src/components/commissions/gestes.tsx': 'annuler',
   // TCK-3075 — « Revenir à la valeur par défaut » d'un paramètre (Undo2) : défaire une saisie, pas un retour.
   'src/components/admin/super/platform-settings.tsx': 'annuler',
   // TCK-3062 — « ← Annonceurs » de la tête d'état de la fiche annonceur : la console, hors de la coque.

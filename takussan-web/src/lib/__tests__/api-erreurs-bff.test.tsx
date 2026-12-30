@@ -1,6 +1,7 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import { QueryProvider } from '@/components/providers/QueryProvider';
+import { formatDateTime } from '@/lib/format';
 import { withIntl } from '@/test/intl';
 import fr from '@/messages/fr.json';
 import en from '@/messages/en.json';
@@ -335,5 +336,57 @@ describe('429 — dire quoi attendre', () => {
   it('sans délai ni code, le libellé générique — comme avant', () => {
     const err = new ApiError(429, { message: 'Too Many Attempts.' });
     expect(messageErreurApi(err, avecValeurs('fr'), 'repli')).toBe(resous(fr, 'errors.api.tooManyRequests'));
+  });
+});
+
+/**
+ * TCK-3456 (P294.09) — le refus d'une fenêtre de maintenance dit jusqu'à quand. L'heure est dans le corps
+ * (`maintenance.window.ends_at`) : `cors.php` n'expose aucun en-tête, `Retry-After` serait illisible ici.
+ */
+describe('refus d’une fenêtre de maintenance — dire l’heure de fin', () => {
+  const PROSE = 'Maintenance en cours. Réessayez dans quelques instants.';
+  const refus = (fin?: unknown) =>
+    new ApiError(503, {
+      code: 'maintenance.in_progress',
+      message: PROSE,
+      ...(fin === undefined ? {} : { maintenance: { active: true, window: { id: 1, ends_at: fin } } }),
+    });
+  const texte = (erreur: ApiError, locale: 'fr' | 'en' | 'wo' = 'fr') =>
+    render(withIntl(<SondeErreur erreur={erreur} />, locale)).container.textContent;
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-24T12:00:00Z'));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('une fin à venir se lit dans la langue de l’écran, à l’heure de Dakar, comme sur le bandeau', () => {
+    // Le décalage du corps est converti : 20:30 à Paris, 19:30 à Dakar.
+    const fin = '2026-12-24T20:30:00+01:00';
+    expect(texte(refus(fin))).toBe(
+      `Maintenance en cours jusqu'au ${formatDateTime(fin, 'fr')}. Réessayez ensuite.`,
+    );
+    expect(formatDateTime(fin, 'fr')).toContain('19:30');
+    expect(texte(refus(fin), 'en')).toBe(
+      `Maintenance in progress until ${formatDateTime(fin, 'en')}. Please try again after that.`,
+    );
+    expect(texte(refus(fin), 'wo')).toBe(texte(refus(fin), 'fr'));
+  });
+
+  it('sans fin lisible ou à venir, le texte de l’API reste', () => {
+    for (const fin of [undefined, null, 'demain', 1_798_000_000, '2026-12-24T11:59:59Z', '2026-12-24T12:00:00Z']) {
+      expect(texte(refus(fin)), String(fin)).toBe(PROSE);
+    }
+  });
+
+  it('un autre refus qui porterait une fenêtre garde son texte', () => {
+    const autre = new ApiError(503, {
+      code: 'http.service_unavailable',
+      message: 'Service indisponible.',
+      maintenance: { window: { ends_at: '2026-12-24T18:30:00Z' } },
+    });
+    expect(texte(autre)).toBe('Service indisponible.');
   });
 });

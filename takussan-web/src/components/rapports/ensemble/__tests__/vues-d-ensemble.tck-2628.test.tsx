@@ -8,7 +8,7 @@ import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getMeAction } from '@/app/actions/auth';
-import { capacitesDuProfilActif } from '@/lib/access/pages-admin-server';
+import { capacitesDeLectureDuProfilActif } from '@/lib/access/pages-admin-server';
 import { fetchDashboardAgency } from '@/lib/queries/dashboard-agency';
 import { fetchOwnerDashboard } from '@/lib/queries/dashboard';
 import { lireLeContexteDesRapports } from '@/lib/rapports/contexte-serveur';
@@ -78,7 +78,7 @@ vi.mock('@/components/rapports/vues/LienDesIndicateurs', () => ({ LienDesIndicat
 vi.mock('@/app/actions/auth', () => ({ getMeAction: vi.fn(async () => ({ id: 3, roles: ['agency_admin'], agency_id: 1 })) }));
 vi.mock('@/lib/session', () => ({ getToken: async () => 'jeton' }));
 vi.mock('@/lib/access/server-guards', () => ({ resolveAgencyOrNull: async () => ({ id: 1, kind: 'standard' }) }));
-vi.mock('@/lib/access/pages-admin-server', () => ({ capacitesDuProfilActif: vi.fn(async () => []) }));
+vi.mock('@/lib/access/pages-admin-server', () => ({ capacitesDeLectureDuProfilActif: vi.fn(async () => []) }));
 vi.mock('@/lib/rapports/contexte-serveur', () => ({ lireLeContexteDesRapports: vi.fn() }));
 vi.mock('@/lib/queries/dashboard-agency', () => ({ fetchDashboardAgency: vi.fn() }));
 // TCK-2801 — les seuils des alertes actives (« seuil d’alerte » sous le taux d’impayés).
@@ -135,7 +135,7 @@ beforeEach(() => {
   releve.amorcees = [];
   releve.miseEnService = [];
   vi.mocked(fetchDashboardAgency).mockClear();
-  vi.mocked(capacitesDuProfilActif).mockResolvedValue([]);
+  vi.mocked(capacitesDeLectureDuProfilActif).mockResolvedValue([]);
   vi.mocked(fetchDashboardAgency).mockResolvedValue(AGENCE as never);
   vi.mocked(lireLeContexteDesRapports).mockResolvedValue(ADMIN as never);
 });
@@ -221,7 +221,7 @@ describe('TCK-2628 — la vue d’ensemble et les commissions de l’agent', () 
   });
 
   it('avec `reports.view_agency` : la portée, et « Détail par bail » garde « Agence »', async () => {
-    vi.mocked(capacitesDuProfilActif).mockResolvedValue(['reports.view_agency']);
+    vi.mocked(capacitesDeLectureDuProfilActif).mockResolvedValue(['reports.view_agency']);
     render(withIntl(await EnsembleAgent({ scope: 'agency' })));
     expect(screen.getByRole('navigation', { name: 'Portée des chiffres' })).toBeTruthy();
     // TCK-2867 — « Détail par bail » sous la portée « Agence », et son lien vers l'onglet Commissions la garde.
@@ -245,14 +245,14 @@ describe('TCK-2628 — la vue d’ensemble et les commissions de l’agent', () 
   });
 
   it('TCK-1735 — sous « Agence », les demandes mènent à la liste de l’agence', async () => {
-    vi.mocked(capacitesDuProfilActif).mockResolvedValue(['reports.view_agency']);
+    vi.mocked(capacitesDeLectureDuProfilActif).mockResolvedValue(['reports.view_agency']);
     render(withIntl(await EnsembleAgent({ scope: 'agency' })));
     const priorites = screen.getByRole('heading', { name: 'Prospects prioritaires' }).parentElement!;
     expect(within(priorites).getAllByRole('link')[0]!.getAttribute('href')).toBe('/app/bookings');
   });
 
   it('l’onglet Commissions : deux graphiques d’une série, la portée reste sur l’onglet', async () => {
-    vi.mocked(capacitesDuProfilActif).mockResolvedValue(['reports.view_agency']);
+    vi.mocked(capacitesDeLectureDuProfilActif).mockResolvedValue(['reports.view_agency']);
     render(withIntl(await OngletDesCommissions({})));
     expect(releve.series).toEqual([[expect.objectContaining({ id: 'commissions' }), expect.objectContaining({ id: 'bauxSignes' })]]);
     expect(screen.getByRole('link', { name: 'Agence' }).getAttribute('href')).toBe('/app/reports/commissions?scope=agency');

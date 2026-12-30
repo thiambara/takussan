@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 
 import { withIntl } from '@/test/intl';
 import type { MaintenanceRequest } from '@/types/maintenance';
@@ -70,6 +70,14 @@ describe('DemandeEnvoyee — TCK-2654', () => {
   it('le demandeur n’est renvoyé nulle part', () => {
     monter();
     expect(routeur.replace).not.toHaveBeenCalled();
+  });
+
+  it('TCK-3435 (P289.08) — une vignette qui ne se charge pas laisse place à l’original', () => {
+    monter();
+    const image = () => document.querySelector('[data-slot="demande-envoyee"] img') as HTMLImageElement;
+    expect(image().getAttribute('src')).toBe('https://api.test/a-t');
+    fireEvent.error(image());
+    expect(image().getAttribute('src')).toBe('https://api.test/a');
   });
 
   it('tout autre lecteur est renvoyé à la fiche normale, sans voir l’écran', () => {

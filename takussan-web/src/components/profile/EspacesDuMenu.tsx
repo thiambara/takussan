@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import { DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { useActiviteDesEspaces } from '@/hooks/useActiviteDesEspaces';
 import { useMyProfiles, useSwitchActiveProfile } from '@/hooks/useProfiles';
-import { espacesAProposer, sousLigneDEspace } from '@/lib/espaces';
+import { espacesAProposer, identiteDEspace } from '@/lib/espaces';
 import { cn } from '@/lib/utils';
 import { PROFILE_TYPES, type Profile, type ProfileType } from '@/types/profile';
 import { IndicateurDeChoix, SigleDEspace } from './ChoixDEspace';
@@ -84,7 +84,7 @@ export function EspacesDuMenu({ titre }: { readonly titre?: string }) {
             <div key={type} role="group" aria-label={role} className="space-y-1">
               {list.map((profile) => {
                 const isActive = profile.id === activeId;
-                const nom = profile.agency?.name ?? role;
+                const { nom, sousLigne } = identiteDEspace(profile, role);
                 return (
                   <DropdownMenuItem
                     key={profile.id}
@@ -103,9 +103,7 @@ export function EspacesDuMenu({ titre }: { readonly titre?: string }) {
                     <SigleDEspace nom={nom} actif={isActive} className="size-9 rounded-xl text-xs" />
                     <span className="flex min-w-0 flex-1 flex-col leading-tight">
                       <span className="truncate text-sm font-semibold">{nom}</span>
-                      <span className="truncate text-xs text-muted-foreground">
-                        {sousLigneDEspace(role, profile.agency?.city)}
-                      </span>
+                      {sousLigne ? <span className="truncate text-xs text-muted-foreground">{sousLigne}</span> : null}
                       {/* TCK-2848 — ce qui attend dans cet espace (AC3, 1440) ; rien à zéro. */}
                       <LigneDActivite espace={profile} activites={activites} className="mt-0.5 text-xs text-encre-douce" />
                     </span>
@@ -139,7 +137,7 @@ export function EspacesDeLaFeuille({ titre }: { readonly titre: string }) {
           (grouped.get(type) ?? []).map((profile) => {
             const isActive = profile.id === activeId;
             const role = profileTypeLabel(type, tTypes);
-            const nom = profile.agency?.name ?? role;
+            const { nom, sousLigne } = identiteDEspace(profile, role);
             return (
               <li key={profile.id}>
                 <button
@@ -160,7 +158,7 @@ export function EspacesDeLaFeuille({ titre }: { readonly titre: string }) {
                   <span className="flex min-w-0 flex-1 flex-col leading-tight">
                     <span className="truncate text-corps font-semibold">{nom}</span>
                     {/* TCK-2621 — « rôle · ville », jamais le slug. */}
-                    <span className="truncate text-ui text-muted-foreground">{sousLigneDEspace(role, profile.agency?.city)}</span>
+                    {sousLigne ? <span className="truncate text-ui text-muted-foreground">{sousLigne}</span> : null}
                     {/* TCK-2848 — la ligne d'activité (maquette « Compte et espaces », téléphone). */}
                     <LigneDActivite espace={profile} activites={activites} className="mt-0.5 text-xs text-encre-douce" />
                   </span>

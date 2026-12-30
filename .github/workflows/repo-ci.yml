@@ -448,6 +448,12 @@ jobs:
         # finit par une ablation par garde, qui doit chacune rougir.
         run: ./scripts/test-sauvegarde-seau-prive.sh
 
+      - name: Le journal d'accès de Traefik ne garde pas le chemin des requêtes (TCK-3001)
+        # Le chemin porte des jetons de webhook et des signatures de média. Le harnais joue le VRAI
+        # `deploy/server/journaux-traefik.sh` sur un `traefik.yml` jetable : serveur neuf, bloc déjà posé,
+        # forme inconnue refusée sans rien écrire. Il finit par une ablation par garde.
+        run: ./scripts/test-journaux-traefik.sh
+
       - name: Le banc d'essai tourne sur le moteur de base de la production
         # `docker-compose.yml` et le job `migrations-mysql` tournaient sur `mariadb:11.4`, sur la
         # foi d'un `apt install mariadb-server` que personne n'avait exécuté. Mesuré le
@@ -463,6 +469,12 @@ jobs:
         # Rien ne le signalait — une file sans consommateur ne se manifeste que par
         # l'absence de quelque chose, et l'absence ne déclenche rien.
         run: node scripts/check-queues.mjs --report
+
+      - name: Tout transport de courriel configuré a son paquet installé
+        # TCK-352 : `resend` était configuré et choisi, son paquet absent. Aucune erreur au démarrage :
+        # 36 courriels morts dans la file de la préproduction. Lit `config/mail.php`, `composer.lock`,
+        # les gabarits d'environnement et `docs/infra/prod-drivers.json`, tous déjà couverts ci-dessus.
+        run: node scripts/check-mail-transport.mjs --report
 
       - name: Toute route cadenassée est gardée côté serveur
         # La règle « réservé aux agences standard » est écrite deux fois, en PHP et en

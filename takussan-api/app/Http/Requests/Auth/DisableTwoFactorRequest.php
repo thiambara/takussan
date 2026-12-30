@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Auth;
 
 use App\Http\Requests\BaseFormRequest;
+use App\Rules\MotDePasseSansOctetNul;
 
 /**
  * TCK-305 — extrait de TwoFactorController::disable(), où les règles étaient écrites en ligne.
@@ -28,7 +29,7 @@ class DisableTwoFactorRequest extends BaseFormRequest
     public function rules(): array
     {
         return [
-            'password' => ['sometimes', 'required_without:code', 'string'],
+            'password' => ['sometimes', 'required_without:code', 'string', new MotDePasseSansOctetNul],
             'code' => ['sometimes', 'required_without:password', 'string', 'size:6'],
         ];
     }

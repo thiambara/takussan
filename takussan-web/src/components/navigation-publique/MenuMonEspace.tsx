@@ -5,7 +5,7 @@ import { Menu as MenuPrimitive } from '@base-ui/react/menu';
 import { Check, ChevronDown, Coins, LogOut, Plus, UserCircle, UserRound } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
-import { useAuth } from '@/context/AuthContext';
+import { useSeDeconnecter } from '@/hooks/useSeDeconnecter';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   DropdownMenu,
@@ -51,7 +51,7 @@ export function MenuMonEspace({ user }: { readonly user: User }) {
   const tCompte = useTranslations('nav.sidebar.compte');
   const router = useRouter();
   const locale = useLocale() as Locale;
-  const { logout } = useAuth();
+  const seDeconnecter = useSeDeconnecter();
   const langue = useChangementDeLangue();
   // Le menu n'existe qu'en bureau (`hidden lg:flex` chez l'appelant) : ses compteurs n'y sont sondés que là.
   const bureau = !useMatchesMedia(REQUETE_BARRE_PUBLIQUE);
@@ -224,11 +224,7 @@ export function MenuMonEspace({ user }: { readonly user: User }) {
           </MenuPrimitive.Group>
           <DropdownMenuItem
             className="mt-1"
-            onClick={() => {
-              // TCK-509 — par le contexte, et la navigation APRÈS la révocation ; TCK-633 — une
-              // déconnexion volontaire ramène à l'accueil localisé, jamais à `/auth/login`.
-              void logout().then(() => router.push(hrefLocalise('/', locale)));
-            }}
+            onClick={() => void seDeconnecter()}
           >
             <LogOut className="size-4" aria-hidden />
             <span>{t('reglages.deconnexion')}</span>

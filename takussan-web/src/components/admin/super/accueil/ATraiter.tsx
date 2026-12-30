@@ -14,6 +14,7 @@ import {
   RotateCw,
   Scale,
   ShieldAlert,
+  Undo2,
   Webhook,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -22,6 +23,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { useAutorisation } from '@/components/admin/super/briques/Geste';
+import { avecLesAutresDevises } from '@/components/reporting/autres-devises';
 import { buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useFormatteurs, type Formatteurs } from '@/lib/format/useFormatteurs';
@@ -40,6 +42,7 @@ const FILES: Record<CleDeFile, { readonly icone: LucideIcon; readonly href: stri
   privacy_requests: { icone: Scale, href: '/super-admin/privacy-requests?echeance=7' },
   kyc: { icone: IdCard, href: '/super-admin/kyc' },
   payments_failed: { icone: CreditCard, href: '/super-admin/payments' },
+  duplicate_refunds: { icone: Undo2, href: '/super-admin/payments?motif=duplicate_refund' },
   webhooks_unmatched: { icone: Webhook, href: '/super-admin/payments' },
   payouts_to_approve: { icone: Landmark, href: '/super-admin/payouts' },
   upgrade_requests: { icone: BriefcaseBusiness, href: '/super-admin/agency-upgrade-requests?status=pending' },
@@ -84,10 +87,12 @@ function contenu(file: FileDeLAccueil, t: T, f: Formatteurs, lecture: boolean): 
   const count = file.count ?? 0;
   const d = file.detail ?? {};
   const nombre = (cle: string) => Number(d[cle] ?? 0);
-  const montant = file.amount !== null ? f.montantCourt(Number(file.amount)) : '';
+  const montant = file.amount !== null ? avecLesAutresDevises(file.amount, file.other_currencies, 'amount', f.montantCourt) : '';
   switch (file.key) {
     case 'payments_failed':
       return t('files.payments_failed.contenu', { count, montant });
+    case 'duplicate_refunds':
+      return t('files.duplicate_refunds.contenu', { count, montant });
     case 'payouts_to_approve': {
       const periode = typeof d.period === 'string' ? f.date(`${d.period}-01T12:00:00Z`, { dateStyle: undefined, month: 'long', year: 'numeric' }) : '';
       return t('files.payouts_to_approve.contenu', { periode, agences: nombre('agencies'), montant });
@@ -108,7 +113,7 @@ function Icone({ file }: { readonly file: FileDeLAccueil }) {
   return (
     <span
       className={cn(
-        'inline-flex size-[30px] flex-none items-center justify-center rounded-md',
+        'inline-flex size-[1.875rem] flex-none items-center justify-center rounded-md',
         file.unavailable
           ? 'bg-muted text-muted-foreground'
           : file.urgency === 'deadline'
@@ -143,10 +148,10 @@ function Ligne({ file, href, lecture, maintenant, onRetry, className }: LignePro
       <li className={cn('flex min-h-[56px] items-center gap-3 px-4 text-muted-foreground md:min-h-[48px]', className)} data-file={file.key} data-etat="indisponible">
         <Icone file={file} />
         <span className="min-w-0 flex-1">
-          <span className="block text-[14px] font-medium text-encre-douce">{nom}</span>
+          <span className="block text-onglet font-medium text-encre-douce">{nom}</span>
           <span className="block text-detail">{t('indisponible')}</span>
         </span>
-        <button type="button" onClick={onRetry} className="inline-flex flex-none items-center gap-1.5 text-[13px] font-medium text-encre-douce hover:text-foreground">
+        <button type="button" onClick={onRetry} className="inline-flex flex-none items-center gap-1.5 text-ui font-medium text-encre-douce hover:text-foreground">
           <RotateCw className="size-3.5 stroke-2" aria-hidden="true" />
           {t('reessayer')}
         </button>
@@ -163,7 +168,7 @@ function Ligne({ file, href, lecture, maintenant, onRetry, className }: LignePro
     <li className={cn('relative flex min-h-[56px] items-center gap-3 px-4 md:min-h-[48px]', className)} data-file={file.key} data-urgence={file.urgency}>
       <Icone file={file} />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[15px] md:text-[14px]">
+        <span className="block truncate text-corps md:text-onglet">
           <strong className="font-semibold">{nom}</strong>
           <span className="ml-1.5 tabular-nums text-muted-foreground" data-testid={`compte-${file.key}`}>
             {f.nombre(file.count)}
@@ -171,12 +176,12 @@ function Ligne({ file, href, lecture, maintenant, onRetry, className }: LignePro
         </span>
         <span className="block truncate text-detail text-muted-foreground max-md:hidden">{contenu(file, t, f, lecture)}</span>
         {quand ? (
-          <span className={cn('block truncate text-[13px] md:hidden', file.urgency === 'deadline' ? 'text-destructive' : 'text-muted-foreground')}>{quand}</span>
+          <span className={cn('block truncate text-ui md:hidden', file.urgency === 'deadline' ? 'text-destructive' : 'text-muted-foreground')}>{quand}</span>
         ) : null}
       </span>
       <span
         className={cn(
-          'w-[164px] flex-none text-right text-detail tabular-nums max-md:hidden',
+          'w-[10.25rem] flex-none text-right text-detail tabular-nums max-md:hidden',
           file.urgency === 'deadline' ? 'font-medium text-destructive' : 'text-muted-foreground',
         )}
       >
@@ -188,7 +193,7 @@ function Ligne({ file, href, lecture, maintenant, onRetry, className }: LignePro
             href={href}
             className={cn(
               buttonVariants({ variant: varianteDuBouton, size: 'sm' }),
-              'w-[104px] flex-none max-md:hidden',
+              'w-[6.5rem] flex-none max-md:hidden',
             )}
           >
             {verbe}
@@ -197,7 +202,7 @@ function Ligne({ file, href, lecture, maintenant, onRetry, className }: LignePro
           <ChevronRight className="size-4 flex-none text-muted-foreground md:hidden stroke-2" aria-hidden="true" />
         </>
       ) : (
-        <span className="w-[104px] flex-none max-md:hidden" aria-hidden="true" />
+        <span className="w-[6.5rem] flex-none max-md:hidden" aria-hidden="true" />
       )}
     </li>
   );
@@ -235,8 +240,8 @@ export function ATraiter({ files, chargement, generatedAt, onRetry }: ATraiterPr
       aria-labelledby="accueil-a-traiter"
       data-testid="a-traiter"
     >
-      <div className="flex h-[48px] items-center gap-2 border-b border-border px-4 max-md:h-[34px]">
-        <h2 id="accueil-a-traiter" className="min-w-0 flex-1 truncate text-[15px] font-semibold max-md:font-display max-md:text-[17px]">
+      <div className="flex h-[48px] items-center gap-2 border-b border-border px-4 max-md:h-[2.125rem]">
+        <h2 id="accueil-a-traiter" className="min-w-0 flex-1 truncate text-corps font-semibold max-md:font-display max-md:text-titre-court">
           {t('titre')}
           {!chargement && actives.length > 0 ? (
             <span className="ml-2 font-normal text-muted-foreground max-md:hidden">{t('sousTitre', { count: actives.length })}</span>
@@ -247,12 +252,12 @@ export function ATraiter({ files, chargement, generatedAt, onRetry }: ATraiterPr
         <div aria-hidden="true" className="divide-y divide-border">
           {Array.from({ length: 6 }, (_, i) => (
             <div key={i} className="flex h-[48px] items-center gap-3 px-4">
-              <Skeleton className="size-[30px] flex-none rounded-md" />
+              <Skeleton className="size-[1.875rem] flex-none rounded-md" />
               <span className="flex-1 space-y-1.5">
                 <Skeleton className="h-2.5" style={{ width: `${46 - i * 4}%` }} />
                 <Skeleton className="h-2.5 w-1/4" />
               </span>
-              <Skeleton className="h-[32px] w-[104px] flex-none rounded-md max-md:hidden" />
+              <Skeleton className="h-[32px] w-[6.5rem] flex-none rounded-md max-md:hidden" />
             </div>
           ))}
         </div>
@@ -261,8 +266,8 @@ export function ATraiter({ files, chargement, generatedAt, onRetry }: ATraiterPr
           <span className="inline-flex size-12 items-center justify-center rounded-full bg-success/12 text-success">
             <CircleCheckBig className="size-6" strokeWidth={1.75} aria-hidden="true" />
           </span>
-          <p className="mt-4 text-[16px] font-semibold">{t('videTitre')}</p>
-          <p className="mt-1 text-[13px] text-muted-foreground">
+          <p className="mt-4 text-action font-semibold">{t('videTitre')}</p>
+          <p className="mt-1 text-ui text-muted-foreground">
             {generatedAt ? t('videDetailVerifie', { heure: f.heure(generatedAt) }) : t('videDetail')}
           </p>
         </div>
@@ -285,7 +290,7 @@ export function ATraiter({ files, chargement, generatedAt, onRetry }: ATraiterPr
             <button
               type="button"
               onClick={() => setToutes(true)}
-              className="flex min-h-[48px] w-full items-center border-t border-border bg-card px-4 text-[14px] font-medium text-primary md:hidden"
+              className="flex min-h-[48px] w-full items-center border-t border-border bg-card px-4 text-onglet font-medium text-primary md:hidden"
             >
               {t('autres', { count: cachees })}
               <ChevronRight className="ml-0.5 size-4 stroke-2" aria-hidden="true" />

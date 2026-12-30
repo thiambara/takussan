@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useLocale } from 'next-intl';
 
+import { RefusDansLaSurface } from '@/components/feedback/RefusDansLaSurface';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -24,23 +25,40 @@ import type { CheckoutEnCours } from '@/components/payments/checkout-en-cours';
  * Il peut passer outre, en le confirmant et en donnant un motif : le paiement en ligne en cours, s'il
  * aboutit quand même, sera signalé comme double encaissement.
  */
+export interface TextesDuPassageOutre {
+  readonly titre: string;
+  readonly description: (montant: string) => string;
+  readonly confirmer: string;
+  readonly motif: string;
+  readonly motifExemple: string;
+  readonly enregistrer: string;
+  readonly annuler: string;
+}
+
 export function PasserOutreDialog({
+  textes,
   checkout,
   occupe,
+  refus,
   onAnnuler,
   onConfirmer,
 }: {
+  /** Ce que l'écran encaisse : une pénalité, un paiement de réservation. */
+  readonly textes: TextesDuPassageOutre;
   readonly checkout: CheckoutEnCours | null;
   readonly occupe: boolean;
+  /** P287.03 — la raison du refus, dite au-dessus des boutons. */
+  readonly refus: string | null;
   readonly onAnnuler: () => void;
   readonly onConfirmer: (motif: string) => void;
 }) {
-  const t = useTranslations('lease.schedule.lateFee.override');
   const locale = useLocale() as Locale;
   const [confirme, setConfirme] = useState(false);
   const [motif, setMotif] = useState('');
 
   const fermer = () => {
+    // Fermé pendant l'envoi, le dialogue emporterait le refus : « Annuler » y est déjà inerte.
+    if (occupe) return;
     setConfirme(false);
     setMotif('');
     onAnnuler();
@@ -53,14 +71,10 @@ export function PasserOutreDialog({
     >
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{t('title')}</DialogTitle>
+          <DialogTitle>{textes.titre}</DialogTitle>
           {checkout && (
             <DialogDescription>
-              {t('description', {
-                amount: formatCurrency(checkout.montant, locale, {
-                  currency: checkout.devise,
-                }),
-              })}
+              {textes.description(formatCurrency(checkout.montant, locale, { currency: checkout.devise }))}
             </DialogDescription>
           )}
         </DialogHeader>
@@ -78,21 +92,23 @@ export function PasserOutreDialog({
               htmlFor="passer-outre-confirme"
               className="cursor-pointer text-sm text-foreground"
             >
-              {t('confirm')}
+              {textes.confirmer}
             </label>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="passer-outre-motif">{t('reason')}</Label>
+            <Label htmlFor="passer-outre-motif">{textes.motif}</Label>
             <Textarea
               profil="texte-long"
               id="passer-outre-motif"
               value={motif}
               maxLength={500}
-              placeholder={t('reasonPlaceholder')}
+              placeholder={textes.motifExemple}
               onChange={(e) => setMotif(e.target.value)}
             />
           </div>
         </div>
+
+        <RefusDansLaSurface raisons={refus === null ? [] : [refus]} />
 
         <DialogFooter>
           <Button
@@ -101,14 +117,14 @@ export function PasserOutreDialog({
             onClick={fermer}
             disabled={occupe}
           >
-            {t('cancel')}
+            {textes.annuler}
           </Button>
           <Button
             type="button"
             onClick={() => onConfirmer(motif.trim())}
             disabled={occupe || !confirme || motif.trim() === ''}
           >
-            {t('submit')}
+            {textes.enregistrer}
           </Button>
         </DialogFooter>
       </DialogContent>

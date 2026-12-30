@@ -3,11 +3,15 @@
 namespace Database\Factories;
 
 use App\Models\Agency;
+use App\Models\Enums\AgencyRoleBaseType;
 use App\Models\Enums\UserStatus;
+use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\Profiles\ServiceProviderProfile;
 use App\Models\User;
+use App\Services\Membership\AgencySystemRoleSeeder;
+use App\Services\Onboarding\HostIndividualOnboardingService;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -145,6 +149,31 @@ class UserFactory extends Factory
                 'agency_id' => $agencyId,
             ]);
         });
+    }
+
+    /**
+     * TCK-3955 — l'hôte individuel, celui que « Publier » crée ({@see HostIndividualOnboardingService}) :
+     * bailleur ET administrateur de son agence `individual`. Un particulier se joue ainsi : un bien
+     * sans agence n'existe plus (ADR-0157). Son bien : `Property::factory()->deLHote($hote)`.
+     */
+    public function hoteIndividuel(): static
+    {
+        return $this->afterCreating(function (User $user): void {
+            self::ouvrirSonEspace($user);
+        });
+    }
+
+    /** L'espace individuel de `$user`, avec ses deux profils : ce que fait `autoOnboard()`, pour une fabrique. */
+    public static function ouvrirSonEspace(User $user): Agency
+    {
+        $espace = Agency::factory()->individual()->create(['primary_admin_id' => $user->id]);
+        $profil = ['user_id' => $user->id, 'agency_id' => $espace->id];
+        // Le rôle explicite : sous `withoutEvents()` ou `Event::fake()`, `HasAgencyRole` ne le pose pas.
+        $role = fn (AgencyRoleBaseType $type): array => ['agency_role_id' => app(AgencySystemRoleSeeder::class)->systemRoleFor($espace->id, $type)->id];
+        OwnerProfile::factory()->create($profil + $role(OwnerProfile::agencyRoleBaseType()));
+        AgencyAdminProfile::factory()->create($profil + $role(AgencyAdminProfile::agencyRoleBaseType()));
+
+        return $espace;
     }
 
     public function withAgentProfile(Agency|int $agency): static

@@ -28,7 +28,9 @@ vi.mock('next/navigation', () => ({
 }));
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ token: 't', user: { id: 2, roles: etat.roles, agency_id: 1 } }) }));
 
-vi.mock('@/lib/queries/agency-reporting', () => ({
+// Le vrai `payments.ts` (plus bas) lit `agencyReportingKeys` dès son chargement : seul le hook est remplacé.
+vi.mock('@/lib/queries/agency-reporting', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/queries/agency-reporting')>()),
   useFinanceSummary: () => ({ data: undefined, isLoading: false, error: null }),
 }));
 vi.mock('@/lib/queries/payments', async (importOriginal) => ({
@@ -44,6 +46,7 @@ vi.mock('@/components/payments/InvoicesTable', () => ({ InvoicesTable: () => nul
 vi.mock('@/components/payments/PayoutsTable', () => ({
   PayoutsTable: ({ status }: { status?: string }) => <div data-testid="reversements-de-l-agence" data-statut={status ?? ''} />,
 }));
+vi.mock('@/components/payments/ReprisesEnCours', () => ({ ReprisesEnCours: () => null }));
 vi.mock('@/components/payments/OwnerStatementPanel', () => ({
   OwnerStatementPanel: (props: { landlordId?: number }) => (
     <div data-testid="releve-du-bailleur" data-bailleur={props.landlordId === undefined ? 'lecteur' : String(props.landlordId)} />

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * TCK-563 (M3) — le relais qui ouvre le clavier iOS dans le geste. Cf. l'en-tête du module.
  */

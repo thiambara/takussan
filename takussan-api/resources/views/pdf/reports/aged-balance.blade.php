@@ -3,7 +3,12 @@
 @php
     // TCK-2866 — la balance âgée des impayés d'une agence (ou d'un de ses bailleurs), imprimée depuis
     // la lecture même de l'écran (`AgingBalanceService::forAgency()`) : mêmes tranches, mêmes montants.
-    $currency = 'XOF';
+    // TCK-3192 (P258.03) — la devise de l'agence, puis les autres à la suite : « 200 000 F CFA + 900,00 € » ;
+    // un montant nul se tait, sauf à n'avoir que lui (la règle de l'écran, `lib/format/par-devise.ts`).
+    $money = fn (array $cell, string $key = 'amount'): string => collect([['currency' => $balance['currency'], 'amount' => $cell[$key]], ...($cell['other_currencies'] ?? [])])
+        ->filter(fn (array $of): bool => $of['amount'] != 0.0 || ! isset($cell['other_currencies']))
+        ->map(fn (array $of): string => \App\Support\Blade\CurrencyDirective::render($of['amount'], $of['currency']))
+        ->implode(' + ');
     $buckets = array_keys(\App\Services\Reporting\AgingBalanceService::BUCKETS);
     $asOf = \Illuminate\Support\Carbon::parse($balance['as_of'])->format('d/m/Y');
     $groupLabel = $balance['group_by'] === 'landlord' ? __('aged_balance.landlord') : __('aged_balance.tenant');
@@ -40,9 +45,9 @@
             <tr>
                 <td>{{ __('aged_balance.total') }}</td>
                 @foreach ($buckets as $bucket)
-                    <td class="right amount">@currency($balance['buckets'][$bucket]['amount'], $currency)</td>
+                    <td class="right amount">{{ $money($balance['buckets'][$bucket]) }}</td>
                 @endforeach
-                <td class="right amount"><strong>@currency($balance['total']['amount'], $currency)</strong></td>
+                <td class="right amount"><strong>{{ $money($balance['total']) }}</strong></td>
             </tr>
         </tbody>
     </table>
@@ -65,9 +70,9 @@
                     <tr>
                         <td>{{ $row['name'] ?: __('aged_balance.unnamed') }}</td>
                         @foreach ($buckets as $bucket)
-                            <td class="right amount">@currency($row['buckets'][$bucket]['amount'], $currency)</td>
+                            <td class="right amount">{{ $money($row['buckets'][$bucket]) }}</td>
                         @endforeach
-                        <td class="right amount">@currency($row['total']['amount'], $currency)</td>
+                        <td class="right amount">{{ $money($row['total']) }}</td>
                     </tr>
                 @endforeach
             </tbody>
@@ -75,15 +80,15 @@
                 <tr>
                     <td>{{ __('aged_balance.total') }}</td>
                     @foreach ($buckets as $bucket)
-                        <td class="right amount">@currency($balance['buckets'][$bucket]['amount'], $currency)</td>
+                        <td class="right amount">{{ $money($balance['buckets'][$bucket]) }}</td>
                     @endforeach
-                    <td class="right amount">@currency($balance['total']['amount'], $currency)</td>
+                    <td class="right amount">{{ $money($balance['total']) }}</td>
                 </tr>
             </tfoot>
         </table>
     @endif
 
     <table class="kv">
-        <tr><th>{{ __('aged_balance.deposits_held') }}</th><td class="amount">@currency($balance['deposits_held']['total'], $currency)</td></tr>
+        <tr><th>{{ __('aged_balance.deposits_held') }}</th><td class="amount">{{ $money($balance['deposits_held'], 'total') }}</td></tr>
     </table>
 @endsection

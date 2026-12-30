@@ -88,6 +88,26 @@ describe('<BandeauDeLaSalle> — relu pour son lecteur', () => {
     expect(within(solde).getByText('2 échéances en retard')).toBeInTheDocument();
   });
 
+  it('TCK-4073 — une pénalité due sur un loyer payé n’est pas « à jour », et s’ajoute à un retard', async () => {
+    lecteur = LOCATAIRE;
+    reponseDuBail = bail({ late_fees_outstanding_amount: 67750 });
+    const { unmount } = monter(<BandeauDeLaSalle conversation={salleDuBail()} onDossier={() => undefined} />);
+    const solde = await screen.findByTestId('chiffre-solde');
+    expect(within(solde).getByText(/67\s750/)).toBeInTheDocument();
+    expect(within(solde).queryByText('Rien à régler')).toBeNull();
+    unmount();
+    reponseDuBail = bail({ overdue_count: 1, overdue_amount: 470000, late_fees_outstanding_amount: 23500 });
+    monter(<BandeauDeLaSalle conversation={salleDuBail()} onDossier={() => undefined} />);
+    expect(within(await screen.findByTestId('chiffre-solde')).getByText(/493\s500/)).toBeInTheDocument();
+  });
+
+  it('TCK-4073 — une caution à venir n’est pas « Prochain loyer »', async () => {
+    lecteur = LOCATAIRE;
+    reponseDuBail = bail({ next_due: { due_date: '2026-12-05', amount: 940000, status: 'pending', payment_type: 'deposit' } });
+    monter(<BandeauDeLaSalle conversation={salleDuBail()} onDossier={() => undefined} />);
+    expect(within(await screen.findByTestId('chiffre-echeance')).getByText('Prochaine échéance')).toBeInTheDocument();
+  });
+
   it('en préavis, la sortie remplace la fin de période', async () => {
     reponseDuBail = bail({ status: 'terminating', early_termination_effective_date: '2027-05-31' });
     monter(<BandeauDeLaSalle conversation={salleDuBail()} onDossier={() => undefined} />);
@@ -191,5 +211,43 @@ describe('<LectureSeuleDeLaSalle> — la raison, composée par le front (AC3)', 
   it('un fil fermé', () => {
     monter(<LectureSeuleDeLaSalle conversation={salleDuBail({ status: 'closed' })} />);
     expect(screen.getByRole('status')).toHaveTextContent('Ce fil est fermé');
+  });
+});
+
+describe('P269.10 (TCK-3283) — les documents du bail, une lecture en échec', () => {
+  it.each([
+    ['déposés', (c: string) => c.startsWith('/api/documents') && !c.startsWith('/api/documents/generated')],
+    ['générés', (c: string) => c.startsWith('/api/documents/generated')],
+  ])('%s : l’échec se dit, sans « Aucun document » ni total partiel', async (_nom, enPanne) => {
+    apiRequest.mockImplementation((chemin: string) => (enPanne(chemin) ? Promise.reject(new Error('panne')) : repondre(chemin)));
+    monter(<DossierDuFil conversation={salleDuBail()} forme="colonne" />);
+    const documents = await screen.findByTestId('documents-de-la-salle');
+    expect(within(documents).getByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
+    expect(within(documents).queryByText('Aucun document pour l’instant.')).toBeNull();
+    expect(within(documents).queryByText(/Tout voir/)).toBeNull();
+  });
+});
+
+describe('TCK-3871 — un bail sans date de fin dit « sans terme »', () => {
+  it.each([[null, 'Fin de périodeSans terme', '1 déc. → sans terme'], ['2027-11-30', 'Fin de période30 nov. 2027', '→ 30 nov. 2027']])(
+    'fin %s : le bandeau et le dossier',
+    async (end_date, bandeau, dossier) => {
+      reponseDuBail = bail({ end_date });
+      const { unmount } = monter(<BandeauDeLaSalle conversation={salleDuBail()} onDossier={() => undefined} />);
+      expect(await screen.findByTestId('chiffre-periode')).toHaveTextContent(bandeau);
+      unmount();
+      monter(<DossierDuFil conversation={salleDuBail()} forme="feuille" />);
+      expect((await screen.findByText('Période')).parentElement).toHaveTextContent(dossier);
+    },
+  );
+});
+
+describe('TCK-4060 (P360.04) — en préavis, le dossier et le bandeau disent la même date', () => {
+  it('la période du dossier finit à la sortie', async () => {
+    reponseDuBail = bail({ status: 'terminating', end_date: '2027-08-31', early_termination_effective_date: '2026-12-31' });
+    monter(<DossierDuFil conversation={salleDuBail()} forme="feuille" />);
+    const periode = (await screen.findByText('Période')).parentElement;
+    expect(periode).toHaveTextContent('→ 31 déc.');
+    expect(periode).not.toHaveTextContent('août');
   });
 });

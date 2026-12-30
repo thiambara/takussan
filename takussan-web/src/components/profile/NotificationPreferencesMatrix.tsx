@@ -88,7 +88,7 @@ function normalizePreferencesResponse(
 }
 
 /**
- * TCK-2864 — les groupes tels que la persona les voit : les événements qu'elle reçoit, et, en tête de
+ * TCK-2864 — les groupes tels que le compte les voit : les événements qu'il reçoit, et, en tête de
  * leur groupe, les événements imposés (« Vérification d'identité »). Un groupe vide n'est pas rendu.
  */
 type GroupeVisible = {
@@ -114,10 +114,11 @@ function verrouAvecRaison(cell: NotificationPreferenceCell): boolean {
 }
 
 /**
- * TCK-2864 — `persona` : celle de la coque (le profil actif, `resoudrePersona`). L'écran ne montre que
- * les événements qu'elle reçoit (catalogue de l'API) ; sans persona, tous.
+ * TCK-2864, TCK-3875 — `personas` : celle de la coque (le profil actif) et celles des rôles dérivés du
+ * compte (`personasDuCompte`). L'écran ne montre que les événements que l'une d'elles reçoit (catalogue de
+ * l'API), chacun une fois ; sans persona, tous.
  */
-export function NotificationPreferencesMatrix({ persona = null }: { readonly persona?: string | null } = {}) {
+export function NotificationPreferencesMatrix({ personas = null }: { readonly personas?: readonly string[] | null } = {}) {
   const t = useTranslations('profile.notifications');
   const tCommon = useTranslations('common.status');
   const locale = useLocale();
@@ -129,7 +130,7 @@ export function NotificationPreferencesMatrix({ persona = null }: { readonly per
   // Les deux premiers groupes ouverts, les autres repliés sur leur résumé, comme la maquette
   // (arbitrage du 2026-11-11 : la fidélité au pixel). Le contenu replié reste MONTÉ (`hidden`) :
   // chaque événement reste atteignable, à un geste, et compté (AC3).
-  // TCK-2864 — les deux premiers groupes VISIBLES (ceux de la persona) : `null` tant qu'aucun
+  // TCK-2864 — les deux premiers groupes VISIBLES (ceux du compte) : `null` tant qu'aucun
   // toucher ne l'a changé.
   const [ouvertsChoisis, setOuverts] = useState<ReadonlySet<string> | null>(null);
 
@@ -240,7 +241,7 @@ export function NotificationPreferencesMatrix({ persona = null }: { readonly per
   }
 
   const channels = data.channels;
-  const { reglables, imposes } = vueDuCatalogue(data.catalog, persona);
+  const { reglables, imposes } = vueDuCatalogue(data.catalog, personas);
   const groupes = groupesVisibles(reglables, imposes);
   const ouverts = ouvertsChoisis ?? new Set(groupes.slice(0, GROUPES_OUVERTS).map((g) => g.cle));
   // Un canal que l'API ajoute avant le dictionnaire (`whatsapp`, relevé le 2026-09-16) faisait

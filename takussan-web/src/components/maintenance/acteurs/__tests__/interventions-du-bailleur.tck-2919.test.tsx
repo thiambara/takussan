@@ -106,6 +106,17 @@ describe('InterventionsDuBailleur — TCK-2919', () => {
     expect(reseau.appels).toContain('GET /api/owner/maintenance-summary');
   });
 
+  it('P268.08 (TCK-3240) — deux devises donnent deux montants, et des euros seuls se lisent en euros', async () => {
+    reseau.bilan = { ...BILAN, other_currencies: [{ currency: 'EUR', charged_amount: 250 }] };
+    const { unmount } = monter();
+    expect(espaces((await bloc()).textContent)).toMatch(/À votre charge1 521 000 F(?: CFA)? \+ 250,00 €/);
+    unmount();
+
+    reseau.bilan = { ...BILAN, currency: 'EUR', charged_amount: 250 };
+    monter();
+    expect(espaces((await bloc()).textContent)).toContain('À votre charge250,00 €');
+  });
+
   it('AC1 — « Par bien » (téléphone) / « Historique par bien » (bureau) ouvre la liste des biens, chacun vers son historique', async () => {
     monter();
     const b = await bloc();

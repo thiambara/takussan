@@ -21,6 +21,7 @@ vi.mock('@/lib/queries/payments', () => ({
   },
   useInvoiceSend: () => mutation,
   useInvoiceMarkPaid: () => mutation,
+  useInvoiceReopen: () => mutation,
   useInvoiceCancel: () => mutation,
 }));
 const PROVIDERS = vi.hoisted(() => ({ providers: [] }));

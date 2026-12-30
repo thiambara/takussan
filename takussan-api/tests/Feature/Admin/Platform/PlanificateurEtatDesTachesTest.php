@@ -140,6 +140,60 @@ class PlanificateurEtatDesTachesTest extends TestCase
         $this->getJson('/api/admin/scheduler')->assertJsonPath('meta.catalogue_stale', true);
     }
 
+    /**
+     * TCK-3446 (P292.04) — instantané frais, tâche absente du planificateur et passage antérieur : « retirée ». Elle
+     * reste rendue avec ses passages et son dernier statut, et ne compte que dans `total`.
+     */
+    public function test_une_tache_retiree_du_planificateur_sort_des_comptes(): void
+    {
+        $this->travelTo('2026-12-03 14:00:00');
+        $this->passage('ops:retiree-echec', '2026-08-01 08:00:00', ScheduledTaskRunStatus::Failed);
+        $this->passage('ops:retiree-en-cours', '2026-08-01 08:00:00', ScheduledTaskRunStatus::Running);
+        $this->passage('ops:retiree-finie', '2026-08-01 08:00:00');
+        $this->passage('ops:minute', '2026-12-03 13:59:02');
+        $this->capturer(fn (Schedule $s) => $s->command('ops:minute')->everyMinute());
+
+        $this->agirEnOperateur(PlatformProfileLevel::Viewer);
+        $reponse = $this->getJson('/api/admin/scheduler')->assertOk()
+            ->assertJsonPath('meta.total', 4)
+            ->assertJsonPath('meta.on_time', 1)
+            ->assertJsonPath('meta.late', 0)
+            ->assertJsonPath('meta.failed', 0)
+            ->assertJsonPath('meta.never_run', 0)
+            ->assertJsonPath('meta.running', 0);
+        $taches = collect($reponse->json('data'))->keyBy('task');
+
+        foreach (['ops:retiree-echec' => 'failed', 'ops:retiree-en-cours' => 'running', 'ops:retiree-finie' => 'finished'] as $task => $statut) {
+            $this->assertSame('retired', $taches[$task]['state'], $task);
+            $this->assertSame($statut, $taches[$task]['last_status'], $task);
+            $this->assertCount(1, $taches[$task]['recent_runs'], $task);
+        }
+        $this->assertSame('on_time', $taches['ops:minute']['state']);
+        $this->assertDatabaseCount('scheduled_task_runs', 4);
+    }
+
+    /**
+     * TCK-3446 — sans preuve du retrait, rien ne change : une tâche neuve passée après l'instantané n'y est pas encore
+     * relevée, et un instantané périmé ne dit plus ce qui est planifié.
+     */
+    public function test_sans_preuve_du_retrait_la_tache_garde_son_etat(): void
+    {
+        $this->travelTo('2026-12-03 14:00:00');
+        $this->passage('ops:ancienne', '2026-08-01 08:00:00', ScheduledTaskRunStatus::Failed);
+        $this->capturer(fn (Schedule $s) => $s->command('ops:minute')->everyMinute());
+        $this->travel(5)->minutes();
+        $this->passage('ops:neuve', '2026-12-03 14:02:00', ScheduledTaskRunStatus::Failed);
+
+        $this->agirEnOperateur(PlatformProfileLevel::Viewer);
+        $etats = fn (): array => collect($this->getJson('/api/admin/scheduler')->assertOk()->json('data'))->pluck('state', 'task')->all();
+
+        $this->assertSame(['ops:ancienne' => 'retired', 'ops:minute' => 'never_run', 'ops:neuve' => 'failed'], $etats());
+
+        $this->travel(31)->minutes();
+        $this->assertSame('failed', $etats()['ops:ancienne']);
+        $this->getJson('/api/admin/scheduler')->assertJsonPath('meta.catalogue_stale', true)->assertJsonPath('meta.failed', 2);
+    }
+
     /** Une tâche éteinte par son filtre (`ai:eval --all` hors `ai.eval_nightly`) n'est jamais « en retard ». */
     public function test_une_tache_eteinte_n_est_pas_en_retard(): void
     {

@@ -27,6 +27,9 @@ const etat = vi.hoisted(() => ({
   params: new URLSearchParams(),
   user: { id: 9, roles: ['customer'] as string[] },
   garants: [] as unknown[],
+  /** P269.09 — les lectures du bail en échec, et leur relance. */
+  enEchec: [] as string[],
+  relire: vi.fn(),
 }));
 const revision = vi.hoisted(() => ({ mutateAsync: vi.fn(), isPending: false }));
 const generer = vi.hoisted(() => ({ mutate: vi.fn(), isPending: false }));
@@ -36,18 +39,23 @@ const toastAdd = vi.hoisted(() => vi.fn());
 const optionsDeLecture = vi.hoisted(() => [] as unknown[]);
 
 // TCK-2963 — le bloc de la salle ouvre sa conversation (React Query) : hors du propos de ce test.
+vi.mock('next/navigation', async () => (await import('@/test/navigation-url')).moduleNavigation);
 vi.mock('@/components/messages/salle/BlocDeLaSalle', () => ({ BlocDeLaSalle: () => null }));
+const lecture = (nom: string, data: unknown) =>
+  etat.enEchec.includes(nom) ? { data: undefined, isLoading: false, isError: true, error: new Error('panne'), refetch: () => etat.relire(nom) } : { data };
 vi.mock('@/lib/queries/leases', () => ({
   useLease: (_id: unknown, options?: unknown) => {
     optionsDeLecture.push(options);
     return { data: { data: etat.lease }, isLoading: false, isError: false, refetch: vi.fn() };
   },
-  useLeasePayments: () => ({ data: etat.paiements ? { data: etat.paiements } : undefined }),
+  useLeasePayments: () => lecture('échéances', etat.paiements ? { data: etat.paiements } : undefined),
   useGenerateSchedule: () => generer,
   useReviewLeaseRent: () => revision,
-  useLeaseGuarantors: () => ({ data: { data: etat.garants } }),
+  useModifierLesTermes: () => ({ mutateAsync: vi.fn() }),
+  useLeaseDefaults: () => ({ data: undefined }),
+  useLeaseGuarantors: () => lecture('garants', { data: etat.garants }),
 }));
-vi.mock('@/lib/queries/documents', () => ({ useDocumentsGeneres: () => ({ data: { data: [] } }) }));
+vi.mock('@/lib/queries/documents', () => ({ useDocumentsGeneres: () => lecture('documents', { data: [] }) }));
 vi.mock('@/hooks/usePaymentProviders', () => ({ usePaymentProviders: () => ({ providers: etat.fournisseurs, isLoading: false }) }));
 vi.mock('@/hooks/useVueDansLUrl', () => ({ useVueDansLUrl: () => ({ params: etat.params, remplacer }) }));
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ user: etat.user, token: 'jeton-du-lecteur' }) }));
@@ -208,6 +216,8 @@ beforeEach(() => {
   etat.params = new URLSearchParams();
   etat.user = { id: 9, roles: ['customer'] };
   etat.garants = [];
+  etat.enEchec = [];
+  etat.relire.mockReset();
   revision.mutateAsync.mockReset();
   generer.mutate.mockReset();
   remplacer.mockReset();
@@ -357,6 +367,13 @@ describe('AC6 — le locataire : « Mon bail », le préavis dans « ⋯ »', ()
     expect(screen.getAllByText(fr.lease.fiche.monBail).length).toBeGreaterThan(0);
     const horsActions = screen.queryAllByRole('button', { name: fr.lease.fiche.gestes.preavis }).filter((b) => !carteActions()?.contains(b));
     expect(horsActions).toHaveLength(0);
+  });
+
+  it('sans date de fin, le préavis est annoncé sans indemnité (TCK-3863)', () => {
+    etat.lease = bail(LOCATAIRE, { end_date: null, early_termination_penalty_applies: false });
+    monter();
+    ouvrirLesGestes();
+    expect(screen.getByTestId('conditions-du-preavis')).toHaveTextContent('Préavis de 90 jours · Aucune indemnité de départ');
   });
 
   it('dans « ⋯ », le préavis est précédé de son délai et de son indemnité, et ouvre son dialogue', () => {
@@ -818,5 +835,83 @@ describe('`?geste=` — chaque geste ouvrable par lien, à qui l’a seulement',
     etat.params = new URLSearchParams('geste=resilier');
     monter();
     expect(screen.queryByText('dialogue de préavis')).toBeNull();
+  });
+});
+
+describe('P269.09 (TCK-3281) — une lecture en échec ne se lit pas comme un dossier vide', () => {
+  const dossierDuTelephone = () => screen.getAllByTestId('dossier-du-bail')[0]!;
+
+  it('échéances en échec : le dossier ne les compte pas', () => {
+    etat.enEchec = ['échéances'];
+    monter();
+    expect(screen.queryByText('Échéancier (0)')).toBeNull();
+    expect(within(dossierDuTelephone()).getByText(fr.lease.fiche.echeancier.titre)).toBeInTheDocument();
+  });
+
+  it('documents en échec : ni « Pas encore établi », et la relance rejoue leur lecture', () => {
+    etat.enEchec = ['documents'];
+    monter();
+    expect(screen.queryByText(fr.lease.fiche.dossier.edlAbsent)).toBeNull();
+    const alerte = within(dossierDuTelephone()).getByRole('alert');
+    expect(alerte).toHaveTextContent(fr.lease.fiche.documents.erreur);
+    fireEvent.click(within(alerte).getByRole('button', { name: 'Réessayer' }));
+    expect(etat.relire).toHaveBeenCalledWith('documents');
+  });
+
+  it('garants en échec : « Parties » et le dossier le disent, sans offrir « Ajouter un garant »', () => {
+    etat.enEchec = ['garants'];
+    monter();
+    expect(screen.queryByText(fr.lease.guarantor.add)).toBeNull();
+    const parties = screen.getByTestId('partie-bailleur').parentElement!;
+    expect(within(parties).getByRole('alert')).toHaveTextContent(fr.lease.guarantor.lectureEchouee);
+    expect(within(dossierDuTelephone()).getByRole('alert')).toHaveTextContent(fr.lease.guarantor.lectureEchouee);
+  });
+});
+
+describe('TCK-3578 (P304.03) — les termes d’un brouillon', () => {
+  const sansPenalite = { status: 'draft', late_fee_percent: null, late_fee_grace_days: null };
+
+  it('un brouillon sans pénalité la dit et offre de la changer', () => {
+    etat.lease = bail({ ...SIGNATURE, edit_terms: true }, sansPenalite);
+    monter();
+    expect(screen.getByTestId('penalite-du-bail')).toHaveTextContent(fr.lease.fiche.loyer.sansPenalite);
+    fireEvent.click(within(carteActions()!).getByRole('button', { name: fr.lease.fiche.gestes.termes }));
+    expect(within(screen.getByTestId('feuille-des-termes')).getByLabelText(fr.lease.fiche.termes.penalite)).toHaveValue('');
+  });
+
+  it('envoyé en signature, ou sans droit de modifier : le geste est absent, la pénalité se lit encore', () => {
+    for (const lease of [bail({ ...SIGNATURE, edit_terms: false }, { ...sansPenalite, status: 'pending_signature' }), bail(LOCATAIRE, sansPenalite)]) {
+      etat.lease = lease;
+      const { unmount } = monter();
+      expect(screen.getByTestId('penalite-du-bail')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: fr.lease.fiche.gestes.termes })).toBeNull();
+      unmount();
+    }
+  });
+});
+
+describe('TCK-3780 — l’annulation d’une vente signée (ADR-0151)', () => {
+  const vente = { type: 'sale', monthly_rent: null, sale_price: 45_000_000, end_date: null };
+
+  it('l’agence et le vendeur lisent « Annuler la vente », sans préavis ni indemnité', () => {
+    etat.lease = bail(GESTION, vente);
+    monter();
+    ouvrirLesGestes();
+    expect(within(screen.getByTestId('feuille-gestes')).getByRole('button', { name: fr.lease.fiche.gestes.annulerLaVente })).toBeInTheDocument();
+    expect(screen.queryByText(fr.lease.fiche.gestes.resilier)).toBeNull();
+    expect(screen.queryByTestId('annuler-l-achat')).toBeNull();
+  });
+
+  it('l’acheteur est invité à écrire à l’agence, sur une vente active seulement', () => {
+    const acheteur = { ...LOCATAIRE, request_early_termination: false, give_notice: false };
+    etat.lease = bail(acheteur, { ...vente, can_sign_as: ['tenant'] });
+    const { unmount } = monter();
+    expect(screen.getByTestId('annuler-l-achat')).toHaveTextContent(fr.lease.fiche.gestes.annulerLAchat);
+    expect(screen.queryByText(fr.lease.fiche.gestes.preavis)).toBeNull();
+    unmount();
+
+    etat.lease = bail(LOCATAIRE, { can_sign_as: ['tenant'] });
+    monter();
+    expect(screen.queryByTestId('annuler-l-achat')).toBeNull();
   });
 });

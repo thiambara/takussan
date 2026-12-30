@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 
 import { ApiError } from '@/lib/api';
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 import type { Tag } from '@/types/tag';
 
 /**
@@ -96,8 +97,8 @@ import { publishPropertyAction } from '@/app/actions/publish-property';
 
 import { PropertyWizard } from '../PropertyWizard';
 
-function monter(tags: Tag[] = [], props: { readonly fraisDAgence?: boolean } = {}) {
-  return render(withIntl(<PropertyWizard tags={tags} {...props} />));
+function monter(tags: Tag[] | null = [], props: { readonly fraisDAgence?: boolean } = {}) {
+  return render(avecRequetes(withIntl(<PropertyWizard tags={tags} {...props} />)));
 }
 
 const WIFI: Tag = {
@@ -352,6 +353,36 @@ describe('PropertyWizard — le brouillon', () => {
     expect(screen.getByRole('banner')).toHaveTextContent('Brouillon enregistré');
   });
 
+  // TCK-3974 (P344.06) — ni les photos ni les contacts sur place ne sont au brouillon du compte : l'écran le dit.
+  it('à la reprise, dit que les photos et les contacts sur place sont à remettre, puis se tait au premier pas', async () => {
+    brouillon.etat.draft = { step: 3, data: { type: 'land', contract_type: 'sale', city: 'Mbour', price: 7000000 } };
+    const user = userEvent.setup();
+    monter();
+
+    expect(await screen.findByTestId('reprise-incomplete')).toHaveTextContent(
+      'Les photos et les contacts sur place ne sont pas gardés avec le brouillon',
+    );
+    await user.click(suivant());
+    await screen.findByRole('progressbar', { value: { text: 'Étape 5 sur 6' } });
+    expect(screen.queryByTestId('reprise-incomplete')).toBeNull();
+  });
+
+  it('à la première saisie, rien n’est dit d’une reprise', async () => {
+    const user = userEvent.setup();
+    monter();
+    await user.click(typeBien(/^villa$/i));
+    expect(screen.queryByTestId('reprise-incomplete')).toBeNull();
+    expect(screen.queryByText(/repris votre brouillon/i)).toBeNull();
+  });
+
+  it('sous les contacts sur place, dit qu’ils ne sont pas gardés si l’on quitte la page', async () => {
+    brouillon.etat.draft = { step: 5, data: { type: 'land', contract_type: 'sale', city: 'Mbour', price: 7000000 } };
+    monter();
+    expect((await screen.findByTestId('contacts-sur-place')).nextElementSibling).toHaveTextContent(
+      'Ces contacts ne sont pas gardés si vous quittez la page.',
+    );
+  });
+
   it('un brouillon d’avant ADR-0062 reprend au Sénégal, pas au pays de la géo-IP (TCK-633)', async () => {
     brouillon.etat.draft = {
       step: 1,
@@ -402,6 +433,34 @@ describe('PropertyWizard — le brouillon', () => {
     await waitFor(() => expect(createPropertyAction).toHaveBeenCalledTimes(1));
     const payload = vi.mocked(createPropertyAction).mock.calls[0][0] as Record<string, unknown>;
     expect(JSON.stringify(payload)).not.toMatch(/"street"|"postal_code"|"quarter"/);
+  });
+
+  /**
+   * TCK-3962 (P344.02) — un équipement choisi puis refusé ou fusionné par la console n'est plus au catalogue : gardé, il
+   * faisait refuser toute la liste, et « Publier » échouait à chaque essai.
+   */
+  const REPRIS_AU_TITRE = { ...BROUILLON_TEL_QUE_RENDU, title: 'Villa à Mbour', price: 25000000, tag_ids: [7, 8, 999] };
+  const REFUSE: Tag = { ...WIFI, id: 8, name: 'Puits', slug: 'puits', status: 'rejected' };
+
+  it('à la reprise, un équipement que le catalogue ne sert plus, ou sert refusé, sort de l’envoi et du brouillon', async () => {
+    brouillon.etat.draft = { step: 5, data: REPRIS_AU_TITRE };
+    const { container } = monter([WIFI, REFUSE]);
+    await screen.findByRole('progressbar', { value: { text: 'Étape 6 sur 6' } });
+    fireEvent.submit(container.querySelector('form')!);
+
+    await waitFor(() => expect(setPropertyTagsAction).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(setPropertyTagsAction).mock.calls[0]![1]).toEqual([7]);
+    expect(brouillon.etat.save).toHaveBeenLastCalledWith(5, expect.objectContaining({ tag_ids: [7] }));
+  });
+
+  it('catalogue illisible (`null`) : aucun équipement n’est oublié', async () => {
+    brouillon.etat.draft = { step: 5, data: REPRIS_AU_TITRE };
+    const { container } = monter(null);
+    await screen.findByRole('progressbar', { value: { text: 'Étape 6 sur 6' } });
+    fireEvent.submit(container.querySelector('form')!);
+
+    await waitFor(() => expect(setPropertyTagsAction).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(setPropertyTagsAction).mock.calls[0]![1]).toEqual([7, 8, 999]);
   });
 
   it('une erreur posée dans la section REPLIÉE du détail d’adresse la déplie — elle se voit', async () => {
@@ -693,6 +752,41 @@ describe('PropertyWizard — TCK-564, retour testeur du 2026-09-23', () => {
     const corps = vi.mocked(createPropertyAction).mock.calls[0][0] as Record<string, unknown>;
     expect(corps.agency_fee_months ?? null).toBeNull();
   });
+
+  it('TCK-3964 (P344.04) — repris après l’étape du prix, le brouillon perd aussi ses frais d’agence', async () => {
+    // Commencé dans une agence, repris dans l'espace particulier : l'API refuserait ce champ, qu'aucune étape n'affiche.
+    brouillon.etat.draft = {
+      step: 5,
+      data: {
+        title: 'Studio à Mermoz', type: 'studio', contract_type: 'rent', rent_period: 'monthly', currency: 'XOF',
+        city: 'Dakar', furnished: false, tag_ids: [], price: 350_000, deposit_months: 2, agency_fee_months: 1,
+      },
+    };
+    const { container } = monter([], { fraisDAgence: false });
+    await screen.findByRole('progressbar', { value: { text: 'Étape 6 sur 6' } });
+    fireEvent.submit(container.querySelector('form')!);
+
+    await waitFor(() => expect(createPropertyAction).toHaveBeenCalledTimes(1));
+    const corps = vi.mocked(createPropertyAction).mock.calls[0][0] as Record<string, unknown>;
+    expect(corps.deposit_months).toBe(2);
+    expect(corps.agency_fee_months ?? null).toBeNull();
+  });
+
+  it('TCK-3964 — dans une agence, les mêmes frais repris partent', async () => {
+    brouillon.etat.draft = {
+      step: 5,
+      data: {
+        title: 'Studio à Mermoz', type: 'studio', contract_type: 'rent', rent_period: 'monthly', currency: 'XOF',
+        city: 'Dakar', furnished: false, tag_ids: [], price: 350_000, agency_fee_months: 1,
+      },
+    };
+    const { container } = monter();
+    await screen.findByRole('progressbar', { value: { text: 'Étape 6 sur 6' } });
+    fireEvent.submit(container.querySelector('form')!);
+
+    await waitFor(() => expect(createPropertyAction).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(createPropertyAction).mock.calls[0][0]).toMatchObject({ agency_fee_months: 1 });
+  });
 });
 
 describe('PropertyWizard — la soumission', () => {
@@ -709,7 +803,7 @@ describe('PropertyWizard — la soumission', () => {
     await user.click(screen.getByRole('button', { name: /publier/i }));
 
     await waitFor(() => expect(setPropertyTagsAction).toHaveBeenCalledTimes(1));
-    expect(setPropertyTagsAction).toHaveBeenCalledWith(42, [], ['Forage']);
+    expect(setPropertyTagsAction).toHaveBeenCalledWith(42, [], ['Forage'], null);
   });
 
   it('TCK-542 AC1 — les photos partent RÉDUITES dans le navigateur, pas telles que choisies', async () => {
@@ -782,6 +876,54 @@ describe('PropertyWizard — la soumission', () => {
     expect(createPropertyAction).toHaveBeenCalledTimes(1);
   });
 
+  it('P350.07 — la création rejouée après une réponse perdue repart sous la même clé, puis sous une neuve si l’API la dit déjà servie', async () => {
+    vi.mocked(createPropertyAction)
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce({ ok: false, status: 422, code: 'idempotency.key_reused', message: 'Déjà envoyé' } as never);
+    const user = userEvent.setup();
+    monter();
+    await allerJusquAuBout(user);
+    const publier = () => user.click(screen.getByRole('button', { name: /publier/i }));
+
+    await publier();
+    expect(await screen.findByRole('alert')).toHaveTextContent(/injoignable/);
+    await publier();
+    expect(await screen.findByText('Déjà envoyé')).toBeInTheDocument();
+    await publier();
+    await waitFor(() => expect(routeur.push).toHaveBeenCalledWith('/app/properties/42'));
+
+    const cles = vi.mocked(createPropertyAction).mock.calls.map(([, , cle]) => cle);
+    expect(cles[0]).toEqual(expect.stringMatching(/^[A-Za-z0-9._:-]{8,255}$/));
+    expect(cles[1]).toBe(cles[0]);
+    expect(cles[2]).not.toBe(cles[0]);
+  });
+
+  it('P350.02 — une photo coupée par le réseau n’arrête pas les suivantes, et réessayer ne renvoie qu’elle', async () => {
+    // Une coupure fait LEVER la server action, au lieu de lui faire rendre un refus.
+    vi.mocked(uploadPropertyPhotosAction)
+      .mockResolvedValueOnce({ ok: true } as never)
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce({ ok: true } as never);
+    const user = userEvent.setup();
+    monter();
+    await allerJusquAuBout(user, { photos: ['salon.jpg', 'cuisine.jpg', 'jardin.jpg'] });
+    await user.click(screen.getByRole('button', { name: /publier/i }));
+
+    const avertissement = await screen.findByRole('alert');
+    expect(avertissement).toHaveTextContent(/bien.*créé/i);
+    expect(avertissement).toHaveTextContent(/photos/i);
+    expect(screen.queryByText(/Envoi des photos : /)).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: /publier/i }));
+
+    await waitFor(() => expect(routeur.push).toHaveBeenCalledWith('/app/properties/42'));
+    const envois = vi.mocked(uploadPropertyPhotosAction).mock.calls.map(([, fd]) =>
+      ((fd as FormData).getAll('photos') as File[]).map((f) => f.name),
+    );
+    expect(envois).toEqual([['salon.jpg'], ['cuisine.jpg'], ['jardin.jpg'], ['cuisine.jpg']]);
+    expect(createPropertyAction).toHaveBeenCalledTimes(1);
+  });
+
   it('envoie l’adresse IMBRIQUÉE dans un brouillon (publié ensuite, TCK-627), puis ouvre le bien', async () => {
     const user = userEvent.setup();
     monter();
@@ -809,8 +951,10 @@ describe('PropertyWizard — la soumission', () => {
     } as never);
 
     const user = userEvent.setup();
+    brouillon.etat.draft = { step: 0, data: {} };
     monter();
     await allerJusquAuBout(user, { photo: true });
+    expect(screen.getByRole('button', { name: 'Effacer ce brouillon' })).toBeEnabled();
     await user.click(screen.getByRole('button', { name: /publier/i }));
 
     const avertissement = await screen.findByRole('alert');
@@ -820,6 +964,8 @@ describe('PropertyWizard — la soumission', () => {
     // Ni redirection ni brouillon effacé : le travail reste là où l'utilisateur peut le reprendre.
     expect(routeur.push).not.toHaveBeenCalled();
     expect(brouillon.etat.clear).not.toHaveBeenCalled();
+    // TCK-3976 — le brouillon est devenu ce bien : l'effacer inviterait à le recréer.
+    expect(screen.queryByRole('button', { name: 'Effacer ce brouillon' })).toBeNull();
 
     // Réessayer REJOUE l'envoi manquant — et ne recrée PAS le bien. C'est tout l'AC7 : un
     // parcours qui perd le travail à la dernière étape est pire qu'un formulaire.
@@ -947,7 +1093,7 @@ describe('PropertyWizard — la publication (TCK-627)', () => {
   async function publier(proposition = false) {
     brouillon.etat.draft = { step: 5, data: COMPLET };
     const user = userEvent.setup();
-    render(withIntl(<PropertyWizard proposition={proposition} />));
+    render(avecRequetes(withIntl(<PropertyWizard proposition={proposition} />)));
     await screen.findByRole('progressbar', { value: { text: 'Étape 6 sur 6' } });
     await user.click(
       screen.getByRole('button', { name: proposition ? 'Proposer à mon agence' : /publier/i }),
@@ -960,7 +1106,7 @@ describe('PropertyWizard — la publication (TCK-627)', () => {
 
     await waitFor(() => expect(routeur.push).toHaveBeenCalledWith('/app/properties/42'));
     expect(vi.mocked(createPropertyAction).mock.calls[0][0]).toMatchObject({ status: 'draft' });
-    expect(publishPropertyAction).toHaveBeenCalledWith(42, { acceptTerms: true });
+    expect(publishPropertyAction).toHaveBeenCalledWith(42, { acceptTerms: true }, null);
     expect(toast.add).toHaveBeenCalledWith(
       expect.objectContaining({ title: 'Votre annonce est en ligne.' }),
     );
@@ -1024,7 +1170,7 @@ describe('PropertyWizard — la proposition du bailleur (TCK-587)', () => {
 
   it('annonce la relecture par l’agence et propose au lieu de publier', async () => {
     brouillon.etat.draft = { step: 5, data: PROPOSITION_COMPLETE };
-    render(withIntl(<PropertyWizard proposition />));
+    render(avecRequetes(withIntl(<PropertyWizard proposition />)));
 
     await screen.findByRole('progressbar', { value: { text: 'Étape 6 sur 6' } });
     expect(screen.getByTestId('property-proposal-notice')).toHaveTextContent(
@@ -1036,10 +1182,25 @@ describe('PropertyWizard — la proposition du bailleur (TCK-587)', () => {
     expect(screen.queryByLabelText(/visibilit/i)).not.toBeInTheDocument();
   });
 
+  // TCK-3974 (P344.06) — la proposition n'a pas de contacts sur place : la reprise ne parle que des photos.
+  it('à la reprise, ne parle que des photos', async () => {
+    brouillon.etat.draft = { step: 5, data: PROPOSITION_COMPLETE };
+    render(avecRequetes(withIntl(<PropertyWizard proposition />)));
+    const phrase = await screen.findByTestId('reprise-incomplete');
+    expect(phrase).toHaveTextContent('Les photos ne sont pas gardées avec le brouillon');
+    expect(phrase).not.toHaveTextContent('contacts');
+  });
+
+  it('à la première saisie, le bandeau de la proposition ne parle pas d’une reprise', () => {
+    render(avecRequetes(withIntl(<PropertyWizard proposition />)));
+    expect(screen.getByTestId('property-proposal-notice')).toBeInTheDocument();
+    expect(screen.queryByTestId('reprise-incomplete')).toBeNull();
+  });
+
   it('envoie un bien privé', async () => {
     brouillon.etat.draft = { step: 5, data: PROPOSITION_COMPLETE };
     const user = userEvent.setup();
-    render(withIntl(<PropertyWizard proposition />));
+    render(avecRequetes(withIntl(<PropertyWizard proposition />)));
 
     await screen.findByRole('progressbar', { value: { text: 'Étape 6 sur 6' } });
     await user.click(screen.getByRole('button', { name: 'Proposer à mon agence' }));

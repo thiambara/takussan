@@ -2,7 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { IMPERSONATION_MARKER_COOKIE } from '@/lib/impersonation';
 import { withIntl } from '@/test/intl';
+import { rendre } from '@/test/rendu';
 
 /**
  * TCK-2921 — trois états de la section « Réglages de bail » (maquette `app-agence-reglages-bail` a) :
@@ -160,6 +162,18 @@ describe('AC4 (e5) — lecture seule, sur `can_edit` seul', () => {
     expect(valeurs).toEqual(['5 %', '0 jour', '2 mois', '10 %']);
     expect(within(carte('Pénalité de retard')).getByText('Réglage de l’agence')).toBeInTheDocument();
     expect(within(carte('Plafond de révision du loyer')).getByText('20 %')).toBeInTheDocument();
+  });
+
+  it('TCK-3925 — sous impersonation, l’admin ne lit pas qu’il n’administre pas l’agence', () => {
+    document.cookie = `${IMPERSONATION_MARKER_COOKIE}=1; path=/`;
+    try {
+      poser(false, 'agence');
+      const { container } = rendre(<ReglagesDeBail />);
+      expect(container.querySelectorAll('[data-slot="valeur-du-reglage"]')).toHaveLength(4);
+      expect(screen.queryByText(TEXTE_LECTURE)).toBeNull();
+    } finally {
+      document.cookie = `${IMPERSONATION_MARKER_COOKIE}=; path=/; max-age=0`;
+    }
   });
 
   it('avec `can_edit: true`, les quatre champs sont là (e0 inchangé)', () => {

@@ -6,8 +6,11 @@ import { useTranslations } from 'next-intl';
 import { MessageSquareText, Phone } from 'lucide-react';
 
 import { IconeWhatsApp } from '@/components/crm/IconeWhatsApp';
+import { EchecDeLecture } from '@/components/feedback';
 import { Skeleton } from '@/components/ui/skeleton';
+import { direLesMontants, montantsDe } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { lectureManquante } from '@/lib/nature-de-l-erreur';
 import { AGING_BUCKETS, useAgingBalance } from '@/lib/queries/agency-reporting';
 import { useDepositRefundState } from '@/lib/queries/leases';
 import { usePaymentsHistory } from '@/lib/queries/payments';
@@ -46,6 +49,7 @@ export function DossierDImpaye({
   const payee = row.status === 'paid';
   const fiche = row.payer?.id ? `/app/customers/${row.payer.id}` : null;
   const echeances = usePaymentsHistory({
+    agency_id: agencyId,
     payer_id: row.payer?.id,
     days_late_min: 1,
     sort: '-days_late',
@@ -101,7 +105,8 @@ export function DossierDImpaye({
         ) : null}
         {detenue !== null && detenue > 0 ? <LigneCle libelle={t('caution')}>{f.montantCourt(detenue, row.currency)}</LigneCle> : null}
       </div>
-
+      {/* P269.10 (TCK-3283) — la ligne ouverte reste montrée ; les autres échéances et la caution, non lues, se disent. */}
+      <EchecDeLecture lectures={[echeances, caution]} className="mt-2" />
 
       {/* La relance en cours porte déjà le lien (et son « Copier ») : le dossier ne le répète pas. */}
       {payee || milieu ? null : (
@@ -115,7 +120,7 @@ export function DossierDImpaye({
       <p className="mt-6 mb-2 text-sm font-semibold">{t('relances')}</p>
       <HistoriqueDesRelances paymentId={row.id} />
 
-      <AncienneteDuDu agencyId={agencyId} clientId={row.payer?.id ?? null} devise={row.currency} />
+      <AncienneteDuDu agencyId={agencyId} clientId={row.payer?.id ?? null} />
     </div>
   );
 }
@@ -139,6 +144,7 @@ function HistoriqueDesRelances({ paymentId }: { readonly paymentId: number }) {
   const l = useLectureDImpaye();
   const relances = useRelancesDeLEcheance(paymentId);
   if (relances.isPending) return <Skeleton className="h-16 rounded-md" aria-hidden="true" />;
+  if (lectureManquante(relances)) return <EchecDeLecture lectures={[relances]} />;
   const liste = relances.data?.data ?? [];
   if (liste.length === 0) return <p className="text-sm text-muted-foreground">{t('aucuneRelance')}</p>;
   return (
@@ -167,11 +173,12 @@ function IconeDeRelance({ relance }: { readonly relance: RelanceDUneEcheance }) 
   return <MessageSquareText className="size-3.5" aria-hidden="true" />;
 }
 
-/** `due_soon` → « avant l'échéance » ; `overdue_7` → « 7 j après l'échéance ». */
+/** `due_soon` → « avant l'échéance » ; `overdue_7` → « 7 j après l'échéance » ; `signed_7` → « 7 j après la signature du bail » (TCK-3764). */
 function jalon(t: ReturnType<typeof useTranslations<'admin.finances.impayes.dossier'>>, milestone: string | null): string {
   if (milestone === 'due_soon') return t('jalon.avant');
-  const jours = Number(/^overdue_(\d+)$/.exec(milestone ?? '')?.[1] ?? Number.NaN);
-  return Number.isFinite(jours) ? t('jalon.apres', { count: jours }) : t('jalon.inconnu');
+  const [, depuis, jours] = /^(overdue|signed)_(\d+)$/.exec(milestone ?? '') ?? [];
+  if (jours === undefined) return t('jalon.inconnu');
+  return t(depuis === 'signed' ? 'jalon.apresSignature' : 'jalon.apres', { count: Number(jours) });
 }
 
 /**
@@ -182,11 +189,9 @@ function jalon(t: ReturnType<typeof useTranslations<'admin.finances.impayes.doss
 function AncienneteDuDu({
   agencyId,
   clientId,
-  devise,
 }: {
   readonly agencyId: number | undefined;
   readonly clientId: number | null;
-  readonly devise: string | null | undefined;
 }) {
   const t = useTranslations('admin.finances.impayes.dossier');
   const tAge = useTranslations('admin.finances.aging');
@@ -200,7 +205,7 @@ function AncienneteDuDu({
       <div className="divide-y divide-border text-sm" data-slot="anciennete-du-du">
         {AGING_BUCKETS.map((tranche) => (
           <LigneCle key={tranche} libelle={tAge(`buckets.${tranche}`)}>
-            {ligne.buckets[tranche].count > 0 ? f.montantCourt(ligne.buckets[tranche].amount, devise) : '—'}
+            {ligne.buckets[tranche].count > 0 ? direLesMontants(montantsDe(ligne.buckets[tranche], 'amount', aging.data?.data.currency), f.montantCourt) : '—'}
           </LigneCle>
         ))}
       </div>

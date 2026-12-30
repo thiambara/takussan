@@ -76,7 +76,7 @@ final class BatirLArchiveDuCoffreJob implements ShouldQueue
         }
 
         try {
-            $construite = $this->sousLeProfil(
+            $construite = self::sousLeProfil(
                 $profil,
                 $archive->locale,
                 fn (): array => $archives->construire($user, $profil, $archive->folder, ArchiveDuCoffre::MAX_FICHIERS_PREPAREE),
@@ -185,14 +185,15 @@ final class BatirLArchiveDuCoffreJob implements ShouldQueue
     }
 
     /**
-     * Exécute `$construire` sous le profil actif et la langue de la demande, puis rend l'état d'avant.
+     * Exécute `$construire` sous le profil actif et la langue de la demande, puis rend l'état d'avant. Le
+     * téléchargement s'en sert aussi, pour rejuger le dossier (TCK-3323).
      *
      * @template T
      *
      * @param  Closure(): T  $construire
      * @return T
      */
-    private function sousLeProfil(?Model $profil, string $locale, Closure $construire): mixed
+    public static function sousLeProfil(?Model $profil, string $locale, Closure $construire): mixed
     {
         $attributs = request()->attributes;
         $avait = $attributs->has('active_profile');

@@ -792,9 +792,11 @@ journaliser_tri() {
 }
 
 # Les tests rouges d'un run, une ligne « <job>\t<test> » chacun : PHPUnit (`N) Tests\…::test`, dans
-# la seule liste des échecs et des erreurs), Vitest (`FAIL <fichier>`, et l'erreur non gérée qui
-# rougit un run aux tests tous verts), les `✗` des gardes. Un job rouge sans rien de tout cela rend
-# « (sans test nommé) ». Lu une fois par tentative : le journal d'un run fini ne change plus.
+# la seule liste des échecs et des erreurs), Vitest (`FAIL [<projet>] <fichier>`, le projet étant
+# `dom` ou `node` depuis TCK-3096, et l'erreur non gérée qui rougit un run aux tests tous verts), les
+# `✗` des gardes. Un job rouge sans rien de tout cela rend « (sans test nommé) », sauf un job de
+# verdict qui suit le rouge d'un autre : il ne dit rien de plus, et passerait pour un rouge propre à
+# la PR. Lu une fois par tentative : le journal d'un run fini ne change plus.
 tests_rouges() {
   local run="$1" tentative="${2:-}" cache
   if [ -z "$tentative" ]; then
@@ -813,14 +815,18 @@ tests_rouges() {
       my $t;
       if ($l =~ /^There (?:was|were) \d+ (\w+)/) { $php{$job} = ($1 =~ /^(?:failure|error)s?$/); next }
       if ($php{$job} && $l =~ /^\d+\) (Tests\\\S+)/) { $t = $1 }
-      elsif ($l =~ /^\s*FAIL\s+(\S+\.(?:test|spec)\.[cm]?[jt]sx?)(?:\s|$)/) { $t = $1 }
+      elsif ($l =~ /^\s*FAIL\s+(?:[\w-]+\s+)?(\S+\.(?:test|spec)\.[cm]?[jt]sx?)(?:\s|$)/) { $t = $1 }
       elsif ($l =~ /(?:Uncaught Exception|Unhandled Rejection)/) { $nongere{$job} = 1; next }
       elsif ($nongere{$job} && $l =~ /^(\w*Error: .{0,80})/) { $t = "erreur non gérée : $1"; $nongere{$job} = 0 }
       elsif ($l =~ /^(✗ .{0,200})/) { $t = $1 }
       next unless defined $t;
       $vu{$job}++;
       print "$job\t$t\n" unless $deja{"$job\t$t"}++;
-      END { for (sort keys %vu) { print "$_\t(sans test nommé)\n" unless $vu{$_} } }' > "$cache.tmp" || true
+      END {
+        my $verdict = qr/^(?:lint-and-test|couverture|Web \(ESLint \+ tsc \+ Vitest \+ build\))$/;
+        my $source = grep { $_ !~ $verdict } keys %vu;
+        for (sort keys %vu) { print "$_\t(sans test nommé)\n" unless $vu{$_} || ($source && $_ =~ $verdict) }
+      }' > "$cache.tmp" || true
     mv "$cache.tmp" "$cache"
   fi
   cat "$cache"
@@ -1146,7 +1152,8 @@ trier_rouge() {
       cle="${f##*/}"
       [ "$cle" != "$num" ] || continue
       if [ "$cle" != pre-dev ] && ! printf '%s\n' "$ouvertes" | grep -qxF "$cle"; then continue; fi
-      if tail -n +2 "$f" | grep -qxF -- "$id"; then
+      # Le test seul, sans son job : d'une PR à l'autre, il change de part (TCK-3096).
+      if tail -n +2 "$f" | cut -f2- | grep -qxF -- "${id#*	}"; then
         case "$cle" in pre-dev) ou="$ou pre-dev" ;; *) ou="$ou #$cle" ;; esac
       fi
     done

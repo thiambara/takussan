@@ -133,18 +133,8 @@ class InviteAgentTest extends TestCase
     // rôles, porte la frontière (`TeamFormationBoundaryTest`).
 
     /**
-     * TCK-392 (revue, passe 2) — le TROISIÈME geste de la famille, et les deux
-     * routes qui y mènent.
-     *
-     * `PUT /members/{user}/role` et `PATCH /members/{user}` sont la même
-     * méthode (`AgencyMemberRoleController@update`) : un seul garde les ferme,
-     * mais il faut éprouver les deux, sinon un futur découplage des routes
-     * rouvrirait l'une sans que rien ne bronche.
-     *
-     * Mesuré avant correction : 200 et 200 sur une agence `individual`, quand
-     * `agents/invite` et `POST /members` (retirée depuis, TCK-2365) rendaient déjà 403. L'endpoint promeut
-     * jusqu'à `agency_admin`, or une agence individuelle n'a qu'un seul
-     * administrateur et pas d'équipe.
+     * TCK-392 (revue, passe 2) — le TROISIÈME geste de la famille : promouvoir un membre jusqu'à
+     * `agency_admin`. Une agence individuelle n'a qu'un seul administrateur et pas d'équipe.
      */
     public function test_individual_agency_cannot_change_a_member_role(): void
     {
@@ -156,9 +146,6 @@ class InviteAgentTest extends TestCase
         AgentProfile::query()->create(['user_id' => $membre->id, 'agency_id' => $agency->id]);
 
         $this->putJson("/api/agencies/{$agency->id}/members/{$membre->id}/role", ['role' => 'agency_admin'])
-            ->assertStatus(403);
-
-        $this->patchJson("/api/agencies/{$agency->id}/members/{$membre->id}", ['role' => 'agency_admin'])
             ->assertStatus(403);
 
         $this->assertDatabaseMissing('agency_admin_profiles', [

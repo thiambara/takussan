@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { prochainLoyerDe } from '@/components/property-dashboard/fiche/useLocationDuBien';
 import type { OccupationDuBien, PropertyListItem } from '@/types/property';
 
 import { etatDuMois, ligneOccupant, loyerDuBien, publicationProposee } from '../etat-locatif';
@@ -121,9 +122,24 @@ describe('etatDuMois', () => {
     expect(etatDuMois(bien({}, { state: 'notice', lease: BAIL }), AUJOURDHUI)).toEqual({ ton: 'info', cle: 'preavis', date: '2027-06-30' });
   });
 
+  // P372.04 (TCK-4072) — le terme du bail n'est pas la sortie, et un bail sans terme en a une.
+  it.each(['2027-06-30', null])('préavis, bail de terme %s : la sortie est la date du congé', (end_date) => {
+    const lease = { ...BAIL, status: 'terminating', end_date, effective_end_date: '2026-12-31' };
+    expect(etatDuMois(bien({}, { state: 'notice', lease }), AUJOURDHUI)).toEqual({ ton: 'info', cle: 'preavis', date: '2026-12-31' });
+    const occupation = { state: 'notice', lease, current_month: { status: 'paid', due_date: '2026-12-05' }, rent: { payment_frequency: 'monthly' } } as OccupationDuBien;
+    expect(prochainLoyerDe(occupation)).toBeNull();
+  });
+
   it('vacant depuis N jours, en ambre ; jamais loué : « Vacant »', () => {
     expect(etatDuMois(bien({}, { state: 'vacant', vacant_since: '2026-10-20' }), AUJOURDHUI)).toEqual({ ton: 'avertissement', cle: 'vacantDepuis', jours: 23 });
     expect(etatDuMois(bien({}, { state: 'vacant', vacant_since: null }), AUJOURDHUI)).toEqual({ ton: 'avertissement', cle: 'vacant' });
+  });
+
+  it('TCK-3538 — vacant, prochain bail signé : « Loué à partir du », sans « Publier l’annonce »', () => {
+    const reloue = (next_lease: OccupationDuBien['next_lease']) => bien({ is_online: false }, { state: 'vacant', vacant_since: '2026-10-20', next_lease });
+    expect(etatDuMois(reloue({ start_date: '2026-12-24' }), AUJOURDHUI)).toEqual({ ton: 'info', cle: 'loueAPartirDu', date: '2026-12-24' });
+    expect(publicationProposee(reloue({ start_date: '2026-12-24' }))).toBe(false);
+    expect(publicationProposee(reloue(null))).toBe(true);
   });
 
   it('un bien à vendre, ou sans échéance ce mois-ci, n’a pas d’état du mois', () => {

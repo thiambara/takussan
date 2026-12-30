@@ -275,7 +275,7 @@ class VisitFromContactLeadTest extends ApiTestCase
         $this->assertSame(0, PropertyVisit::query()->count());
     }
 
-    /** Un agent n'écrit pas la demande dans la fiche d'un collègue qu'il ne lit pas → 403, rien d'écrit. */
+    /** Un agent n'écrit pas la demande dans la fiche d'un collègue qu'il ne lit pas → 422, rien d'écrit. */
     public function test_le_rattachement_exige_de_lire_la_fiche(): void
     {
         $x = $this->agence();
@@ -294,7 +294,7 @@ class VisitFromContactLeadTest extends ApiTestCase
         Sanctum::actingAs($agent);
         $this->postJson('/api/property-visits', [
             'contact_lead_id' => $lead->id, 'customer_id' => $fiche->id, 'scheduled_at' => $this->creneau(),
-        ])->assertForbidden();
+        ])->assertStatus(422)->assertJsonValidationErrors('customer_id'); // TCK-3472 — la forme d'un identifiant inconnu.
         $this->assertNull($lead->fresh()->customer_id);
         $this->assertSame(0, CustomerNote::query()->count());
         $this->assertSame(0, PropertyVisit::query()->count());

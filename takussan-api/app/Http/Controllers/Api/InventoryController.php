@@ -16,6 +16,7 @@ use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
 use App\Models\User;
 use App\Services\Documents\ArchiveDuCoffre;
+use App\Services\Inventory\IdentiteDesPieces;
 use App\Services\Inventory\InventorySignatureService;
 use App\Services\Lecture\InventairesLisibles;
 use App\Services\Media\PdfImageEmbedder;
@@ -23,6 +24,7 @@ use App\Services\Media\PrivateMediaAccess;
 use App\Services\Model\InventoryService;
 use App\Services\Pdf\DocumentPdfService;
 use App\Services\Pdf\PrintedIdentity;
+use App\Services\Property\EtatPublicDuBien;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -57,7 +59,9 @@ class InventoryController extends Controller
     {
         $this->authorize('view', $property);
 
-        $base = Inventory::query()->where('property_id', $property->id);
+        // TCK-3125 (P257.06, ADR-0138) — lire le bien n'ouvre pas ses états des lieux : la règle de la
+        // fiche s'applique ici comme dans `index`.
+        $base = InventairesLisibles::restreindre(Inventory::query()->where('property_id', $property->id), $request->user());
 
         $paginator = Inventory::buildQuery($base, $request)
             ->defaultSort('-conducted_at')
@@ -93,6 +97,7 @@ class InventoryController extends Controller
         // TCK-2648 — les noms que la fiche sert sous `forViewer` (le locataire, le bailleur, qui a signé
         // et pour qui) : chargés ici, une requête par relation.
         $inventory->load(['lease.tenant', 'lease.landlord', 'tenant', 'property', 'media', 'tenantSignedVia', 'ownerSignedBy', 'ownerSignedOnBehalfOf', 'ownerSignedVia']);
+        app(EtatPublicDuBien::class)->marquer([$inventory->property]);
 
         return $this->json([
             'data' => InventoryResource::make($inventory)
@@ -130,7 +135,18 @@ class InventoryController extends Controller
     public function submit(Request $request, Inventory $inventory): JsonResponse
     {
         $this->authorize('update', $inventory);
-        $inventory = $this->inventories->submit($inventory);
+        $inventory = $this->inventories->submit($inventory, $request->user());
+
+        return $this->json([
+            'data' => InventoryResource::make($inventory)->resolve($request),
+        ]);
+    }
+
+    /** TCK-3553 (ADR-0098, amendement du 2026-12-24 § 2) — le personnel reprend un état des lieux à moitié signé. */
+    public function returnToDraft(Request $request, Inventory $inventory): JsonResponse
+    {
+        $this->authorize('returnToDraft', $inventory);
+        $inventory = $this->inventories->returnToDraft($inventory, $request->user());
 
         return $this->json([
             'data' => InventoryResource::make($inventory)->resolve($request),
@@ -154,6 +170,7 @@ class InventoryController extends Controller
             // TCK-2646 (ADR-0098) — le code du locataire, quand le personnel recueille sa signature.
             $data['code'] ?? null,
             $request,
+            versionLue: $data['expected_version'] ?? null,
         );
 
         return $this->json([
@@ -171,7 +188,7 @@ class InventoryController extends Controller
     {
         // TCK-2913 (ADR-0098, amendement A) — `party=landlord` : le code part au bailleur du bail ;
         // absent, au locataire (l'appel d'avant l'amendement).
-        $sent = $this->signatures->sendOnsiteCode($inventory, $request->user(), $request->party());
+        $sent = $this->signatures->sendOnsiteCode($inventory, $request->user(), $request->party(), $request->validated('expected_version'));
 
         return $this->json(['data' => $sent], 202);
     }
@@ -225,8 +242,6 @@ class InventoryController extends Controller
             OwnerProfile::companyNameOf($inventory->property?->user_id, $inventory->property?->agency_id),
         );
 
-        $roomPhotos = $this->groupRoomPhotos($inventory);
-
         $filename = sprintf('etat-des-lieux-%d.pdf', $inventory->id);
 
         return $this->pdf->stream('pdf.inventories.report', [
@@ -239,7 +254,7 @@ class InventoryController extends Controller
             'landlord' => $landlord,
             'landlord_company' => $landlordCompany,
             'agency' => $agency,
-            'room_photos' => $roomPhotos,
+            ...$this->groupRoomPhotos($inventory),
             'tenant_signature' => $inventory->tenant_signature_data,
             'owner_signature' => $inventory->owner_signature_data,
             'traceability_hash' => $this->signatures->traceabilityHash($inventory),
@@ -278,25 +293,44 @@ class InventoryController extends Controller
     /**
      * Les photos par pièce, en URI `data:` — jamais par URL : `room_photos` est une collection
      * PRIVÉE (TCK-538), que rien ne sert à dompdf. Une photo illisible est omise plutôt que de
-     * faire échouer le PDF signé.
+     * faire échouer le PDF signé, et comptée : sa pièce le dit (TCK-3423).
      *
-     * @return array<string, array<int, string>>
+     * TCK-3812 — par rang de pièce, la photo suivant l'identifiant de la sienne ; une photo sans pièce sort sous
+     * « Autres photos ». Un état des lieux figé avant les identifiants garde le document d'avant : par nom, et rien
+     * d'autre.
+     *
+     * @return array{room_photos: array<int|string, list<string>>, missing_room_photos: array<int|string, int>, photos_by_name: bool, other_photos: list<string>, missing_other_photos: int}
      */
     protected function groupRoomPhotos(Inventory $inventory): array
     {
+        $parNom = IdentiteDesPieces::figeSansIdentifiant($inventory);
+        $rooms = IdentiteDesPieces::completer($inventory->rooms);
+        $rangs = array_flip(array_map(fn ($room): string => (string) (is_array($room) ? $room['id'] : ''), $rooms));
         $grouped = [];
+        $missing = [];
+        $others = [];
+        $missingOthers = 0;
         foreach ($inventory->getMedia('room_photos') as $media) {
+            $room = $parNom
+                ? (string) ($media->getCustomProperty('room_name') ?? 'Autres')
+                : ($rangs[IdentiteDesPieces::deLaPhoto($rooms, $media)[0]['id'] ?? ''] ?? null);
             $dataUri = $this->embedder->dataUri($media);
             if ($dataUri === null) {
-                continue;
+                $room === null ? $missingOthers++ : $missing[$room] = ($missing[$room] ?? 0) + 1;
+            } elseif ($room === null) {
+                $others[] = $dataUri;
+            } else {
+                $grouped[$room][] = $dataUri;
             }
-
-            $room = (string) ($media->getCustomProperty('room_name') ?? 'Autres');
-            $grouped[$room] ??= [];
-            $grouped[$room][] = $dataUri;
         }
 
-        return $grouped;
+        return [
+            'room_photos' => $grouped,
+            'missing_room_photos' => $missing,
+            'photos_by_name' => $parNom,
+            'other_photos' => $others,
+            'missing_other_photos' => $missingOthers,
+        ];
     }
 
     public function dispute(DisputeInventoryRequest $request, Inventory $inventory): JsonResponse
@@ -304,7 +338,7 @@ class InventoryController extends Controller
 
         $data = $request->validated();
 
-        $inventory = $this->inventories->dispute($inventory, $data['reason']);
+        $inventory = $this->inventories->dispute($inventory, $data['reason'], $request->user());
 
         return $this->json([
             'data' => InventoryResource::make($inventory)->resolve($request),
@@ -317,11 +351,13 @@ class InventoryController extends Controller
         // recomposé au téléchargement, une photo ajoutée après signature changerait le document signé.
         InventoryService::assertDraft($inventory);
 
-        $inventory = $this->inventories->addRoomPhotos($inventory, $request->file('photos'), $request->input('room_name'), $request->validated('element_label'));
+        $inventory = $this->inventories->addRoomPhotos($inventory, $request->file('photos'), $request->safe(['room_id', 'room_name', 'element_id', 'element_label']));
 
         return $this->json([
             'data' => $inventory->getMedia('room_photos')->map(fn ($m) => [
                 'id' => $m->id,
+                'room_id' => $m->getCustomProperty('room_id'),
+                'element_id' => $m->getCustomProperty('element_id'),
                 // URL d'API signée (TCK-538) : la collection est privée, `getUrl()` ne serait
                 // servie par personne. La réponse est déjà autorisée (`update` sur l'inventaire).
                 'url' => $this->privateMedia->signedUrl($m),

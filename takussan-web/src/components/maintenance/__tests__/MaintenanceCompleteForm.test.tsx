@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fermetureRetenue } from '@/test/fermeture';
 import { withIntl } from '@/test/intl';
 import { ApiError } from '@/lib/api';
 import { MaintenanceCompleteForm } from '../MaintenanceCompleteForm';
 
 const complete = { mutateAsync: vi.fn(), isPending: false };
-const upload = { mutateAsync: vi.fn(), isPending: false };
+const upload = { mutateAsync: vi.fn(), relire: vi.fn(), isPending: false };
 
+vi.mock('next/navigation', async () => (await import('@/test/navigation-url')).moduleNavigation);
 vi.mock('@/lib/queries/maintenance', () => ({
   useCompleteMaintenanceRequest: () => complete,
   useUploadMaintenancePhotos: () => upload,
@@ -120,5 +122,13 @@ describe('<MaintenanceCompleteForm>', () => {
     render(withIntl(<MaintenanceCompleteForm id={7} onClose={() => undefined} withCost />));
 
     expect(screen.getByLabelText('Coût réel')).toBeInTheDocument();
+  });
+
+  // P388.02 (TCK-4088) — des photos prises sur place ne se reprennent pas : fermer la page le dit.
+  it('des photos choisies, sans autre saisie, retiennent la fermeture de la page', () => {
+    render(withIntl(<MaintenanceCompleteForm id={7} onClose={() => undefined} />));
+    expect(fermetureRetenue()).toBe(false);
+    choosePhotos(1);
+    expect(fermetureRetenue()).toBe(true);
   });
 });

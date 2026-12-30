@@ -15,6 +15,7 @@ vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ user: compte.value }
 vi.mock('../security/TwoFactorSection', () => ({ TwoFactorSection: () => null }));
 vi.mock('../security/PhoneVerificationSection', () => ({ PhoneVerificationSection: () => null }));
 vi.mock('../security/ActiveSessionsSection', () => ({ ActiveSessionsSection: () => null }));
+vi.mock('../security/ComptesConnectesSection', () => ({ ComptesConnectesSection: () => null }));
 vi.mock('../security/AccountDeletionSection', () => ({ AccountDeletionSection: () => null }));
 
 describe('<ProfileSecuritySection> — ligne e-mail', () => {

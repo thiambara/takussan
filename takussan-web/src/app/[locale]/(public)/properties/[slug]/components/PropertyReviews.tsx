@@ -12,6 +12,7 @@ import { PropertyReviewForm } from './PropertyReviewForm';
 import { PropertyReviewReplyForm } from './PropertyReviewReplyForm';
 import { ReviewReportButton } from '@/components/reports/ReviewReportButton';
 import type { PropertyReview } from '@/types/review';
+import { NOTE } from './format-de-la-note';
 
 interface PropertyReviewsProps {
   slug: string;
@@ -218,6 +219,7 @@ export function PropertyReviews({
   agencyId,
 }: PropertyReviewsProps) {
   const t = useTranslations('propertyReviews');
+  const fmt = useFormatteurs();
   const { user } = useAuth();
   // TCK-1483 (P103.07) — les avis ne sont demandés qu'à l'approche de leur section (400 px), et
   // une fois approchée elle le reste. Sans `IntersectionObserver`, la lecture part au montage.
@@ -291,7 +293,7 @@ export function PropertyReviews({
         {averageRating != null && (
           <div className="flex items-center gap-1 text-sm">
             <Star className="size-4 fill-primary text-primary" aria-hidden />
-            <span className="font-semibold">{averageRating.toFixed(1)}</span>
+            <span className="font-semibold">{fmt.nombre(averageRating, NOTE)}</span>
           </div>
         )}
       </div>
@@ -300,7 +302,7 @@ export function PropertyReviews({
         <div className="grid sm:grid-cols-[180px_1fr] gap-4 rounded-xl border border-border p-4">
           <div>
             <p className="text-3xl font-bold text-foreground">
-              {(data.meta.average ?? 0).toFixed(1)}
+              {fmt.nombre(data.meta.average ?? 0, NOTE)}
             </p>
             <p className="text-xs text-muted-foreground">{t('countSuffix', { count: data.meta.total })}</p>
           </div>

@@ -11,6 +11,7 @@ import {
 import { Input, type ProfilDeChamp } from '@/components/ui/input';
 import { lireNombre } from '@/lib/clavier';
 import { cn } from '@/lib/utils';
+import { ConflitDuChampRelu } from './ConflitDuChampRelu';
 import { FormError } from './FormError';
 
 type NativeInputProps = Omit<
@@ -124,6 +125,7 @@ export function FormInput<TFieldValues extends FieldValues>({
               ) : null}
             </div>
             <FormError id={errorId}>{fieldState.error?.message}</FormError>
+            <ConflitDuChampRelu name={name} champId={inputId} />
           </div>
         );
       }}

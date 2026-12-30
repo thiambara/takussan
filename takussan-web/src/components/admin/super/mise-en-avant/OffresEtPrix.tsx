@@ -12,9 +12,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { TableCell, TableRow } from '@/components/ui/table';
-import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { GESTE_SUPER_ADMIN } from '@/lib/navigation/inventaire-console';
+import { REQUETE_SOUS_MD } from '@/lib/seuils-d-ecran';
 import { cn } from '@/lib/utils';
 
 import { CadreDeLaMiseEnAvant, CLASSES_DE_TABLE, useNomDeLOffre } from './pieces';
@@ -37,7 +38,7 @@ type Changement =
 export function OffresEtPrix() {
   const t = useTranslations('superAdmin.miseEnAvant.offresEtPrix');
   const fmt = useFormatteurs();
-  const telephone = useMatchesMaxWidth(767);
+  const telephone = useMatchesMedia(REQUETE_SOUS_MD);
   const peut = usePeutAgir(GESTE_SUPER_ADMIN);
   const nomDeLOffre = useNomDeLOffre();
   const [changement, setChangement] = useState<Changement | null>(null);
@@ -114,7 +115,7 @@ export function OffresEtPrix() {
   return (
     <CadreDeLaMiseEnAvant action={nouvelle}>
       <div className="space-y-3" data-testid="mise-en-avant-offres">
-        <EtatDeLecture chargement={produits.isPending} erreur={produits.error} onRetry={() => void produits.refetch()} quoi="liste" lignesDeSquelette={6} classeDeLigne="h-10">
+        <EtatDeLecture chargement={produits.isPending} erreur={produits.error} donnee={produits.data} onRetry={() => void produits.refetch()} quoi="liste" lignesDeSquelette={6} classeDeLigne="h-10">
           {/* TCK-3048 — un seul défilement : celui que `DataTable` porte autour de la table (jamais un second autour
               du cadre). La largeur minimale va à la TABLE, le cadre reste à la largeur de la page. */}
           <DataTable
@@ -128,7 +129,8 @@ export function OffresEtPrix() {
             })}
             density="compact"
             pied={pied}
-            className={cn(CLASSES_DE_TABLE, '[&_table]:min-w-192')}
+            colonneLibre={10}
+            className={CLASSES_DE_TABLE}
             data-testid="offres-table"
           />
           <p className="text-detail text-muted-foreground">{telephone ? t('noteTelephone') : t('note')}</p>

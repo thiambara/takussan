@@ -4,6 +4,7 @@ namespace App\Services\Dashboard;
 
 use App\Models\Agency;
 use App\Models\KpiConfig;
+use App\Services\Payments\AmountsByCurrency;
 
 /**
  * Flattens DashboardAgencyService::summary() → simple
@@ -15,6 +16,9 @@ class KpiResolver
 {
     /** TCK-2791 — les seules métriques qui suivent `period` ; toutes les autres sont l'état du jour. */
     public const METRIQUES_DU_MOIS = ['revenue_month', 'commission_month'];
+
+    /** P268.06 — les métriques qui sont des montants : dans la devise de l'agence, seule qu'un seuil compare. */
+    public const MONTANTS = ['revenue_month', 'commission_month', 'overdue_amount'];
 
     public function __construct(private readonly DashboardAgencyService $agencyService) {}
 
@@ -62,7 +66,7 @@ class KpiResolver
      * TCK-2791 — `as_of_today` : la tuile dit l'état du jour, pas le mois servi (`period=last_month`).
      *
      * @param  array<string, mixed>  $summary
-     * @return list<array{metric: string, label: string, format: string, value: float|int|null, as_of_today: bool}>
+     * @return list<array{metric: string, label: string, format: string, value: float|int|null, as_of_today: bool, currency?: ?string, other_currencies?: list<array<string, string|float>>}>
      */
     public static function configuredTiles(Agency $agency, array $summary): array
     {
@@ -81,6 +85,11 @@ class KpiResolver
                 'format' => $config->format,
                 'value' => $values[$config->metric],
                 'as_of_today' => ! in_array($config->metric, self::METRIQUES_DU_MOIS, true),
+                // P268.06 — un montant dit sa devise ; une autre devise suit dans `other_currencies`.
+                ...(in_array($config->metric, self::MONTANTS, true) ? [
+                    'currency' => $summary['finance']['currency'] ?? null,
+                    ...AmountsByCurrency::only($summary['finance'] ?? [], [$config->metric => 'value']),
+                ] : []),
             ])
             ->values()
             ->all();

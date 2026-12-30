@@ -9,7 +9,8 @@
  *   d'une offre le prix proposé (`montantDansLaNature`) : rien que le client règle sur la réservation.
  *   L'acompte et le solde se comptent comme `BookingPaymentService::dueFromCustomer` : sur `amount_paid`
  *   (servi par la liste), l'acompte tant que rien n'est réglé, le reste ensuite. Sans `amount_paid` lu,
- *   aucun geste de paiement (mieux vaut se taire qu'inventer un dû).
+ *   aucun geste de paiement (mieux vaut se taire qu'inventer un dû). Rien avant que le séjour soit accepté
+ *   (`confirmed`, TCK-3468) : la règle d'`abilities.pay`.
  * - **Dossier : une candidature seulement**, comme la section Dossier de la fiche (TCK-2875) : la
  *   première pièce manquante, dans l'ordre de l'API.
  * - **L'échéance de l'acompte** : l'API n'en connaît aucune pour un séjour confirmé (`response_deadline`
@@ -23,9 +24,32 @@ export type AppelDuClient =
   | { readonly geste: 'acompte'; readonly montant: number; readonly avant: string | null }
   | { readonly geste: 'dossier'; readonly recues: number; readonly total: number; readonly manquante: DossierPiece }
   | { readonly geste: 'solde'; readonly montant: number; readonly acomptePaye: boolean }
-  | { readonly geste: null; readonly dossierComplet?: { readonly recues: number; readonly total: number } };
+  | { readonly geste: null; readonly bienSupprime: true; readonly dossierComplet?: undefined }
+  | { readonly geste: null; readonly bienSupprime?: undefined; readonly dossierComplet?: { readonly recues: number; readonly total: number } };
 
 const ouverte = (b: Booking) => b.status === 'pending' || b.status === 'confirmed';
+
+/** TCK-3245 — une demande en attente dont le bien est supprimé : elle ne s'accepte ni ne se paie plus. */
+export function demandeSansBien(b: Pick<Booking, 'status' | 'property_deleted'>): boolean {
+  return b.status === 'pending' && b.property_deleted === true;
+}
+
+/**
+ * TCK-3769 — la contre-offre ne s'accepte plus, elle se décline : le bien est supprimé, vendu ou archivé
+ * (`GestesDeLaReservation::bienRetire()` à l'API).
+ */
+export function contreOffreSansBien(b: Pick<Booking, 'status' | 'property_deleted' | 'property'>): boolean {
+  return demandeSansBien(b) || b.property?.status === 'sold' || b.property?.status === 'archived';
+}
+
+/**
+ * TCK-3245 — le refus de l'API tel que le CLIENT le lit (clé sous `bookings.client` et `payments.gateway`) : le message de l'API
+ * s'adresse à l'agence (« Refusez-la pour prévenir le client »).
+ */
+export const REFUS_DITS_AU_CLIENT: Readonly<Record<string, string>> = {
+  'booking.property_deleted': 'bienSupprime',
+  'booking.property_unavailable': 'bienSupprime',
+};
 
 /** La contre-offre qui attend la réponse du client (même règle que la fiche, TCK-2876). */
 export function contreOffreARepondre(b: Booking): BookingCounterOffer | null {
@@ -39,7 +63,10 @@ export function appelDuClient(b: Booking): AppelDuClient {
   const co = contreOffreARepondre(b);
   if (co) return { geste: 'contre_offre', contreOffre: co };
 
-  const sejour = b.kind === 'stay';
+  // TCK-3245 — ni acompte, ni solde, ni dossier à compléter pour un bien qui n'existe plus.
+  if (demandeSansBien(b)) return { geste: null, bienSupprime: true };
+
+  const sejour = b.kind === 'stay' && b.status === 'confirmed';
   const total = Number(b.total_amount ?? 0);
   const paye = b.amount_paid;
   const reste = paye === undefined ? 0 : Math.max(total - paye, 0);
@@ -54,16 +81,6 @@ export function appelDuClient(b: Booking): AppelDuClient {
   if (sejour && paye !== undefined && reste > 0) return { geste: 'solde', montant: reste, acomptePaye: paye > 0 };
 
   return dossier ? { geste: null, dossierComplet: { recues: dossier.received, total: dossier.required } } : { geste: null };
-}
-
-/**
- * Le client annule-t-il ? Comme la fiche (TCK-1301) : une réservation en attente ou confirmée, sauf un
- * séjour confirmé dont le premier jour est arrivé (`booking.cannot_cancel`), jugé au jour de l'API.
- */
-export function clientPeutAnnuler(b: Pick<Booking, 'status' | 'start_date'>, maintenant: Date = new Date()): boolean {
-  if (b.status !== 'pending' && b.status !== 'confirmed') return false;
-  const commence = b.status === 'confirmed' && !!b.start_date && b.start_date.slice(0, 10) <= jourDeLApi(maintenant);
-  return !commence;
 }
 
 /**

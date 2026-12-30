@@ -26,6 +26,7 @@ import {
   type DossierDAgence,
   type DossierTrouve,
 } from '@/lib/documents/coffre-de-l-agence';
+import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import { useCoffreDeLAgence, type FiltreDeLAgence } from '@/lib/queries/coffre-de-l-agence';
 import { cn } from '@/lib/utils';
 import { jourADakar } from '@/lib/visites/par-le-temps';
@@ -72,7 +73,8 @@ export function DocumentsDeLAgence() {
     />
   );
 
-  if (requete.isPending || requete.isError || !requete.data) {
+  // P284.05 (TCK-3370) — le dépôt en cours vit sous cette branche : une relecture en panne ne le démonte pas.
+  if (requete.isPending || erreurRemplaceLEcran(requete) || !requete.data) {
     return (
       <div className="space-y-6">
         {declaration}
@@ -205,7 +207,6 @@ function PucesGlobales({ coffre, vue, taille }: { readonly coffre: CoffreDeLAgen
   const puces: { readonly f: FiltreDeLAgence; readonly compte?: number }[] = [
     { f: 'tous', compte: coffre.totals.documents },
     { f: 'expire', compte: coffre.totals.expiring_soon },
-    { f: 'nonVerifies', compte: coffre.totals.unverified },
     { f: 'generes' },
   ];
   return (
@@ -221,7 +222,7 @@ function PucesGlobales({ coffre, vue, taille }: { readonly coffre: CoffreDeLAgen
 
 /**
  * Le haut de la liste : le fil « Bien › Bail › dossier » et les puces locales du dossier téléversé
- * (« Tout · Expire bientôt · Non vérifiés », comptes du dossier) ; « Tous les documents » et les puces
+ * (« Tout · Expire bientôt », comptes du dossier) ; « Tous les documents » et les puces
  * de toute l'agence au bureau quand aucun dossier n'est choisi.
  */
 function EnTeteDeLaListe({
@@ -262,7 +263,6 @@ function EnTeteDeLaListe({
             [
               { f: 'tous', cle: 'tout', compte: trouve.dossier.documents },
               { f: 'expire', cle: 'expire', compte: trouve.dossier.expiring_soon },
-              { f: 'nonVerifies', cle: 'nonVerifies', compte: trouve.dossier.unverified },
             ] as const
           ).map(({ f, cle, compte }) => (
             <PuceDeFiltre key={f} taille="sm" active={vue.filtre === f || (f === 'tous' && vue.filtre === 'generes')} compte={compte} onClick={() => vue.choisirFiltre(f)}>

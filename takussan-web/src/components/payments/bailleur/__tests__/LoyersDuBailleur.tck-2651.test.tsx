@@ -24,6 +24,8 @@ import { LoyersDuBailleur } from '../LoyersDuBailleur';
 const ADRESSE = vi.hoisted(() => ({ courante: '' }));
 // Décision 18 : des biens ajoutés au relevé simulé par un test, vidés avant chacun.
 const BIENS_EN_PLUS = vi.hoisted(() => ({ liste: [] as Record<string, unknown>[] }));
+// P351.01 — ce que le bailleur a reçu lui-même, ajouté au relevé simulé par un test.
+const RECUS = vi.hoisted(() => ({ liste: [] as Record<string, unknown>[] }));
 const ROUTEUR = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn(), prefetch: vi.fn() }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ROUTEUR,
@@ -60,7 +62,7 @@ function releveDe(period: string): Releve {
       { property_id: 13, title: 'Garage Ouest Foire', tenant_name: 'Ibou Sarr', expected_rent: 255000, collected: 0, commission: 0, fees: 0, net: 0, has_movements: false, month_status: 'late', days_late: 6 },
       ...(BIENS_EN_PLUS.liste as unknown as NonNullable<OwnerStatement['properties']>),
     ],
-    lines: { lease_payments: [{ commission_rate: 7.5 }, { commission_rate: 7.5 }] },
+    lines: { lease_payments: [{ commission_rate: 7.5 }, { commission_rate: 7.5 }], received_by_landlord: RECUS.liste as never },
     payouts: [{ id: 70, reference_number: null, status: 'completed', net_amount: 832500, transaction_id: null, processed_at: '2026-11-06T10:00:00Z', paid_in_period: true }],
     late_fees_outstanding: { count: 0, amount: 0 },
     snapshot: null,
@@ -69,6 +71,8 @@ function releveDe(period: string): Releve {
 }
 
 const APPELS = vi.hoisted(() => ({ releve: [] as unknown[][], historique: [] as Record<string, unknown>[] }));
+// P269.10 (TCK-3283) — les versements en échec.
+const VERSEMENTS = vi.hoisted(() => ({ enEchec: false, relire: vi.fn() }));
 const { requete, mutation } = vi.hoisted(() => ({
   requete: <T,>(data: T) => ({ data, isLoading: false, isError: false, error: null, refetch: () => undefined }),
   mutation: () => ({ mutateAsync: async () => undefined, mutate: () => undefined, isPending: false }),
@@ -93,6 +97,7 @@ vi.mock('@/lib/queries/payments', () => ({
     });
   },
   usePayouts: () =>
+    VERSEMENTS.enEchec ? { data: undefined, isLoading: false, isError: true, error: new Error('panne'), refetch: VERSEMENTS.relire } :
     requete({
       data: [
         { id: 70, reference_number: null, lease_id: 63, booking_id: null, agency_id: 3, landlord_id: 41, issued_by_id: 5, status: 'completed', period_start: '2026-10-01', period_end: '2026-10-31',
@@ -111,6 +116,7 @@ vi.mock('@/lib/queries/payments', () => ({
     requete(id === null ? undefined : { data: { id, reference_number: null, customer_id: 42, kind: 'invoice', status: 'sent', issue_date: '2026-11-01', due_date: '2026-11-15', total_amount: 25000, currency: 'XOF', items: [], credit_notes: [{ id: 91, reference_number: null, total_amount: 5000, currency: 'XOF' }] } }),
   useInvoiceSend: mutation,
   useInvoiceMarkPaid: mutation,
+  useInvoiceReopen: mutation,
   useInvoiceCancel: mutation,
   usePayoutApprove: mutation,
   usePayoutCancel: mutation,
@@ -128,6 +134,7 @@ describe('LoyersDuBailleur — la page « Loyers » du bailleur (TCK-2651)', () 
     vi.setSystemTime(new Date('2026-11-14T10:00:00Z'));
     ADRESSE.courante = '';
     BIENS_EN_PLUS.liste = [];
+    VERSEMENTS.enEchec = false;
     APPELS.releve.length = 0;
     APPELS.historique.length = 0;
     ROUTEUR.replace.mockReset();
@@ -135,6 +142,15 @@ describe('LoyersDuBailleur — la page « Loyers » du bailleur (TCK-2651)', () 
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
+  });
+
+  it('P269.10 — derniers versements non lus : l’échec et « Réessayer », sans « Aucun versement »', () => {
+    VERSEMENTS.enEchec = true;
+    rendre();
+    const bloc = document.querySelector<HTMLElement>('[data-slot="derniers-versements"]')!;
+    expect(within(bloc).queryByText(/Aucun versement/)).toBeNull();
+    fireEvent.click(within(bloc).getByRole('button', { name: 'Réessayer' }));
+    expect(VERSEMENTS.relire).toHaveBeenCalledTimes(1);
   });
 
   it('AC1 — le reste à verser est balance.remaining_to_pay, pas l’écart du mois, et ne suit pas le mois', () => {
@@ -270,5 +286,19 @@ describe('LoyersDuBailleur — la page « Loyers » du bailleur (TCK-2651)', () 
     expect(APPELS.releve.every((args) => args.length === 1)).toBe(true);
     const registre = APPELS.historique.find((p) => p.per_page === 20);
     expect(registre).toMatchObject({ landlord_id: 41, include: ['property', 'payer'] });
+  });
+});
+
+describe('P351.01 — ce que le bailleur a reçu lui-même', () => {
+  afterEach(() => {
+    RECUS.liste = [];
+  });
+
+  it('se dit sous la ventilation, avec la commission due, hors de l’encaissé', () => {
+    ADRESSE.courante = '';
+    RECUS.liste = [{ amount: 200000, commission: 15000, currency: 'XOF' }];
+    render(withIntl(<LoyersDuBailleur />));
+    const mention = screen.getAllByTestId('recu-par-le-bailleur')[0]!;
+    expect((mention.textContent ?? '').replace(/\s/g, '')).toMatch(/^Reçuparvous:200000F.*15000F/);
   });
 });

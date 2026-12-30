@@ -17,6 +17,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\Events\NotificationSent;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Testing\TestResponse;
+use Spatie\Activitylog\Models\Activity;
 use Tests\ApiTestCase;
 use Tests\Concerns\CreatesAgencyMembers;
 
@@ -169,6 +170,26 @@ class ThresholdAlertRecipientsChoiceTest extends ApiTestCase
             ->assertOk()->assertJsonPath('data.recipient_ids', []);
     }
 
+    /** P343.04 (TCK-3963) — un choix que ni la mesure ni les destinataires envoyés ne changent n'est pas rejugé. */
+    public function test_un_ancien_destinataire_n_empeche_ni_de_changer_le_seuil_ni_d_eteindre(): void
+    {
+        $id = $this->creer(['recipient_ids' => [$this->awa->id, $this->moussa->id]])->assertCreated()->json('data.id');
+        $this->moussa->agencyAdminProfiles()->update(['status' => AgencyAdminProfileStatus::Suspended->value]);
+        $choix = [$this->awa->id, $this->moussa->id];
+        $modifier = fn (array $corps) => $this->actingAsApi($this->awa)->patchJson("/api/threshold-alerts/{$id}", $corps);
+
+        foreach ([['threshold' => 70], ['is_enabled' => false], ['metric' => 'maintenance_open', 'threshold' => 71], ['recipient_ids' => array_reverse($choix), 'threshold' => 72]] as $corps) {
+            $modifier($corps)->assertOk();
+            $this->assertEqualsCanonicalizing($choix, ThresholdAlert::query()->find($id)->chosenRecipientIds());
+        }
+
+        // Une autre mesure, ou un autre choix, est jugé en entier.
+        $modifier(['metric' => 'overdue_count'])->assertStatus(422)->assertJsonPath('code', 'threshold_alert.recipient_not_allowed');
+        $modifier(['recipient_ids' => [$this->moussa->id]])->assertStatus(422)->assertJsonPath('code', 'threshold_alert.recipient_not_allowed');
+        $this->assertEqualsCanonicalizing($choix, ThresholdAlert::query()->find($id)->chosenRecipientIds());
+        $modifier(['recipient_ids' => [$this->awa->id]])->assertOk()->assertJsonPath('data.recipient_ids', [$this->awa->id]);
+    }
+
     public function test_un_choisi_qui_perd_le_droit_n_est_plus_prevenu_et_personne_ne_le_remplace(): void
     {
         $id = $this->creer(['metric' => 'overdue_count', 'recipient_ids' => [$this->moussa->id]])->assertCreated()->json('data.id');
@@ -193,5 +214,24 @@ class ThresholdAlertRecipientsChoiceTest extends ApiTestCase
         $this->assertEqualsCanonicalizing([$this->awa->id, $this->moussa->id], array_column($candidats, 'id'));
         $this->actingAsApi($agent)->getJson('/api/threshold-alerts/recipient-candidates?metric=overdue_amount')->assertForbidden();
         $this->actingAsApi($this->awa)->getJson('/api/threshold-alerts/recipient-candidates?metric=nope')->assertStatus(422);
+    }
+
+    /** P330.04 — la modification se journalise pour l'agence : les champs, et des comptes, jamais les personnes. */
+    public function test_la_modification_dit_au_journal_combien_de_destinataires_ont_change_jamais_lesquels(): void
+    {
+        $id = $this->creer(['recipient_ids' => [$this->awa->id]])->assertCreated()->json('data.id');
+
+        $this->actingAsApi($this->awa)->patchJson("/api/threshold-alerts/{$id}", ['recipient_ids' => [$this->moussa->id], 'threshold' => 3])->assertOk();
+
+        $trace = Activity::query()->where('event', 'threshold_alert_updated')->sole();
+        $this->assertSame($this->awa->id, (int) $trace->causer_id);
+        $this->assertEqualsCanonicalizing(['recipient_ids', 'threshold'], $trace->properties['fields']);
+        $this->assertSame([1, 1], [$trace->properties['recipients_added'], $trace->properties['recipients_removed']]);
+        $this->assertEqualsCanonicalizing(['agency_id', 'metric', 'fields', 'recipients_added', 'recipients_removed'], array_keys($trace->properties->all()));
+        $this->actingAsApi($this->awa)->getJson('/api/activity-log?filter[event]=threshold_alert_updated')->assertOk()->assertJsonCount(1, 'data');
+
+        // Rien de changé : rien au journal.
+        $this->actingAsApi($this->awa)->patchJson("/api/threshold-alerts/{$id}", ['threshold' => 3])->assertOk();
+        $this->assertSame(1, Activity::query()->where('event', 'threshold_alert_updated')->count());
     }
 }

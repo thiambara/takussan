@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\CopiloteSuggestionController;
 use App\Http\Controllers\Api\MessageTranscriptionController;
 use App\Http\Controllers\Api\MessagingContactController;
 use App\Http\Controllers\Api\PontInvitationController;
+use App\Http\Controllers\Api\PontLienController;
 use App\Services\Messaging\Copilote\SortesDuCopilote;
 use Illuminate\Support\Facades\Route;
 
@@ -40,6 +41,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('conversations/{conversation}/pont/invitations', [PontInvitationController::class, 'store'])
         ->middleware('throttle:pont-invitation')
         ->name('conversations.pont.invitations.store');
+    // TCK-3175 (ADR-0132, amendement du 2026-12-23) — l'agence renvoie un lien d'action qui n'est pas arrivé.
+    Route::post('conversations/{conversation}/pont/liens', [PontLienController::class, 'store'])
+        ->middleware('throttle:pont-invitation')
+        ->name('conversations.pont.liens.store');
     Route::get('conversations/{conversation}/copilote', [ConversationCopiloteController::class, 'etat'])
         ->name('conversations.copilote.show');
     Route::post('conversations/{conversation}/copilote/{sorte}', [ConversationCopiloteController::class, 'demander'])

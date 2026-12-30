@@ -27,7 +27,7 @@ class UpdateAnnouncementRequest extends StoreAnnouncementRequest
             'body.wo' => ['nullable', 'string', 'max:4000'],
             'severity' => ['sometimes', Rule::in(['info', 'success', 'warning', 'critical'])],
             // TCK-3054 — les règles du segment, partagées avec le compte d'audience.
-            ...self::reglesDuSegment(),
+            ...self::reglesDuSegment(self::agencesCiblees($this->route('announcement'))),
             'starts_at' => ['sometimes', 'date', new InstantIso],
             'ends_at' => ['nullable', 'date', new InstantIso, 'after:starts_at'],
             'is_active' => ['sometimes', 'boolean'],

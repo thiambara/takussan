@@ -7,16 +7,24 @@ use App\Models\Bases\Auditable;
 use App\Models\Enums\Currency;
 use App\Models\Enums\InvoiceKind;
 use App\Models\Enums\InvoiceStatus;
+use App\Models\Enums\PaymentMethod;
+use App\Models\Enums\PaymentProvider;
+use App\Services\Payout\FacturesDuBailleur;
+use App\Support\Http\ParametreUnique;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Spatie\QueryBuilder\AllowedFilter;
 
 class Invoice extends AbstractModel
 {
     use Auditable, HasFactory, SoftDeletes;
+
+    /** Posé par `InvoiceService::reopen` (ADR-0158), le temps d'une écriture. */
+    public bool $remiseAPayer = false;
 
     protected $fillable = [
         'invoiceable_id', 'invoiceable_type',
@@ -25,7 +33,7 @@ class Invoice extends AbstractModel
         // TCK-594 (ADR-0039 §7) — l'avoir. La séquence (`sequence_year`, `sequence_number`) n'est
         // PAS ici : seul `InvoiceNumberAllocator` l'écrit.
         'kind', 'credited_invoice_id',
-        'issue_date', 'due_date',
+        'issue_date', 'due_date', 'paid_at',
         'subtotal', 'tax_rate', 'tax_amount', 'total_amount', 'currency',
         // TCK-285 / D-51 — `PaymentGatewayService::recordInitiation()` les écrit par `fill()`,
         // qui respecte cette liste : hors de `$fillable`, l'identifiant de transaction serait
@@ -35,6 +43,9 @@ class Invoice extends AbstractModel
         'last_reminder_sent_at', 'reminders_sent_count',
         'bank_reconciled_at', 'bank_statement_line_id',
     ];
+
+    /** TCK-4098 — ce que la plateforme retient à l'agence ne sort jamais avec la pièce brute : le client ne le lit pas. */
+    protected $hidden = ['platform_fee_pct_at_payment', 'platform_fee_cap_at_payment', 'platform_payout_id'];
 
     /** TCK-594 — le défaut de la colonne, lisible avant le premier `refresh()`. */
     protected $attributes = [
@@ -49,6 +60,7 @@ class Invoice extends AbstractModel
         'sequence_number' => 'integer',
         'issue_date' => 'date',
         'due_date' => 'date',
+        'paid_at' => 'datetime',
         'subtotal' => 'decimal:2',
         'tax_rate' => 'decimal:2',
         'tax_amount' => 'decimal:2',
@@ -57,6 +69,12 @@ class Invoice extends AbstractModel
         'last_reminder_sent_at' => 'datetime',
         'reminders_sent_count' => 'integer',
         'bank_reconciled_at' => 'datetime',
+        'agency_commission_rate_at_payment' => 'decimal:2',
+        'platform_fee_pct_at_payment' => 'decimal:2',
+        'platform_fee_cap_at_payment' => 'decimal:2',
+        'landlord_payout_amount' => 'decimal:2',
+        'landlord_payout_commission_rate' => 'decimal:2',
+        'landlord_payout_commission_amount' => 'decimal:2',
     ];
 
     protected static array $requestFilterable = ['customer_id', 'issued_by_id', 'agency_id', 'status', 'kind', 'credited_invoice_id', 'currency', 'invoiceable_type'];
@@ -69,14 +87,29 @@ class Invoice extends AbstractModel
         'id', 'customer_id', 'issued_by_id', 'agency_id',
         'invoiceable_id', 'invoiceable_type',
         'reference_number', 'status', 'kind', 'credited_invoice_id', 'sequence_year', 'sequence_number',
-        'issue_date', 'due_date',
+        'issue_date', 'due_date', 'paid_at',
         'subtotal', 'tax_rate', 'tax_amount', 'total_amount', 'currency',
         'notes', 'last_reminder_sent_at', 'reminders_sent_count',
         'created_at', 'updated_at',
     ];
 
+    /** P376.01 (TCK-4076) — `filter[as_customer]=1` : les seules factures adressées au lecteur, dont il est le client. */
+    protected static function customQueryFilters(): array
+    {
+        return [
+            AllowedFilter::callback('as_customer', function (Builder $q, mixed $value): void {
+                if (filter_var(ParametreUnique::valeur($value), FILTER_VALIDATE_BOOL)) {
+                    $q->whereHas('customer', fn (Builder $c) => $c->where('user_id', request()->user()?->getKey()));
+                }
+            }),
+        ];
+    }
+
     protected static function booted(): void
     {
+        // P355.01, P355.04 — ce que le bailleur en reçoit se marque au règlement, quelle qu'en soit la voie.
+        static::saving(fn (self $invoice) => FacturesDuBailleur::marquer($invoice));
+
         static::updating(function (self $invoice): void {
             if (! $invoice->isDirty('status')) {
                 return;
@@ -98,6 +131,12 @@ class Invoice extends AbstractModel
             // An invoice that has been paid cannot revert to draft/sent/overdue.
             $open = [InvoiceStatus::Draft, InvoiceStatus::Sent, InvoiceStatus::Overdue];
             if ($originalEnum === InvoiceStatus::Paid && in_array($newEnum, $open, true)) {
+                // ADR-0158 — sauf si l'agence la remet à payer (`InvoiceService::reopen`).
+                if ($invoice->remiseAPayer) {
+                    $invoice->remiseAPayer = false;
+
+                    return;
+                }
                 abort_code(422, 'invoice.status_transition_invalid', [
                     'from' => $originalEnum->value,
                     'to' => $newEnum->value,
@@ -150,6 +189,29 @@ class Invoice extends AbstractModel
         $lines = is_array($this->metadata) ? ($this->metadata['lines'] ?? null) : null;
 
         return is_array($lines) && $lines !== [] ? array_values($lines) : null;
+    }
+
+    /**
+     * TCK-3750 (P320.05) — le moyen du paiement EN LIGNE qui a soldé la facture (`gateway.settled_by`), sinon
+     * `null`. Jamais `payment_method` : il se pose à l'ouverture du paiement, et un essai abandonné avant un
+     * règlement à la main l'y laisse.
+     */
+    public function paidOnlineBy(): ?PaymentMethod
+    {
+        $gateway = is_array($this->metadata) && is_array($this->metadata['gateway'] ?? null) ? $this->metadata['gateway'] : [];
+        $settledBy = $gateway['settled_by'] ?? null;
+        if (! is_string($settledBy)) {
+            return null;
+        }
+
+        // Un règlement à la main vaut `manual`, qui n'est la transaction d'aucun checkout.
+        foreach ([...(is_array($gateway['transactions'] ?? null) ? $gateway['transactions'] : []), $gateway] as $checkout) {
+            if (is_array($checkout) && ($checkout['transaction_id'] ?? null) === $settledBy && is_string($checkout['provider'] ?? null)) {
+                return PaymentProvider::tryFrom($checkout['provider'])?->paymentMethod();
+            }
+        }
+
+        return null;
     }
 
     public function customer(): BelongsTo
@@ -207,12 +269,13 @@ class Invoice extends AbstractModel
      * TCK-1417 (P141.04) — ce qui attend un crédit du relevé de l'agence : le scope que partagent
      * le matcher (`ReconciliationMatcher`) et la recherche manuelle (`PaymentSearchService`).
      *
-     * Les seules factures encaissables (TCK-724).
+     * Les seules factures encaissables (TCK-724), sans celles que la plateforme a encaissées (TCK-4098) : leur argent arrive
+     * fondu dans le net de son reversement, comme celui d'un loyer payé en ligne (TCK-1415).
      */
     public function scopeAwaitingBankCredit(Builder $query, int $agencyId): Builder
     {
-        return $query->whereNotReconciled()
+        return FacturesDuBailleur::horsPlateforme($query->whereNotReconciled()
             ->where($query->qualifyColumn('agency_id'), $agencyId)
-            ->reconcilable();
+            ->reconcilable());
     }
 }

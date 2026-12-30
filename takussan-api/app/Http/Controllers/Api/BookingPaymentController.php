@@ -45,8 +45,8 @@ class BookingPaymentController extends Controller
         // portée par `StoreBookingPaymentRequest::payeurClient()`.
         $user = $request->user();
         if ($request->payeurClient()) {
-            // TCK-1914 (P170.01, décision du porteur) — le client ne paie qu'une réservation
-            // `pending` ou `confirmed` ; TCK-3007 — et un séjour seulement : la règle d'`abilities.pay`.
+            // TCK-3468 (P280.04, décision du porteur) — le client ne paie qu'un séjour accepté
+            // (`confirmed`) : la règle d'`abilities.pay` (TCK-3007).
             $refus = GestesDeLaReservation::refusDuPaiementDuClient($booking);
             if ($refus !== null) {
                 abort_code(422, $refus);
@@ -55,15 +55,14 @@ class BookingPaymentController extends Controller
             $data['paid_at'] = null;
             unset($data['payment_method'], $data['transaction_id']);
             // TCK-1309 (P133.05) — le montant et sa nature sont dérivés, jamais lus du navigateur.
-            [$data['amount'], $data['payment_type']] = $this->payments->dueFromCustomer($booking);
+            $payment = $this->payments->demanderParLeClient($booking, $user, $data);
         } else {
             // TCK-1916 (P170.02, décision du porteur) — le personnel enregistre sur une réservation
             // `pending`, `confirmed` ou `completed`, et dans la borne du reste dû (vérifiée par le
             // service, sous verrou).
             abort_code_unless($booking->acceptsStaffPayment(), 422, 'booking_payment.booking_not_payable');
+            $payment = $this->payments->create($booking, $user, $data, boundedByRemaining: true);
         }
-
-        $payment = $this->payments->create($booking, $user, $data, boundedByRemaining: ! $request->payeurClient());
 
         return $this->json([
             'data' => BookingPaymentResource::make($payment)->resolve($request),
@@ -73,7 +72,7 @@ class BookingPaymentController extends Controller
     /**
      * TCK-172 — GET /api/booking-payments/{payment}/receipt — PDF download
      * for a paid (acquittée) payment row. Both the customer and the agent
-     * can download.
+     * can download. TCK-3744 (P320.03) — servi aussi une fois tout remboursé : il le dit.
      */
     public function receipt(Request $request, BookingPayment $payment, PaymentReceiptPdf $pdf): Response
     {
@@ -81,7 +80,7 @@ class BookingPaymentController extends Controller
         abort_unless($payment->booking, 404);
         $this->authorize('view', $payment->booking);
         abort_code_unless(
-            $payment->status === PaymentStatus::Paid,
+            in_array($payment->status, [PaymentStatus::Paid, PaymentStatus::Refunded], true),
             422,
             'booking_payment.receipt_unpaid'
         );
@@ -102,7 +101,7 @@ class BookingPaymentController extends Controller
 
         $data = $request->validated();
 
-        $payment = $this->payments->refund($payment, $data);
+        $payment = $this->payments->refund($payment, $data, $request->user());
 
         return $this->json([
             'data' => BookingPaymentResource::make($payment)->resolve($request),

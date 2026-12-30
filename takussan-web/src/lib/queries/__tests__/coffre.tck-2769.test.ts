@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * TCK-2769 — la recherche du coffre part au serveur : `filter[search]`, `page` et `per_page` sur
  * `GET /api/me/document-vault`, sous une clé qui porte la requête et la page ; rien ne part sans requête.

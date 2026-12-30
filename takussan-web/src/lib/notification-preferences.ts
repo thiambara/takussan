@@ -82,7 +82,7 @@ export const EVENEMENTS_DE_PREFERENCE: readonly EvenementDePreference[] = GROUPE
  * TCK-2863 / TCK-2864 — une ligne du catalogue (`App\Domain\Notifications\PreferenceCatalog`) : un
  * événement, les personas de `/app` qui le reçoivent, et, pour un événement IMPOSÉ (`locked`), ses
  * canaux fixes et sa raison (`always_sent`). L'API le rend NON filtré au `PATCH` : l'écran filtre
- * lui-même, sur la persona de la coque.
+ * lui-même, sur les personas du compte.
  */
 export type LigneDuCatalogue = {
   event_type: string;
@@ -110,18 +110,18 @@ export const GROUPE_DES_IMPOSES: Readonly<Record<string, (typeof GROUPES_DE_PREF
 };
 
 /**
- * TCK-2864 — ce que l'écran montre à une persona : les événements réglables qu'elle reçoit (`null` :
- * tous — pas de catalogue, ou pas de persona à juger) et les événements imposés qu'elle reçoit.
+ * TCK-2864 — ce que l'écran montre aux personas d'un compte : les événements réglables que l'une d'elles
+ * reçoit (`null` : tous — pas de catalogue, ou pas de persona à juger) et les événements imposés de même.
  */
 export function vueDuCatalogue(
   catalog: readonly LigneDuCatalogue[] | undefined,
-  persona: string | null | undefined,
+  personas: readonly string[] | null | undefined,
 ): { readonly reglables: ReadonlySet<string> | null; readonly imposes: readonly LigneDuCatalogue[] } {
   if (!catalog) return { reglables: null, imposes: [] };
-  const recoit = (l: LigneDuCatalogue) => !persona || l.personas.includes(persona);
+  const recoit = (l: LigneDuCatalogue) => !personas || l.personas.some((p) => personas.includes(p));
   const imposes = catalog.filter((l) => l.locked && recoit(l) && l.event_type in GROUPE_DES_IMPOSES);
   return {
-    reglables: persona ? new Set(catalog.filter((l) => !l.locked && recoit(l)).map((l) => l.event_type)) : null,
+    reglables: personas ? new Set(catalog.filter((l) => !l.locked && recoit(l)).map((l) => l.event_type)) : null,
     imposes,
   };
 }

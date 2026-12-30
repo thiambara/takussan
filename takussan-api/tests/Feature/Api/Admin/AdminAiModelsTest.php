@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api\Admin;
 
+use App\Ai\Usages\FilTranscriptionUsage;
 use App\Models\AiCall;
 use App\Models\AiModel;
 use App\Models\AiRoleAssignment;
@@ -16,9 +17,11 @@ use App\Services\Ai\Evaluation\EvaluationRunner;
 use App\Services\Ai\Evaluation\FieldScorer;
 use App\Services\Ai\ModelResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Laravel\Ai\Responses\Data\Meta;
 use Laravel\Ai\Responses\Data\TextUsage;
@@ -99,6 +102,53 @@ class AdminAiModelsTest extends TestCase
     }
 
     /** AC2 */
+    /** P274.08 — la nature se saisit, se corrige, et décide de ce que le modèle peut jouer. */
+    public function test_the_kind_of_a_model_is_set_corrected_and_decides_what_it_plays(): void
+    {
+        $this->actingAsRole('super_admin');
+        $this->avecUnJeuDeCas();
+        config(['ai.providers.openai.key' => 'cle-de-test']);
+        $nature = fn (string $modele): string => collect($this->getJson('/api/admin/ai/models')->json('data'))->firstWhere('model', $modele)['kind'];
+
+        $this->postJson('/api/admin/ai/models', ['provider' => 'openai', 'model' => 'modele-t', 'kind' => 'transcription', ...self::TARIFS])->assertOk();
+        $this->postJson('/api/admin/ai/models', ['provider' => 'openai', 'model' => 'modele-x', ...self::TARIFS])->assertOk();
+        $this->assertSame(['transcription', 'text', 'text'], [$nature('modele-t'), $nature('modele-x'), $nature('modele-libre')]);
+        $this->assertSame('transcription', collect($this->getJson('/api/admin/ai/providers')->json('data'))->firstWhere('key', 'openai')['model_kinds']['modele-t']);
+
+        $transcription = ['provider' => 'openai', 'model' => 'modele-t'];
+        $this->putJson('/api/admin/ai/roles/redaction', ['chain' => [$transcription]])->assertStatus(422)->assertJsonPath('code', 'ai.model_kind_mismatch');
+        $this->patchJson('/api/admin/ai/usages/'.UsageDEssai::KEY, ['forced_provider' => 'openai', 'forced_model' => 'modele-t'])->assertStatus(422)->assertJsonPath('code', 'ai.model_kind_mismatch');
+        $this->postJson('/api/admin/ai/evaluations', ['role' => 'extraction', ...$transcription])->assertStatus(422)->assertJsonPath('code', 'ai.model_kind_mismatch');
+        $this->putJson('/api/admin/ai/roles/transcription', ['chain' => [['provider' => 'openai', 'model' => 'modele-x']]])->assertStatus(422)->assertJsonPath('code', 'ai.model_kind_mismatch');
+        $this->putJson('/api/admin/ai/roles/transcription', ['chain' => [$transcription]])->assertOk();
+
+        $this->patchJson('/api/admin/ai/models/'.$this->ligne('modele-t')->id, ['kind' => 'text'])->assertOk();
+        $this->assertSame('text', $nature('modele-t'));
+        // Le réglage en place n'est pas coupé : la chaîne garde son maillon.
+        $this->assertSame('modele-t', collect($this->getJson('/api/admin/ai/roles')->json('data.roles'))->firstWhere('role', 'transcription')['chain'][0]['model']);
+        $this->patchJson('/api/admin/ai/models/'.$this->ligne('modele-t')->id, ['kind' => 'image'])->assertStatus(422);
+    }
+
+    /** P274.08 — à la migration, une ligne déjà posée prend la nature de son emploi, et `down()` retire la colonne. */
+    public function test_the_migration_gives_each_line_the_kind_of_its_use(): void
+    {
+        $migration = require database_path('migrations/2026_12_23_329000_add_kind_to_ai_models.php');
+        $migration->down();
+        $this->assertFalse(Schema::hasColumn('ai_models', 'kind'));
+        foreach ([['voyageai', 'modele-v'], ['openai', 'modele-role'], ['openai', 'modele-force'], ['openai', 'modele-texte']] as [$fournisseur, $modele]) {
+            DB::table('ai_models')->insert(['provider' => $fournisseur, 'model' => $modele, ...self::TARIFS]);
+        }
+        AiRoleAssignment::query()->create(['role' => 'transcription', 'chain' => [['provider' => 'openai', 'model' => 'modele-role']]]);
+        AiUsageSetting::query()->create(['usage_key' => FilTranscriptionUsage::KEY, 'enabled' => true, 'forced_provider' => 'openai', 'forced_model' => 'modele-force']);
+
+        $migration->up();
+
+        $this->assertEquals(
+            ['modele-v' => 'embedding', 'modele-role' => 'transcription', 'modele-force' => 'transcription', 'modele-texte' => 'text'],
+            DB::table('ai_models')->pluck('kind', 'model')->all(),
+        );
+    }
+
     public function test_a_model_of_the_configuration_withdrawn_is_refused_and_stays_shown_as_withdrawn(): void
     {
         $this->avecUnJeuDeCas();
@@ -122,16 +172,29 @@ class AdminAiModelsTest extends TestCase
         $this->actingAsRole('super_admin');
         $modele = AiModel::factory()->create(['model' => 'modele-neuf']);
         AiRoleAssignment::query()->create(['role' => 'redaction', 'chain' => [['provider' => 'anthropic', 'model' => 'modele-neuf', 'max_tokens' => null]]]);
-        AiUsageSetting::query()->create(['usage_key' => 'essai.usage', 'forced_provider' => 'anthropic', 'forced_model' => 'modele-neuf']);
+        AiUsageSetting::query()->create(['usage_key' => UsageDEssai::KEY, 'forced_provider' => 'anthropic', 'forced_model' => 'modele-neuf']);
 
         $reponse = $this->patchJson('/api/admin/ai/models/'.$modele->id, ['active' => false])
             ->assertStatus(409)->assertJsonPath('code', 'ai.model_in_use');
 
-        $this->assertSame(['roles' => ['redaction'], 'usages' => ['essai.usage'], 'fallback_roles' => []], $reponse->json('uses'));
+        $this->assertSame(['roles' => ['redaction'], 'usages' => [UsageDEssai::KEY], 'fallback_roles' => []], $reponse->json('uses'));
         $this->assertStringContainsString('redaction', $reponse->json('message'));
-        $this->assertStringContainsString('essai.usage', $reponse->json('message'));
+        $this->assertStringContainsString(UsageDEssai::KEY, $reponse->json('message'));
         $this->assertTrue($modele->fresh()->active);
         $this->assertSame(0, Activity::query()->where('event', 'super_admin_ai_model_updated')->count());
+    }
+
+    /** P292.03 — un usage sorti du registre n'existe plus (ADR-0076 §4) : sa ligne gardée en base ne retient pas le modèle. */
+    public function test_a_usage_gone_from_the_registry_does_not_hold_its_model(): void
+    {
+        $this->actingAsRole('super_admin');
+        $modele = AiModel::factory()->create(['model' => 'modele-neuf']);
+        AiUsageSetting::query()->create(['usage_key' => 'ancien.usage', 'forced_provider' => 'anthropic', 'forced_model' => 'modele-neuf']);
+
+        $this->patchJson('/api/admin/ai/models/'.$modele->id, ['active' => false])->assertOk();
+
+        $this->assertFalse($modele->fresh()->active);
+        $this->assertDatabaseHas('ai_usage_settings', ['usage_key' => 'ancien.usage', 'forced_model' => 'modele-neuf']);
     }
 
     /** AC3 — la chaîne de repli compte, et un rôle réglé en base ne l'efface pas : le retour à la configuration la rejouerait. */
@@ -390,39 +453,38 @@ class AdminAiModelsTest extends TestCase
         $this->assertSame(['1', true], [$ligne->properties['after']['input'], $ligne->properties['after']['active']]);
     }
 
-    /** Un octet NUL mourait en 500 dans PostgreSQL ; un caractère invisible désignerait un modèle qui n'existe pas. */
-    public function test_an_identifier_with_a_nul_byte_or_an_invisible_character_is_refused(): void
+    /** Un caractère invisible désignerait un modèle qui n'existe pas. L'octet NUL, lui, est retiré à l'entrée (TCK-3651). */
+    public function test_an_identifier_with_an_invisible_character_is_refused(): void
     {
         $this->actingAsRole('super_admin');
 
-        foreach (["nul\0byte", "a\u{00A0}b", "a\u{200B}b", "a\tb", "a\u{FEFF}b"] as $identifiant) {
+        foreach (["a\u{00A0}b", "a\u{200B}b", "a\tb", "a\u{FEFF}b"] as $identifiant) {
             $this->postJson('/api/admin/ai/models', ['provider' => 'anthropic', 'model' => $identifiant] + self::TARIFS)->assertStatus(422)->assertJsonValidationErrors('model');
         }
         $this->assertSame(0, AiModel::query()->count());
     }
 
-    public function test_a_nul_byte_in_a_provider_is_a_validation_error(): void
+    public function test_a_provider_that_is_not_a_string_is_a_validation_error(): void
     {
         $this->actingAsRole('super_admin');
 
-        $this->postJson('/api/admin/ai/models', ['provider' => "anthro\0pic", 'model' => 'modele-x'] + self::TARIFS)->assertStatus(422)->assertJsonValidationErrors('provider');
         $this->postJson('/api/admin/ai/models', ['provider' => ['anthropic'], 'model' => 'modele-x'] + self::TARIFS)->assertStatus(422)->assertJsonValidationErrors('provider');
     }
 
     /**
      * Les mêmes identifiants, là où un modèle s'affecte. PDO coupe le paramètre au NUL : `neuf\0junk` trouvait la ligne
-     * `neuf`, passait pour tarifé, et mourait en 500 à l'écriture. D'où un modèle qui existe, et pas seulement un absent.
+     * `neuf`. Retiré à l'entrée (TCK-3651), l'octet laisse `neufjunk`, qui n'existe pas : ce n'est jamais `neuf`.
      */
-    public function test_a_nul_byte_is_refused_where_a_model_is_assigned(): void
+    public function test_a_nul_byte_never_assigns_the_model_named_before_it(): void
     {
         $this->avecUnJeuDeCas();
         $this->actingAsRole('super_admin');
         AiModel::factory()->create(['model' => 'neuf']);
 
         foreach (["neuf\0junk", "absent\0junk"] as $nul) {
-            $this->putJson('/api/admin/ai/roles/redaction', ['chain' => [['provider' => 'anthropic', 'model' => $nul]]])->assertStatus(422)->assertJsonValidationErrors('chain.0.model');
-            $this->patchJson('/api/admin/ai/usages/'.UsageDEssai::KEY, ['forced_provider' => 'anthropic', 'forced_model' => $nul])->assertStatus(422)->assertJsonValidationErrors('forced_model');
-            $this->postJson('/api/admin/ai/evaluations', ['role' => 'extraction', 'provider' => 'anthropic', 'model' => $nul])->assertStatus(422)->assertJsonValidationErrors('model');
+            $this->putJson('/api/admin/ai/roles/redaction', ['chain' => [['provider' => 'anthropic', 'model' => $nul]]])->assertStatus(422)->assertJsonPath('code', 'ai.model_unpriced');
+            $this->patchJson('/api/admin/ai/usages/'.UsageDEssai::KEY, ['forced_provider' => 'anthropic', 'forced_model' => $nul])->assertStatus(422)->assertJsonPath('code', 'ai.model_unpriced');
+            $this->postJson('/api/admin/ai/evaluations', ['role' => 'extraction', 'provider' => 'anthropic', 'model' => $nul])->assertStatus(422)->assertJsonPath('code', 'ai.model_unpriced');
         }
     }
 

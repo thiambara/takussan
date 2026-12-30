@@ -44,15 +44,19 @@ export function Cocher({
   onClick,
   disabled,
   className,
+  ...marque
 }: {
   readonly faite: boolean;
   readonly libelle: string;
   readonly onClick: () => void;
   readonly disabled?: boolean;
   readonly className?: string;
+  /** `cibleDeLigne(…)` : la case prend le focus d'une voisine partie (P306.04). */
+  readonly 'data-focus-ligne'?: string;
 }) {
   return (
     <button
+      {...marque}
       type="button"
       role="checkbox"
       aria-checked={faite}
@@ -75,11 +79,12 @@ export const GESTE_CONTOUR = 'border border-border bg-card text-foreground hover
 export const GESTE_SOMBRE = 'bg-foreground text-background hover:bg-foreground/90';
 export const ROND = 'inline-flex size-11 flex-none items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring';
 
-/** « 2 visites · 3 tâches », ou « Libre ». */
+/** « 2 visites · 3 tâches », ou « Libre » ; `null` pour un jour non lu (P269.04). */
 export function useResumeEnClair() {
   const t = useTranslations('journee.semaine');
   return (r: ResumeDuJour | undefined) => {
-    if (!r || (r.visites === 0 && r.taches === 0)) return t('libre');
+    if (!r) return null;
+    if (r.visites === 0 && r.taches === 0) return t('libre');
     return [r.visites > 0 ? t('visites', { n: r.visites }) : null, r.taches > 0 ? t('taches', { n: r.taches }) : null].filter(Boolean).join(' · ');
   };
 }
@@ -88,7 +93,7 @@ interface BandeProps {
   readonly semaine: readonly string[];
   readonly jour: string;
   readonly maintenant: Date;
-  readonly resume: Readonly<Record<string, ResumeDuJour>>;
+  readonly resume: Readonly<Partial<Record<string, ResumeDuJour>>>;
   readonly onChoisir: (jour: string) => void;
   readonly className?: string;
 }
@@ -114,7 +119,7 @@ export function BandeDeSemaine({ semaine, jour, maintenant, resume, onChoisir, c
             key={j}
             type="button"
             aria-pressed={actif}
-            aria-label={`${jourEnClair(j)} : ${enClair(r)}`}
+            aria-label={[jourEnClair(j), enClair(r)].filter(Boolean).join(' : ')}
             onClick={() => onChoisir(j)}
             className="flex flex-col items-center gap-0.5 rounded-lg py-1 outline-none focus-visible:ring-3 focus-visible:ring-ring"
           >
@@ -163,7 +168,7 @@ export function SemaineBureau({ semaine, jour, resume, onChoisir }: Omit<BandePr
             key={j}
             type="button"
             aria-pressed={actif}
-            aria-label={`${jourEnClair(j)} : ${enClair(resume[j])}`}
+            aria-label={[jourEnClair(j), enClair(resume[j])].filter(Boolean).join(' : ')}
             onClick={() => onChoisir(j)}
             className={cn(
               'rounded-lg border px-3 py-2 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring',
@@ -174,7 +179,7 @@ export function SemaineBureau({ semaine, jour, resume, onChoisir }: Omit<BandePr
               {nom.charAt(0).toLocaleUpperCase(locale) + nom.slice(1)} {Number(j.slice(8, 10))}
             </span>
             <span className={cn('block truncate text-xs max-xl:whitespace-normal', actif ? 'text-background/70' : 'text-muted-foreground')} aria-hidden="true">
-              {enClair(resume[j])}
+              {enClair(resume[j]) ?? '\u00a0'}
             </span>
           </button>
         );

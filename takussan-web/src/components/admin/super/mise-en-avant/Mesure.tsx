@@ -9,10 +9,11 @@ import { fetchBoostStats, type BoostStatsResponse, type BoostStatsRow } from '@/
 import { DataTable, type DataTableColumn } from '@/components/console/DataTable';
 import { DatePicker } from '@/components/ui/date-picker';
 import { PuceDeFiltre } from '@/components/ui/puce-de-filtre';
-import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useVueDansLUrl } from '@/hooks/useVueDansLUrl';
 import { useFormatteurs, VALEUR_ABSENTE, type Formatteurs } from '@/lib/format/useFormatteurs';
 import { decalerJour, estUnJourDeLApi, jourDeLApi } from '@/lib/jour-de-l-api';
+import { REQUETE_SOUS_MD } from '@/lib/seuils-d-ecran';
 import { cn } from '@/lib/utils';
 
 import { CadreDeLaMiseEnAvant, Chiffre, CLASSES_DE_TABLE } from './pieces';
@@ -49,7 +50,7 @@ export function estUnJourAZero(ligne: BoostStatsRow, aujourdhui: string): boolea
 export function Mesure() {
   const t = useTranslations('superAdmin.miseEnAvant.mesure');
   const fmt = useFormatteurs();
-  const telephone = useMatchesMaxWidth(767);
+  const telephone = useMatchesMedia(REQUETE_SOUS_MD);
   const { params, remplacer } = useVueDansLUrl();
   const [aujourdhui] = useState(() => jourDeLApi());
   const demain = decalerJour(aujourdhui, 1);
@@ -92,7 +93,7 @@ export function Mesure() {
           )}
         </div>
 
-        <EtatDeLecture chargement={stats.isPending} erreur={stats.error} onRetry={() => void stats.refetch()} quoi="lecture" lignesDeSquelette={4} classeDeLigne="h-20">
+        <EtatDeLecture chargement={stats.isPending} erreur={stats.error} donnee={stats.data} onRetry={() => void stats.refetch()} quoi="lecture" lignesDeSquelette={4} classeDeLigne="h-20">
           {donnees ? <Lecture donnees={donnees} aujourdhui={aujourdhui} telephone={telephone} fmt={fmt} /> : null}
         </EtatDeLecture>
       </div>
@@ -157,7 +158,8 @@ function Lecture({ donnees, aujourdhui, telephone, fmt }: { readonly donnees: Bo
         ) : null}
       </section>
 
-      <div className="flex flex-col gap-5 lg:flex-row">
+      {/* Dès `xl` seulement : à 1024 px, le panneau laissait 66 px à la colonne du jour (TCK-4080). */}
+      <div className="flex flex-col gap-5 xl:flex-row">
         {telephone ? null : (
           <div className="min-w-0 flex-1 space-y-2">
             <DataTable
@@ -167,6 +169,7 @@ function Lecture({ donnees, aujourdhui, telephone, fmt }: { readonly donnees: Bo
               rowKey={(r) => r.date}
               rowProps={(r) => ({ 'data-testid': `mesure-jour-${r.date}`, className: cn('h-[2.5rem] [&>td]:align-middle [&>td]:whitespace-nowrap', estUnJourAZero(r, aujourdhui) && 'bg-warning/[0.05]') })}
               density="compact"
+              colonneLibre={8}
               className={CLASSES_DE_TABLE}
               data-testid="mesure-table"
             />
@@ -175,7 +178,7 @@ function Lecture({ donnees, aujourdhui, telephone, fmt }: { readonly donnees: Bo
         )}
         {/* TCK-2525 — hors de l'état vide des emplacements : une période sans impression peut avoir vendu des places. */}
         {spotlights ? (
-          <section className="self-start rounded-xl border border-border bg-card lg:w-[18.75rem] lg:flex-none" aria-labelledby="mesure-places" data-testid="mesure-places">
+          <section className="self-start rounded-xl border border-border bg-card xl:w-[18.75rem] xl:flex-none" aria-labelledby="mesure-places" data-testid="mesure-places">
             <h2 id="mesure-places" className="border-b border-border px-4 py-3 text-[0.9375rem] font-semibold">
               {t('places.titre')}
             </h2>

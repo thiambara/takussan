@@ -19,18 +19,25 @@ use App\Models\Lease;
 use App\Models\Property;
 use App\Models\User;
 use App\Policies\BookingPolicy;
+use App\Services\Booking\AvisAuClientSansCompte;
 use App\Services\Booking\BookingConditions;
+use App\Services\Booking\BookingExpirationService;
 use App\Services\Booking\BookingGuarantorService;
 use App\Services\Booking\BookingNotificationParams;
 use App\Services\Booking\BookingQuote;
+use App\Services\Booking\BookingStakeholders;
 use App\Services\Booking\GestesDeLaReservation;
 use App\Services\Booking\PropertyAvailabilityService;
 use App\Services\Crm\AcceptanceStageChange;
+use App\Services\Lease\BauxEnCours;
+use App\Services\Lecture\ClientCite;
+use App\Services\Lecture\ReservationsLisibles;
 use App\Services\Messaging\FilDeLObjet;
 use App\Services\Property\BailleurDuBien;
 use App\Services\Property\ContactDeLAgenceDuBien;
 use App\Support\FinInclusive;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -42,6 +49,7 @@ class BookingService
         protected BookingQuote $quotes,
         protected CustomerService $customers,
         protected PropertyAvailabilityService $availability,
+        protected BookingExpirationService $expirations,
     ) {}
 
     /** @var array<int,PropertyStatus> */
@@ -62,8 +70,6 @@ class BookingService
      */
     public function create(Property $property, User $user, array $data): Booking
     {
-        $isOwner = $property->user_id === $user->id && ! $user->agitEnConsole();
-
         // TCK-587 (ADR-0031) — le PERSONNEL de l'agence du bien. La clause « même agence » valait
         // pour un autre bailleur de l'agence : il réservait un bien privé ou non publié, sans
         // client. Il suit désormais le chemin du client. Le disjoint `$property->user_id ===
@@ -71,6 +77,9 @@ class BookingService
         // TCK-2579 — la règle est lue dans `BookingPolicy::recordForCustomer`, que
         // `StoreBookingRequest::authorize()` lit aussi : une seule définition du « personnel ».
         $isStaff = app(BookingPolicy::class)->recordForCustomer($user, $property);
+        // TCK-4090 (P339.03) — l'agent qui a saisi le bien n'en est pas le bailleur : il réserve pour un client.
+        $isOwner = $property->user_id === $user->id && ! $user->agitEnConsole()
+            && (! $isStaff || BailleurDuBien::est($user, $property->user_id, $property->agency_id, $property));
 
         // TCK-2874 (ADR-0110 § 6) — l'origine : `staff` pour le personnel, quoi qu'il envoie ; sinon
         // l'indice `via` du tunnel (`invitation`), qui ne donne aucun droit et ne change qu'un libellé.
@@ -127,10 +136,12 @@ class BookingService
             // réserver au nom de N'IMPORTE QUEL client, y compris celui d'une autre agence. Le
             // client doit être dans le périmètre de l'émetteur (`CustomerPolicy::view` : agence
             // active, client qu'il a ajouté, super-admin), ou être l'émetteur lui-même.
+            // TCK-3697 (P309.04) — ou être le client de la visite ou de la candidature citée, que l'émetteur lit.
             // TCK-2285 (P226.01) — hors réservation pour soi, une fiche de l'agence du bien quand il en
             // a une : `view` admettait la fiche de A que l'agent de A et de B avait ajoutée.
-            abort_unless($isBookingForSelf || ($customer && $user->can('view', $customer)
-                && ContactDeLAgenceDuBien::client($customer, $property->agency_id)), 403);
+            abort_code_unless($isBookingForSelf || ($customer
+                && ($user->can('view', $customer) || ClientCite::dansLaSuiteDe($user, $customer, $data))
+                && ContactDeLAgenceDuBien::client($customer, $property->agency_id)), 403, 'booking.customer_unavailable');
         } elseif (! $isStaff) {
             // TCK-530 — le tunnel public n'envoie pas de `customer_id` : sans cette résolution,
             // un client ne pouvait JAMAIS réserver par lui (403). Même geste que
@@ -144,6 +155,7 @@ class BookingService
         }
 
         abort_unless($isStaff || $isBookingForSelf, 403);
+        $data = Arr::except($data, ClientCite::CHAMPS);
 
         // TCK-2893 (ADR-0110 § 3) — le garant facultatif n'est pas une colonne : rattaché après la
         // création, dans la même transaction (`refuseForeignFields` l'a déjà refusé à un séjour).
@@ -191,7 +203,7 @@ class BookingService
                 'created_by_id' => $user->id,
                 'agency_id' => $property->agency_id,
                 'status' => BookingStatus::Pending->value,
-                'expires_at' => $data['expires_at'] ?? now()->addDays(7),
+                'expires_at' => $data['expires_at'] ?? $this->expirations->echeanceParDefaut($property->agency),
             ]));
 
             // TCK-2893 — après tous les refus : un 422 ne laisse ni réservation ni fiche de garant.
@@ -254,7 +266,8 @@ class BookingService
      * - `list_price_at_booking` : le prix ou le loyer affiché à cet instant ;
      * - dates : l'entrée d'une candidature (`start_date`), jamais de départ ; aucune pour une offre ;
      * - échéance : la validité de l'offre, fin de journée de Dakar (`FinInclusive`, comme le tunnel
-     *   public), sinon la règle d'avant (`expires_at` envoyé, ou 7 jours).
+     *   public), sinon la règle d'avant (`expires_at` envoyé, ou
+     *   {@see BookingExpirationService::echeanceParDefaut()}).
      *
      * La devise est celle du bien : une autre est refusée, comme pour un séjour (TCK-530).
      *
@@ -351,6 +364,8 @@ class BookingService
         $customer = $booking->customer?->user;
         if ($customer) {
             $this->notifyBooking($customer, NotificationCode::BookingConfirmed, $booking);
+        } else {
+            app(AvisAuClientSansCompte::class)->envoyer($booking, NotificationCode::BookingConfirmed);
         }
 
         return $booking;
@@ -401,6 +416,9 @@ class BookingService
                 'reason_code' => $code?->value,
                 'message' => $message,
             ], fn ($v) => $v !== null));
+        } else {
+            // TCK-3619 — sans compte, par SMS : le motif codé, jamais la précision libre du personnel.
+            app(AvisAuClientSansCompte::class)->envoyer($booking, NotificationCode::BookingRejected, $code !== null ? ['contact_reason' => $code->value] : []);
         }
 
         // TCK-596 — un acompte encaissé sur une demande refusée devient une tâche.
@@ -419,8 +437,7 @@ class BookingService
     public static function bauxQuiOccupent(Booking $booking): Builder
     {
         $debut = $booking->start_date?->toDateString();
-        $fin = 'CASE WHEN status = ? AND early_termination_effective_date IS NOT NULL'
-            .' THEN early_termination_effective_date ELSE end_date END';
+        $fin = BauxEnCours::FIN_EFFECTIVE_SQL;
 
         return Lease::query()
             ->where('property_id', $booking->property_id)
@@ -432,8 +449,8 @@ class BookingService
             ])
             ->where(fn ($q) => $q->whereNull('tenant_id')->orWhere('tenant_id', '!=', $booking->customer_id))
             ->when($debut !== null, fn ($q) => $q->where(fn ($q) => $q
-                ->whereRaw("({$fin}) IS NULL", [LeaseStatus::Terminating->value])
-                ->orWhereRaw("({$fin}) >= ?", [LeaseStatus::Terminating->value, $debut])));
+                ->whereRaw("({$fin}) IS NULL")
+                ->orWhereRaw("({$fin}) >= ?", [$debut])));
     }
 
     public function cancel(Booking $booking, User $user, ?string $reason = null): Booking
@@ -451,10 +468,10 @@ class BookingService
             // TCK-3007 — la règle vit dans `GestesDeLaReservation::annulable`, que `abilities.cancel` lit.
             abort_code_unless(GestesDeLaReservation::annulable($locked), 422, 'booking.cannot_cancel');
 
-            $property = $locked->property;
+            $property = ReservationsLisibles::bien($locked);
             if ($user->id === $locked->customer?->user_id) {
                 $by = CancellationBy::Customer;
-            } elseif ($property && BailleurDuBien::est($user, $property->user_id, $locked->agency_id ?? $property->agency_id)) {
+            } elseif ($property && BailleurDuBien::est($user, $property->user_id, $locked->agency_id ?? $property->agency_id, $property)) {
                 // TCK-1726 (P160.06) — l'agent qui a saisi le bien annule au titre du personnel.
                 $by = CancellationBy::Owner;
             } else {
@@ -466,6 +483,9 @@ class BookingService
                 'cancelled_at' => now(),
                 'cancellation_by' => $by,
                 'cancellation_reason' => $reason,
+                // TCK-4026 — un motif de l'agence ou du bailleur se partage avec le client, que la feuille en prévient.
+                ...($by !== CancellationBy::Customer && trim((string) $reason) !== ''
+                    ? ['metadata' => array_merge($locked->metadata ?? [], [Booking::MOTIF_PARTAGE => true])] : []),
             ]);
             // TCK-2152 (P200.01) — un checkout encore ouvert ne soldera plus une réservation close.
             $locked->cancelPendingPayments();
@@ -483,6 +503,21 @@ class BookingService
 
     /** TCK-588 (ADR-0032) — une notification de réservation, rendue dans la langue de son destinataire. */
     /** @param  array<string, mixed>  $extra  TCK-2874 — paramètres facultatifs du code (`optionalParams`). */
+    /**
+     * P351.05 — la demande est tranchée : les personnes de l'annulation l'apprennent ({@see BookingStakeholders}), moins l'auteur
+     * et moins le client, qui a son avis. Appelée par le geste seul : ni la contre-offre que le client accepte, ni la
+     * candidature qu'un bail écarte ne passent ici. Aucun repli vers les administrateurs.
+     */
+    public function prevenirDeLaDecision(Booking $booking, User $by, NotificationCode $code, ?BookingRejectionReason $motif = null): void
+    {
+        $params = BookingNotificationParams::for($booking, $code) + ($code === NotificationCode::BookingRejectedStakeholder ? ['reason_code' => $motif?->value] : []);
+        foreach (app(BookingStakeholders::class)->for($booking) as $personne) {
+            if (! $personne->is($by) && $personne->id !== $booking->customer?->user_id) {
+                $this->notifications->send($personne, $code, $params, BookingNotificationParams::target($booking));
+            }
+        }
+    }
+
     private function notifyBooking(User $to, NotificationCode $code, Booking $booking, array $extra = []): void
     {
         $this->notifications->send($to, $code, BookingNotificationParams::for($booking, $code) + array_intersect_key($extra, $code->optionalParams()), BookingNotificationParams::target($booking));

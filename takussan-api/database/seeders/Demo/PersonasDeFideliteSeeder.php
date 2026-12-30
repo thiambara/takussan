@@ -50,7 +50,7 @@ use RuntimeException;
  * Chaque relevé d'un écran que la démo n'atteint pas (un invité, une intervention d'origine, un compte neuf)
  * négociait ses écritures temporaires puis les défaisait (TCK-2608, TCK-2611, TCK-2613). Ce seeder les remplace.
  *
- *  - **Repérable** : tous les comptes sous `@personas.takussan.test`, les deux agences par leur slug
+ *  - **Repérable** : tous les comptes sous `@personas.takussan.test`, les trois agences par leur slug
  *    (`personas-…`). Rien d'autre n'est lu ni écrit : la démo de `migrate:fresh --seed` n'est pas touchée.
  *  - **Idempotent, et convergent** : une deuxième exécution ne crée aucune ligne ; elle REMET chaque persona dans
  *    l'état déclaré ici (invitation de nouveau utilisable, intervention de nouveau non assignée, lien de nouveau
@@ -72,6 +72,9 @@ class PersonasDeFideliteSeeder extends Seeder
 
     public const ESPACE_HOTE = 'personas-espace-hote';
 
+    /** TCK-3956 (P342.10) — l'agence `standard` dont deux membres du personnel sont aussi bailleurs. */
+    public const AGENCE_DES_DOUBLES = 'personas-agence-doubles';
+
     public const GERANT = 'gerant@personas.takussan.test';
 
     public const BAILLEUR_INVITE = 'bailleur-invite@personas.takussan.test';
@@ -87,6 +90,12 @@ class PersonasDeFideliteSeeder extends Seeder
     public const ORIENTATION_SANS_PRENOM = 'orientation-sans-prenom@personas.takussan.test';
 
     public const HOTE = 'hote@personas.takussan.test';
+
+    public const ADMIN_ET_BAILLEUR = 'admin-et-bailleur@personas.takussan.test';
+
+    public const AGENT_ET_BAILLEUR = 'agent-et-bailleur@personas.takussan.test';
+
+    public const BAILLEUR_SEUL = 'bailleur-seul@personas.takussan.test';
 
     /** Le bien de la demande d'intervention : un slug fixe, pour le retrouver d'une exécution à l'autre. */
     public const BIEN_DE_LA_DEMANDE = 'personas-logement-mermoz';
@@ -138,6 +147,7 @@ class PersonasDeFideliteSeeder extends Seeder
             $this->compte(self::ORIENTATION_SANS_PRENOM, '', '', self::TELEPHONES[self::ORIENTATION_SANS_PRENOM]);
 
             $this->hote();
+            $this->doubles();
         }));
 
         $this->command?->getOutput()?->writeln('  > Personas de fidélité semées sous @'.self::DOMAINE.' (TCK-2798).');
@@ -416,6 +426,28 @@ class PersonasDeFideliteSeeder extends Seeder
         foreach (self::BIENS_DE_L_HOTE as $slug => [$titre, $type, $contrat, $prix, $quartier]) {
             $this->bien($slug, $espace, $hote, $titre, $type, $contrat, $prix, $quartier, null);
         }
+    }
+
+    /**
+     * TCK-3956 (P342.10) — (e) une agence `standard` où l'administrateur principal et un agent tiennent aussi un profil
+     * de bailleur (ADR-0031 § 1), avec un bailleur seul pour témoin ; un bien au nom de chacun.
+     */
+    private function doubles(): void
+    {
+        $admin = $this->compte(self::ADMIN_ET_BAILLEUR, 'Ousmane', 'Gueye', null);
+        $agent = $this->compte(self::AGENT_ET_BAILLEUR, 'Aïssatou', 'Sy', null);
+        $bailleur = $this->compte(self::BAILLEUR_SEUL, 'Cheikh', 'Mbaye', null);
+
+        $agence = $this->agence(self::AGENCE_DES_DOUBLES, 'Agence des doubles', AgencyKind::Standard, $admin);
+        $this->profil(AgencyAdminProfile::class, $admin, $agence, AgencyAdminProfileStatus::Active->value);
+        $this->profil(AgentProfile::class, $agent, $agence, AgentProfileStatus::Active->value);
+        foreach ([$admin, $agent, $bailleur] as $titulaire) {
+            $this->profil(OwnerProfile::class, $titulaire, $agence, OwnerProfileStatus::Active->value);
+        }
+
+        $this->bien('personas-doubles-villa-fann', $agence, $admin, 'Villa à Fann', PropertyType::Villa, ContractType::Rent, 900000, 'Fann', null);
+        $this->bien('personas-doubles-appartement-yoff', $agence, $agent, 'Appartement F3 à Yoff', PropertyType::Apartment, ContractType::Rent, 350000, 'Yoff', null);
+        $this->bien('personas-doubles-studio-medina', $agence, $bailleur, 'Studio à la Médina', PropertyType::Studio, ContractType::Rent, 150000, 'Médina', null);
     }
 
     private function bien(

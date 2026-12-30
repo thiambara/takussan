@@ -22,6 +22,9 @@ const objet = (type: string) => ({ type, id: 4 });
 
 describe('useTexteMessageSysteme — TCK-2967', () => {
   it('nomme la partie qui a signé l’état des lieux, par son code', () => {
+    // TCK-3553 — le retour en brouillon.
+    expect(dire({ object: objet('inventory'), code: 'inventory.returned_to_draft', data: { type: 'move_in' } }))
+      .toBe('L’état des lieux est revenu en brouillon : il devra être signé de nouveau.');
     expect(dire({ object: objet('inventory'), code: 'inventory.signed_by_party', data: { type: 'move_in', party: 'tenant' } }))
       .toBe('Le locataire a signé l’état des lieux.');
     expect(dire({ object: objet('inventory'), code: 'inventory.signed_by_party', data: { type: 'move_in', party: 'landlord' } }))
@@ -30,6 +33,29 @@ describe('useTexteMessageSysteme — TCK-2967', () => {
       .toBe('Une partie a signé l’état des lieux.');
     expect(dire({ object: objet('inventory'), code: 'inventory.signed_by_party', data: { party: 'tenant' } }, 'en'))
       .toBe('The tenant signed the inspection.');
+  });
+
+  it('dit l’état des lieux contesté et l’échéance annulée (TCK-3743)', () => {
+    expect(dire({ object: objet('inventory'), code: 'inventory.disputed', data: { type: 'move_in' } }))
+      .toBe('L’état des lieux a été contesté.');
+    expect(dire({ object: objet('lease_payment'), code: 'lease_payment.cancelled', data: { due_date: '2026-12-28' } }))
+      .toBe('L’échéance du 28 décembre 2026 a été annulée : elle n’est plus à payer.');
+  });
+
+  it('ne dit pas « loyer » d’une caution ou de charges (TCK-4058)', () => {
+    const payee = (kind?: string) => dire({ object: objet('lease_payment'), code: 'lease_payment.paid', data: { method: 'cash', ...(kind ? { kind } : {}) } });
+    expect(payee()).toBe('Le loyer a été payé.');
+    expect(payee('deposit')).toBe('La caution a été payée.');
+    expect(payee('charges')).toBe('Les charges ont été payées.');
+    expect(payee('sale_price')).toBe('Le paiement de la vente a été payé.');
+    expect(dire({ object: objet('lease_payment'), code: 'lease_payment.receipt_issued', data: { kind: 'deposit' } })).toBe('Le reçu a été émis.');
+    expect(dire({ object: objet('lease_payment'), code: 'lease_payment.overdue', data: { due_date: '2026-12-05', days_late: 2, kind: 'penalty' } }))
+      .toBe('La pénalité du 5 décembre 2026 est en retard de 2 jours.');
+  });
+
+  it('dit le préavis retiré (TCK-3747)', () => {
+    expect(dire({ object: objet('lease'), code: 'lease.notice_withdrawn', data: {} }))
+      .toBe('Le préavis a été retiré : le bail continue.');
   });
 
   it('dit l’état des lieux signé par tous et la visite annulée', () => {

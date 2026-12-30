@@ -29,6 +29,8 @@ class GovernanceAlertService
     /** Événements nommés par leur écrivain. */
     public const EVENTS = [
         'role_capabilities_changed' => NotificationCode::GovernanceRoleCapabilitiesChanged,
+        // TCK-3507 (P291.05) — `AgencyRoleService::assign()`.
+        'role_assigned' => NotificationCode::GovernanceRoleAssigned,
         'data_exported' => NotificationCode::GovernanceDataExported,
         // TCK-594 — `PayoutApprovalThreshold::trace()` ; nom repris de sa branche, inerte avant sa fusion.
         'agency_payout_threshold_changed' => NotificationCode::GovernanceApprovalThresholdChanged,
@@ -106,6 +108,11 @@ class GovernanceAlertService
 
         return match ($code) {
             NotificationCode::GovernanceRoleCapabilitiesChanged => ['role' => $this->roleParam($subject), 'actor' => $actor],
+            NotificationCode::GovernanceRoleAssigned => [
+                'role' => $this->roleParam(AgencyRole::query()->find($activity->properties?->get('to_role_id'))),
+                'member' => (string) ($subject?->user?->nameWithoutContact() ?? ''),
+                'actor' => $actor,
+            ],
             NotificationCode::GovernanceAdminAdded => ['member' => (string) ($subject?->user?->nameWithoutContact() ?? ''), 'actor' => $actor],
             NotificationCode::GovernanceIntegrationChanged => [
                 'provider' => (string) ($subject?->provider ?? $activity->attribute_changes?->get('old')['provider'] ?? ''),

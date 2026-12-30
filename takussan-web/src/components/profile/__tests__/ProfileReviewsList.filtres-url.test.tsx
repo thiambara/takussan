@@ -13,7 +13,7 @@ import { ToastProvider } from '@/components/ui/toast';
 import fr from '@/messages/fr.json';
 
 const nav = vi.hoisted(() => ({ query: '' }));
-vi.mock('next/navigation', () => ({
+vi.mock('next/navigation', () => ({useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }), 
   useSearchParams: () => new URLSearchParams(nav.query),
 }));
 vi.mock('@/context/AuthContext', () => ({

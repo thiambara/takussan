@@ -48,6 +48,11 @@ class MaintenanceJournalEntryResource extends BaseResource
             $entry['reason'] = is_string($properties['reason'] ?? null) ? $properties['reason'] : null;
         }
 
+        // TCK-3749 — le passage prévu tombé avec le prestataire ; clé présente sur cette seule entrée.
+        if ($isTransition && is_string($properties['previous_scheduled_at'] ?? null)) {
+            $entry['previous_scheduled_at'] = $properties['previous_scheduled_at'];
+        }
+
         return $entry;
     }
 

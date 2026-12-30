@@ -4,6 +4,7 @@ namespace Tests\Feature\Api\Accounting;
 
 use App\Jobs\Accounting\MatchBankStatementJob;
 use App\Jobs\Accounting\MatchBankStatementLinesJob;
+use App\Jobs\Accounting\RematchAfterManualSettlementJob;
 use App\Models\Agency;
 use App\Models\BankStatement;
 use App\Models\BankStatementLine;
@@ -120,7 +121,7 @@ class MatchBankStatementBatchesTest extends TestCase
             ->map(fn (array $connection) => (int) $connection['retry_after']);
         $this->assertArrayHasKey('database', $retryAfters->all());
 
-        foreach ([new MatchBankStatementJob(1), new MatchBankStatementLinesJob(1, [])] as $job) {
+        foreach ([new MatchBankStatementJob(1), new MatchBankStatementLinesJob(1, []), new RematchAfterManualSettlementJob(LeasePayment::class, 1)] as $job) {
             $this->assertIsInt($job->timeout ?? null, $job::class.' : sans délai propre, celui du worker (60 s) s\'applique.');
             foreach ($retryAfters as $name => $retryAfter) {
                 $this->assertLessThan($retryAfter, $job->timeout, $job::class." : `{$name}` retry_after={$retryAfter} s.");

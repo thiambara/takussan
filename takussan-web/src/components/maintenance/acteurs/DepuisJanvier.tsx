@@ -8,6 +8,7 @@ import { ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { FeuilleDuBas } from '@/components/ui/feuille-du-bas';
 import { Skeleton } from '@/components/ui/skeleton';
+import { direLesMontants, montantsDe } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import type { useBilanDuBailleur } from '@/lib/queries/maintenance-signalement';
 
@@ -65,7 +66,7 @@ export function DepuisJanvier({ lecture }: { readonly lecture: ReturnType<typeof
       </div>
       <div className="grid grid-cols-2 gap-3">
         <Chiffre libelle={t('interventions')} valeur={String(bilan.total)} contexte={t('dontCloses', { n: bilan.closed })} />
-        <Chiffre libelle={t('aVotreCharge')} valeur={f.montant(bilan.charged_amount, bilan.currency)} contexte={t('deduit')} />
+        <Chiffre libelle={t('aVotreCharge')} valeur={direLesMontants(montantsDe(bilan, 'charged_amount', bilan.currency), f.montant)} contexte={t('deduit')} />
       </div>
 
       <FeuilleDuBas open={ouvert} onOpenChange={setOuvert} titre={t('detailTitre', { mois })}>
@@ -78,7 +79,7 @@ export function DepuisJanvier({ lecture }: { readonly lecture: ReturnType<typeof
                 </Link>
                 <span className="mt-0.5 block text-ui text-muted-foreground">{t('compteDuBien', { total: b.total, closes: b.closed })}</span>
               </span>
-              <span className="flex-none text-corps font-semibold tabular-nums">{f.montant(b.charged_amount, bilan.currency)}</span>
+              <span className="flex-none text-corps font-semibold tabular-nums">{direLesMontants(montantsDe(b, 'charged_amount', bilan.currency), f.montant)}</span>
               <ChevronRight className="size-4 flex-none text-muted-foreground" aria-hidden="true" />
             </li>
           ))}

@@ -2,6 +2,7 @@ import { apiRequest, buildQueryString } from '@/lib/api';
 import { getToken } from '@/lib/session';
 import { cheminApi, requete } from '@/lib/chemin-api';
 import type { PeriodeDesRapports } from '@/lib/rapports/periode';
+import type { AvecAutresDevises } from '@/lib/format/par-devise';
 
 /**
  * Server-side fetchers for the role-based dashboards (TCK-032 P1).
@@ -37,7 +38,9 @@ export type OwnerDashboard = {
     lease_income_month?: number;
     booking_income_month?: number;
     net_paid_out_month?: number;
-    deposits_held?: number;
+    /** P268.06 — la devise des montants ; une autre devise suit dans `other_currencies`. */
+    currency?: string;
+    other_currencies?: AvecAutresDevises<'cashflow_month' | 'expected_monthly' | 'overdue_amount'>['other_currencies'];
   };
   /** `rate_percent` est `null` sans bien éligible longue durée (TCK-1114). */
   /** `eligible_count` / `occupied_count` : la base du taux, que la vue d'ensemble du bailleur affiche (TCK-2626, TCK-2628 AC4). */
@@ -70,7 +73,13 @@ export type AgentDashboard = {
       requester: { id?: number; name: string | null } | null;
     }>;
   };
-  finance?: { commissions_month: number; commissions_year?: number };
+  /** P268.07 — `currency` : la devise des montants ; une autre devise suit dans `other_currencies`. */
+  finance?: {
+    commissions_month: number;
+    commissions_year?: number;
+    currency?: string;
+    other_currencies?: AvecAutresDevises<'commissions_month' | 'commissions_year' | 'commissions_upcoming'>['other_currencies'];
+  };
   tasks?: {
     open: number;
     overdue: number;
@@ -126,6 +135,9 @@ export type TenantDashboard = {
     /** P206.03 (ADR-0057, amendement du 2026-10-24) — pénalités appliquées non réglées, à part de l'impayé. */
     late_fees_outstanding_count?: number;
     late_fees_outstanding_amount?: number;
+    /** P268.10 — la devise de ces deux montants ; une autre devise suit dans `other_currencies`. */
+    currency?: string;
+    other_currencies?: AvecAutresDevises<'overdue_amount' | 'late_fees_outstanding_amount'>['other_currencies'];
   };
   /** TCK-595 (AC16) — les 5 prochaines visites du client. */
   visits?: {
@@ -142,7 +154,11 @@ export type TenantDashboard = {
 
 export type TimeseriesPayload = {
   months: string[];
-} & Record<string, number[] | (number | null)[] | string[]>;
+  /** TCK-3246 (P268.09) — la devise des séries d'argent ; les mêmes séries dans chaque autre devise. */
+  currency?: string;
+  other_currencies?: readonly ({ readonly currency: string } & Readonly<Record<string, unknown>>)[];
+  readonly [serie: string]: unknown;
+};
 
 export type DashboardEnvelope<T> = { data: T; timeseries?: TimeseriesPayload };
 

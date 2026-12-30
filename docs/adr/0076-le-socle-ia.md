@@ -238,3 +238,15 @@ avec `data_collection: deny` (`config/ai.php`, gardé par `check-ai-providers-pr
 se pose avant son contrat de sous-traitance et sa déclaration à la CDP (`docs/infra/hebergement.md`, § IA) ; les transferts
 sont décrits dans `privacy.ts` § 5. **Conséquence** : la protection d'un usage personnel tient au geste de pose d'une clé,
 pas au code — c'est ce geste qu'il faut relire avant d'ajouter un fournisseur.
+
+## Amendement du 2026-12-23 — ce que juge une évaluation
+
+*Validé par la session, sur la délégation du porteur du même jour (pistes P274.01, P274.03 et P274.04).*
+
+1. **Un refus de la passerelle n'est pas un verdict.** Un usage coupé (§ 5) n'est pas évalué : il est nommé, jamais compté
+   comme un échec. Si tous les usages du rôle sont coupés, l'évaluation est refusée avant tout appel.
+2. **On évalue ce qui sera joué** : le modèle forcé de l'usage quand il y en a un, et le délai que la chaîne visée laisse
+   au candidat.
+3. **Forcer un modèle (§ 4) évalué sous la référence demande le même motif que l'affecter.** Un modèle jamais évalué se
+   force sans motif, pour l'essayer.
+4. **La console dit le délai laissé à chaque maillon**, et avertit sous 10 secondes, sans bloquer.

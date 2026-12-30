@@ -12,13 +12,15 @@ import {
   usePropertyConversation,
   type MessagingContact,
 } from '@/lib/queries/conversations';
-import { useMatchesMaxWidth, useMatchesMedia } from '@/hooks/useMatchesMedia';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
+import { REQUETE_DES_LG, REQUETE_DES_XL, REQUETE_SOUS_LG } from '@/lib/seuils-d-ecran';
 import { cn } from '@/lib/utils';
 import { ConversationList } from './ConversationList';
 import { EtatVideDeLaMessagerie } from './EtatVideDeLaMessagerie';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { ActionDEnTete } from '@/components/layout/EnTeteMobile';
 import { ChatView } from './ChatView';
+import { useBrouillonsParFil } from './composeur/brouillonsParFil';
 import { PropertyDraftChatView } from './PropertyDraftChatView';
 import { NouvelleConversation } from './NouvelleConversation';
 import { BrouillonDirect } from './BrouillonDirect';
@@ -49,21 +51,17 @@ import { SuiviDeLaFenetre } from '@/lib/fenetre';
 const AUCUN_ABONNEMENT = () => () => undefined;
 
 /**
- * Point de rupture `lg` de Tailwind (TCK-501, déplacé de `md` à `lg` par TCK-505 #4). La même
- * valeur gouverne la classe CSS (`lg:grid-cols-[320px_1fr]`) et le gate JS ci-dessous : les
- * deux couches doivent basculer au même pixel, sinon il existe une largeur où le CSS montre
- * deux colonnes et le JS n'en remplit qu'une.
+ * Le point de rupture est `lg` (TCK-501, déplacé de `md` à `lg` par TCK-505 #4), pour les classes
+ * CSS (`lg:flex`) comme pour le gate JS : les deux couches doivent basculer au même pixel, sinon il
+ * existe une largeur où l'une montre deux colonnes et l'autre une seule. D'où des requêtes en `rem`
+ * (`seuils-d-ecran.ts`, TCK-3414) : en pixels, elles décrochaient du CSS police agrandie.
+ * Dès `xl` (TCK-2860), la colonne de droite est une colonne ; entre `lg` et `xl`, un panneau superposé.
  *
  * ⚠️ Pourquoi `lg` et non `md` : entre 768 et 1023 px la coque `/app` montre déjà sa barre
  * latérale de 256 px. Une grille `320px 1fr` dans les ≈ 464 px restants laissait ≈ 150 px au
  * fil et au composeur — des bulles d'un mot par ligne, mesurées le 2026-09-02 sur tablette en
  * portrait. `md` n'est pas « bureau » dans `/app`.
- */
-const LG_BREAKPOINT_PX = 1024;
-/** TCK-2860 — dès `xl`, la colonne de droite est une colonne ; entre `lg` et `xl`, un panneau superposé. */
-const XL_BREAKPOINT_PX = 1280;
-
-/**
+ *
  * Two-pane messaging layout: conversation list on the left, active chat on
  * the right. Selection is held locally; the initial value can be seeded
  * from a `?conversation=ID` query param (TCK-274) so the floating chat
@@ -140,13 +138,13 @@ export function MessagesPage({ titre, sousTitre }: MessagesPageProps) {
   const { data: resolution } = usePropertyConversation(propertySlug);
   const bien = resolution?.data ?? null;
 
-  const compact = useMatchesMaxWidth(LG_BREAKPOINT_PX - 1);
+  const compact = useMatchesMedia(REQUETE_SOUS_LG);
   /**
    * TCK-2632 — « au bureau » se lit en POSITIF : la requête rend `false` au serveur et pendant
    * l'hydratation, et ne passe à `true` qu'une fois le navigateur mesuré. `!compact`, lui, vaut
    * `true` à ce moment-là — sur un téléphone aussi —, et l'arrivée ci-dessous y aurait ouvert un fil.
    */
-  const bureau = useMatchesMedia(`(min-width: ${LG_BREAKPOINT_PX}px)`);
+  const bureau = useMatchesMedia(REQUETE_DES_LG);
   // La même requête que la liste sans filtre (même clé) : rien de plus ne part.
   const { data: listeSansFiltre } = useConversationsInfinite();
   const premierePage = listeSansFiltre?.pages[0];
@@ -176,7 +174,7 @@ export function MessagesPage({ titre, sousTitre }: MessagesPageProps) {
    * l'ouvre en panneau SUPERPOSÉ au fil (maquette l. 1047, « à 1024 le bouton du panneau l'ouvre »).
    * Un état à part, fermé d'office : sinon l'arrivée couvrirait le fil. Changer de fil le referme.
    */
-  const large = useMatchesMedia(`(min-width: ${XL_BREAKPOINT_PX}px)`);
+  const large = useMatchesMedia(REQUETE_DES_XL);
   const [panneauSuperpose, setPanneauSuperpose] = useState(false);
   /** TCK-2632 (maquette a/2) — au téléphone, la feuille du fil que « ⋯ » d'un fil direct ouvre. */
   const [feuilleDuFil, setFeuilleDuFil] = useState(false);
@@ -188,6 +186,8 @@ export function MessagesPage({ titre, sousTitre }: MessagesPageProps) {
   /** TCK-2860 — le dialogue d'un geste du « ⋯ » (signaler, ajouter un participant à un fil direct). */
   const [dialogue, setDialogue] = useState<'signaler' | 'elargir' | null>(null);
   const { user, activeProfileId } = useAuth();
+  // TCK-3795 (P331.01) — un brouillon par conversation : tenus ici, ils survivent au retour à la liste.
+  const brouillons = useBrouillonsParFil();
   /**
    * TCK-2748 (AC2) — au bureau, la colonne de droite d'un fil de GROUPE est « Infos du groupe » ; celle
    * d'un fil direct reste la colonne de contexte. Le type se lit sur la conversation que `ChatView`
@@ -211,13 +211,12 @@ export function MessagesPage({ titre, sousTitre }: MessagesPageProps) {
   const afficheListe = !compact || !panneauOuvert;
   const affichePanneau = !compact || panneauOuvert;
   /** Le retour n'existe que là où il a un sens : au-dessus de `lg`, la liste n'a jamais disparu. */
-  const retourALaListe = compact
-    ? () => {
-        setTransition('retour');
-        setBrouillonDirect(null);
-        setChoix(null);
-      }
-    : undefined;
+  const quitterLeFil = () => {
+    setTransition('retour');
+    setBrouillonDirect(null);
+    setChoix(null);
+  };
+  const retourALaListe = compact ? quitterLeFil : undefined;
 
   function choisir(id: number): void {
     setBrouillonDirect(null);
@@ -294,13 +293,14 @@ export function MessagesPage({ titre, sousTitre }: MessagesPageProps) {
   const entreePanneau = compact && transition === 'aller' ? ENTREE_CONVERSATION : '';
   /**
    * TCK-645 — sous `lg`, la page déborde la gouttière de la coque pour que la liste occupe la
-   * largeur de l'écran, et descend jusqu'à son bord bas ; une conversation ouverte remonte aussi
-   * jusqu'à la barre haute (`h-14`), comme dans une application de messagerie.
+   * largeur de l'écran, et descend jusqu'à son bord bas ; une conversation ouverte en remonte aussi
+   * jusqu'au bord haut, comme dans une application de messagerie.
    *
-   * ⚠ Couplage assumé avec le `<main>` d'`AppShell` : `px-4 py-6 md:px-6 md:py-8` et la barre
-   * haute en `h-14` ; sous `md`, la barre d'onglets de la coque (`--barre-onglets-hauteur`,
-   * TCK-2481), sœur du `<main>` : le `<main>` rétrécit de sa hauteur, le cadre s'en retire aussi,
-   * sans quoi le composeur passe sous le pli. Dès `md`, pas de barre : rien à retirer. Les marges
+   * ⚠ Couplage assumé avec la coque. L'enveloppe du contenu : `px-4 py-6 md:px-6 md:py-8`. Sous
+   * `md` seulement, l'en-tête compact (`h-14`) et la barre d'onglets (`--barre-onglets-hauteur`,
+   * TCK-2481), sœurs du `<main>` : il rétrécit de leur hauteur, le cadre s'en retire aussi, sans
+   * quoi le composeur passe sous le pli. Dès `md`, ni l'un ni l'autre (ADR-0090 § 2) : la liste ne
+   * retire que la marge haute qu'elle garde (`md:py-8`, 8 pas), le fil rien (TCK-3422). Les marges
    * négatives et les `calc` ci-dessous en sont le miroir exact ; si la coque change de gouttière,
    * ils changent avec elle. Au-dessus de `lg`, rien de tout cela : la page garde son en-tête et sa
    * carte d'avant.
@@ -308,10 +308,10 @@ export function MessagesPage({ titre, sousTitre }: MessagesPageProps) {
   // TCK-2617 — une conversation ouverte prend tout l'écran du téléphone : la coque n'y rend ni son
   // en-tête ni sa barre d'onglets (déclaré ci-dessous) ; le cadre n'en retire donc plus rien.
   const cadre = enConversation
-    ? '-mx-4 -my-6 h-dvh md:-mx-6 md:-my-8 md:h-[calc(100dvh-var(--spacing)*14)]'
+    ? '-mx-4 -my-6 h-dvh md:-mx-6 md:-my-8'
     : // TCK-2632 — au téléphone, la liste commence sous l'en-tête de la coque (maquette : le champ à
       // 12 px du filet), sans la marge haute de l'enveloppe (`py-6`) : le cadre la reprend.
-      '-mx-4 -my-6 h-[calc(100dvh-var(--spacing)*14-var(--barre-onglets-hauteur))] md:-mx-6 md:mt-0 md:-mb-8 md:h-[calc(100dvh-var(--spacing)*22)]';
+      '-mx-4 -my-6 h-[calc(100dvh-var(--spacing)*14-var(--barre-onglets-hauteur))] md:-mx-6 md:mt-0 md:-mb-8 md:h-[calc(100dvh-var(--spacing)*8)]';
 
   return (
     <>
@@ -337,12 +337,13 @@ export function MessagesPage({ titre, sousTitre }: MessagesPageProps) {
         // la fenêtre visible, l'en-tête se compacte (`globals.css`, `[data-cadre-de-conversation]`).
         data-cadre-de-conversation={enConversation ? '' : undefined}
         className={cn(
-          'flex min-h-96 flex-col',
+          // TCK-3422 — le plancher ne vaut que sous `md` : dès `md`, un téléphone couché (390 px) est plus bas que lui.
+          'flex min-h-96 flex-col md:min-h-0',
           cadre,
           // TCK-2632 — au bureau aussi, la messagerie occupe toute la zone de contenu (maquette
           // `CadreBureau`) : elle déborde la marge de l'enveloppe (`lg:px-8`, `md:py-8`) et tient
           // l'écran — pas d'en-tête de coque dès `md` —, en colonnes qui défilent chacune.
-          'lg:-mx-8 lg:-my-8 lg:h-dvh lg:min-h-0',
+          'lg:-mx-8 lg:-my-8 lg:h-dvh',
         )}
       >
         {/*
@@ -377,9 +378,8 @@ export function MessagesPage({ titre, sousTitre }: MessagesPageProps) {
           La hauteur est en `dvh`, pas en `vh` (TCK-501, contrainte 2) : sur un téléphone la barre
           d'adresse fait varier `100vh`, qui vaut la hauteur BARRE RÉTRACTÉE. Le composeur — la
           dernière ligne de l'écran — passait donc sous le pli tant que la barre était déployée.
-          `dvh` suit le viewport réellement visible ; `min-h` garde un fil lisible en paysage, où
-          la soustraction de 12rem ne laisserait presque rien. Sous `lg` (TCK-645), c'est le cadre
-          ci-dessus qui porte la hauteur, et la grille le remplit (`flex-1`).
+          `dvh` suit le viewport réellement visible. C'est le cadre ci-dessus qui porte la hauteur
+          (TCK-645), et la grille le remplit (`flex-1`).
 
           `grid-rows-[minmax(0,1fr)]` + `min-h-0` (revue design 2026-09-16) : sans eux, la rangée
           implicite prenait la hauteur de son CONTENU. Mesuré à 1366 avec 22 conversations : la liste
@@ -462,6 +462,7 @@ export function MessagesPage({ titre, sousTitre }: MessagesPageProps) {
                 />
               ) : brouillon ? (
                 <PropertyDraftChatView
+                  key={brouillon.property.slug}
                   property={brouillon.property}
                   recipientName={brouillon.recipient?.name ?? null}
                   recipientAvatarUrl={brouillon.recipient?.avatar_url ?? null}
@@ -471,7 +472,9 @@ export function MessagesPage({ titre, sousTitre }: MessagesPageProps) {
               ) : conversationAffichee ? (
                 <ChatView
                   conversationId={conversationAffichee}
+                  brouillons={brouillons}
                   onBack={retourALaListe}
+                  onQuitter={quitterLeFil}
                   contexte={bureau ? contexte : undefined}
                   // TCK-2963 — une salle garde le menu « ⋯ » : la feuille du fil est celle d'une directe.
                   onPlusDActions={compact && !salle ? () => setFeuilleDuFil(true) : undefined}

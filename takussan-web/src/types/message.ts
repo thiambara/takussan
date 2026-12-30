@@ -1,3 +1,4 @@
+import type { AgencySuspension } from '@/types/agency-suspension';
 /**
  * Conversation + Message types.
  * Aligned with `docs/models-spec.md#18-conversation-`, `#19-conversationparticipant-`, `#20-message-`.
@@ -148,7 +149,7 @@ export type Message = {
   // (`channel` : aussi l'auteur). Le front ne les déduit d'aucun autre champ.
   channel?: string;
   relays?: ReadonlyArray<RelaisDuMessage>;
-  action_link?: TraceDuLienDAction;
+  action_links?: ReadonlyArray<TraceDuLienDAction>;
 };
 
 /** TCK-2984 — un relais du message vers un participant (TCK-2981), sans numéro. */
@@ -162,8 +163,13 @@ export type RelaisDuMessage = {
   at?: string | null;
 };
 
-/** TCK-2984 — la trace du lien d'action d'une carte ou d'un événement (TCK-2982). */
+/** TCK-2984 — la trace d'un lien d'action, par destinataire (TCK-2982, TCK-3175). */
 export type TraceDuLienDAction = {
+  user_id: number;
+  /** Le statut de son relais (un code, comme `RelaisDuMessage.status`). */
+  status?: string | null;
+  /** Il n'est pas arrivé, ou il a expiré sans servir (TCK-3765), et rien ne l'a remplacé : l'agence peut le renvoyer. */
+  resendable?: boolean;
   sent_at?: string | null;
   opened_at?: string | null;
   used_at?: string | null;
@@ -198,7 +204,8 @@ export type PontDuParticipant = {
 /** TCK-2958 — l'objet d'une carte ou d'un événement, tel que l'appelant le lit. */
 /** TCK-2977 — `{etat, texte?, langue?, code?}` de `MessageResource.transcription` (TCK-2976). */
 export type TranscriptionDeLaNote = {
-  etat: 'aucune' | 'en_cours' | 'prete' | 'indisponible';
+  /** `effacee` (TCK-3219) : transcrite, puis purgée à 30 jours ; elle ne se redemande que sur un geste. */
+  etat: 'aucune' | 'en_cours' | 'prete' | 'indisponible' | 'effacee';
   texte?: string | null;
   langue?: string | null;
   code?: string | null;
@@ -235,11 +242,15 @@ export type ProjectionIntervention = {
   readonly completed_at?: string | null;
   readonly requester_id?: number | null;
   readonly quote_amount?: number | null;
+  /** P367.02 — l'empreinte du devis lu (`expected_version`). */
+  readonly quote_version?: string | null;
   readonly quote_currency?: string | null;
   readonly property?: { readonly id: number; readonly title?: string | null } | null;
   readonly assignee?: Partie;
   readonly abilities?: {
     readonly can_decide_quote?: boolean;
+    /** TCK-4059 — faux sur un devis expiré : il se refuse encore, il ne s'approuve plus. */
+    readonly can_approve_quote?: boolean;
     readonly can_view_quote_pdf?: boolean;
     readonly can_request_reschedule?: boolean;
     readonly [geste: string]: unknown;
@@ -301,6 +312,7 @@ export type ProjectionBail = {
   readonly status?: string | null;
   readonly start_date?: string | null;
   readonly end_date?: string | null;
+  readonly early_termination_effective_date?: string | null;
   readonly monthly_rent?: number | null;
   readonly currency?: string | null;
   readonly property?: { readonly id: number; readonly title?: string | null } | null;
@@ -360,6 +372,8 @@ export type Conversation = {
     title: string;
     slug: string;
     main_photo_url: string | null;
+    /** TCK-4064 — faux : la page publique ne s'ouvre pas (bien privé ou archivé), aucun lien n'y mène. */
+    has_public_page?: boolean;
   };
   /**
    * TCK-671 — rendu par la liste (`ConversationController::index`) : le type du dernier message, et la
@@ -380,7 +394,10 @@ export type Conversation = {
    */
   abilities?: {
     can_send_message: boolean;
-  };  /**
+  };
+  /** TCK-3617 — l'agence du fil est suspendue, dit au tiers : la saisie a disparu. */
+  agency_suspension?: AgencySuspension | null;
+  /**
    * TCK-2977 (ADR-0131 § 1, TCK-2974) — le lecteur a-t-il le copilote dans ce fil ? Faux ou absent : le front
    * n'émet AUCUNE requête `…/copilote` ni `…/transcription`, et n'affiche rien de l'assistant.
    */
@@ -398,6 +415,10 @@ export type Conversation = {
 export type PropertyConversationResolution = {
   conversation_id: number | null;
   can_message: boolean;
+  /** TCK-3951 — ce compte est le bailleur du bien ; il ne peut ni le réserver ni le visiter. */
+  is_owner: boolean;
+  /** TCK-3951 — il est du personnel de l'agence : il saisit la réservation d'un client. */
+  can_record_booking: boolean;
   property: {
     id: number;
     slug: string;
@@ -429,6 +450,8 @@ export type ConversationContext = {
     price: number | null;
     status: string | null;
     cover_url: string | null;
+    /** TCK-4064 — faux : la page publique ne s'ouvre pas, aucun lien n'y mène. */
+    has_public_page?: boolean;
   } | null;
   lease: {
     id: number;

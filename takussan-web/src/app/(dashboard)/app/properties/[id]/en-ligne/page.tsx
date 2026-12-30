@@ -69,7 +69,8 @@ export default async function Page({ params }: { readonly params: Promise<{ id: 
   // Le front possède le texte affiché (TCK-351) : l'API n'émet que le code `type`.
   const typeLibelle = bien.type ? enumLabel(tType, propertyTypeValues, bien.type) : '';
   const urlPublique = bien.slug ? `${origineSite()}${hrefLocalise(`/properties/${bien.slug}`, locale as Locale)}` : null;
-  // Les demandes arrivent sur WhatsApp au numéro VÉRIFIÉ que l'auteur a déclaré WhatsApp (feuille de compte).
+  // Les visiteurs écrivent sur WhatsApp au numéro VÉRIFIÉ que l'auteur a déclaré WhatsApp (feuille de compte) ;
+  // les demandes, elles, n'arrivent que dans l'espace : `lead.received` n'est pas mobile (TCK-3304).
   const numeroWhatsApp = utilisateur.phone && utilisateur.phone_verified_at && utilisateur.phone_whatsapp ? utilisateur.phone : null;
   const photo = bien.photos?.[0]?.preview ?? bien.main_photo_url ?? null;
 

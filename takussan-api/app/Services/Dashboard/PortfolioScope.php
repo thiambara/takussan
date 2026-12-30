@@ -52,6 +52,12 @@ final class PortfolioScope
         return new self($this->propertyColumn, $this->leaseColumn, $this->payoutColumn, $this->id, $this->bailleur, $agencyId);
     }
 
+    /** Le périmètre est-il celui d'un bailleur (sinon, d'une agence) ? */
+    public function deBailleur(): bool
+    {
+        return $this->bailleur;
+    }
+
     /** Les biens du périmètre, sur une requête qui lit `properties` (ou une jointure qualifiée). */
     public function properties(Builder $query, string $table = 'properties'): Builder
     {
@@ -85,7 +91,7 @@ final class PortfolioScope
         $agences = BailleurDuBien::agences($this->id);
 
         return [
-            "{$sql} AND ({$alias}.agency_id IS NULL OR {$alias}.agency_id IN ({$agences->toSql()}))",
+            "{$sql} AND NOT {$alias}.held_by_agency AND ({$alias}.agency_id IS NULL OR {$alias}.agency_id IN ({$agences->toSql()}))",
             [...$bindings, ...$agences->getBindings()],
         ];
     }

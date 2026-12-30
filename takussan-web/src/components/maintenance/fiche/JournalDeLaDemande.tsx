@@ -72,6 +72,9 @@ function Entree({ e, maintenant }: { readonly e: EntreeDuJournal; readonly maint
       <span className="min-w-0 flex-1 leading-tight">
         <span className="block">{quoi}</span>
         {qui ? <span className="block text-xs text-muted-foreground">{qui}</span> : null}
+        {e.previous_scheduled_at ? (
+          <span className="block text-xs text-muted-foreground">{t('passageTombe', { date: f.dateTime(e.previous_scheduled_at) })}</span>
+        ) : null}
       </span>
     </li>
   );

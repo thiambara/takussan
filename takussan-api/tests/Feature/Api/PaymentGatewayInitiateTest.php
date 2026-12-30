@@ -7,6 +7,7 @@ use App\Models\Booking;
 use App\Models\BookingPayment;
 use App\Models\Customer;
 use App\Models\Enums\BookingPaymentType;
+use App\Models\Enums\BookingStatus;
 use App\Models\Enums\Currency;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Integration;
@@ -60,7 +61,7 @@ class PaymentGatewayInitiateTest extends TestCase
     /**
      * Build a fully-populated booking + payment with active integration.
      *
-     * @return array{owner: User, booking: Booking, payment: BookingPayment, agency: Agency}
+     * @return array{client: User, booking: Booking, payment: BookingPayment, agency: Agency}
      */
     protected function fakeWave(): FakeWave
     {
@@ -77,11 +78,13 @@ class PaymentGatewayInitiateTest extends TestCase
             'user_id' => $owner->id,
             'agency_id' => $agency->id,
         ]);
-        $customer = Customer::factory()->create();
+        $client = User::factory()->create();
+        $customer = Customer::factory()->create(['user_id' => $client->id]);
         $booking = Booking::factory()->create([
             'property_id' => $property->id,
             'customer_id' => $customer->id,
             'agency_id' => $agency->id,
+            'status' => BookingStatus::Confirmed,
             'currency' => Currency::tryFrom($currency) ?? Currency::XOF,
         ]);
 
@@ -108,13 +111,13 @@ class PaymentGatewayInitiateTest extends TestCase
             ],
         ]);
 
-        return ['owner' => $owner, 'booking' => $booking, 'payment' => $payment, 'agency' => $agency];
+        return ['client' => $client, 'booking' => $booking, 'payment' => $payment, 'agency' => $agency];
     }
 
-    public function test_owner_can_initiate_wave_checkout(): void
+    public function test_client_can_initiate_wave_checkout(): void
     {
         $ctx = $this->makeContext('wave');
-        Sanctum::actingAs($ctx['owner']);
+        Sanctum::actingAs($ctx['client']);
 
         $response = $this->postJson("/api/booking-payments/{$ctx['payment']->id}/initiate", [
             'provider' => 'wave',
@@ -130,10 +133,10 @@ class PaymentGatewayInitiateTest extends TestCase
         $this->assertSame('wave', $ctx['payment']->metadata['gateway']['provider'] ?? null);
     }
 
-    public function test_owner_can_initiate_orange_money_checkout(): void
+    public function test_client_can_initiate_orange_money_checkout(): void
     {
         $ctx = $this->makeContext('orange_money');
-        Sanctum::actingAs($ctx['owner']);
+        Sanctum::actingAs($ctx['client']);
 
         $response = $this->postJson("/api/booking-payments/{$ctx['payment']->id}/initiate", [
             'provider' => 'orange_money',
@@ -154,13 +157,19 @@ class PaymentGatewayInitiateTest extends TestCase
         $agency = Agency::factory()->create();
         $owner = User::factory()->create(['agency_id' => $agency->id]);
         $property = Property::factory()->create(['user_id' => $owner->id, 'agency_id' => $agency->id]);
-        $booking = Booking::factory()->create(['property_id' => $property->id, 'agency_id' => $agency->id]);
+        $client = User::factory()->create();
+        $booking = Booking::factory()->create([
+            'property_id' => $property->id,
+            'agency_id' => $agency->id,
+            'customer_id' => Customer::factory()->create(['user_id' => $client->id])->id,
+            'status' => BookingStatus::Confirmed,
+        ]);
         $payment = BookingPayment::factory()->create([
             'booking_id' => $booking->id,
             'currency' => Currency::XOF,
         ]);
 
-        Sanctum::actingAs($owner);
+        Sanctum::actingAs($client);
 
         $this->postJson("/api/booking-payments/{$payment->id}/initiate", ['provider' => 'wave'])
             ->assertStatus(422)
@@ -170,7 +179,7 @@ class PaymentGatewayInitiateTest extends TestCase
     public function test_initiate_rejects_xof_for_lemon_squeezy(): void
     {
         $ctx = $this->makeContext('lemon_squeezy', 'XOF');
-        Sanctum::actingAs($ctx['owner']);
+        Sanctum::actingAs($ctx['client']);
 
         $response = $this->postJson("/api/booking-payments/{$ctx['payment']->id}/initiate", [
             'provider' => 'lemon_squeezy',
@@ -183,7 +192,7 @@ class PaymentGatewayInitiateTest extends TestCase
     public function test_initiate_rejects_eur_for_wave(): void
     {
         $ctx = $this->makeContext('wave', 'EUR');
-        Sanctum::actingAs($ctx['owner']);
+        Sanctum::actingAs($ctx['client']);
 
         $this->postJson("/api/booking-payments/{$ctx['payment']->id}/initiate", [
             'provider' => 'wave',
@@ -221,7 +230,7 @@ class PaymentGatewayInitiateTest extends TestCase
         $ctx = $this->makeContext('wave');
         $own = Integration::query()->where('agency_id', $ctx['agency']->id)->sole();
 
-        Sanctum::actingAs($ctx['owner']);
+        Sanctum::actingAs($ctx['client']);
 
         $this->postJson("/api/booking-payments/{$ctx['payment']->id}/initiate", [
             'provider' => 'wave',
@@ -320,7 +329,7 @@ class PaymentGatewayInitiateTest extends TestCase
 
         $booking = $this->makeContext('wave');
         $booking['payment']->update(['status' => PaymentStatus::Paid, 'paid_at' => now()]);
-        Sanctum::actingAs($booking['owner']);
+        Sanctum::actingAs($booking['client']);
         $this->postJson("/api/booking-payments/{$booking['payment']->id}/initiate", ['provider' => 'wave'])
             ->assertStatus(409);
 
@@ -343,7 +352,7 @@ class PaymentGatewayInitiateTest extends TestCase
             'refund_amount' => 50000,
         ]);
         $this->assertEquals(50000, $refundedBooking['payment']->refresh()->remaining_amount);
-        Sanctum::actingAs($refundedBooking['owner']);
+        Sanctum::actingAs($refundedBooking['client']);
         $this->postJson("/api/booking-payments/{$refundedBooking['payment']->id}/initiate", ['provider' => 'wave'])
             ->assertStatus(409)
             ->assertJsonPath('code', 'payment.not_payable');

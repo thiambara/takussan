@@ -256,6 +256,19 @@ describe('seuil des reversements (TCK-594, VERIF-594 M-2)', () => {
     expect(seuil()).toBeInTheDocument();
   });
 
+  it('TCK-3579 — seuil touché, changé ailleurs : la ligne dit le montant, « vide » s’il a été retiré', async () => {
+    const user = userEvent.setup();
+    CAN.current = { can: true, isLoading: false };
+    const { relire } = ouvrir({ ...AGENCE, payout_approval_threshold: 100000 });
+    await user.clear(seuil()!);
+    await user.type(seuil()!, '300000');
+    relire({ ...AGENCE, payout_approval_threshold: 500000 });
+    expect(seuil()).toHaveValue('300000');
+    expect(screen.getByText(/a changé entre-temps/)).toHaveTextContent(/500\s000/);
+    relire({ ...AGENCE, payout_approval_threshold: null });
+    expect(screen.getByText('La valeur enregistrée a changé entre-temps : vide')).toBeInTheDocument();
+  });
+
   it('n’envoie pas le seuil inchangé', async () => {
     CAN.current = { can: true, isLoading: false };
     const user = userEvent.setup();
@@ -272,7 +285,7 @@ describe('seuil des reversements (TCK-594, VERIF-594 M-2)', () => {
     ouvrir(EN_ATTENTE);
     expect(screen.getByText(M.thresholdPendingOff)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: M.thresholdConfirm }));
-    expect(ACTIONS.confirmPayoutThresholdAction).toHaveBeenCalledWith(7, null);
+    expect(ACTIONS.confirmPayoutThresholdAction).toHaveBeenCalledWith(7, null, null);
     expect(ACTIONS.updateAgencyAction).not.toHaveBeenCalled();
   });
 
@@ -282,7 +295,16 @@ describe('seuil des reversements (TCK-594, VERIF-594 M-2)', () => {
     const user = userEvent.setup();
     ouvrir({ ...EN_ATTENTE, pending_payout_threshold_change: { threshold: 150000, requested_by_id: 9, requested_at: '2026-10-08T09:00:00Z' } });
     await user.click(screen.getByRole('button', { name: M.thresholdConfirm }));
-    expect(ACTIONS.confirmPayoutThresholdAction).toHaveBeenCalledWith(7, 150000);
+    expect(ACTIONS.confirmPayoutThresholdAction).toHaveBeenCalledWith(7, 150000, null);
+  });
+
+  it('sans payouts.create, montre la demande en attente sans bouton : l’API refuserait la confirmation (P273.02)', () => {
+    CAN.current = { can: true, isLoading: false };
+    CAN.refusees = ['payouts.create'];
+    MOI.current = { user: { id: 11 }, token: 'jeton' };
+    ouvrir(EN_ATTENTE);
+    expect(screen.getByText(M.thresholdPendingOff)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: M.thresholdConfirm })).toBeNull();
   });
 
   it('au demandeur, dit qu’un autre doit confirmer, sans bouton', () => {
@@ -291,6 +313,17 @@ describe('seuil des reversements (TCK-594, VERIF-594 M-2)', () => {
     ouvrir(EN_ATTENTE);
     expect(screen.getByText(M.thresholdPendingSelf)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: M.thresholdConfirm })).toBeNull();
+  });
+
+  // P293.02 (TCK-3451) — le second approbateur parti, l'écran du seuil le dit et cite la sortie.
+  it.each([[true, 1], [false, 0], [undefined, 0]])('`payout_approver_missing` à %s : %i avertissement', (payout_approver_missing, nombre) => {
+    CAN.current = { can: true, isLoading: false };
+    ouvrir({ ...AGENCE, payout_approval_threshold: 100000, payout_approver_missing });
+    expect(
+      screen.queryAllByText(
+        "Il ne reste qu'une personne habilitée à approuver : ce qu'elle prépare au-dessus du seuil ne peut être approuvé par personne. Nommez un second administrateur ou déléguez ce rôle.",
+      ),
+    ).toHaveLength(nombre);
   });
 
   it('un enregistrement qui demande un relâchement ne se dit pas « enregistré » tout court', async () => {

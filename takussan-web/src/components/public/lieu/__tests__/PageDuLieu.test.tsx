@@ -269,6 +269,13 @@ describe('TCK-3028 · AC3 — le texte et les annonces sont dans le HTML servi',
     expect(doc.querySelector('article[lang]')?.getAttribute('lang')).toBe('fr');
   });
 
+  it.each(['fr', 'en', 'wo'])('TCK-3132 (P256.06) — sous `/%s`, le chapô d’une page de contrat dit SA langue, pas le lien qui le suit', async (locale) => {
+    const doc = await html({ locale, city: 'dakar', s1: 'mermoz', s2: 'rent' });
+    const chapo = [...doc.querySelectorAll('[lang]')].find((n) => n.textContent === TEXTE.intro);
+    expect(chapo?.getAttribute('lang')).toBe('fr');
+    expect(chapo?.querySelector('a')).toBeNull();
+  });
+
   it('sans texte publié : aucun bloc de texte, aucun texte de repli, aucun `reviewedBy` en JSON-LD', async () => {
     etat.lieux.set('dakar/mermoz', mermoz({ text: null }));
     const doc = await html({ locale: 'fr', city: 'dakar', s1: 'mermoz' });

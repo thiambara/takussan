@@ -35,10 +35,12 @@ class StoreInvoiceRequest extends BaseFormRequest
     public function rules(): array
     {
         return [
-            'customer_id' => ['required', Rule::exists('customers', 'id')->withoutTrashed()],
+            // TCK-3703 (P309.06) — l'existence se juge dans `InvoiceController::store`, au 403 d'un client illisible.
+            'customer_id' => ['required', 'integer'],
             'invoiceable_type' => ['nullable', 'string', 'required_with:invoiceable_id'],
             'invoiceable_id' => ['nullable', 'integer', 'required_with:invoiceable_type'],
-            'issue_date' => ['required', 'date', new JourIso],
+            // TCK-4095 (P395.04) — une facture porte le numéro du jour où elle est émise : pas de date à venir.
+            'issue_date' => ['required', 'date', new JourIso, 'before_or_equal:today'],
             'due_date' => ['nullable', 'date', new JourIso, 'after_or_equal:issue_date'],
             // P133.02 (TCK-1377) — les lignes saisies font le sous-total, que l'API recompte
             // (`InvoiceService::priceLines`) : un `subtotal` fourni avec elles est ignoré. Sans
@@ -55,5 +57,11 @@ class StoreInvoiceRequest extends BaseFormRequest
             'currency' => ['nullable', Rule::enum(Currency::class)],
             'notes' => ['nullable', 'string'],
         ];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return ['issue_date.before_or_equal' => __('validation.rules.fait_futur')];
     }
 }

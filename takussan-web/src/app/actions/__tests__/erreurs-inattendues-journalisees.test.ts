@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * TCK-775 (P14.11) — une erreur qui n'est pas une `ApiError` laisse une trace côté serveur.
  *
@@ -88,7 +89,7 @@ describe('une erreur hors ApiError est journalisée côté serveur', () => {
       provider: 'wave',
       name: 'Compte Wave',
       credentials: { api_key: 'sk-secret-de-test-8841' },
-    } as never);
+    } as never, null);
 
     expect(res.ok).toBe(false);
     expect(consoleError).toHaveBeenCalledTimes(1);

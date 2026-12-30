@@ -28,7 +28,7 @@ export function avecLesGestesDeLApi(v: PropertyVisit | null): PropertyVisit | nu
       reschedule: gere && vivante,
       claim: gere && vivante && v.agent_id == null,
       assign: false,
-      propose: demandeur && vivante,
+      propose: demandeur && vivante && v.property_no_longer_available !== true,
       ...a,
     },
   };

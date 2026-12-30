@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\BuildsMoneyOut;
 use Tests\Concerns\CreatesAgencyMembers;
+use Tests\Support\DisqueEnPanne;
 use Tests\TestCase;
 
 /**
@@ -183,5 +184,22 @@ class PayoutMethodBankStatementTest extends TestCase
         $request->setUserResolver(fn () => $lecteur);
 
         return (new PayoutMethodResource($method->fresh()))->toArray($request);
+    }
+
+    /** TCK-3264 (P272.10) — un RIB non enregistré rendait un identifiant et une URL de relevé en 500. */
+    public function test_un_rib_non_enregistre_ne_laisse_aucun_media(): void
+    {
+        $landlord = $this->landlordOf($this->moneyAgency());
+        $method = $this->bank($landlord->id);
+        $this->actingWithStepUp($landlord);
+
+        DisqueEnPanne::prive();
+        $this->envoyer($method)->assertServerError();
+
+        $this->assertDatabaseCount('media', 0);
+        $this->assertNull($method->fresh()->bank_statement_submitted_at);
+        $this->getJson('/api/me/payout-methods')->assertOk()
+            ->assertJsonPath('data.0.verification_status', 'to_confirm')
+            ->assertJsonPath('data.0.bank_statement_media_id', null);
     }
 }

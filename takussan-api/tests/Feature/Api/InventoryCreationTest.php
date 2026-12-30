@@ -123,4 +123,26 @@ class InventoryCreationTest extends TestCase
 
         $this->assertSame('2026-11-10 16:00:00', Inventory::query()->findOrFail($id)->getRawOriginal('conducted_at'));
     }
+
+    /** TCK-4095 (P395.03) — un état des lieux se date du jour au plus tard : sa date ne se corrige plus ensuite. */
+    public function test_un_etat_des_lieux_ne_se_date_pas_d_un_jour_a_venir(): void
+    {
+        $this->travelTo('2026-12-10 09:00:00');
+        $owner = User::factory()->create();
+        $property = Property::factory()->create(['user_id' => $owner->id]);
+        $lease = Lease::factory()->create(['property_id' => $property->id, 'landlord_id' => $owner->id, 'tenant_id' => Customer::factory()->create()->id]);
+        Sanctum::actingAs($owner);
+        $corps = [
+            'lease_id' => $lease->id,
+            'type' => InventoryType::MoveIn->value,
+            'general_condition' => InventoryCondition::Good->value,
+            'rooms' => [['name' => 'Salon', 'condition' => 'good']],
+        ];
+
+        $this->postJson('/api/inventories', [...$corps, 'conducted_at' => '2026-12-11T00:00:00Z'])
+            ->assertStatus(422)->assertJsonValidationErrors(['conducted_at']);
+
+        // Préparé le matin pour l'après-midi : le jour même reste admis.
+        $this->postJson('/api/inventories', [...$corps, 'conducted_at' => '2026-12-10T17:00:00Z'])->assertCreated();
+    }
 }

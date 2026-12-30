@@ -1,6 +1,6 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
@@ -11,7 +11,9 @@ import en from '@/messages/en.json';
 import fr from '@/messages/fr.json';
 import wo from '@/messages/wo.json';
 import { CoqueDeLien } from '@/components/lien-public/CoqueDeLien';
+import { doublerLApi } from '@/test/api-simulee';
 import { withIntl, type LocaleDeTest } from '@/test/intl';
+import { rendre } from '@/test/rendu';
 import { PayLinkReception } from '../PayLinkReception';
 
 /**
@@ -188,7 +190,11 @@ describe('<PayLinkReception> (TCK-602, TCK-2505)', () => {
     const horsLigne = await screen.findByTestId('pay-offline');
     expect(texte(horsLigne)).toContain(T.payerALAgence);
     expect(texte(horsLigne)).toContain('+221 77 123 45 67');
-    expect(within(horsLigne).getByRole('link', { name: /Appeler/ })).toHaveAttribute('href', 'tel:+221338200000');
+    const appeler = within(horsLigne).getByRole('link', { name: /Appeler/ });
+    expect(appeler).toHaveAttribute('href', 'tel:+221338200000');
+    // TCK-4081 — à grande police, le geste passe sous le numéro au lieu de l'écraser à 5 px.
+    for (const ligne of within(horsLigne).getAllByRole('listitem')) expect(ligne).toHaveClass('flex-wrap');
+    expect(appeler.previousElementSibling).toHaveClass('min-w-30');
   });
 
   it('AC3 — paiement en ligne fermé, moyens déclarés : chaque moyen copiable, l’agence joignable, aucun bouton de paiement', async () => {
@@ -250,7 +256,9 @@ describe('<PayLinkReception> (TCK-602, TCK-2505)', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: T.reglee })).toBeInTheDocument();
     expect(corpsDeLaPage()).toContain('Réglée le 2 nov. 2026');
-    expect(screen.getByRole('button', { name: T.quittance })).toBeInTheDocument();
+    // TCK-4081 — les deux gestes gardent la largeur de leur texte, et se replient.
+    expect(screen.getByRole('button', { name: T.quittance })).toHaveClass('min-w-fit');
+    expect(screen.getByRole('button', { name: T.quittance }).parentElement).toHaveClass('flex-wrap');
     expect(screen.getByRole('button', { name: T.partager })).toBeInTheDocument();
     expect(screen.queryByTestId('pay-amount')).toBeNull();
     expect(screen.queryByRole('button', { name: /Payer avec/ })).toBeNull();
@@ -402,14 +410,19 @@ describe('<PayLinkReception> — la pénalité seule (TCK-2778)', () => {
     expect(screen.queryByRole('button', { name: T.quittance })).toBeNull();
   });
 
+  // TCK-3377 (P283.01) — la réponse RÉELLE de l'API quand rien n'encaisse la pénalité (réglage de l'agence
+  // coupé, ou intégration désactivée) : `amount_due` 0, `late_fee_outstanding` inchangé. Elle est figée côté API
+  // par `LienDePaiementPenaliteSeuleTest::test_la_penalite_que_rien_n_encaisse_reste_due_sur_le_lien`.
   it('aucun fournisseur : la pénalité à régler à l’agence, ses moyens, sans bouton de paiement', async () => {
-    bouchonner(reponse(200, penalite({ providers: [], late_fee_payable_online: false, offline_payment: { wave_number: '+221771234567' } })));
+    bouchonner(reponse(200, penalite({ amount_due: 0, providers: [], late_fee_payable_online: false, offline_payment: { wave_number: '+221771234567' } })));
     render(withIntl(<PayLinkReception token={JETON} />));
 
     expect(await screen.findByRole('heading', { level: 1, name: P.titre })).toBeInTheDocument();
     expect(screen.getByText(P.aReglerALAgence)).toBeInTheDocument();
     expect(texte(screen.getByTestId('pay-amount'))).toBe('7 500 F CFA');
     expect(corpsDeLaPage()).toContain('Vous pouvez la régler directement à votre agence, Agence Teranga');
+    expect(corpsDeLaPage()).not.toContain(P.regleeTitre);
+    expect(corpsDeLaPage()).not.toContain(P.regleeSansDate);
     expect(screen.queryByRole('button', { name: /Payer avec/ })).toBeNull();
   });
 
@@ -430,5 +443,250 @@ describe('<PayLinkReception> — la pénalité seule (TCK-2778)', () => {
 
     expect(texte(await screen.findByTestId('pay-amount'))).toBe('150 000 F CFA');
     expect(screen.queryByText(P.titre)).toBeNull();
+  });
+});
+
+/**
+ * P302.05 (TCK-3562) — un paiement ouvert chez un fournisseur en refuse un second pendant 30 minutes
+ * (`PaymentGatewayService::refuseOpenCheckout`) : la page dit lequel et jusqu'à quand, comme `/app`.
+ */
+describe('<PayLinkReception> — un paiement en ligne déjà ouvert (P302.05)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  /** Le 409 mesuré sur `POST /api/pay/{jeton}/initiate` : Orange Money après un essai par Wave. */
+  const refus = (checkout: Record<string, unknown> | null = { provider: 'wave', amount: 150000, currency: 'XOF', retry_after: '2026-11-10T10:30:00+00:00' }) =>
+    reponse(409, { code: 'payment.checkout_in_progress', message: 'Un paiement est déjà en cours.', ...(checkout ? { checkout } : {}) });
+
+  async function payerParOrangeMoney(lienServi: ReturnType<typeof lien>, refusServi: Response) {
+    bouchonner(reponse(200, lienServi), refusServi);
+    render(withIntl(<PayLinkReception token={JETON} retour="cancelled" />));
+    fireEvent.click(await screen.findByRole('button', { name: 'Payer avec Orange Money' }));
+    return texte(await screen.findByRole('alert'));
+  }
+
+  it.each([
+    ['l’échéance', {}],
+    ['la pénalité seule', { subject: 'late_fee', status: 'paid', amount_due: 7500, late_fee_payable_online: true, late_fee_paid_at: null }],
+  ])('%s : le montant ouvert et l’heure, les deux boutons restent actifs', async (_cas, over) => {
+    const dit = await payerParOrangeMoney(lien(over), refus());
+
+    expect(dit).toContain('Un paiement en ligne de 150 000 F CFA est déjà en cours sur cette échéance. Terminez-le, ou réessayez après 10:30.');
+    expect(dit).not.toContain(T.erreurPaiement);
+    expect(screen.getByRole('button', { name: 'Payer avec Wave' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Payer avec Orange Money' })).toBeEnabled();
+  });
+
+  it.each([
+    ['un 409 sans montant', () => refus(null)],
+    ['un 409 sans heure', () => refus({ provider: 'wave', amount: 150000, currency: 'XOF', retry_after: null })],
+    ['un autre refus', () => reponse(409, { code: 'payment.not_payable', message: 'Ce paiement n’est plus payable en ligne.' })],
+    ['une panne', () => reponse(500, { message: 'Server Error' })],
+  ])('%s : le message général', async (_cas, refusServi) => {
+    expect(await payerParOrangeMoney(lien(), refusServi())).toContain(T.erreurPaiement);
+  });
+});
+
+/**
+ * P302.06 (TCK-3564) — au retour `success`, un paiement que le fournisseur n'a pas encore confirmé laisse l'échéance
+ * `pending` ou `late` : la page attend, comme le retour de `/app` (TCK-2650), au lieu de redemander la somme.
+ */
+describe('<PayLinkReception> — la confirmation attendue (P302.06)', () => {
+  const A = T.attente;
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  /** Une API à état : `verify` et le lien rendent le statut courant de l'échéance. */
+  function serveur(statut: string) {
+    const etat = { statut, panne: 0 };
+    appels = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        appels.push({ url: String(url), method: init?.method ?? 'GET', body: null });
+        const payee = etat.statut === 'paid';
+        if (String(url).endsWith('/verify')) {
+          return etat.panne ? reponse(etat.panne, { message: 'Too Many Attempts.' }) : reponse(200, { data: { status: etat.statut, amount_due: payee ? 0 : 150000, receipt_available: payee } });
+        }
+        return reponse(200, lien(payee ? { status: 'paid', amount_due: 0, late_fee_outstanding: 0, providers: [], receipt_available: true, paid_at: '2026-11-10T10:00:00+00:00' } : { status: etat.statut }));
+      }),
+    );
+    return etat;
+  }
+  const verifications = () => appels.filter((a) => a.url.endsWith('/verify')).length;
+  const avancer = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+  async function auRetour(retour: 'success' | 'cancelled' | null) {
+    render(withIntl(<PayLinkReception token={JETON} retour={retour} />));
+    await avancer(0);
+  }
+  const boutonsDePaiement = () => screen.queryAllByRole('button', { name: /Payer avec/ });
+
+  it.each(['pending', 'late'])('échéance `%s` : l’attente, sans bouton de paiement ni somme à payer ; puis `paid` : payé', async (statut) => {
+    const api = serveur(statut);
+    await auRetour('success');
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Paiement en cours de confirmation' })).toBeInTheDocument();
+    expect(corpsDeLaPage()).toContain('Nous attendons la confirmation de votre paiement. Vous pouvez fermer cette page.');
+    expect(corpsDeLaPage()).not.toMatch(/prévenu/);
+    expect(boutonsDePaiement()).toHaveLength(0);
+    expect(screen.queryByTestId('pay-amount')).toBeNull();
+    expect(screen.queryByRole('button', { name: A.verifierANouveau })).toBeNull();
+    expect(verifications()).toBe(1);
+
+    await avancer(15_000);
+    expect(verifications()).toBe(2);
+    expect(boutonsDePaiement()).toHaveLength(0);
+
+    api.statut = 'paid';
+    await avancer(15_000);
+    expect(screen.getByRole('heading', { level: 1, name: T.merci })).toBeInTheDocument();
+    await avancer(60_000);
+    expect(verifications()).toBe(3);
+  });
+
+  it('toujours en attente après 2 min : la page ne relit plus et offre « Vérifier à nouveau », qui relit et relance 2 min', async () => {
+    const api = serveur('pending');
+    await auRetour('success');
+    await avancer(120_000);
+
+    const apres = verifications();
+    expect(apres).toBeLessThanOrEqual(9);
+    await avancer(60_000);
+    expect(verifications()).toBe(apres);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Vérifier à nouveau' }));
+    await avancer(0);
+    expect(verifications()).toBe(apres + 1);
+    expect(screen.queryByRole('button', { name: 'Vérifier à nouveau' })).toBeNull();
+
+    api.statut = 'paid';
+    await avancer(15_000);
+    expect(screen.getByRole('heading', { level: 1, name: T.merci })).toBeInTheDocument();
+  });
+
+  it('jamais plus de 6 vérifications par minute', async () => {
+    serveur('pending');
+    await auRetour('success');
+    await avancer(59_000);
+    expect(verifications()).toBeLessThanOrEqual(6);
+  });
+
+  it('une vérification refusée (429) ne rend pas les boutons : la page attend encore', async () => {
+    const api = serveur('pending');
+    await auRetour('success');
+    api.panne = 429;
+    await avancer(15_000);
+    expect(screen.getByRole('heading', { level: 1, name: A.titre })).toBeInTheDocument();
+    api.panne = 0;
+    api.statut = 'paid';
+    await avancer(15_000);
+    expect(screen.getByRole('heading', { level: 1, name: T.merci })).toBeInTheDocument();
+  });
+
+  it('« Le paiement n’a pas abouti ? Réessayer » rend la somme et les boutons, et la page ne relit plus', async () => {
+    serveur('pending');
+    await auRetour('success');
+    fireEvent.click(screen.getByRole('button', { name: 'Le paiement n’a pas abouti ? Réessayer' }));
+
+    expect(boutonsDePaiement()).toHaveLength(2);
+    expect(texte(screen.getByTestId('pay-amount'))).toBe('150 000 F CFA');
+    expect(screen.queryByText(A.titre)).toBeNull();
+    const avant = verifications();
+    await avancer(60_000);
+    expect(verifications()).toBe(avant);
+  });
+
+  it.each(['cancelled', null] as const)('retour `%s` : la page d’avant, sans attente ni vérification', async (retour) => {
+    serveur('pending');
+    await auRetour(retour);
+
+    expect(boutonsDePaiement()).toHaveLength(2);
+    expect(screen.queryByText(A.titre)).toBeNull();
+    await avancer(60_000);
+    expect(verifications()).toBe(0);
+  });
+});
+
+/**
+ * P319.01, P319.02 (TCK-3681) — revenu de la caisse par « Précédent », le navigateur peut rendre la page telle qu'elle
+ * était au départ (`pageshow`, `persisted`) : boutons en attente, somme d'avant le règlement. Elle relit l'échéance.
+ */
+describe('<PayLinkReception> — la page rendue par le cache d’historique (TCK-3681)', () => {
+  const api = doublerLApi();
+  const CHEMIN = `/api/pay/${JETON}`;
+  const REGLEE = { status: 'paid', amount_due: 0, late_fee_outstanding: 0, providers: [], receipt_available: true, paid_at: '2026-11-02T10:15:00+00:00' };
+  const PENALITE = { subject: 'late_fee', status: 'paid', amount_due: 7500, late_fee_payable_online: true, late_fee_paid_at: null };
+  const assign = vi.fn();
+
+  beforeEach(() => {
+    assign.mockReset();
+    vi.stubGlobal('location', { ...window.location, assign });
+    api.sur('POST', `${CHEMIN}/initiate`, { data: { checkout_url: 'https://pay.wave.example/c/1' } });
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const lectures = () => api.appels(CHEMIN).filter((a) => a.methode === 'GET' && a.chemin === CHEMIN).length;
+  const boutonsDePaiement = () => screen.queryAllByRole('button', { name: /Payer avec/ });
+  const revenir = (persisted: boolean) =>
+    act(() => {
+      window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted }));
+    });
+
+  async function partirALaCaisse(over: Record<string, unknown> = {}) {
+    api.sur('GET', CHEMIN, lien(over));
+    rendre(<PayLinkReception token={JETON} />, { compte: null });
+    fireEvent.click(await screen.findByRole('button', { name: 'Payer avec Wave' }));
+    await vi.waitFor(() => expect(assign).toHaveBeenCalledWith('https://pay.wave.example/c/1'));
+    for (const bouton of boutonsDePaiement()) expect(bouton).toBeDisabled();
+  }
+
+  it.each([
+    ['l’échéance', {}],
+    ['la pénalité seule', PENALITE],
+  ])('%s, toujours due : relue, et les deux boutons sont actifs', async (_cas, over) => {
+    await partirALaCaisse(over);
+    revenir(true);
+    await api.auRepos();
+
+    expect(lectures()).toBe(2);
+    expect(boutonsDePaiement()).toHaveLength(2);
+    for (const bouton of boutonsDePaiement()) expect(bouton).toBeEnabled();
+  });
+
+  it('réglée entre-temps : « réglée », ni somme ni bouton de paiement', async () => {
+    await partirALaCaisse();
+    api.sur('GET', CHEMIN, lien(REGLEE));
+    revenir(true);
+
+    expect(await screen.findByRole('heading', { level: 1, name: T.reglee })).toBeInTheDocument();
+    expect(screen.queryByTestId('pay-amount')).toBeNull();
+    expect(boutonsDePaiement()).toHaveLength(0);
+  });
+
+  it('aucun bouton avant la réponse ; une relecture en panne offre « Réessayer »', async () => {
+    await partirALaCaisse();
+    api.refuser('GET', CHEMIN, 500, { message: 'Server Error' });
+    revenir(true);
+    expect(boutonsDePaiement()).toHaveLength(0);
+
+    expect(await screen.findByRole('button', { name: fr.lienPublic.coque.reessayer })).toBeInTheDocument();
+    expect(boutonsDePaiement()).toHaveLength(0);
+  });
+
+  it('un `pageshow` ordinaire ne relit rien', async () => {
+    await partirALaCaisse();
+    revenir(false);
+    await api.auRepos();
+
+    expect(lectures()).toBe(1);
+    expect(screen.getByTestId('pay-amount')).toBeInTheDocument();
   });
 });

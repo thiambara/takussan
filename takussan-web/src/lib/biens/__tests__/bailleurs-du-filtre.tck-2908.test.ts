@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * TCK-2908 — les choix de « Tous les bailleurs » : les profils de l'agence, TOUTES les pages, sans filtre de
  * statut (un brouillon d'invitation a ses biens saisis) ; la valeur est l'identifiant du PROFIL — celui

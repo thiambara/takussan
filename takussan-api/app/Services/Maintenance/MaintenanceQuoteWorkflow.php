@@ -8,6 +8,7 @@ use App\Models\Enums\MaintenanceStatus;
 use App\Models\MaintenanceRequest;
 use App\Models\User;
 use App\Services\Model\MaintenanceRequestService;
+use App\Support\VersionLue;
 use Closure;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -116,9 +117,16 @@ class MaintenanceQuoteWorkflow
     public function submitQuote(MaintenanceRequest $mr, array $data, array $attachments = [], ?User $actor = null): MaintenanceRequest
     {
         $mr = $this->underLock($mr, $actor, function (MaintenanceRequest $fresh) use ($data, $attachments, $actor): array {
+            // TCK-3712 — `approved → quote_submitted` est la reprise de la décision, par qui décide : le
+            // prestataire ne remplace pas un devis approuvé.
+            abort_code_if(
+                $fresh->status === MaintenanceStatus::Approved,
+                422,
+                'maintenance.status_transition_invalid', ['from' => 'approved', 'to' => 'quote_submitted'],
+            );
             $from = $this->assertTransition($fresh, MaintenanceStatus::QuoteSubmitted);
 
-            $currency = $this->resolveCurrency($fresh);
+            $currency = CurrencyUnit::sansDevis($fresh)->value;
             [$lines, $amount] = $this->priceLines($data['lines'] ?? [], $currency);
 
             $fresh->status = MaintenanceStatus::QuoteSubmitted;
@@ -203,10 +211,12 @@ class MaintenanceQuoteWorkflow
      * Le bailleur qui approuve lui-même approuve directement. Un devis dont la validité est
      * passée ne s'approuve plus (422).
      */
-    public function approveQuote(MaintenanceRequest $mr, int $approvedById, ?User $actor = null): MaintenanceRequest
+    public function approveQuote(MaintenanceRequest $mr, int $approvedById, ?User $actor = null, ?string $versionLue = null): MaintenanceRequest
     {
         $seen = $mr;
-        $mr = $this->underLock($mr, $actor, function (MaintenanceRequest $fresh) use ($seen, $approvedById): array {
+        $mr = $this->underLock($mr, $actor, function (MaintenanceRequest $fresh) use ($seen, $approvedById, $versionLue): array {
+            // P367.02 — un devis refusé puis renvoyé à un autre montant n'est pas celui qui a été lu.
+            VersionLue::exiger($versionLue, $fresh->versionDuDevis());
             // P211.04 (TCK-2193) — validité, seuil du bailleur et table jugés sur la ligne fraîche.
             $this->assertNotExpired($fresh);
             $this->assertStillDecidable($seen, $fresh, MaintenanceStatus::Approved);
@@ -253,11 +263,13 @@ class MaintenanceQuoteWorkflow
 
     private function assertNotExpired(MaintenanceRequest $mr): void
     {
-        abort_code_if(
-            $mr->quote_valid_until !== null && $mr->quote_valid_until->endOfDay()->isPast(),
-            422,
-            'maintenance.quote_expired',
-        );
+        abort_code_if(self::expired($mr), 422, 'maintenance.quote_expired');
+    }
+
+    /** Le devis n'est plus valable ; `abilities.can_approve_quote` le lit aussi (TCK-4059). */
+    public static function expired(MaintenanceRequest $mr): bool
+    {
+        return $mr->quote_valid_until !== null && $mr->quote_valid_until->endOfDay()->isPast();
     }
 
     private function isLandlord(MaintenanceRequest $mr, int $userId): bool
@@ -273,10 +285,11 @@ class MaintenanceQuoteWorkflow
         return $this->threshold->exceeds($mr, $mr->quote_amount);
     }
 
-    public function rejectQuote(MaintenanceRequest $mr, string $reason, int $rejectedById, ?User $actor = null): MaintenanceRequest
+    public function rejectQuote(MaintenanceRequest $mr, string $reason, int $rejectedById, ?User $actor = null, ?string $versionLue = null): MaintenanceRequest
     {
         $seen = $mr;
-        $mr = $this->underLock($mr, $actor, function (MaintenanceRequest $fresh) use ($seen, $reason, $rejectedById): array {
+        $mr = $this->underLock($mr, $actor, function (MaintenanceRequest $fresh) use ($seen, $reason, $rejectedById, $versionLue): array {
+            VersionLue::exiger($versionLue, $fresh->versionDuDevis());
             $this->assertStillDecidable($seen, $fresh, MaintenanceStatus::Rejected);
             $from = $this->assertTransition($fresh, MaintenanceStatus::Rejected);
 
@@ -299,6 +312,52 @@ class MaintenanceQuoteWorkflow
     }
 
     /**
+     * TCK-3712 (P314.07) — la décision se reprend tant que les travaux n'ont pas commencé : le devis attend de
+     * nouveau, sans la décision ni son motif, que le journal garde. Travaux commencés → 409.
+     */
+    public function reopenQuote(MaintenanceRequest $mr, User $actor): MaintenanceRequest
+    {
+        $before = [];
+        $mr = $this->underLock($mr, $actor, function (MaintenanceRequest $fresh) use (&$before): array {
+            abort_code_if(
+                in_array($fresh->status, [MaintenanceStatus::InProgress, MaintenanceStatus::Completed, MaintenanceStatus::Closed], true),
+                409,
+                'maintenance.works_started',
+            );
+            abort_code_unless(
+                in_array($fresh->status, MaintenanceStateMachine::REOPENABLE_QUOTE, true),
+                422,
+                'maintenance.status_transition_invalid', ['from' => ($fresh->status ?? MaintenanceStatus::Open)->value, 'to' => 'quote_submitted'],
+            );
+            $from = $this->assertTransition($fresh, MaintenanceStatus::QuoteSubmitted);
+
+            $before = [
+                'decision_before' => $from->value,
+                'decided_by_id' => $fresh->quote_decision_by_id,
+                'decided_at' => $fresh->quote_decision_at?->toIso8601String(),
+                'rejection_reason' => $fresh->quote_rejection_reason,
+            ];
+
+            $fresh->status = MaintenanceStatus::QuoteSubmitted;
+            $fresh->quote_decision_at = null;
+            $fresh->quote_decision_by_id = null;
+            $fresh->quote_rejection_reason = null;
+            $fresh->save();
+
+            return [$from, MaintenanceStatus::QuoteSubmitted, MaintenanceStatusChanged::CAUSE_QUOTE_REOPENED];
+        });
+
+        activity()
+            ->performedOn($mr)
+            ->causedBy($actor)
+            ->event('quote.reopened')
+            ->withProperties($before)
+            ->log('Quote decision reopened');
+
+        return $mr;
+    }
+
+    /**
      * TCK-592 — démarrer emprunte LA transition du service : `started_at`, `accepted_at` (démarrer,
      * c'est accepter) et l'événement y vivent une seule fois.
      */
@@ -314,18 +373,5 @@ class MaintenanceQuoteWorkflow
             ->log('Maintenance started');
 
         return $mr;
-    }
-
-    protected function resolveCurrency(MaintenanceRequest $mr): string
-    {
-        if ($mr->lease?->currency) {
-            return $mr->lease->currency->value;
-        }
-
-        if ($mr->property?->agency?->currency) {
-            return $mr->property->agency->currency->value;
-        }
-
-        return 'XOF';
     }
 }

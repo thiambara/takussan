@@ -61,13 +61,15 @@ class AlertRuleService
 
     public function create(array $payload, User $actor): array
     {
-        $rule = AlertRule::create([
+        $rule = new AlertRule([
             'event' => $payload['event'],
             'channels_json' => $payload['channels'],
             'recipients_json' => $payload['recipients'],
             'is_active' => $payload['is_active'] ?? true,
             'updated_by_id' => $actor->id,
         ]);
+        $this->exigerUnDestinataire($rule);
+        $rule->save();
         $this->audit($actor, $rule, 'created');
 
         return $this->payload($rule);
@@ -75,14 +77,20 @@ class AlertRuleService
 
     public function update(AlertRule $rule, array $payload, User $actor): array
     {
+        $before = $rule->recipients_json ?? [];
         $rule->fill([
             'event' => $payload['event'] ?? $rule->event,
             'channels_json' => $payload['channels'] ?? $rule->channels_json,
             'recipients_json' => $payload['recipients'] ?? $rule->recipients_json,
             'is_active' => $payload['is_active'] ?? $rule->is_active,
             'updated_by_id' => $actor->id,
-        ])->save();
-        $this->audit($actor, $rule, 'updated');
+        ]);
+        // Un autre changement (l'événement, l'extinction) ne se refuse pas pour un destinataire parti depuis.
+        if (array_intersect(['channels', 'recipients'], array_keys($payload)) !== [] || ($payload['is_active'] ?? false)) {
+            $this->exigerUnDestinataire($rule);
+        }
+        $rule->save();
+        $this->audit($actor, $rule, 'updated', self::recipientsMovement($before, $rule->recipients_json ?? []));
 
         return $this->payload($rule->refresh());
     }
@@ -95,6 +103,11 @@ class AlertRuleService
 
     public function test(AlertRule $rule): void
     {
+        // TCK-3448 (P292.05) — `dispatchForActivity()` ignore un événement sorti du catalogue : son test promettrait
+        // une alerte qui ne viendra jamais.
+        abort_code_unless(AlertableEvents::has((string) $rule->event), 422, 'alert_rule.event_unknown');
+        abort_code_if(SendAdminAlert::targets($rule) === [], 422, 'alert_rule.no_recipient');
+
         SendAdminAlert::dispatch($rule->id, [
             'title' => '[TEST] '.$rule->event,
             'message' => __('notifications.admin_alert.test_message', ['event' => $rule->event]),
@@ -286,25 +299,58 @@ class AlertRuleService
         return __('notifications.admin_alert.failing_suffix', ['probes' => $probes]);
     }
 
+    /** P387.02 — une règle active qui ne prévient personne passe pour une surveillance : elle se refuse. */
+    private function exigerUnDestinataire(AlertRule $rule): void
+    {
+        abort_code_if($rule->is_active && SendAdminAlert::targets($rule) === [], 422, 'alert_rule.no_recipient');
+    }
+
     private function payload(AlertRule $rule): array
     {
         return [
             'id' => $rule->id,
             'event' => $rule->event,
+            // TCK-3448 — faux : l'événement a quitté le catalogue, la règle ne sonnera plus.
+            'event_known' => AlertableEvents::has((string) $rule->event),
             'channels' => $rule->channels_json ?? [],
             'recipients' => $rule->recipients_json ?? [],
+            // P387.01, P387.02 (TCK-4087) — les adresses qui ne reçoivent plus rien, et s'il reste quelqu'un à prévenir.
+            'departed_emails' => DestinatairesPartis::parmi($rule->recipients_json['emails'] ?? []),
+            'reaches_someone' => SendAdminAlert::targets($rule) !== [],
             'is_active' => $rule->is_active,
             'last_triggered_at' => BaseResource::instantOnWire($rule->last_triggered_at),
             'failure_count' => $rule->failure_count,
         ];
     }
 
-    private function audit(User $actor, AlertRule $rule, string $action): void
+    /**
+     * P330.04 — combien d'adresses et de webhooks la modification a ajoutés et retirés. Des comptes seulement : une
+     * adresse est une donnée personnelle, l'URL d'un webhook un secret, et le journal garde ce qu'on y écrit.
+     *
+     * @param  array<string, mixed>  $before
+     * @param  array<string, mixed>  $after
+     * @return array<string, int>
+     */
+    private static function recipientsMovement(array $before, array $after): array
+    {
+        $counts = [];
+        foreach (['emails', 'webhooks'] as $kind) {
+            $old = array_unique((array) ($before[$kind] ?? []));
+            $new = array_unique((array) ($after[$kind] ?? []));
+            $counts[$kind.'_added'] = count(array_diff($new, $old));
+            $counts[$kind.'_removed'] = count(array_diff($old, $new));
+        }
+
+        return $counts;
+    }
+
+    /** @param  array<string, int>  $movement */
+    private function audit(User $actor, AlertRule $rule, string $action, array $movement = []): void
     {
         activity('Admin')
             ->causedBy($actor)
             ->performedOn($rule)
-            ->withProperties(['event' => $rule->event, 'action' => $action])
+            ->withProperties(['event' => $rule->event, 'action' => $action] + $movement)
             ->event('super_admin_alert_rule_'.$action)
             ->log('Règle alerte sensible modifiée');
     }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 import {
@@ -10,6 +10,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+// Le fichier, pas le barrel : `@/components/forms` charge react-hook-form (zod-hors-des-pages-publiques).
+import { FormGlobalError } from '@/components/forms/FormError';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PhoneInput } from '@/components/ui/phone-input';
@@ -97,6 +99,18 @@ export function AnonymousLeadDialog({
   const [errors, setErrors] = useState<
     Partial<Record<'name' | 'email' | 'phone' | 'contact' | 'message', string>>
   >({});
+  // TCK-3260 (ADR-0133 § 14) — le refus de l'envoi se dit ICI, au-dessus du bouton : un toast passait sous le clavier.
+  const [refus, setRefus] = useState<string | null>(null);
+  const refRefus = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // Envoyé par la touche du clavier depuis un champ, le bouton peut être hors de vue : la raison y est ramenée.
+    if (refus !== null) refRefus.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [refus]);
+
+  function changer(suivant: boolean): void {
+    if (!suivant) setRefus(null);
+    onOpenChange(suivant);
+  }
 
   function validate(): boolean {
     const next: typeof errors = {};
@@ -114,6 +128,7 @@ export function AnonymousLeadDialog({
 
   async function handleSubmit(e: React.FormEvent): Promise<void> {
     e.preventDefault();
+    setRefus(null);
     if (!validate()) return;
     setSubmitting(true);
     const res = await onSubmit(
@@ -136,20 +151,16 @@ export function AnonymousLeadDialog({
         description: successBody ?? t('successBody'),
         type: 'success',
       });
-      onOpenChange(false);
+      changer(false);
       setEmail('');
       setMessage(defaultMessage ?? '');
     } else {
-      toast.add({
-        title: t('errorTitle'),
-        description: res.message || t('errorBody'),
-        type: 'error',
-      });
+      setRefus(res.message || t('errorBody'));
     }
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={changer}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{title ?? t('title')}</DialogTitle>
@@ -249,8 +260,18 @@ export function AnonymousLeadDialog({
             />
           </div>
           <MentionDeConfidentialite />
+          <div ref={refRefus} className="empty:hidden">
+            <FormGlobalError className="mb-0">
+              {refus !== null ? (
+                <>
+                  <p className="font-semibold">{t('errorTitle')}</p>
+                  <p>{refus}</p>
+                </>
+              ) : null}
+            </FormGlobalError>
+          </div>
           <div className="flex justify-end gap-2 pt-1">
-            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
+            <Button type="button" variant="ghost" onClick={() => changer(false)}>
               {t('cancel')}
             </Button>
             <Button type="submit" disabled={submitting}>

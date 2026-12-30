@@ -8,11 +8,13 @@ use App\Models\Agency;
 use App\Models\AgencyRole;
 use App\Models\AppNotification;
 use App\Models\Booking;
+use App\Models\Customer;
 use App\Models\Enums\AgencyRoleBaseType;
 use App\Models\Enums\CollaborationStatus;
 use App\Models\Enums\NotificationChannel;
 use App\Models\Enums\NotificationType;
 use App\Models\Inventory;
+use App\Models\Invoice;
 use App\Models\Lease;
 use App\Models\MaintenanceRequest;
 use App\Models\Profiles\AgentProfile;
@@ -72,8 +74,12 @@ class AgenceDeLaCibleTest extends TestCase
         $objets = [
             'lease' => Lease::factory()->create(['property_id' => $bien->id, 'agency_id' => $agence->id])->id,
             'booking' => Booking::factory()->create(['property_id' => $bien->id, 'agency_id' => $agence->id])->id,
+            // TCK-3740
+            'invoice' => Invoice::factory()->create(['agency_id' => $agence->id])->id,
             'property' => $bien->id,
             'lead' => PropertyContactLead::factory()->create(['property_id' => $bien->id])->id,
+            // TCK-4085
+            'customer' => Customer::factory()->create(['agency_id' => $agence->id])->id,
             'visit' => PropertyVisit::factory()->create(['property_id' => $bien->id])->id,
             'maintenance' => MaintenanceRequest::factory()->create(['property_id' => $bien->id])->id,
             // TCK-2913

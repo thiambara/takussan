@@ -95,6 +95,54 @@ faute, même si elle passe.
   Un rouge sous une charge forte n'accuse pas le code. Dis-le, et ne relance pas en boucle
   jusqu'au vert.
 
+## Blocages déjà payés
+
+Relevés entre le 2026-10-31 et le 2026-12-01, pendant l'arrêt des agents, et ajoutés à leur relance
+du 2026-12-23. Chacun a bloqué une machine, un index ou une journée.
+
+- **Une liste de tests calculée peut être vide**, et `php artisan test` sans fichier joue la suite
+  entière. Quote les globs (`--include='*Test.php'`), puis vérifie `[ -n "$L" ]` avant de lancer.
+- **Pas de gros lot de tests** non plus : ni dossier entier (`tests/Feature/Database`, les seeders),
+  ni des centaines de fichiers choisis par `grep`. Une seule commande de test à la fois, et les
+  ablations une par une, sur le seul fichier visé.
+- **`npx tsc --noEmit` une seule fois, en fin de lot**, jamais en arrière-plan ni à chaque
+  itération : sept à la fois ont mis la machine à 20 de charge.
+- **`php artisan tinker <fichier>` ne rend jamais la main.** Toujours
+  `php artisan tinker --execute='…'`.
+- **Un processus à toi se tue par son PID relevé** (`ps`, puis `kill <pid>`), jamais par motif. Une
+  boucle `until ! pgrep -f "<motif>"` se trouve elle-même et ne finit pas. `timeout` n'existe pas
+  sur ce poste.
+- **Jamais de `vendor/` ni de `node_modules/` en lien symbolique** vers un autre arbre : l'autoloader
+  exécute alors le code de cet autre arbre, et le vert ne porte pas sur le tien.
+- **Un nom venu de la requête** (`include=`, `sort=`, `fields[]`) passe par une liste blanche avant
+  tout `$modele->{$nom}()` : `include=unguard` a levé la protection de masse et vidé un index.
+
+## Ce que le porteur a déjà tranché
+
+Ne relève pas, ne propose pas et n'implémente pas ces sujets. Seul le porteur les rouvre.
+
+- **FB1**, les notifications push web et mobile.
+- **La photo de tête d'une ville** (`/places/<ville>`), et les agences non vérifiées sur une page de
+  lieu.
+- **Le prompt caching** du socle IA : il reste désactivé.
+- **Le dessin de la console `/super-admin`** : la refonte est close. Un défaut de comportement s'y
+  relève, une autre mise en page non.
+- **Une refonte visuelle** passe par des maquettes que le porteur choisit : elle se classe
+  « à valider » (V7), jamais « autonome ».
+
+## Les textes légaux ne sont pas une référence
+
+Décision du porteur du 2026-12-23, jusqu'à nouvel ordre. Les conditions générales, la politique de confidentialité et les
+mentions légales (`takussan-web/src/content/legal/`) **n'ont pas été relues** : elles ne disent pas ce que le code doit faire.
+
+- **Aucun constat ne repose sur elles** : « le code ne fait pas ce que dit la politique » n'est pas un défaut, et aucune
+  `Piste` ne demande d'aligner le code sur ces textes.
+- **Un défaut réel reste un défaut** s'il s'établit sans elles : par un ADR, une spec, une décision du porteur, ou ce que le
+  comportement fait à une personne (donnée exposée, geste impossible, argent faux). Appuie-le sur cette source, pas sur le
+  texte légal.
+- **N'explore pas ces textes pour eux-mêmes** : ni angle, ni entrée sur leur contenu. Ils seront relus à part.
+- **Aucune piste ne réécrit ces textes**, même pour qu'ils décrivent le code.
+
 ## Ce qui est déjà pris
 
 Avant de choisir ton travail :
@@ -112,7 +160,11 @@ Pour que les autres te lisent de même, ton titre et ton corps de PR citent ce q
 
 1. **Commits** :
    - en français, préfixés du type conventionnel (`docs(pistes): …`, `fix(api): … (TCK-NNN)`) ;
-   - chaque message finit par la ligne `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` ;
+   - chaque message finit par une ligne `Co-Authored-By: Claude <modèle> <noreply@anthropic.com>`, où
+     `<modèle>` est le nom et la version du modèle qui te fait tourner **à ce passage**. Claude Code te
+     donne cette ligne au lancement (« End git commit messages with: … ») : recopie-la telle quelle. À
+     défaut, prends le nom du modèle dans ta description d'environnement. Ne la recopie jamais d'un
+     ancien commit ni d'un document : le modèle change sans que ce fichier bouge ;
    - jamais `--no-verify` ;
    - l'arbre est **propre** à la fin : rien de non commité, aucun fichier de mesure oublié. Un
      test écrit pour mesurer, et non pour garder, se retire avant la fin.

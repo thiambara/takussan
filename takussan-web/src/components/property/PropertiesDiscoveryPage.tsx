@@ -22,7 +22,8 @@ import { filtersToParams, useSearch, type GraineDeRecherche } from '@/hooks/useS
 import { parametresDeLaCarte } from '@/lib/recherche-publique';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 import { positionVerticale } from '@/hooks/useVerrouDeDefilement';
-import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
+import { REQUETE_SOUS_LG } from '@/lib/seuils-d-ecran';
 import { CLES_DE_RECHERCHE, type SearchFilters } from '@/types/search';
 import { CARD_SIZES_SEARCH_GRID } from '@/components/property/card-image-sizes';
 import { ArriveeSponsorisee } from '@/components/boost/arrivee-sponsorisee';
@@ -33,6 +34,7 @@ import { CONTENU_PRINCIPAL_ID } from '@/components/shared/contenu-principal';
 import { LienLocalise } from '@/components/shared/LienLocalise';
 import { usePathname } from 'next/navigation';
 import { BasculeDeDensite } from '@/components/property/liste/BasculeDeDensite';
+import { useFocusSurLaSuite } from '@/components/property/liste/focus-sur-la-suite';
 import { VoirPlus } from '@/components/property/liste/VoirPlus';
 import { useDensite, type Densite } from '@/components/property/liste/densite';
 import { suiteDesPages, type CarteDeLaListe } from '@/components/property/liste/emplacements';
@@ -200,9 +202,6 @@ function useBasDeLaNav(actif: boolean): number | null {
   return bas;
 }
 
-/** Le seuil `lg` de Tailwind. */
-const LG_BREAKPOINT_PX = 1024;
-
 /**
  * TCK-2499 / TCK-2500 — une cellule de la grille : un bien organique ou un emplacement sponsorisé,
  * inséré à la position que l'API a rendue.
@@ -324,6 +323,8 @@ export function PropertiesDiscoveryPage({ titre, graine = null, liensDeLieu = nu
       sponsorises: error ? [] : lireEmplacements(page),
     })),
   );
+  const grilleRef = useRef<HTMLDivElement>(null);
+  const voirPlus = useFocusSurLaSuite(grilleRef, cartes.length, suite.voirPlus);
   const derniereAffichee = pagesAffichees[pagesAffichees.length - 1];
   const biensAffiches = meta
     ? (meta.current_page - 1) * meta.per_page + pagesAffichees.reduce((n, page) => n + page.data.length, 0)
@@ -340,7 +341,7 @@ export function PropertiesDiscoveryPage({ titre, graine = null, liensDeLieu = nu
   // liste — sans quoi, la bascule masquée, un visiteur en vue carte y resterait enfermé devant
   // une carte vide, loin de l'état vide qui, lui, ne vit que dans la liste. Sous `lg` seulement :
   // le bureau garde ses onglets, donc sa sortie, et n'est pas modifié.
-  const sousLg = useMatchesMaxWidth(LG_BREAKPOINT_PX - 1);
+  const sousLg = useMatchesMedia(REQUETE_SOUS_LG);
   const aucunResultat = !loading && !error && meta?.total === 0;
   const vue: View = aucunResultat && sousLg ? 'list' : view;
   // TCK-558 — l'état vide ne vit QUE dans la liste. Les puces et la sauvegarde ne quittent la barre
@@ -616,7 +617,7 @@ export function PropertiesDiscoveryPage({ titre, graine = null, liensDeLieu = nu
             {vue === 'list' && !etatVideRendu && !listeSansBien && activeCount > 0 ? (
               <div
                 data-puces-collees
-                className="max-lg:sticky max-lg:top-[calc(var(--bas-de-la-nav,69px)*var(--nav-visible,1))] z-30 -mx-4 mb-1 bg-surface px-4 py-1.5 md:-mx-8 md:px-8 lg:mx-0 lg:mb-5 lg:px-0 lg:py-0"
+                className="max-lg:sticky max-lg:top-[calc(var(--bas-de-la-nav,var(--en-tete-public-hauteur))*var(--nav-visible,1))] z-30 -mx-4 mb-1 bg-surface px-4 py-1.5 md:-mx-8 md:px-8 lg:mx-0 lg:mb-5 lg:px-0 lg:py-0"
                 style={
                   basDeLaNav === null
                     ? undefined
@@ -643,7 +644,7 @@ export function PropertiesDiscoveryPage({ titre, graine = null, liensDeLieu = nu
               */
               <div
                 data-vue-carte
-                className="max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:top-[var(--haut-de-la-carte,69px)] max-lg:z-0"
+                className="max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:top-[var(--haut-de-la-carte,var(--en-tete-public-hauteur))] max-lg:z-0"
                 style={
                   basDeLaNav === null
                     ? undefined
@@ -705,6 +706,7 @@ export function PropertiesDiscoveryPage({ titre, graine = null, liensDeLieu = nu
 
                 {/* TCK-557 — la pagination ramène la vue ICI, sous la `nav` fixe (cf. `NavbarSpacer`). */}
                 <div
+                  ref={grilleRef}
                   id={ID_DES_RESULTATS}
                   aria-busy={enCours}
                   data-actualisation={enCours ? 'en-cours' : undefined}
@@ -717,7 +719,7 @@ export function PropertiesDiscoveryPage({ titre, graine = null, liensDeLieu = nu
                   // (mesuré : 5 colonnes à 1920).
                   // TCK-2499 — en densité « Liste », sous `md`, des lignes serrées séparées d'un filet.
                   data-densite={densite}
-                  className={`scroll-mt-[85px] lg:scroll-mt-[152px] grid grid-cols-1 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 min-[112.5rem]:grid-cols-6 gap-x-4 gap-y-8 transition-[opacity,filter] duration-300 ease-out ${
+                  className={`scroll-mt-[calc(var(--en-tete-public-hauteur)+1rem)] lg:scroll-mt-[calc(var(--en-tete-de-decouverte-hauteur)+1rem)] grid grid-cols-1 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 min-[112.5rem]:grid-cols-6 gap-x-4 gap-y-8 transition-[opacity,filter] duration-300 ease-out ${
                     densite === 'liste' && cartes.length > 0 ? 'max-md:gap-y-0 max-md:divide-y max-md:divide-border' : ''
                   } ${
                     enCours
@@ -782,7 +784,7 @@ export function PropertiesDiscoveryPage({ titre, graine = null, liensDeLieu = nu
                       href={hrefSuivante}
                       chargement={suite.chargement}
                       erreur={suite.erreur}
-                      onVoirPlus={suite.voirPlus}
+                      onVoirPlus={voirPlus}
                     />
                     {meta.last_page > 1 ? (
                       <TailleDePage

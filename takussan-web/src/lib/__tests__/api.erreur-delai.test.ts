@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 
 import { CLE_I18N_ERREUR_API, messageErreurApi } from '../api';

@@ -3,9 +3,11 @@
 import { useContext, useEffect } from 'react';
 import { QueryClientContext } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
+import { Button } from '@/components/ui/button';
 import { useAuth } from '@/context/AuthContext';
+import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { messagesInfiniteQueryKey } from '@/lib/queries/conversations-cles';
-import { demanderLaTranscription } from '@/lib/queries/copilote';
+import { demanderLaTranscription, useTranscrireANouveau } from '@/lib/queries/copilote';
 import { relaisImpersonationActif } from '@/lib/impersonation';
 import type { TranscriptionDeLaNote as Transcription } from '@/types/message';
 import { MarqueDeLAssistant } from './GrammaireDeLAssistant';
@@ -17,7 +19,8 @@ import { MarqueDeLAssistant } from './GrammaireDeLAssistant';
  * · `prete` : « ✦ Transcription automatique », le texte en italique, « Peut contenir des erreurs · la note fait
  *   foi » — sauf une langue rendue autre que `fr`, qui dit « Seules les notes en français sont transcrites » ;
  * · `en_cours` : une ligne discrète, sans spinner ;
- * · `indisponible` : « ✦ Transcription indisponible » et la phrase de son code.
+ * · `indisponible` : « ✦ Transcription indisponible » et la phrase de son code ;
+ * · `effacee` (TCK-3219) : la purge à 30 jours est passée. Rien ne part à l'affichage : « Transcrire à nouveau » le demande.
  *
  * **Clé `transcription` absente : rien, et aucune requête** — l'API ne la rend qu'au personnel servi par le
  * copilote (TCK-2976). `aucune` : la transcription est demandée À L'AFFICHAGE, une fois par note et par
@@ -71,11 +74,40 @@ export function TranscriptionDeLaNote({
     );
   }
 
+  if (etat === 'effacee') {
+    return (
+      <div className={filet} data-testid="transcription-de-la-note">
+        <TranscriptionEffacee conversationId={conversationId} messageId={messageId} />
+      </div>
+    );
+  }
+
   return (
     <div className={filet} data-testid="transcription-de-la-note">
       <MarqueDeLAssistant texte={t('indisponible')} />
       <p className="mt-0.5 text-ui leading-snug text-muted-foreground">{t(phraseDeLIndisponibilite(transcription.code, autreLangue))}</p>
     </div>
+  );
+}
+
+/** Monté pour ce seul état : `useApiMutation` exige le fournisseur de requêtes, que le harnais de `ChatView` n'a pas toujours. */
+function TranscriptionEffacee({ conversationId, messageId }: { readonly conversationId: number; readonly messageId: number }) {
+  const t = useTranslations('messaging.copilote.transcription');
+  const messageErreur = useMessageErreurApi();
+  const transcrire = useTranscrireANouveau(conversationId, messageId);
+  return (
+    <>
+      <MarqueDeLAssistant texte={t('effacee')} />
+      <p className="mt-0.5 text-ui leading-snug text-muted-foreground">{t('effaceeTexte')}</p>
+      <Button size="sm" variant="outline" className="mt-2" disabled={transcrire.isPending} onClick={() => transcrire.mutate()}>
+        {t('transcrireANouveau')}
+      </Button>
+      {transcrire.isError ? (
+        <p role="alert" className="mt-1 text-xs text-destructive">
+          {messageErreur(transcrire.error)}
+        </p>
+      ) : null}
+    </>
   );
 }
 

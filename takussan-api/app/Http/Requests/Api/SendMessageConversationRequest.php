@@ -25,6 +25,8 @@ class SendMessageConversationRequest extends BaseFormRequest
 {
     use AuthorizesTransitionally;
 
+    public const CONTENU_MAX = 5000;
+
     /**
      * TCK-305 — l'autorisation court ICI, avant la validation.
      *
@@ -85,7 +87,7 @@ class SendMessageConversationRequest extends BaseFormRequest
         $attachmentTypes = implode(',', array_keys(self::ATTACHMENT_RULES));
 
         return [
-            'content' => ['required_unless:type,audio,'.$attachmentTypes, 'nullable', 'string', 'max:5000'],
+            'content' => ['required_unless:type,audio,'.$attachmentTypes, 'nullable', 'string', 'max:'.self::CONTENU_MAX],
             'type' => ['nullable', Rule::in(array_map(static fn (MessageType $t): string => $t->value, self::PARTICIPANT_TYPES))],
             // TCK-2965 (ADR-0128 § 6) — `team` : une note d'équipe. Qui peut l'écrire, et dans quel fil, se
             // juge dans `ConversationWriter` (422 `messaging.team_note_*`), le point d'écriture unique.
@@ -98,6 +100,8 @@ class SendMessageConversationRequest extends BaseFormRequest
                 Rule::prohibitedIf(fn (): bool => ! MentionsDuFil::typePorteUneMention($type ?? MessageType::Text->value)),
             ],
             'mentions.*' => ['integer', 'min:1'],
+            // P252.04 (TCK-3106) — le dernier message affiché à l'auteur : sa lecture ne va pas au-delà (`LectureDuFil`).
+            'last_seen_message_id' => ['nullable', 'integer', 'min:1'],
             'audio' => [
                 'required_if:type,audio', 'prohibited_unless:type,audio',
                 ...VoiceNoteRules::file(),

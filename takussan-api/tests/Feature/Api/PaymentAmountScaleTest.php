@@ -5,6 +5,7 @@ namespace Tests\Feature\Api;
 use App\Models\Agency;
 use App\Models\Booking;
 use App\Models\BookingPayment;
+use App\Models\Enums\BookingStatus;
 use App\Models\Enums\Currency;
 use App\Models\Enums\PaymentProvider;
 use App\Models\Integration;
@@ -48,6 +49,7 @@ class PaymentAmountScaleTest extends TestCase
         $agency = Agency::factory()->create();
         $property = Property::factory()->create(['agency_id' => $agency->id]);
         $booking = Booking::factory()->create([
+            'status' => BookingStatus::Confirmed,
             'property_id' => $property->id,
             'agency_id' => $agency->id,
         ]);
@@ -188,7 +190,7 @@ class PaymentAmountScaleTest extends TestCase
         ]);
 
         $property = Property::factory()->create(['agency_id' => $agency->id]);
-        $booking = Booking::factory()->create(['property_id' => $property->id, 'agency_id' => $agency->id]);
+        $booking = Booking::factory()->create(['property_id' => $property->id, 'agency_id' => $agency->id, 'status' => BookingStatus::Confirmed]);
         $payment = BookingPayment::factory()->create([
             'booking_id' => $booking->id,
             'amount' => 25.00,

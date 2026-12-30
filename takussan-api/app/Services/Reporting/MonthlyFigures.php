@@ -3,6 +3,7 @@
 namespace App\Services\Reporting;
 
 use App\Models\PlatformMetricDaily;
+use App\Services\Payments\AmountsByCurrency;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
@@ -60,6 +61,11 @@ class MonthlyFigures
         $block = fn (string $which): array => [
             'revenue' => $this->revenue($by['platform_fees'][$which] ?? null, $by['mrr'][$which] ?? null),
             'collected' => $by['collected'][$which] ?? null,
+            ...self::otherCurrencies(AmountsByCurrency::merge(
+                ['gmv', 'fees'],
+                AmountsByCurrency::only($by['collected'] ?? [], [$which => 'gmv']),
+                AmountsByCurrency::only($by['platform_fees'] ?? [], [$which => 'fees']),
+            )),
             'agencies' => [
                 'total' => $by['agencies'][$which] ?? null,
                 'verified' => $which === 'value' ? ($by['agencies']['verified'] ?? null) : null,
@@ -109,6 +115,7 @@ class MonthlyFigures
             'partial' => false,
             'revenue' => $this->revenue(self::amount($flows['fees']), self::amount($subscriptions['mrr'])),
             'collected' => self::amount($flows['gmv']),
+            ...self::otherCurrencies($flows),
             'agencies' => [
                 'total' => $count('agencies_total'),
                 'verified' => $count('agencies_verified'),
@@ -135,6 +142,22 @@ class MonthlyFigures
             // Tranché à la rédaction (TCK-3047) : aucun crédit n'a de prix avant la phase 2 d'ADR-0061.
             'credits_sold' => null,
         ];
+    }
+
+    /**
+     * P268.06 — l'encaissé et les commissions des autres devises, en chaînes décimales ; à étaler, vide s'il n'y
+     * en a pas. Ils n'entrent ni dans `collected` ni dans `revenue`, qui sont dans la devise de la plateforme.
+     *
+     * @param  array{other_currencies?: list<array<string, string|float>>}  $flows  la forme de {@see PlatformMetricsSnapshotter::flowsBetween()}
+     * @return array{}|array{other_currencies: list<array{currency: string, collected: string, commissions: string}>}
+     */
+    public static function otherCurrencies(array $flows): array
+    {
+        return isset($flows['other_currencies']) ? ['other_currencies' => array_map(fn (array $other): array => [
+            'currency' => $other['currency'],
+            'collected' => self::amount($other['gmv']),
+            'commissions' => self::amount($other['fees']),
+        ], $flows['other_currencies'])] : [];
     }
 
     public static function amount(float|int|string|null $value): ?string

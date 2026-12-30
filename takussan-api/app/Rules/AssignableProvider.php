@@ -21,14 +21,21 @@ use Illuminate\Contracts\Validation\ValidationRule;
  * compte est joignable (ni bloqué, ni supprimé). `isStaffAt()` et la collaboration active ne
  * lisaient pas `users.status` : un compte bloqué recevait l'intervention. Le prédicat d'ACCÈS de
  * l'assigné ({@see ProviderEligibility::isAssignable()}, policy et avis) n'est pas changé ici.
+ *
+ * P343.01 (TCK-3961) — `$current`, l'assigné que la demande porte déjà, n'est pas rejugé : mis en pause ou
+ * bloqué depuis, il faisait refuser un créneau que l'on changeait à côté de lui.
  */
 class AssignableProvider implements ValidationRule
 {
-    public function __construct(private readonly ?Property $property) {}
+    public function __construct(private readonly ?Property $property, private readonly ?int $current = null) {}
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         if ($value === null || $value === '') {
+            return;
+        }
+
+        if ($this->current !== null && is_numeric($value) && (int) $value === $this->current) {
             return;
         }
 

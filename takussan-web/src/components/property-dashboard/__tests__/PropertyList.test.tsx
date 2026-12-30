@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { PropertyList } from '@/components/property-dashboard/PropertyList';
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 import type { PaginatedResponse } from '@/types/api';
 import type { PropertyListItem } from '@/types/property';
 
@@ -86,7 +87,7 @@ describe('PropertyList', () => {
     // TCK-292 — le provider montait `messages={{ common: … }}`, ce qui fait rendre la CLÉ et non
     // le libellé dès que l'écran passe au dictionnaire. `withIntl` charge le VRAI `fr.json` :
     // l'assertion française ci-dessous est INCHANGÉE, et c'est la forme vérifiable de l'AC3.
-    render(withIntl(<PropertyList page={makePage(makeProperty())} />));
+    render(avecRequetes(withIntl(<PropertyList page={makePage(makeProperty())} />)));
 
     expect(screen.getAllByText('Brouillon').length).toBeGreaterThan(0);
     expect(screen.queryByText('draft')).not.toBeInTheDocument();
@@ -104,7 +105,7 @@ describe('PropertyList', () => {
    */
   it('rend l’anglais en locale en — aucun libellé français ne subsiste', () => {
     // TCK-2908 — la ligne de chiffres est celle des 30 derniers jours (`stats_30d`).
-    render(withIntl(<PropertyList page={makePage(makeProperty({ is_online: false, stats_30d: { views: 12, contacts: 3, visits: 1 } }))} />, 'en'));
+    render(avecRequetes(withIntl(<PropertyList page={makePage(makeProperty({ is_online: false, stats_30d: { views: 12, contacts: 3, visits: 1 } }))} />, 'en')));
 
     expect(screen.getAllByText('Draft').length).toBeGreaterThan(0);
     expect(screen.getByText('Private')).toBeInTheDocument();

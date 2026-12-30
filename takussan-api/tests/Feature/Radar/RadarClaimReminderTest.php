@@ -12,9 +12,12 @@ use App\Services\Radar\ClaimLinks;
 use App\Services\Radar\ConsentMessageComposer;
 use App\Services\Radar\RadarClaimReminders;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
+use Spatie\Activitylog\Models\Activity;
 use Tests\Support\FixturesDePublicationRadar;
 use Tests\Support\OperateursPlateforme;
 use Tests\TestCase;
@@ -137,6 +140,47 @@ class RadarClaimReminderTest extends TestCase
         $this->assertStringContainsString('20 December 2026', $texte);
     }
 
+    /**
+     * TCK-3187 (P255.03, ADR-0143 amendé) — l'annonce se purge avant l'échéance du lien : c'est cette date que la relance
+     * annonce, dans le texte, dans l'aperçu et au gabarit de Meta ; et après elle, plus rien ne se relance.
+     */
+    public function test_la_relance_annonce_la_purge_quand_elle_precede_l_echeance_du_lien(): void
+    {
+        $this->accordRecu();
+        $this->ouvrirLApi();
+        Http::fake(['graph.exemple.test/*' => Http::response(['messages' => [['id' => 'wamid.RAPPEL-1']]])]);
+        $this->annonceur->listings()->update(['purge_at' => '2026-12-05 09:00:00']);
+
+        $apercu = $this->getJson($this->url())->assertOk()->json('data');
+        $this->assertSame('2026-12-05T09:00:00+00:00', $apercu['claim_expires_at']);
+        $this->assertStringContainsString('jusqu\'au 5 décembre 2026', $apercu['text']);
+
+        // La prochaine relance tomberait après la purge : la console, fiche et file, n'en annonce aucune.
+        $envoi = $this->relancer(['channel' => 'api'])->assertCreated()->json('data');
+        $this->assertNull($envoi['reminders']['next_possible_at']);
+        $file = collect($this->getJson('/api/admin/radar/advertisers?filter[queue]=consented')->json('data'))->firstWhere('id', $this->annonceur->id);
+        $this->assertSame($envoi['reminders'], $file['claim_reminders']);
+        $this->assertSame($apercu['text'], RadarClaimReminder::query()->sole()->message);
+        Http::assertSent(fn ($requete) => str_contains((string) json_encode($requete->data(), JSON_UNESCAPED_UNICODE), '5 décembre 2026'));
+
+        // L'échéance passée, avant même le passage de la purge (une fois par jour) : la relance n'a plus de date vraie à donner.
+        $this->travelTo('2026-12-08 10:00:00');
+        $this->prendre();
+        $this->relancer()->assertStatus(410)->assertJsonPath('code', RadarClaimReminders::EXPIRED);
+    }
+
+    /** TCK-3187 — plusieurs annonces : la première purge à venir ; une annonce déjà échue ne compte plus, elle n'est plus promise. */
+    public function test_avec_plusieurs_annonces_la_relance_annonce_la_premiere_purge_a_venir(): void
+    {
+        $this->accordRecu();
+        foreach (['2026-11-29 09:00:00', '2026-12-10 09:00:00', '2026-12-06 09:00:00'] as $purge) {
+            $this->annonceConsentie(['purge_at' => $purge], photos: 0);
+        }
+
+        $this->assertSame('2026-12-06T09:00:00+00:00', $this->getJson($this->url())->assertOk()->json('data.claim_expires_at'));
+        $this->assertStringContainsString('6 décembre 2026', $this->getJson($this->url())->json('data.text'));
+    }
+
     public function test_ac2_lien_expire(): void
     {
         $this->accordRecu();
@@ -211,6 +255,39 @@ class RadarClaimReminderTest extends TestCase
         $this->relancer()->assertStatus(422)->assertJsonPath('code', RadarClaimReminders::NOTHING_TO_CLAIM);
     }
 
+    /**
+     * TCK-3121 (P255.07) — l'annonceur a réclamé par code (preuve `otp`), la publication n'est pas encore passée : plus rien à
+     * réclamer, à l'aperçu comme à l'envoi. La file « Accord reçu » le garde jusqu'à la publication.
+     */
+    public function test_des_annonces_toutes_deja_reclamees_ne_se_relancent_pas(): void
+    {
+        $this->accordRecu();
+        RadarConsent::factory()->confirmed($this->operateur)->create(['radar_outreach_id' => $this->message->id, 'proof' => RadarConsentProof::Otp]);
+
+        $apercu = $this->getJson($this->url())->assertOk()->json('data');
+        $this->assertSame([[RadarClaimReminders::NOTHING_TO_CLAIM], null, null], [$apercu['blocking'], $apercu['text'], $apercu['wa_me']]);
+        $this->relancer()->assertStatus(422)->assertJsonPath('code', RadarClaimReminders::NOTHING_TO_CLAIM);
+        $this->assertSame(0, RadarClaimReminder::query()->count());
+        $this->assertContains($this->annonceur->id, array_column($this->getJson('/api/admin/radar/advertisers?filter[queue]=consented')->json('data'), 'id'));
+
+        // Une annonce de plus, consentie et pas encore réclamée (un autre message) : la relance redevient permise.
+        $autre = RadarOutreach::factory()->sent()->create(['radar_advertiser_id' => $this->annonceur->id, 'created_at' => self::ACCORD]);
+        RadarConsent::factory()->confirmed($this->operateur)->create(['radar_outreach_id' => $autre->id]);
+        $annonce = $this->annonceConsentie(photos: 0, couverte: false);
+        $autre->listings()->attach($annonce->id);
+        $this->relancer()->assertCreated();
+    }
+
+    /** TCK-3121 — une annonce laissée à l'opérateur (avec motif) n'est pas à réclamer : elle ne rouvre pas la relance. */
+    public function test_une_annonce_laissee_a_l_operateur_ne_rouvre_pas_la_relance(): void
+    {
+        $this->accordRecu();
+        RadarConsent::factory()->confirmed($this->operateur)->create(['radar_outreach_id' => $this->message->id, 'proof' => RadarConsentProof::Otp]);
+        $this->annonceConsentie(['stage_reason' => 'radar.publish.no_photo'], photos: 0, couverte: false);
+
+        $this->relancer()->assertStatus(422)->assertJsonPath('code', RadarClaimReminders::NOTHING_TO_CLAIM);
+    }
+
     public function test_ac2_non_pris_en_charge(): void
     {
         $this->accordRecu();
@@ -272,6 +349,18 @@ class RadarClaimReminderTest extends TestCase
         $this->assertArrayNotHasKey('claim_reminders', $this->getJson('/api/admin/radar/advertisers?filter[queue]=to_contact')->json('data.0') ?? []);
     }
 
+    /** Le canal API ouvert : numéro du Radar configuré, gabarit `reclamation.v1` approuvé. */
+    private function ouvrirLApi(): void
+    {
+        config([
+            'whatsapp.base_uri' => 'https://graph.exemple.test/v21.0',
+            'radar_whatsapp.driver' => 'cloud',
+            'radar_whatsapp.phone_number_id' => '1098765432',
+            'radar_whatsapp.access_token' => 'jeton-radar',
+            'radar_whatsapp.templates' => ['accord.v3' => 'takussan_radar_accord_v3', 'reclamation.v1' => 'takussan_radar_reclamation_v1'],
+        ]);
+    }
+
     public function test_par_l_api_refusee_tant_que_le_gabarit_n_est_pas_approuve(): void
     {
         $this->accordRecu();
@@ -286,13 +375,7 @@ class RadarClaimReminderTest extends TestCase
     public function test_par_l_api_le_gabarit_recoit_le_meme_lien_et_l_echeance(): void
     {
         $this->accordRecu();
-        config([
-            'whatsapp.base_uri' => 'https://graph.exemple.test/v21.0',
-            'radar_whatsapp.driver' => 'cloud',
-            'radar_whatsapp.phone_number_id' => '1098765432',
-            'radar_whatsapp.access_token' => 'jeton-radar',
-            'radar_whatsapp.templates' => ['accord.v3' => 'takussan_radar_accord_v3', 'reclamation.v1' => 'takussan_radar_reclamation_v1'],
-        ]);
+        $this->ouvrirLApi();
         Http::fake(['graph.exemple.test/*' => Http::response(['messages' => [['id' => 'wamid.RAPPEL-1']]])]);
 
         $this->relancer(['channel' => 'api'])->assertCreated()->assertJsonPath('data.sent.channel', 'whatsapp_cloud');
@@ -306,5 +389,66 @@ class RadarClaimReminderTest extends TestCase
                 && str_contains($corps, 'https://front.exemple.test/fr/claim/'.$this->app->make(ClaimLinks::class)->token($this->annonceur, $this->message->fresh()->created_at))
                 && str_contains($corps, '20 décembre 2026');
         });
+    }
+
+    /** @return array<string, array{0: int, 1: ?string}> réponse de Meta (statut), identifiant gardé */
+    public static function envoisPartis(): array
+    {
+        return ['accepté par Meta' => [200, 'wamid.RAPPEL-1'], 'ambigu (5xx)' => [503, null]];
+    }
+
+    /**
+     * TCK-3115 (P255.06, ADR-0081 §3) — l'écriture défaite APRÈS l'envoi : la relance est gardée, envoyée et ambiguë, avec
+     * l'identifiant de Meta, sans rappeler Meta ; un second clic tombe sur l'écart de sept jours.
+     */
+    #[DataProvider('envoisPartis')]
+    public function test_par_l_api_une_ecriture_defaite_apres_l_envoi_garde_la_relance_et_ne_rappelle_pas_meta(int $statut, ?string $identifiant): void
+    {
+        $this->accordRecu();
+        $this->ouvrirLApi();
+        Http::fake(['graph.exemple.test/*' => Http::response($statut === 200 ? ['messages' => [['id' => 'wamid.RAPPEL-1']]] : [], $statut)]);
+        $texte = $this->getJson($this->url())->json('data.text');
+        $defaites = 0;
+        RadarClaimReminder::created(function () use (&$defaites): void {
+            if ($defaites++ === 0) {
+                throw new RuntimeException('écriture défaite');
+            }
+        });
+
+        $this->relancer(['channel' => 'api'])->assertCreated()->assertJsonPath('data.reminders.sent', 1);
+        $this->relancer(['channel' => 'api'])->assertStatus(422)->assertJsonPath('code', RadarClaimReminders::TOO_SOON);
+
+        Http::assertSentCount(1);
+        $ligne = RadarClaimReminder::query()->sole();
+        $this->assertSame([RadarOutreachChannel::WhatsappCloud, $identifiant, 'ambiguous', $texte], [$ligne->channel, $ligne->provider_message_id, $ligne->provider_status, $ligne->message]);
+        $this->assertSame(1, Activity::query()->where('event', 'radar_claim_reminder_sent')->count());
+    }
+
+    /** TCK-3115 — l'erreur vient APRÈS la validation (un effet `afterCommit`) : la relance écrite est rendue, pas doublée. */
+    public function test_par_l_api_une_erreur_apres_la_validation_ne_double_pas_la_relance(): void
+    {
+        $this->accordRecu();
+        $this->ouvrirLApi();
+        Http::fake(['graph.exemple.test/*' => Http::response(['messages' => [['id' => 'wamid.RAPPEL-1']]])]);
+        RadarClaimReminder::created(fn () => DB::afterCommit(fn () => throw new RuntimeException('effet défait')));
+
+        $this->relancer(['channel' => 'api'])->assertCreated()->assertJsonPath('data.reminders.sent', 1);
+
+        Http::assertSentCount(1);
+        $this->assertSame('accepted', RadarClaimReminder::query()->sole()->provider_status);
+    }
+
+    /** TCK-3115 — rien n'est parti (« J'ai envoyé », ou refus franc de Meta) : l'erreur remonte, aucune relance n'est écrite. */
+    public function test_sans_envoi_par_l_api_l_erreur_remonte_et_rien_n_est_ecrit(): void
+    {
+        $this->accordRecu();
+        $this->ouvrirLApi();
+        Http::fake(['graph.exemple.test/*' => Http::response(['error' => ['code' => 131026]], 400)]);
+        $this->relancer(['channel' => 'api'])->assertStatus(502)->assertJsonPath('code', 'radar.whatsapp.send_failed');
+
+        RadarClaimReminder::created(fn () => throw new RuntimeException('écriture défaite'));
+        $this->relancer()->assertStatus(500);
+
+        $this->assertSame(0, RadarClaimReminder::query()->count());
     }
 }

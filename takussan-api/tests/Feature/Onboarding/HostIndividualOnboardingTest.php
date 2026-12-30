@@ -10,8 +10,10 @@ use App\Models\Enums\AgencyStatus;
 use App\Models\Enums\OwnerProfileStatus;
 use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\OwnerProfile;
+use App\Models\Property;
 use App\Models\User;
 use App\Services\Agency\AgencyKindFlipService;
+use App\Services\Onboarding\HostIndividualOnboardingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Activitylog\Models\Activity;
@@ -462,5 +464,33 @@ class HostIndividualOnboardingTest extends TestCase
         $payload['phone_otp'] = ['phone' => '+221 77 000 00 00'];
 
         $this->postJson('/api/host/individual/onboard', $payload)->assertStatus(201);
+    }
+
+    /** TCK-3955 — l'hôte des tests est celui que l'espace individuel crée, et son bien est dans SON agence. */
+    public function test_l_hote_de_la_fabrique_est_celui_que_l_assistant_cree(): void
+    {
+        $reel = User::factory()->create();
+        app(HostIndividualOnboardingService::class)->autoOnboard($reel);
+        $fabrique = User::factory()->hoteIndividuel()->create();
+
+        $portrait = function (User $hote): array {
+            $agence = Agency::query()->where('primary_admin_id', $hote->id)->sole();
+
+            return [
+                'kind' => $agence->kind,
+                'status' => $agence->status,
+                'bailleur' => OwnerProfile::query()->where('user_id', $hote->id)->get()
+                    ->map(fn (OwnerProfile $p) => [$p->agency_id === $agence->id, $p->status])->all(),
+                'administrateur' => AgencyAdminProfile::query()->where('user_id', $hote->id)->get()
+                    ->map(fn (AgencyAdminProfile $p) => [$p->agency_id === $agence->id, $p->status])->all(),
+            ];
+        };
+
+        $this->assertSame([[true, OwnerProfileStatus::Active]], $portrait($reel)['bailleur']);
+        $this->assertSame($portrait($reel), $portrait($fabrique));
+
+        $bien = Property::factory()->deLHote($fabrique)->create();
+        $this->assertSame($fabrique->id, $bien->user_id);
+        $this->assertSame(Agency::query()->where('primary_admin_id', $fabrique->id)->value('id'), $bien->agency_id);
     }
 }

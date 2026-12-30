@@ -30,6 +30,8 @@ class UpdateAiUsageRequest extends BaseFormRequest
             'forced_provider' => ['nullable', 'required_with:forced_model', 'string', ...$provider],
             'forced_model' => ['nullable', 'required_with:forced_provider', 'string', 'max:255', new IdentifiantDeModele],
             'daily_budget_usd' => ['sometimes', 'nullable', new MontantIa],
+            // P274.04 — exigé pour forcer un modèle évalué sous la référence ; journalisé, jamais gardé dans le réglage.
+            'override_reason' => ['nullable', 'string', 'max:500'],
         ];
     }
 

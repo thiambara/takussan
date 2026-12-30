@@ -92,7 +92,7 @@ class ColonneDeBailleurAgentCreateurTest extends ApiTestCase
     {
         $bien = Property::factory()->create([
             'user_id' => $designe->id,
-            'agency_id' => $agencyId,
+            ...($agencyId !== null ? ['agency_id' => $agencyId] : []), // `null` : l'hôte individuel, dans son espace
             'contract_type' => ContractType::Rent,
             'rent_period' => RentPeriod::Monthly,
             'status' => PropertyStatus::Rented,
@@ -101,7 +101,7 @@ class ColonneDeBailleurAgentCreateurTest extends ApiTestCase
         $customer = Customer::factory()->create(['user_id' => ($locataire ?? User::factory()->create())->id]);
         $bail = Lease::factory()->active()->create([
             'property_id' => $bien->id,
-            'agency_id' => $agencyId,
+            'agency_id' => $bien->agency_id,
             'landlord_id' => $designe->id,
             'tenant_id' => $customer->id,
             'monthly_rent' => $loyer,

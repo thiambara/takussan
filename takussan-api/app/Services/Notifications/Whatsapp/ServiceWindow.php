@@ -44,7 +44,8 @@ class ServiceWindow
             ->where('direction', MessageRelay::DIRECTION_IN)
             ->where('phone', $phone)
             ->where('business_number_id', $businessNumberId)
-            ->where('created_at', '>=', now()->subHours($hours))
+            // TCK-3113 — l'heure du fournisseur (`sent_at`), celle de la réception à défaut.
+            ->whereRaw('COALESCE(sent_at, created_at) >= ?', [now()->subHours($hours)])
             ->exists();
     }
 }

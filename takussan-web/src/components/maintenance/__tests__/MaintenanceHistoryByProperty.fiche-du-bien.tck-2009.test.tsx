@@ -36,6 +36,8 @@ vi.mock('@/lib/queries/maintenance', () => ({
   },
 }));
 // TCK-2639 — les interventions ont leur onglet ; « Historique » ne garde que les prix.
+// TCK-3166 — éprouvé à part (`PropertyDetailTabs.bloc-refuse.test.tsx`).
+vi.mock('@/components/layout/RelireAuRefus', () => ({ RelireAuRefus: () => null }));
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams('tab=interventions') }));
 // TCK-2639 — la barre du téléphone et les documents lisent l'API (React Query) : hors du sujet ici.
 vi.mock('@/components/property-dashboard/fiche/BarreDuBien', () => ({ BarreDuBien: () => null }));

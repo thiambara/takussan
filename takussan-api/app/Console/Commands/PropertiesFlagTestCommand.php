@@ -65,9 +65,11 @@ class PropertiesFlagTestCommand extends Command
         // `afterCommit` : rien ne part avant que la modification soit visible.
         $updated = DB::transaction(function () use ($query) {
             $slugs = (clone $query)->lockForUpdate()->pluck('slug')->filter()->map(fn ($s) => (string) $s)->values()->all();
+            // TCK-3296 (P256.04) — relevés avant, eux aussi : le marquage les sort du public.
+            $publics = (clone $query)->public()->pluck('slug')->map(fn ($s) => (string) $s)->all();
             $updated = $query->update(['is_test' => true]);
             foreach (array_chunk($slugs, 100) as $lot) {
-                RevalidatePublicPropertyPage::dispatch($lot);
+                RevalidatePublicPropertyPage::dispatch($lot, array_values(array_intersect($lot, $publics)));
             }
 
             return $updated;

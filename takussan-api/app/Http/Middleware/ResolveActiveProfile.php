@@ -2,9 +2,11 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use App\Services\Admin\ImpersonationService;
 use App\Services\Profiles\ActiveProfileResolver;
 use App\Services\Profiles\DernierEspaceRetenu;
+use App\Support\Security\GestesDeLaPersonne;
 use Closure;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\Request;
@@ -21,6 +23,9 @@ use Symfony\Component\HttpFoundation\Response;
  *   2. Soft hint — `X-Active-Profile-Hint` header. Silently ignored if
  *      invalid. Used by SSR fetchers that forward the browser-bound
  *      `active_profile_id` cookie value as a header.
+ *      TCK-3208 (ADR-0004, amendement du 2026-12-23) — sauf pour une écriture : si l'indice
+ *      désigne un profil du compte qui a cessé d'être actif, 409 `profile.no_longer_active`.
+ *      Les niveaux suivants la rangeraient dans une autre agence que celle de l'écran.
  *   3. Cookie `active_profile_id` — silently ignored if invalid.
  *   4. Dernier espace retenu — `users.metadata.last_active_profile`, écrit par
  *      `PATCH /api/me/active-profile` sous `remember` (TCK-2620, ADR-0004,
@@ -42,6 +47,15 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class ResolveActiveProfile
 {
+    /**
+     * TCK-3208 — ce qui n'écrit pas dans l'agence du profil actif sans être un geste de la personne
+     * ({@see GestesDeLaPersonne}, la liste partagée avec le verrou d'une agence suspendue, TCK-3314) :
+     *
+     *  - `api/broadcasting/auth` autorise un canal et n'écrit rien ;
+     *  - `api/admin/*` est la console, qui ne se juge jamais sur le profil actif (ADR-0144).
+     */
+    private const SANS_AGENCE = ['api/broadcasting/auth', 'api/admin/*'];
+
     public function __construct(
         private readonly ActiveProfileResolver $resolver,
         private readonly DernierEspaceRetenu $dernierEspace,
@@ -103,6 +117,11 @@ class ResolveActiveProfile
 
                 return $next($request);
             }
+            abort_code_if(
+                $this->ecritDansUneAgence($request, $user) && $this->resolver->aCesseDEtreActif($hint, $user),
+                409,
+                'profile.no_longer_active',
+            );
         }
 
         $cookie = $request->cookie('active_profile_id');
@@ -148,8 +167,8 @@ class ResolveActiveProfile
                 ->values();
 
             if ($agencyIds->count() === 1) {
-                // TCK-2479 — `first()` dans l'ordre de `HasProfiles::profiles()` (bailleur,
-                // agent, admin) ; le front retient le même sans profil actif lisible :
+                // TCK-2479 — `first()` dans l'ordre de `HasProfiles::profiles()` (agent, admin,
+                // puis bailleur : TCK-3692) ; le front retient le même sans profil actif lisible :
                 // `takussan-web/src/lib/navigation/personas.ts`, `TYPE_DOMINANT`.
                 $this->bind($request, $user, $profiles->first());
             } elseif ($profiles->count() === 1) {
@@ -164,6 +183,14 @@ class ResolveActiveProfile
         }
 
         return $next($request);
+    }
+
+    private function ecritDansUneAgence(Request $request, User $user): bool
+    {
+        return ! $request->isMethodSafe()
+            && ! $request->is(...self::SANS_AGENCE)
+            && ! GestesDeLaPersonne::passeToujours($request)
+            && ! GestesDeLaPersonne::aTitrePersonnel($request, $user);
     }
 
     private function sousImpersonation($user): bool

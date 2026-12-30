@@ -31,6 +31,7 @@ export const STATUTS_EN_COURS_DU_BAILLEUR: readonly MaintenanceStatus[] = [
  */
 export const CHAMPS_DES_INTERVENTIONS_DU_BAILLEUR = [
   ...CHAMPS_D_UNE_CARTE,
+  'accepted_at',
   'estimated_cost',
   'actual_cost',
   'quote_submitted_at',

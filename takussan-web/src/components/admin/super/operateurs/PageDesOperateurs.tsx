@@ -13,6 +13,7 @@ import { initialesDe, nomDeLaPersonne } from '@/components/admin/super/utilisate
 import { DataTable, type DataTableColumn } from '@/components/console/DataTable';
 import { StatusBadge } from '@/components/console/StatusBadge';
 import { HREF_DOUBLE_AUTHENTIFICATION } from '@/components/layout/console/CompteDeConsole';
+import { RefusDansLaSurface } from '@/components/feedback/RefusDansLaSurface';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
@@ -112,6 +113,7 @@ export function PageDesOperateurs() {
       lecture={{
         chargement: lecture.isPending,
         erreur: lecture.error,
+        donnee: lecture.data,
         onRetry: () => void lecture.refetch(),
         quoi: 'liste',
         lignesDeSquelette: 5,
@@ -219,11 +221,14 @@ function LigneDInvitation({
       toast.add({ title: t('annuleeOk', { email: invitation.email }), type: 'success' });
       onChange();
     },
-    onError: (e) => {
-      setConfirmer(false);
-      toast.add({ title: t('annulationEchec'), description: messageErreur(e), type: 'error' });
-    },
   });
+
+  // P287.06 — l'échec se dit dans le dialogue, qui ne se ferme qu'au succès ou sur « Conserver », jamais pendant l'envoi.
+  const changerLaConfirmation = (ouverte: boolean) => {
+    if (annuler.isPending) return;
+    annuler.reset();
+    setConfirmer(ouverte);
+  };
 
   const coopteur = operateurs.find((o) => o.id === invitation.invited_by);
   const date = fmt.jourMois(invitation.created_at);
@@ -265,14 +270,15 @@ function LigneDInvitation({
         </span>
       ) : null}
       {peutEcrire ? (
-        <Dialog open={confirmer} onOpenChange={setConfirmer}>
+        <Dialog open={confirmer} onOpenChange={changerLaConfirmation}>
           <DialogContent>
             <DialogHeader>
               <DialogTitle>{t('confirmer.titre')}</DialogTitle>
               <DialogDescription>{t('confirmer.texte', { email: invitation.email })}</DialogDescription>
             </DialogHeader>
+            <RefusDansLaSurface titre={t('annulationEchec')} raisons={annuler.error ? [messageErreur(annuler.error)] : []} />
             <DialogFooter>
-              <Button type="button" variant="ghost" onClick={() => setConfirmer(false)}>
+              <Button type="button" variant="ghost" disabled={annuler.isPending} onClick={() => changerLaConfirmation(false)}>
                 {t('confirmer.garder')}
               </Button>
               <Button type="button" variant="destructive" disabled={annuler.isPending} onClick={() => annuler.mutate()}>
@@ -348,7 +354,7 @@ function TableDesOperateurs({ operateurs, onChange }: { readonly operateurs: rea
         density="compact"
         // Maquette : lignes de 40 px, en-tête de 36 px, six colonnes à largeur fixe (tiennent à 1280).
         // En-têtes de la maquette : 11 px, capitales espacées ; cellules de 13 px (rem calculés sur 16 px : la racine ne change pas).
-        className="[&_table]:table-fixed [&_thead_tr]:h-[2.25rem] [&_th]:text-[0.6875rem] [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-[0.05em] [&_td]:text-[0.8125rem]"
+        className="[&_table]:min-w-[58rem] [&_table]:table-fixed [&_thead_tr]:h-[2.25rem] [&_th]:text-[0.6875rem] [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-[0.05em] [&_td]:text-[0.8125rem]"
         data-testid="table-des-operateurs"
       />
       {ouvert?.geste === 'niveau' ? (
@@ -443,9 +449,21 @@ function RetirerUnOperateur({ operateur, onClose, onChange }: { readonly operate
       destructive
       pending={retrait.isPending}
       reason={{ label: t('motif') }}
+      recapitulatif={<SeulSuperAdmin operateur={operateur} />}
       error={retrait.error}
       onConfirm={(motif) => retrait.mutate(motif)}
     />
+  );
+}
+
+/** TCK-3455 (P293.08) — ce départ laisse l'appelant seul super-admin : ses clôtures n'auront plus d'approbateur. */
+function SeulSuperAdmin({ operateur }: { readonly operateur: SuperAdminEntry }) {
+  const t = useTranslations('superAdmin.operateurs');
+  if (!operateur.leaves_you_sole_super_admin) return null;
+  return (
+    <p className="rounded-lg bg-warning/10 p-3 text-sm" data-testid="seul-super-admin">
+      {t('seulSuperAdmin', { count: operateur.leaves_you_sole_super_admin.payouts_to_approve })}
+    </p>
   );
 }
 

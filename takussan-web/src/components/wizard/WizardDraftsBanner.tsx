@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import type { WizardDraftListResponse } from '@/types/wizard-draft';
 import { estDemarcheAReprendre, projectDraftForBanner } from '@/lib/wizard-drafts';
 import { appelBff } from '@/lib/bff';
+import { useMyProfiles } from '@/hooks/useProfiles';
 
 /**
  * TCK-250 — Dashboard banner that surfaces the current user's resumable
@@ -31,6 +32,8 @@ export function WizardDraftsBanner({ className, initialDrafts }: Props) {
   const t = useTranslations('wizardDrafts.banner');
   const [drafts, setDrafts] = useState<WizardDraftListResponse['data']>(initialDrafts ?? []);
   const [loaded, setLoaded] = useState(initialDrafts !== undefined);
+  // P305.09 (TCK-3599) — la lecture du menu du compte, partagée : aucune requête de plus dans la coque.
+  const { data: profils, isLoading: profilsEnLecture } = useMyProfiles();
 
   useEffect(() => {
     if (loaded) return;
@@ -55,13 +58,14 @@ export function WizardDraftsBanner({ className, initialDrafts }: Props) {
     // TCK-566 — un brouillon sans aucune saisie n'est pas « 1 démarche en cours ».
     () =>
       drafts
-        .filter(estDemarcheAReprendre)
+        .filter((draft) => estDemarcheAReprendre(draft, profils?.data))
         .map(projectDraftForBanner)
         .filter((entry) => entry.resumeHref !== null),
-    [drafts],
+    [drafts, profils],
   );
 
-  if (entries.length === 0) return null;
+  // Tant que les profils se lisent, rien : une démarche ne se montre pas pour disparaître aussitôt.
+  if (profilsEnLecture || entries.length === 0) return null;
 
   return (
     <aside

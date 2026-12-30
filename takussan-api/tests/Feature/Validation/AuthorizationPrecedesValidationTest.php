@@ -142,17 +142,8 @@ class AuthorizationPrecedesValidationTest extends ApiTestCase
             ->assertJsonValidationErrors(['type', 'price']);
     }
 
-    public function test_lease_termination_denies_before_it_validates(): void
-    {
-        $lease = Lease::factory()->create(['agency_id' => $this->agency->id]);
-        $this->intrus();
-
-        $this->postJson("/api/leases/{$lease->id}/terminate", ['reason' => ['pas', 'une', 'chaîne']])
-            ->assertStatus(403);
-    }
-
     /**
-     * TCK-816 (P22.01) — les quatre voisines de `/terminate` sur le même bail, et la mise à jour
+     * TCK-816 (P22.01) — quatre gestes du même bail, et la mise à jour
      * d'une agence, avaient un `authorize()` qui rendait `true` sec : un compte sans lien recevait
      * 422 et les noms des champs (`new_rent`, `reason`, `amount`, `effective_date`, `email`). Un
      * cas par route, puisque chacune a son propre FormRequest.

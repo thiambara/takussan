@@ -8,6 +8,7 @@ use App\Models\Invoice;
 use App\Models\LeasePayment;
 use App\Models\Payout;
 use App\Models\PlatformPayout;
+use App\Services\Accounting\DoublonsARapprocher;
 use Illuminate\Http\Request;
 
 class BankStatementLineResource extends BaseResource
@@ -38,17 +39,17 @@ class BankStatementLineResource extends BaseResource
             'match_status' => $this->match_status?->value,
             'match_status_label' => $this->match_status ? __("reconciliation.line_status.{$this->match_status->value}") : null,
             // TCK-2793 — la pénalité payée seule d'une échéance se nomme à part : `lease_payment_late_fee`.
-            'matched_payment_type' => $this->matched_payment_type
-                ? ($this->matched_payment_type === LeasePayment::class && $this->matched_part === LeasePayment::PART_LATE_FEE
-                    ? 'lease_payment_late_fee'
-                    : (self::PAYMENT_TYPE_MAP[$this->matched_payment_type] ?? $this->matched_payment_type))
-                : null,
+            // ADR-0159, point 10 — un doublon aussi : `lease_payment_duplicate`, et `matched_part` dit lequel.
+            'matched_payment_type' => $this->matched_payment_type ? $this->typeRapproche() : null,
             'matched_payment_id' => $this->matched_payment_id,
+            'matched_part' => $this->matched_part,
             // TCK-1522 (P110.02) — le statut du payable rapproché ou suggéré, relu à chaque lecture :
             // un encaissement remboursé après rapprochement garde sa ligne, et la ligne le dit.
             'matched_payment_status' => $this->whenLoaded(
                 'matchedPayment',
-                fn () => $this->enumValue($this->matchedPayment?->status),
+                fn () => DoublonsARapprocher::indice($this->matched_part) !== null
+                    ? DoublonsARapprocher::statut(DoublonsARapprocher::entree($this->matchedPayment, $this->matched_part))
+                    : $this->enumValue($this->matchedPayment?->status),
                 null,
             ),
             'match_confidence' => $this->match_confidence,
@@ -56,5 +57,14 @@ class BankStatementLineResource extends BaseResource
             'confirmed_by' => $this->confirmed_by,
             'created_at' => $this->iso($this->created_at),
         ];
+    }
+
+    private function typeRapproche(): string
+    {
+        return match (true) {
+            DoublonsARapprocher::indice($this->matched_part) !== null => (string) array_search($this->matched_payment_type, DoublonsARapprocher::TYPES, true),
+            $this->matched_part === LeasePayment::PART_LATE_FEE => 'lease_payment_late_fee',
+            default => self::PAYMENT_TYPE_MAP[$this->matched_payment_type] ?? $this->matched_payment_type,
+        };
     }
 }

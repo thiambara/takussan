@@ -61,8 +61,10 @@ export const ACTIONS = {
 export const MOI = { current: { user: { id: 11 } as { id: number } | null, token: 'jeton' } };
 export const auth = { useAuth: () => MOI.current };
 
-export const CAN = { current: { can: false, isLoading: false } };
-export const can = { useCan: () => CAN.current };
+export const CAN = { current: { can: false, isLoading: false }, refusees: [] as string[] };
+export const can = {
+  useCan: (capacite: string) => (CAN.refusees.includes(capacite) ? { ...CAN.current, can: false } : CAN.current),
+};
 
 /** Le dossier de vérification (`GET /api/agencies/{id}/kyc`) : `null` = aucun dossier ouvert. */
 export const KYC = { fetchAgencyKyc: vi.fn() };
@@ -85,6 +87,7 @@ export function reinitialiserLesDoublures() {
   window.history.replaceState(null, '', '/app/agency');
   MOI.current = { user: { id: 11 }, token: 'jeton' };
   CAN.current = { can: false, isLoading: false };
+  CAN.refusees = [];
   KYC.fetchAgencyKyc.mockResolvedValue({ data: null });
   EQUIPE.fetchDoubleFacteurDeLEquipe.mockResolvedValue({ sans: 0, lus: 3, total: 3 });
   MODERATION.compte.mockResolvedValue(0);

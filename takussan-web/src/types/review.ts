@@ -8,7 +8,6 @@ export interface PropertyReview {
   author: { id: number; name: string | null; avatar_url: string | null };
   reply_content: string | null;
   replied_at: string | null;
-  replied_by_id?: number | null;
   created_at: string;
 }
 

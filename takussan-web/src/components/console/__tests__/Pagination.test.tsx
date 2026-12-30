@@ -23,12 +23,33 @@ describe('<Pagination>', () => {
 
   it('disables Précédent on the first page and Suivant on the last page', () => {
     const { rerender } = render(withIntl(<Pagination page={1} lastPage={3} onChange={vi.fn()} />));
-    expect(screen.getByRole('button', { name: /précédent/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /précédent/i })).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByRole('button', { name: /suivant/i })).toBeEnabled();
 
     rerender(withIntl(<Pagination page={3} lastPage={3} onChange={vi.fn()} />));
     expect(screen.getByRole('button', { name: /précédent/i })).toBeEnabled();
-    expect(screen.getByRole('button', { name: /suivant/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /suivant/i })).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it.each([
+    ['la dernière page', 2, 3, /suivant/i],
+    ['la première page', 2, 1, /précédent/i],
+  ])('P306.06 — arrivé à %s, le bouton pressé garde le focus, inerte', async (_cas, de, vers, nom) => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const { rerender } = render(withIntl(<Pagination page={de} lastPage={3} onChange={onChange} />));
+    const bouton = screen.getByRole('button', { name: nom });
+    bouton.focus();
+    await user.keyboard('{Enter}');
+    expect(onChange).toHaveBeenCalledWith(vers);
+
+    rerender(withIntl(<Pagination page={vers} lastPage={3} onChange={onChange} />));
+    // jsdom garde le focus sur un bouton `disabled`, le navigateur non : c'est l'attribut qui se juge.
+    expect(bouton).not.toBeDisabled();
+    expect(bouton).toHaveAttribute('aria-disabled', 'true');
+    expect(bouton).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(onChange).toHaveBeenCalledTimes(1);
   });
 
   it('emits the next page index when navigating forward and clamps backward at 1', async () => {

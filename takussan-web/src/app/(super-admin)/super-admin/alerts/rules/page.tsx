@@ -5,7 +5,7 @@ import { garderPageDeConsole } from '@/lib/navigation/garde-de-page-de-console-s
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('superAdmin.pages.alerts');
-  return { title: t('metaTitle') };
+  return { title: t('metaTitleRegles') };
 }
 
 /** TCK-3039 (ADR-0142 § 7) — « Alertes », onglet « Règles » : `super_admin` seul (`admin/alert-rules`). */

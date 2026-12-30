@@ -76,6 +76,8 @@ describe('AC2 — KYC vérifié : la conséquence avant le geste, répétée par
     const { client } = monter(3);
     await screen.findByTestId('colonne-de-decision');
 
+    // P337.01 — l'onglet nomme le demandeur.
+    expect(document.title).toBe('Demande de Fatou Sow · Console Takussan');
     const consequence = within(colonne()).getByTestId('consequence-de-l-approbation');
     expect(consequence).toHaveTextContent('L’approbation ouvre l’abonnement Pro');
     expect(consequence.textContent).toMatch(/25\s000\sF\sCFA par mois · dès aujourd’hui · Fatou Sow devient admin de Keur Fatou Immobilier et peut inviter ses 4 agents\./);

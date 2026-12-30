@@ -19,6 +19,12 @@ import {
   submitPurchaseOffer,
 } from '../property';
 
+// TCK-4032 (P350.07) — la création d'un bien : la même garde, sur l'action de l'espace.
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
+vi.mock('@/lib/espace-d-ecriture', () => ({ espaceDEcriture: async () => null }));
+import { createCustomerAction } from '../dashboard-customers';
+import { createPropertyAction } from '../dashboard-properties';
+
 describe('actions de réservation — Idempotency-Key (TCK-1406)', () => {
   let fetchSpy: ReturnType<typeof vi.spyOn>;
 
@@ -46,6 +52,24 @@ describe('actions de réservation — Idempotency-Key (TCK-1406)', () => {
     expect((await submitBookingRequest('villa-1', payload, 'cle-du-composant-1')).ok).toBe(true);
 
     expect(cles()).toEqual(['cle-du-composant-1', 'cle-du-composant-1']);
+  });
+
+  it('TCK-4032 — la création d’un bien envoie la même clé reçue, d’un essai à l’autre', async () => {
+    const payload = { title: 'Villa' } as unknown as Parameters<typeof createPropertyAction>[0];
+
+    expect((await createPropertyAction(payload, null, 'cle-du-composant-5')).ok).toBe(false);
+    expect((await createPropertyAction(payload, null, 'cle-du-composant-5')).ok).toBe(true);
+
+    expect(cles()).toEqual(['cle-du-composant-5', 'cle-du-composant-5']);
+  });
+
+  it('TCK-4097 — la création d’une fiche client envoie la même clé reçue, d’un essai à l’autre', async () => {
+    const payload = { first_name: 'Awa', last_name: 'Diop' } as unknown as Parameters<typeof createCustomerAction>[0];
+
+    expect((await createCustomerAction(payload, null, 'cle-du-composant-6')).ok).toBe(false);
+    expect((await createCustomerAction(payload, null, 'cle-du-composant-6')).ok).toBe(true);
+
+    expect(cles()).toEqual(['cle-du-composant-6', 'cle-du-composant-6']);
   });
 
   it('l’offre d’achat envoie la clé reçue, et aucune sans clé', async () => {

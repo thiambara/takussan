@@ -1,14 +1,19 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { AlertTriangle, Check } from 'lucide-react';
 
+import { Button } from '@/components/ui/button';
+import { useAuth } from '@/context/AuthContext';
+import { aujourdhuiADakar } from '@/lib/finances/date-d-encaissement';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import type { LeaseWithRelations } from '@/lib/queries/leases';
 import { cn } from '@/lib/utils';
 import type { LeasePayment } from '@/types/lease';
 
+import { AnnulerLEncaissement } from './AnnulerLEncaissement';
+import { estLeLocataireDuBail } from './gestes';
 import { Carte, Jauge } from './PiecesDuBail';
 import { RelancerLeLoyer, type RelanceDeLaFiche } from './RelanceDuLoyer';
 
@@ -18,10 +23,7 @@ import { RelancerLeLoyer, type RelanceDeLaFiche } from './RelanceDuLoyer';
  * nombre de jours de retard se compte ici, depuis l'échéance que l'API dit échue (`is_overdue`).
  */
 
-/** Aujourd'hui à Dakar (`AAAA-MM-JJ`). Dakar vit en UTC toute l'année (GMT, sans heure d'été). */
-export function aujourdhuiADakar(maintenant: Date = new Date()): string {
-  return maintenant.toISOString().slice(0, 10);
-}
+export { aujourdhuiADakar };
 
 /** Jours entre deux dates `AAAA-MM-JJ` — partagé avec l'échéancier, pour que la carte et la ligne disent le même retard. */
 export function joursEntre(debut: string, fin: string): number {
@@ -66,6 +68,7 @@ export function CarteLoyer({
   readonly className?: string;
 }) {
   const t = useTranslations('lease.fiche.loyer');
+  const tReprise = useTranslations('lease.reprise');
   const f = useFormatteurs();
   const moisDe = useMoisDe();
   const vente = lease.type === 'sale';
@@ -86,8 +89,21 @@ export function CarteLoyer({
         {f.montantCourt(montant, lease.currency)}
         {vente ? null : <span className="font-sans text-sm font-normal tracking-normal text-muted-foreground"> {t('parMois')}</span>}
       </p>
+      {lease.sale_settlement && (lease.status === 'active' || lease.status === 'terminating') ? (
+        <p className="mt-1 text-ui text-muted-foreground tabular-nums" data-testid="argent-de-la-vente">
+          {t('venteVersee', { recu: f.montantCourt(lease.sale_settlement.received, lease.currency), reste: f.montantCourt(lease.sale_settlement.remaining, lease.currency) })}
+        </p>
+      ) : null}
       {charges !== null ? (
         <p className="mt-1 text-ui text-muted-foreground tabular-nums">{t('charges', { montant: f.montantCourt(charges, lease.currency) })}</p>
+      ) : null}
+      {/* TCK-3578 — un bail sans pénalité le dit ici, avant que le contrat ne l'imprime ; absente d'une lecture, elle se tait. */}
+      {!vente && lease.late_fee_percent !== undefined ? (
+        <p className="mt-1 text-ui text-muted-foreground tabular-nums" data-testid="penalite-du-bail">
+          {(lease.late_fee_percent ?? 0) > 0
+            ? t('penalite', { taux: f.nombre(lease.late_fee_percent!, { maximumFractionDigits: 2 }), jours: lease.late_fee_grace_days ?? 0 })
+            : t('sansPenalite')}
+        </p>
       ) : null}
       {mois ? (
         <EtatDuMois
@@ -97,6 +113,12 @@ export function CarteLoyer({
           retards={retards}
           geste={relance?.relancable(mois) ? <RelancerLeLoyer relance={relance} echeance={mois} /> : null}
         />
+      ) : null}
+      {/* TCK-3756 — les mois réglés avant Takussan n'ont pas d'échéance : la carte le dit. */}
+      {lease.settlement?.rent_settled_until ? (
+        <p className="mt-2 text-ui text-muted-foreground" data-testid="loyers-regles-avant">
+          {tReprise('regleJusquA', { mois: f.date(lease.settlement.rent_settled_until, { month: 'long', year: 'numeric' }) })}
+        </p>
       ) : null}
       {aRegler ? <p className="mt-2 text-ui text-muted-foreground">{t('aRegler')}</p> : null}
     </Carte>
@@ -188,7 +210,10 @@ export function CarteDuree({ lease, className }: { readonly lease: LeaseWithRela
   const f = useFormatteurs();
   const preavisDe = usePreavis();
   const date = (d: string) => f.date(d, { day: 'numeric', month: 'short', year: 'numeric' });
-  const indemnite = lease.early_termination_penalty_months ?? 0;
+  const mois = lease.early_termination_penalty_months ?? 0;
+  // TCK-3863 — un bail sans date de fin n'a pas d'indemnité : la carte le dit au lieu d'annoncer des mois.
+  const sansIndemnite = lease.type !== 'sale' && lease.early_termination_penalty_applies === false;
+  const indemnite = sansIndemnite ? t('sansIndemnite') : mois > 0 ? t('indemnite', { mois }) : null;
   const total = lease.end_date ? Math.max(1, moisEntre(lease.start_date, lease.end_date) + 1) : null;
   const aujourdhui = aujourdhuiADakar();
   const ecoules = Math.max(0, moisEntre(lease.start_date, aujourdhui) + 1);
@@ -197,7 +222,7 @@ export function CarteDuree({ lease, className }: { readonly lease: LeaseWithRela
   // 1 juil. 2027 ». La date est celle de l'API (TCK-2906 : nulle sans révision possible) ; passée, la
   // révision est ouverte depuis ce jour.
   const preavis = preavisDe(lease.notice_period_days);
-  const titre = [t('titre'), preavis, indemnite > 0 ? t('indemnite', { mois: indemnite }) : null].filter(Boolean).join(' · ');
+  const titre = [t('titre'), preavis, indemnite].filter(Boolean).join(' · ');
   const revisionLe = lease.next_revision_date ? lease.next_revision_date.slice(0, 10) : null;
   const revision = revisionLe
     ? revisionLe > aujourdhui
@@ -236,23 +261,44 @@ export function CarteCaution({
   const loyer = lease.monthly_rent ?? 0;
   const enMois = loyer > 0 && caution > 0 && Number.isInteger(caution / loyer) ? caution / loyer : null;
   const ligne = paiements?.find((p) => p.payment_type === 'deposit' && p.status !== 'cancelled') ?? null;
+  const tType = useTranslations('lease');
+  const [annulation, setAnnulation] = useState(false);
+  const { user } = useAuth();
+  // P351.02 (ADR-0159, point 4) — reçue par le bailleur, il la détient : dit à lui et à l'agence.
+  const chezLui = ligne?.received_by_landlord === true && user?.id === lease.landlord_id;
 
   let etat: { readonly texte: string; readonly ton: 'succes' | 'neutre' } | null = null;
   if (lease.deposit_refunded_at) etat = { texte: t('restituee', { date: f.jourMois(lease.deposit_refunded_at) }), ton: 'neutre' };
-  else if (ligne?.status === 'paid' && ligne.paid_at) etat = { texte: t('encaissee', { date: f.jourMois(ligne.paid_at) }), ton: 'succes' };
+  else if (ligne?.status === 'paid' && ligne.paid_at) etat = { texte: t(chezLui ? 'chezVous' : ligne.received_by_landlord && !estLeLocataireDuBail(lease) ? 'chezLeBailleur' : 'encaissee', { date: f.jourMois(ligne.paid_at) }), ton: 'succes' };
   else if (ligne) etat = { texte: t('aEncaisser'), ton: 'neutre' };
+  // TCK-3756 (ADR-0152) — déclarée versée avant Takussan : elle est détenue, sans échéance.
+  else if (lease.settlement?.deposit_settled && lease.signed_at) etat = { texte: t('verseeAvant'), ton: 'succes' };
   // Décision 7 (b) : un bail renouvelé n'a pas d'échéance de caution, sa caution vit sur le parent.
   else if (paiements && lease.renewed_from_lease_id) etat = { texte: t('reprise'), ton: 'neutre' };
 
   return (
     <Carte className={cn('p-4', className)} data-testid="carte-caution">
-      <p className="text-ui text-muted-foreground">{enMois !== null ? t('titreMois', { mois: enMois }) : t('titre')}</p>
+      <p className="text-ui text-muted-foreground">{lease.type === 'sale' ? tType('payment.saleDeposit') : enMois !== null ? t('titreMois', { mois: enMois }) : t('titre')}</p>
       <p className="mt-0.5 text-base font-semibold tabular-nums">{caution > 0 ? f.montantCourt(caution, lease.currency) : '—'}</p>
       {etat ? (
         <p className={cn('mt-1.5 flex items-center gap-1.5 text-ui', etat.ton === 'succes' ? 'text-success' : 'text-muted-foreground')}>
           {etat.ton === 'succes' ? <Check className="size-3.5" strokeWidth={2.25} aria-hidden="true" /> : null}
           {etat.texte}
         </p>
+      ) : null}
+      {/* P349.01 — la caution n'est pas à l'échéancier : son encaissement s'annule d'ici. */}
+      {ligne?.abilities?.annul_payment === true ? (
+        <Button type="button" variant="link" size="sm" className="mt-1 h-auto px-0" onClick={() => setAnnulation(true)}>
+          {tType('fiche.echeancier.annulation.action')}
+        </Button>
+      ) : null}
+      {annulation && ligne ? (
+        <AnnulerLEncaissement
+          leaseId={lease.id}
+          echeance={ligne}
+          periode={lease.type === 'sale' ? tType('payment.saleDeposit') : t('titre')}
+          onFermer={() => setAnnulation(false)}
+        />
       ) : null}
     </Carte>
   );

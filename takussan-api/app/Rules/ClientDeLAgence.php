@@ -3,6 +3,8 @@
 namespace App\Rules;
 
 use App\Models\Customer;
+use App\Models\User;
+use App\Services\Lecture\ClientCite;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 
@@ -14,10 +16,20 @@ use Illuminate\Contracts\Validation\ValidationRule;
  * `index` chez l'utilisateur de cette fiche, et `PropertyVisitPolicy::view` lui en ouvrait la
  * lecture — et l'annulation, que `CancelPropertyVisitRequest` délègue à `view`. Un bien sans agence
  * n'a pas de fichier clients : aucune fiche n'y est rattachable.
+ *
+ * TCK-3472 (P290.01) — avec un `$lecteur`, la fiche doit aussi se lire par lui (`CustomerPolicy::view`), sauf
+ * `$ficheDejaPortee`, celle de la demande qu'il traite, et celle de l'objet que cite `$source` (TCK-3697, {@see ClientCite}). Le refus est celui d'un identifiant inconnu : il ne dit
+ * pas que la fiche existe.
  */
 class ClientDeLAgence implements ValidationRule
 {
-    public function __construct(private readonly ?int $agencyId) {}
+    /** @param  array<string, mixed>  $source */
+    public function __construct(
+        private readonly ?int $agencyId,
+        private readonly ?User $lecteur = null,
+        private readonly ?int $ficheDejaPortee = null,
+        private readonly array $source = [],
+    ) {}
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
@@ -25,12 +37,20 @@ class ClientDeLAgence implements ValidationRule
             return;
         }
 
-        $customerAgencyId = is_numeric($value)
-            ? Customer::query()->whereKey((int) $value)->value('agency_id')
-            : null;
+        $customer = is_numeric($value) ? Customer::query()->find((int) $value) : null;
 
-        if ($this->agencyId === null || $customerAgencyId === null || (int) $customerAgencyId !== $this->agencyId) {
-            $fail(__('visits.customer_not_in_agency'));
+        if ($this->agencyId === null || $customer === null
+            || $customer->agency_id === null || (int) $customer->agency_id !== $this->agencyId
+            || ! $this->seLit($customer)) {
+            $fail(__('visits.customer_unavailable'));
         }
+    }
+
+    private function seLit(Customer $customer): bool
+    {
+        return $this->lecteur === null
+            || $customer->getKey() === $this->ficheDejaPortee
+            || $this->lecteur->can('view', $customer)
+            || ClientCite::dansLaSuiteDe($this->lecteur, $customer, $this->source);
     }
 }

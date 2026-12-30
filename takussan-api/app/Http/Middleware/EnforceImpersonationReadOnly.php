@@ -58,7 +58,13 @@ class EnforceImpersonationReadOnly
         'api/me/document-vault/archives/*',
         'api/data-exports/*',
         'api/export/*',
+        // TCK-3170 (P264.02) — le fichier gardé d'un export (ADR-0115). La liste `api/me/exports` reste lisible.
+        'api/me/exports/*',
         'api/activity-logs/export*',
+        // TCK-3322 (P276.08) — les exports de RAPPORT : le relevé d'un bailleur en CSV, la balance âgée de l'agence en
+        // PDF. Le relevé en PDF reste lisible, comme chaque document du coffre.
+        'api/owner-statements/csv',
+        'api/agencies/*/finance/aging.pdf',
         'api/auth/two-factor*',
         'api/documents/*/share-links*',
         // TCK-293 (ADR-0046) — l'URL de webhook porte le jeton qui route les paiements de l'agence.

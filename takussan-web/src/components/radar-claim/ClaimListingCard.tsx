@@ -70,7 +70,7 @@ export function ClaimListingCard({ listing, brouillon, onChange, disabled = fals
       className={`rounded-xl border bg-card p-4 transition-colors ${brouillon.retenue ? 'border-border' : 'border-dashed border-border'}`}
       data-testid="claim-listing"
     >
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3">
         <div className="relative size-20 shrink-0 overflow-hidden rounded-lg bg-muted">
           {listing.photo_url ? (
             // eslint-disable-next-line @next/next/no-img-element -- URL signée de l'original privé (quelques minutes) : rien à optimiser ni à mettre en cache.
@@ -87,7 +87,7 @@ export function ClaimListingCard({ listing, brouillon, onChange, disabled = fals
             </span>
           )}
         </div>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-32 flex-1">
           <h3
             id={`${id}-titre`}
             className={`bg-card font-display text-base font-semibold break-words text-pretty ${brouillon.retenue ? 'text-foreground' : 'text-muted-foreground'}`}

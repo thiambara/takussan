@@ -180,12 +180,18 @@ return [
         'currency' => 'Xaalisu waxe bi war na bokk ci : :allowed.',
         'date_range' => 'Bés bi war na doon walla ëpp :start.',
         'strong_password' => 'Baatu-jubluwaay war na am 8 araf walla lu ko ëpp, ànd ak araf bu mag, araf bu ndaw, limam, ak araf bu jëm.',
+        // TCK-3651 (P301.04) — App\Rules\MotDePasseSansOctetNul.
+        'password_null_byte' => 'Le mot de passe contient un caractère invisible qui n’est pas accepté. Saisissez-le au clavier, sans le coller.',
         // TCK-598 — l'hôte d'une visite virtuelle hors de la liste d'autorisation (`config/catalogue.php`).
         'virtual_tour_host' => 'Lien bii du ñu ko nangu : YouTube, Vimeo, Matterport ak Kuula rekk lañuy nangu, ci https.',
         // TCK-2752 — la forme d'une date-heure reçue (App\Rules\InstantIso).
         'instant' => 'Le champ :attribute doit être une date (AAAA-MM-JJ) ou une date-heure ISO 8601 (AAAA-MM-JJTHH:MM, secondes et décalage facultatifs), entre 1970 et 2100.',
         // TCK-2768 — la forme d'une date reçue qui désigne un jour (App\Rules\JourIso).
         'jour' => 'Le champ :attribute doit être une date au format AAAA-MM-JJ, entre :min et :max.',
+        // TCK-4015 (ADR-0158, point 7) — la date d'un règlement saisi à la main.
+        'encaissement_futur' => 'La date de l’encaissement ne peut pas être dans le futur.',
+        // TCK-4095 — la date d'un fait accompli (virement, clôture, état des lieux, facture émise).
+        'fait_futur' => 'La date ne peut pas être dans le futur.',
     ],
     'max_guarantors_reached' => 'Benn luwé du mën a am lu ëpp 3 ñu koy wóolu.',
     'bounds_format' => 'Barabu :attribute bi war na am ñeent nimero ñu taxaw ci virgule : sw_lat,sw_lng,ne_lat,ne_lng.',
@@ -196,6 +202,10 @@ return [
     'custom' => [],
 
     'attributes' => [
+        // Bail déjà commencé (ADR-0152)
+        'rent_settled_until' => 'dernier mois de loyer réglé',
+        'deposit_settled' => 'caution déjà versée',
+        'arrears_rent' => 'loyer des mois en retard',
         // Réservations
         'start_date' => 'bisu tàmbali',
         'end_date' => 'bisu mujj',
@@ -262,6 +272,7 @@ return [
         'effective_date' => ['today' => 'tey'],
         'expires_at' => ['now' => 'léegi'],
         'scheduled_at' => ['now' => 'léegi'],
+        'ends_at' => ['now' => 'maintenant', 'today' => 'aujourd’hui'],
         'starts_at' => ['now' => 'léegi'],
         'trial_ends_at' => ['now' => 'léegi'],
     ],

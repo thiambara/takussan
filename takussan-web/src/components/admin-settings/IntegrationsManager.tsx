@@ -4,6 +4,7 @@ import { useCallback, useState, useTransition } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { CheckCircle2, Loader2, Plug, Plus, Trash2, XCircle } from 'lucide-react';
 import { EmptyState } from '@/components/feedback';
+import { espaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import { formatDateTime } from '@/lib/format';
 import type { Locale } from '@/i18n/config';
 
@@ -132,7 +133,7 @@ export function IntegrationsManager({
   const handleTest = useCallback((integration: Integration) => {
     setTestResults((prev) => ({ ...prev, [integration.id]: 'loading' }));
     startTransition(async () => {
-      const result = await avecGardeDoubleFacteurAction(() => testIntegrationAction(integration.id), garde);
+      const result = await avecGardeDoubleFacteurAction(() => testIntegrationAction(integration.id, espaceDeLOnglet()), garde);
       if (!result.ok) {
         setTestResults((prev) => ({
           ...prev,
@@ -161,7 +162,7 @@ export function IntegrationsManager({
   const handleToggle = useCallback((integration: Integration) => {
     startTransition(async () => {
       const result = await avecGardeDoubleFacteurAction(
-        () => updateIntegrationAction(integration.id, { is_active: !integration.is_active }),
+        () => updateIntegrationAction(integration.id, { is_active: !integration.is_active }, espaceDeLOnglet()),
         garde,
       );
       if (!result.ok) {
@@ -180,7 +181,7 @@ export function IntegrationsManager({
     const ok = window.confirm(t('confirmDelete', { provider: nomDuFournisseur(integration.provider) }));
     if (!ok) return;
     startTransition(async () => {
-      const result = await avecGardeDoubleFacteurAction(() => deleteIntegrationAction(integration.id), garde);
+      const result = await avecGardeDoubleFacteurAction(() => deleteIntegrationAction(integration.id, espaceDeLOnglet()), garde);
       if (!result.ok) {
         setRowError({ id: integration.id, message: result.message });
         return;
@@ -204,7 +205,7 @@ export function IntegrationsManager({
         };
       }
       const payload = normaliseIntegrationForm(parsed.data, 'create');
-      const result = await avecGardeDoubleFacteurAction(() => createIntegrationAction(payload), garde);
+      const result = await avecGardeDoubleFacteurAction(() => createIntegrationAction(payload, espaceDeLOnglet()), garde);
       if (!result.ok) {
         return {
           ok: false as const,
@@ -233,7 +234,7 @@ export function IntegrationsManager({
       }
       const payload = normaliseIntegrationForm(parsed.data, 'edit');
       const result = await avecGardeDoubleFacteurAction(
-        () => updateIntegrationAction(integration.id, payload),
+        () => updateIntegrationAction(integration.id, payload, espaceDeLOnglet()),
         garde,
       );
       if (!result.ok) {
@@ -271,6 +272,8 @@ export function IntegrationsManager({
         <div className="grid gap-4 lg:grid-cols-2">
           {integrations.map((integration) => {
             const testState = testResults[integration.id];
+            // TCK-3450 — la carte se lit, se coupe et se supprime ; l'API refuse le test et les identifiants.
+            const fournisseurRetire = integration.health_status === 'provider_retired';
             return (
               <article
                 key={integration.id}
@@ -284,7 +287,7 @@ export function IntegrationsManager({
                         {nomDuFournisseur(integration.provider)}
                       </h3>
                       <p className="text-xs text-pretty tabular-nums text-muted-foreground">
-                        {integration.is_active ? t('statusActive') : t('statusInactive')}
+                        {fournisseurRetire ? t('statusProviderRetired') : integration.is_active ? t('statusActive') : t('statusInactive')}
                         {integration.last_used_at
                           ? t('lastTest', {
                             // TCK-292 — la locale ACTIVE, plus `fr-FR` en dur : la date
@@ -341,24 +344,28 @@ export function IntegrationsManager({
                 ) : null}
 
                 <div className="flex flex-wrap gap-2 pt-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => handleTest(integration)}
-                    disabled={isPending}
-                  >
-                    {t('test')}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => setDialogMode({ edit: integration })}
-                    disabled={isPending}
-                  >
-                    {t('configure')}
-                  </Button>
+                  {fournisseurRetire ? null : (
+                    <>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleTest(integration)}
+                        disabled={isPending}
+                      >
+                        {t('test')}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setDialogMode({ edit: integration })}
+                        disabled={isPending}
+                      >
+                        {t('configure')}
+                      </Button>
+                    </>
+                  )}
                   <Button
                     type="button"
                     size="sm"

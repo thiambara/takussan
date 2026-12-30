@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Domain\Notifications\NotificationCode;
 use App\Http\Controllers\Base\Controller;
 use App\Http\Requests\Api\CancelBookingRequest;
 use App\Http\Requests\Api\RejectBookingRequest;
@@ -17,9 +18,11 @@ use App\Models\Property;
 use App\Services\Booking\BookingCustomerFacts;
 use App\Services\Booking\BookingDossierService;
 use App\Services\Booking\BookingGuarantorFacts;
+use App\Services\Booking\GestesDeLaReservation;
 use App\Services\Lecture\ReservationsLisibles;
 use App\Services\Model\BookingService;
 use App\Services\Privacy\PersonalDataAccessLogger;
+use App\Support\Http\ParametreUnique;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -37,7 +40,8 @@ class BookingController extends Controller
         // TCK-3006 (ADR-0138) — la règle de la fiche, en SQL : `ReservationsLisibles`.
         $base = ReservationsLisibles::restreindre(
             // TCK-2873 — `latestCounterOffer` : `counter_offer` et `awaiting`, en une requête pour la page.
-            Booking::query()->with(['property.address', 'property.media', 'customer', 'agency', 'createdBy:'.self::AUTEUR, 'latestCounterOffer']),
+            // TCK-3853 — `piecesDemandees` : `response_deadline`, de même.
+            Booking::query()->with(['property.address', 'property.media', 'customer', 'agency', 'createdBy:'.self::AUTEUR, 'latestCounterOffer', 'piecesDemandees']),
             $request->user(),
         );
 
@@ -60,7 +64,14 @@ class BookingController extends Controller
         // TCK-2893 — garants et revenus de la page, au seul personnel.
         BookingGuarantorFacts::prime($request, $paginator->getCollection());
 
-        return $this->paginated($paginator, BookingResource::collection($paginator)->toArray($request));
+        // P257.12 (TCK-3135, ADR-0139 § 5) — une liste ne porte les gestes que demandés, jugés pour toute la page.
+        $gestes = in_array('abilities', array_map('trim', explode(',', ParametreUnique::chaine($request, 'include') ?? '')), true)
+            ? app(GestesDeLaReservation::class)->pourLaPage($request->user(), $paginator->getCollection()->map(fn (Booking $b): int => (int) $b->id)->all())
+            : [];
+        $lignes = BookingResource::collection($paginator);
+        $lignes->collection->each(fn (BookingResource $ligne) => $ligne->avecGestesDeLaListe($gestes[(int) $ligne->resource->id] ?? null));
+
+        return $this->paginated($paginator, $lignes->toArray($request));
     }
 
     /**
@@ -120,6 +131,7 @@ class BookingController extends Controller
         // TCK-587 — `validate` : `bookings.validate` pour le personnel (`BookingPolicy`).
         $this->authorize('validate', $booking);
         $booking = $this->bookings->confirm($booking);
+        $this->bookings->prevenirDeLaDecision($booking, $request->user(), NotificationCode::BookingConfirmedStakeholder);
 
         return $this->json(['data' => $this->presenter($request, $booking)]);
     }
@@ -140,13 +152,9 @@ class BookingController extends Controller
         $data = $request->validated();
 
         // TCK-2874 (ADR-0110 § 7) — le motif codé et la précision partent au client.
-        $booking = $this->bookings->reject(
-            $booking,
-            $data['reason'] ?? null,
-            $request->user(),
-            isset($data['reason_code']) ? BookingRejectionReason::from($data['reason_code']) : null,
-            $data['message'] ?? null,
-        );
+        $motif = isset($data['reason_code']) ? BookingRejectionReason::from($data['reason_code']) : null;
+        $booking = $this->bookings->reject($booking, $data['reason'] ?? null, $request->user(), $motif, $data['message'] ?? null);
+        $this->bookings->prevenirDeLaDecision($booking, $request->user(), NotificationCode::BookingRejectedStakeholder, $motif);
 
         return $this->json(['data' => $this->presenter($request, $booking)]);
     }
@@ -208,6 +216,6 @@ class BookingController extends Controller
 
         // TCK-2958 — et les gestes du lecteur (`abilities`), que la carte du fil relit aussi.
         // TCK-3007 — `abilities.refund` remplace `can_refund` (TCK-596), dont la fiche était le seul lecteur.
-        return BookingResource::make($booking)->avecGestes($request->user())->resolve($request);
+        return BookingResource::make($booking)->avecGestes($request->user())->avecPagePublique()->resolve($request);
     }
 }

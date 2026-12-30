@@ -35,7 +35,6 @@ return [
     'tag_in_use' => 'Ce tag est encore utilisé par un ou plusieurs biens ou clients.',
 
     // Lease
-    'lease_cannot_terminate' => 'Seuls les baux actifs ou en attente de signature peuvent être résiliés.',
     'lease_renewal_status_not_renewable' => 'Seuls les baux actifs ou expirés peuvent être renouvelés.',
     'lease_renewal_active_child_exists' => 'Ce bail a déjà un avenant actif. Résiliez-le ou attendez son expiration avant d\'en créer un nouveau.',
     'lease_renewal_max_chain_exceeded' => 'La chaîne de renouvellements ne peut pas dépasser :max niveaux.',

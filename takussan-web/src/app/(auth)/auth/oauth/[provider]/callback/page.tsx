@@ -7,18 +7,21 @@ import {
   isOAuthTwoFactorChallenge,
   oauthCallback,
   oauthSecondFactor,
+  RetourOAuthInconnu,
+  retourOAuthReconnu,
   type AuthResponse,
   type OAuthProvider,
 } from '@/lib/auth';
 import { DefiSecondFacteur } from '@/components/auth/DefiSecondFacteur';
 import { ApiError } from '@/lib/api';
-import { destinationInterne } from '@/lib/redirection-interne';
+import { avecRedirection, destinationInterne } from '@/lib/redirection-interne';
+import { refusOAuthDe, type RefusOAuth } from '@/lib/refus-oauth';
 import { useAuth } from '@/context/AuthContext';
 import { intentionOAuthMemorisee, oublierIntentionOAuth } from '@/components/auth/intention-oauth';
 import { retourApresEchecOAuth } from '@/lib/publication/reprise-oauth';
 import { useTranslations } from 'next-intl';
 
-const SUPPORTED_PROVIDERS: OAuthProvider[] = ['google', 'facebook', 'apple'];
+const SUPPORTED_PROVIDERS: OAuthProvider[] = ['google', 'facebook'];
 
 function CallbackInner({ provider }: { provider: OAuthProvider }) {
   const t = useTranslations('auth.oauthCallback');
@@ -61,15 +64,17 @@ function CallbackInner({ provider }: { provider: OAuthProvider }) {
    * TCK-2777 — un aller-retour annulé ou refusé (le fournisseur rappelle avec `error=` et sans `code`)
    * ramène l'annonce de `/publish` sur `/publish`, la feuille rouverte au numéro. ⚠ Par la LISTE
    * BLANCHE de `retourApresEchecOAuth`, jamais par la chaîne mémorisée : aucune session ne s'ouvre
-   * ici, et tout autre départ garde la connexion, comme avant.
+   * ici. Tout autre départ mène à la connexion, qui reçoit la page demandée en `redirect` (TCK-3996) : filtrée ici et
+   * là-bas, elle n'est suivie qu'une fois la session ouverte. `refus` (P296.02) : la cause que l'API a dite.
    */
   const sortirEnEchec = useCallback(
-    (repli: string) => {
-      const retour = retourApresEchecOAuth(intentionOAuthMemorisee());
+    (connexion: string, refus: RefusOAuth | null = null) => {
+      const demandee = redirectParam ?? intentionOAuthMemorisee();
+      const retour = retourApresEchecOAuth(intentionOAuthMemorisee(), refus);
       if (retour) oublierIntentionOAuth();
-      router.replace(retour ?? repli);
+      router.replace(retour ?? avecRedirection(connexion, demandee));
     },
-    [router],
+    [redirectParam, router],
   );
 
   // TCK-2777 — UNE fois par rappel : sous le Strict Mode, l'effet repasse, et le second passage ne
@@ -80,6 +85,8 @@ function CallbackInner({ provider }: { provider: OAuthProvider }) {
     if (traite.current) return;
     traite.current = true;
     if (!code || !state) {
+      // TCK-3351 — rien à échanger : l'empreinte du départ s'efface, sans retenir la personne ici.
+      void retourOAuthReconnu(provider, state ?? '').catch(() => undefined);
       sortirEnEchec('/auth/login?error=oauth_invalid');
       return;
     }
@@ -93,8 +100,10 @@ function CallbackInner({ provider }: { provider: OAuthProvider }) {
         }
         await ouvrir(reponse);
       } catch (err) {
-        const msg = err instanceof ApiError ? 'oauth_failed' : 'oauth_unknown';
-        sortirEnEchec(`/auth/login?error=${msg}`);
+        const refus = refusOAuthDe(err);
+        const msg =
+          refus ?? (err instanceof RetourOAuthInconnu ? 'oauth_invalid' : err instanceof ApiError ? 'oauth_failed' : 'oauth_unknown');
+        sortirEnEchec(`/auth/login?error=${msg}`, refus);
       }
     })();
   }, [provider, code, state, router, ouvrir, sortirEnEchec]);

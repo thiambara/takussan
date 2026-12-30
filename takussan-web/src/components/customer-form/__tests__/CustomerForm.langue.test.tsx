@@ -1,12 +1,13 @@
 /**
- * TCK-921 (P29.03) — la langue facultative de la fiche client : relue en édition et renvoyée telle
- * quelle, `null` à la création quand l'agent ne la choisit pas (le repli `fr` de l'API).
+ * TCK-921 (P29.03) — la langue facultative de la fiche client : relue en édition, et pas renvoyée
+ * si elle n'a pas changé (TCK-3633) ; `null` à la création quand l'agent ne la choisit pas (le repli `fr` de l'API).
  */
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 import type { CustomerDetail } from '@/types/customer';
 import { CustomerForm } from '../CustomerForm';
 
@@ -29,7 +30,6 @@ const fiche = {
   pipeline_stage: 'lead',
   occupation: null,
   created_at: '2026-10-18T10:00:00Z',
-  birth_date: null,
   id_type: null,
   id_number_masked: null,
   emergency_contact_name: null,
@@ -46,22 +46,22 @@ describe('CustomerForm — langue des messages', () => {
     updateCustomerAction.mockReset();
   });
 
-  it('montre la langue de la fiche et la renvoie à l’enregistrement', async () => {
+  it('montre la langue de la fiche, et ne la renvoie pas inchangée', async () => {
     updateCustomerAction.mockResolvedValueOnce({ ok: true, data: fiche });
     const user = userEvent.setup();
-    render(withIntl(<CustomerForm mode="edit" customer={fiche} onSuccess={vi.fn()} />));
+    render(avecRequetes(withIntl(<CustomerForm mode="edit" customer={fiche} onSuccess={vi.fn()} />)));
 
     expect(screen.getByLabelText('Langue des messages')).toHaveTextContent('Anglais');
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
     await waitFor(() => expect(updateCustomerAction).toHaveBeenCalledTimes(1));
-    expect(updateCustomerAction.mock.calls[0][1]).toMatchObject({ locale: 'en' });
+    expect(updateCustomerAction.mock.calls[0][1]).not.toHaveProperty('locale');
   });
 
   it('envoie null à la création quand la langue n’est pas choisie', async () => {
     createCustomerAction.mockResolvedValueOnce({ ok: true, data: { id: 9 } });
     const user = userEvent.setup();
-    render(withIntl(<CustomerForm mode="create" onSuccess={vi.fn()} />));
+    render(avecRequetes(withIntl(<CustomerForm mode="create" onSuccess={vi.fn()} />)));
     await user.type(screen.getByLabelText(/Prénom/), 'Awa');
     await user.type(screen.getByLabelText(/^Nom/), 'Diop');
     await user.type(screen.getByLabelText('Téléphone'), '77 123 45 67');

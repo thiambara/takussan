@@ -21,10 +21,17 @@ const ECRANS_DE_PHOTOS = [
   'components/media/MediaManager.tsx',
   'components/profile/ProfileHeader.tsx',
   'components/admin-agency/fiche/SectionIdentite.tsx', // le logo (TCK-2670 ; AgencyConfigForm avant)
-  'components/maintenance/MaintenanceForm.tsx',
+  // TCK-4034 — l'envoi des deux formulaires de demande, que `DEMANDES_AVEC_PHOTOS` tient branchés.
+  'components/maintenance/usePhotosDeLaDemande.ts',
   'components/maintenance/MaintenanceCompleteForm.tsx',
   // `components/messages/ChatView.tsx` n'en est plus : TCK-683 a retiré le trombone, qui postait
   // vers une route absente. La messagerie n'envoie plus aucune photo.
+] as const;
+
+/** Leurs photos partent par `usePhotosDeLaDemande`, qui les réduit : aucun autre envoi. */
+const DEMANDES_AVEC_PHOTOS = [
+  'components/maintenance/MaintenanceForm.tsx',
+  'components/maintenance/acteurs/SignalementDuLocataire.tsx',
 ] as const;
 
 const PIECES_JUSTIFICATIVES = [
@@ -43,6 +50,12 @@ describe('réduction des photos — branchement', () => {
     expect(source).toMatch(/from '@\/lib\/reduire-photo'/);
     // TCK-1887 — la variante sous plafond (`reduirePhotoSousPlafond`, TCK-596) réduit aussi.
     expect(source).toMatch(/await reduirePhotos?(SousPlafond)?\(/);
+  });
+
+  it.each(DEMANDES_AVEC_PHOTOS)('%s envoie ses photos par `usePhotosDeLaDemande`, et par rien d’autre', (chemin) => {
+    const source = lire(chemin);
+    expect(source).toMatch(/usePhotosDeLaDemande\(\)/);
+    expect(source).not.toMatch(/useUploadMaintenancePhotos|uploadMaintenancePhotos|new FormData\(/);
   });
 
   it.each(PIECES_JUSTIFICATIVES)('%s ne réduit RIEN : une pièce part telle quelle', (chemin) => {

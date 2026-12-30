@@ -14,4 +14,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('commissions/settle', [CommissionEntryController::class, 'settle'])->name('commissions.settle');
     Route::post('commissions/{commissionEntry}/mark-paid', [CommissionEntryController::class, 'markPaid'])->name('commissions.mark-paid');
     Route::post('commissions/{commissionEntry}/cancel', [CommissionEntryController::class, 'cancel'])->name('commissions.cancel');
+    // TCK-3710 (P314.08) — une ligne payée ou annulée par erreur redevient due : même pouvoir et même 2FA que payer.
+    Route::post('commissions/{commissionEntry}/reopen', [CommissionEntryController::class, 'reopen'])->name('commissions.reopen');
 });

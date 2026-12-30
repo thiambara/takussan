@@ -24,6 +24,7 @@ import { usePersonnelActif } from '@/hooks/usePersonnelActif';
 import { useVueDansLUrl } from '@/hooks/useVueDansLUrl';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { PagePleineLargeur } from '@/components/layout/PagePleineLargeur';
+import { RelireAuRefus } from '@/components/layout/RelireAuRefus';
 import { PlanifierUneVisite } from '@/components/visits/PlanifierUneVisite';
 import { lecteurDuPersonnel, nomCourt, PARAMETRE_DE_SECTION } from '@/lib/crm/fiche-du-client';
 import { initiales } from '@/lib/fiche-publique';
@@ -279,6 +280,7 @@ function TeteDeLaFiche({
   const t = useTranslations('crm.fiche');
   const tListe = useTranslations('dashboard.pages.customers');
   const tConsole = useTranslations('console.pageHeader');
+  const router = useRouter();
   const f = useFormatteurs();
   const depuis = customer.created_at ? f.date(customer.created_at, { day: 'numeric', month: 'short', timeZone: 'Africa/Dakar' }) : null;
   const sousTitre = [customer.phone ? formaterTelephone(customer.phone) : null, customer.email, depuis ? t('depuis', { date: depuis }) : null]
@@ -323,6 +325,8 @@ function TeteDeLaFiche({
             customer={{ id: customer.id, libelle: nom, telephone: customer.phone ?? null, etape: customer.pipeline_stage ?? null }}
             // TCK-2586 (AC3) — son bien d'intérêt, posé : jour, heure, Confirmer.
             property={customer.interested_property ? { id: customer.interested_property.id, libelle: customer.interested_property.title } : undefined}
+            // TCK-3514 — « Prochaine action » vient de la page : elle se relit.
+            onPlanifiee={() => router.refresh()}
           />
           <ActionsDuBureau customerId={customer.id} personnel={personnel} onOuvrir={onOuvrir} />
         </div>
@@ -384,6 +388,7 @@ export function FicheDuClient({ customer, relationships, suggestionsDEtiquettes,
 
   return (
     <PagePleineLargeur data-slot="fiche-du-client" className="max-md:pb-6">
+      <RelireAuRefus />
       <DeclarerEnTete forme="detail" titre={nom} repli="/app/customers" actions={<ActionsDuTelephone customerId={customer.id} personnel={personnel} onOuvrir={setDialogue} libelles={libellesDuTelephone} />} />
       <div className="px-4 pt-4 md:px-0 md:pt-0">
         <TeteDeLaFiche customer={customer} nom={nom} personnel={personnel} joignable={joignable} peutInviter={peutInviter} onOuvrir={setDialogue} />

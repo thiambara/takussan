@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '@/lib/api';
 import type { EntreeDuFil } from '@/lib/queries/customer-timeline';
+import { relecturesDUneTache } from '@/lib/queries/relectures-des-taches';
 import { withIntl } from '@/test/intl';
 import type { CustomerDetail, CustomerNote } from '@/types/customer';
 
@@ -138,6 +139,36 @@ describe('TCK-2589 — le fil de la fiche client', () => {
     expect(screen.getByRole('button', { name: 'Appels' })).toHaveAttribute('aria-pressed', 'true');
   });
 
+  it.each([
+    ['le lien de la ligne', { type: 'visit', id: 12, at: '2026-11-01T09:12:00+00:00', milestone: 'created', status: 'scheduled', scheduled_at: null, property: null }],
+    ['la ligne, sans contrôle', { type: 'contact', id: 40, at: '2026-11-01T09:00:00+00:00', channel: 'call', on: 'customer', causer: null }],
+  ] as [string, EntreeDuFil][])('P306.06 — « Voir plus » : le focus y reste, puis va à la première entrée ajoutée (%s)', async (_cas, ajoutee) => {
+    const contact = (id: number): EntreeDuFil => ({ type: 'contact', id, at: '2026-11-02T09:00:00+00:00', channel: 'call', on: 'customer', causer: null });
+    let repondre: () => void = () => {};
+    api.fil.mockImplementation((_jeton: string, _id: number, { page: n }: { page: number }) =>
+      n === 1
+        ? Promise.resolve(page([contact(1)], 1, 3))
+        : n === 2
+          ? new Promise((r) => (repondre = () => r(page([contact(2)], 2, 3))))
+          : Promise.resolve(page([ajoutee, contact(4)], 3, 3)),
+    );
+    rendu();
+    const user = userEvent.setup();
+    const voirPlus = await screen.findByRole('button', { name: 'Voir plus' });
+    voirPlus.focus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(voirPlus).toHaveAttribute('aria-disabled', 'true'));
+    expect(voirPlus).not.toBeDisabled();
+    repondre();
+    await waitFor(() => expect(lignes()).toHaveLength(2));
+    expect(voirPlus).toHaveFocus();
+
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(lignes()).toHaveLength(4));
+    const ligne = lignes()[2] as HTMLElement;
+    await waitFor(() => expect(ajoutee.type === 'visit' ? within(ligne).getByRole('link') : ligne).toHaveFocus());
+  });
+
   it('« Voir plus » lit la page suivante et l’ajoute à la suite', async () => {
     api.fil.mockImplementation(async (_t: string, _id: number, { page: p }: { page: number }) =>
       p === 1 ? page(AC2.slice(0, 2), 1, 2) : page(AC2.slice(2), 2, 2),
@@ -182,7 +213,7 @@ describe('TCK-2589 — le fil de la fiche client', () => {
     await userEvent.click(ajouter);
     await userEvent.click(ajouter);
     expect(api.note).toHaveBeenCalledTimes(1);
-    expect(api.note).toHaveBeenCalledWith('jeton', 7, 'Rappeler samedi', true);
+    expect(api.note).toHaveBeenCalledWith('jeton', 7, 'Rappeler samedi', true, undefined, expect.any(String));
     finir();
     await waitFor(() => expect(screen.getByRole('textbox')).toHaveValue(''));
     expect(nav.refresh).toHaveBeenCalled();
@@ -211,6 +242,15 @@ describe('TCK-2589 — le fil de la fiche client', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/.+/);
     await userEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
     await waitFor(() => expect(api.note).toHaveBeenCalledTimes(2));
+    // TCK-4097 — le même envoi garde sa clé ; une fois la note écrite, la suivante en prend une neuve.
+    const cle = (n: number) => api.note.mock.calls[n]![5] as string;
+    expect(cle(0)).toEqual(expect.any(String));
+    expect(cle(1)).toBe(cle(0));
+    await waitFor(() => expect(screen.getByRole('textbox')).toHaveValue(''));
+    await userEvent.type(screen.getByRole('textbox'), 'Rappeler samedi');
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
+    await waitFor(() => expect(api.note).toHaveBeenCalledTimes(3));
+    expect(cle(2)).not.toBe(cle(0));
   });
 
   it('3a — une tâche refusée : le refus se dit sur place, le texte reste', async () => {
@@ -225,6 +265,15 @@ describe('TCK-2589 — le fil de la fiche client', () => {
     expect(champ).toHaveValue('Envoyer le bail');
     expect(api.note).not.toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: 'Épingler' })).toBeNull();
+  });
+
+  it('TCK-3900 — une tâche créée depuis le fil relit aussi « Tâches » et l’agenda', async () => {
+    const perimees = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
+    rendu();
+    await userEvent.click(screen.getByRole('button', { name: 'Tâche' }));
+    await userEvent.type(screen.getByRole('textbox', { name: 'Une tâche pour Mouhamed…' }), 'Envoyer le bail');
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
+    await waitFor(() => expect(perimees.mock.calls.map(([f]) => f?.queryKey)).toEqual(expect.arrayContaining(relecturesDUneTache(7))));
   });
 
   it('une saisie vide n’envoie rien et le dit', async () => {
@@ -319,5 +368,28 @@ describe('TCK-2589 (vérification C/C2, d1 a) — la vie de la fiche et de ses t
     await userEvent.type(screen.getByRole('textbox', { name: 'Une tâche pour Mouhamed…' }), 'Envoyer le bail');
     await userEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
     await waitFor(() => expect(api.fil.mock.calls.length).toBeGreaterThan(lectures));
+  });
+});
+
+describe('TCK-4078 (P378.03) — la note suivante, commencée pendant l’envoi', () => {
+  it('reste dans le champ ; sans rien retaper, il se vide', async () => {
+    let repondre = () => {};
+    api.note.mockImplementation(() => new Promise((r) => (repondre = () => r({ id: 99 }))));
+    rendu();
+    const champ = screen.getByRole('textbox');
+    await userEvent.type(champ, 'Budget 300 000');
+    const envoyer = champ.closest('form')!.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    await userEvent.click(envoyer);
+    await waitFor(() => expect(api.note).toHaveBeenCalledOnce());
+    await userEvent.clear(champ);
+    await userEvent.type(champ, 'Préfère Mermoz');
+    repondre();
+    await waitFor(() => expect(envoyer).toBeEnabled());
+    expect(champ).toHaveValue('Préfère Mermoz');
+
+    await userEvent.click(envoyer);
+    await waitFor(() => expect(api.note).toHaveBeenCalledTimes(2));
+    repondre();
+    await waitFor(() => expect(champ).toHaveValue(''));
   });
 });

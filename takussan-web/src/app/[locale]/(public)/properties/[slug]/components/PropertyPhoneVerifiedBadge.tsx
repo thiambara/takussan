@@ -14,7 +14,7 @@ export function PropertyPhoneVerifiedBadge({ verified }: { readonly verified: bo
   if (verified !== true) return null;
 
   return (
-    <p className="mt-0.5 inline-flex items-center gap-1 text-xs font-medium text-accent">
+    <p className="inline-flex items-center gap-1 text-xs font-medium text-accent">
       <ShieldCheck className="size-3.5 shrink-0" aria-hidden />
       {t('phoneVerified')}
     </p>

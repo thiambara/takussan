@@ -4,9 +4,9 @@ import { LienLocalise } from '@/components/shared/LienLocalise';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { Compass, SearchX } from 'lucide-react';
 
-import { EmptyState } from '@/components/feedback';
+import { EchecDuRendu, EmptyState } from '@/components/feedback';
 import { buttonVariants } from '@/components/ui/button';
-import { apiFetch } from '@/lib/api';
+import { ApiError, apiFetch } from '@/lib/api';
 import { segmentDeSlug } from '@/lib/slug-de-bien';
 import { cn } from '@/lib/utils';
 import type { PropertyDetail } from '@/types/property';
@@ -108,6 +108,7 @@ export default async function BookingPage({
   }
 
   let property: PropertyDetail | null = null;
+  let illisible = false;
   // Après verif-598 (m2) : `encodeURIComponent` laisse `.` et `..`, que `fetch` résout —
   // `?property=.` appelait la liste du catalogue. Hors forme d'un slug de bien : introuvable,
   // sans appel.
@@ -125,9 +126,25 @@ export default async function BookingPage({
         { locale: await getLocale() },
       );
       property = res.data;
-    } catch {
-      property = null;
+    } catch (err: unknown) {
+      // TCK-3390 (P286.06) — seul un 404 dit que le bien n'existe plus, comme la fiche publique (`getProperty`, TCK-335).
+      // Débit limité, panne ou API muette : le bien est peut-être réservable, et l'URL porte les dates du visiteur.
+      if (!(err instanceof ApiError && err.status === 404)) {
+        console.error(`[réservation] ${slug} : `, err);
+        illisible = true;
+      }
     }
+  }
+
+  // L'échec se dit ICI et non par `(public)/error.tsx` : son « Réessayer » (`reset`) ne relit pas le serveur.
+  if (illisible) {
+    return (
+      <Coque>
+        <div className="mx-auto max-w-2xl px-4 py-12">
+          <EchecDuRendu />
+        </div>
+      </Coque>
+    );
   }
 
   if (!property) {

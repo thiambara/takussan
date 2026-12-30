@@ -42,14 +42,25 @@ describe('TCK-2650 — l’issue du retour vient du serveur (AC1)', () => {
     for (const indice of INDICES) expect(decider('failed', indice)).toEqual({ issue: 'echec', terminale: true });
   });
 
+  it('ADR-0160 — l’essai courant a échoué : non abouti, et l’interrogation continue ; un `paid` l’emporte', () => {
+    const essai = (status: string) => issueDuRetour({ lien: LIEN, serveur: { status, attempt_failed: true }, erreur: null, indice: 'success' });
+    expect(essai('pending')).toEqual({ issue: 'echec', terminale: false });
+    expect(essai('paid')).toEqual({ issue: 'confirme', terminale: true });
+  });
+
   it('TCK-608 — statut serveur cancelled sans drapeau : « annulée », définitif, jamais un échec à réessayer', () => {
     for (const indice of INDICES) expect(decider('cancelled', indice)).toEqual({ issue: 'annulee', terminale: true });
   });
 
-  it('remboursement : `refund_pending` l’emporte sur `paid` comme sur `cancelled` ; `refunded` aussi', () => {
+  it('remboursement : `refund_pending` l’emporte sur `paid`, `cancelled` et `refunded`', () => {
     expect(issueDuRetour({ lien: LIEN, serveur: { status: 'paid', refund_pending: true }, erreur: null, indice: 'success' }).issue).toBe('rembourse');
     expect(issueDuRetour({ lien: LIEN, serveur: { status: 'cancelled', refund_pending: true }, erreur: null, indice: null }).issue).toBe('rembourse');
-    expect(decider('refunded', 'success')).toEqual({ issue: 'rembourse', terminale: true });
+    // TCK-3691 — un doublon peut rester à rendre sur un paiement déjà remboursé.
+    expect(issueDuRetour({ lien: LIEN, serveur: { status: 'refunded', refund_pending: true }, erreur: null, indice: null }).issue).toBe('rembourse');
+  });
+
+  it('TCK-3691 — `refunded` sans remboursement en attente : l’argent est rendu, définitif, quel que soit l’indice', () => {
+    for (const indice of INDICES) expect(decider('refunded', indice)).toEqual({ issue: 'dejaRembourse', terminale: true });
   });
 
   it.each([404, 403])('paiement introuvable ou d’un autre (%i) : lien invalide, sans relance — même avec `status=success`', (code) => {

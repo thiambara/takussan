@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { ChevronRight } from 'lucide-react';
 
 import { bornesDuMois, largeursDeLaBarre, type LoyersDuMois as Loyers } from '@/lib/accueil/loyers-du-mois';
+import { direLeChiffre } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { cn } from '@/lib/utils';
 
@@ -63,7 +64,7 @@ export function LoyersDuMois({ loyers, jour, className }: { readonly loyers: Loy
             <span className="size-2 rounded-full bg-success" aria-hidden="true" />
             {t('recus')}
           </span>
-          <span className="font-semibold tabular-nums">{f.montantAbrege(loyers.montantRecu, 'XOF')}</span>
+          <span className="font-semibold tabular-nums">{direLeChiffre(loyers.montantRecu, loyers.montantsRecus, f.montantAbrege)}</span>
         </p>
         {segments ? (
           <>
@@ -73,7 +74,7 @@ export function LoyersDuMois({ loyers, jour, className }: { readonly loyers: Loy
                 {t('enRetard', { n: segments.enRetard.n })}
               </span>
               {segments.enRetard.montant !== null ? (
-                <span className="font-semibold tabular-nums text-destructive">{f.montantAbrege(segments.enRetard.montant, 'XOF')}</span>
+                <span className="font-semibold tabular-nums text-destructive">{direLeChiffre(segments.enRetard.montant, segments.enRetard.montants, f.montantAbrege)}</span>
               ) : null}
             </p>
             <p>
@@ -81,7 +82,7 @@ export function LoyersDuMois({ loyers, jour, className }: { readonly loyers: Loy
                 <span className="size-2 rounded-full bg-border" aria-hidden="true" />
                 {t('aVenir', { n: segments.aVenir.n })}
               </span>
-              {segments.aVenir.montant !== null ? <span className="font-semibold tabular-nums">{f.montantAbrege(segments.aVenir.montant, 'XOF')}</span> : null}
+              {segments.aVenir.montant !== null ? <span className="font-semibold tabular-nums">{direLeChiffre(segments.aVenir.montant, segments.aVenir.montants, f.montantAbrege)}</span> : null}
             </p>
           </>
         ) : null}
@@ -90,7 +91,7 @@ export function LoyersDuMois({ loyers, jour, className }: { readonly loyers: Loy
         <p data-slot="loyers-rembourses" className="mt-2 flex flex-wrap items-baseline gap-x-1.5 text-ui text-muted-foreground">
           <span>{t('rembourses', { n: loyers.rembourses.n })}</span>
           {loyers.rembourses.montant !== null ? (
-            <span className="font-semibold tabular-nums text-foreground">{f.montantAbrege(loyers.rembourses.montant, 'XOF')}</span>
+            <span className="font-semibold tabular-nums text-foreground">{direLeChiffre(loyers.rembourses.montant, loyers.rembourses.montants, f.montantAbrege)}</span>
           ) : null}
         </p>
       ) : null}

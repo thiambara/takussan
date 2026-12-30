@@ -29,7 +29,7 @@ vi.mock('next/navigation', async () => (await import('@/test/navigation-url')).m
 const { navigationDeTest } = await import('@/test/navigation-url');
 
 const { DUREE_URL_SIGNEE_KYC_MS, DUREE_URL_SIGNEE_MEDIA_MS } = await import('@/lib/url-signee');
-const { useDocuments, useDocumentVersions } = await import('@/lib/queries/documents');
+const { useDocuments, useDocumentVersions, useDocumentWithVersions } = await import('@/lib/queries/documents');
 const { useMaintenanceRequest } = await import('@/lib/queries/maintenance');
 const { VerificationDeLAgence } = await import('@/components/kyc/VerificationDeLAgence');
 // TCK-3084 — l'onglet KYC de la fiche d'agence vit dans `OngletKyc`, monté après la lecture de la fiche.
@@ -94,6 +94,12 @@ describe('documents et maintenance — `file_url` et `url` signés pour 30 min',
   it('les versions d’un document (`useDocumentVersions`)', () => {
     const client = monter(() => useDocumentVersions(7));
     attendRafraichissementAvant(client, ['documents', 'versions', 7], DUREE_URL_SIGNEE_MEDIA_MS);
+  });
+
+  // TCK-3150 (P260.08) — « Télécharger » et l’aperçu, sur la fiche comme au coffre de l’agence, lisent son `file_url`.
+  it('la fiche d’un document (`useDocumentWithVersions`)', () => {
+    const client = monter(() => useDocumentWithVersions(7));
+    attendRafraichissementAvant(client, ['documents', 'detail-with-versions', 7], DUREE_URL_SIGNEE_MEDIA_MS);
   });
 
   it('le détail d’une demande de maintenance et sa galerie (`useMaintenanceRequest`)', () => {

@@ -13,7 +13,9 @@ import {
   INVENTORY_ELEMENT_STATES,
   type InventoryElement,
   type InventoryElementState,
+  type Inventory,
   type InventoryRoom,
+  type InventoryRoomPhoto,
   type InventoryTemplate,
   type InventoryType,
 } from '@/types/inventory';
@@ -54,6 +56,32 @@ export function nomDuLocataire(
   tenant: { readonly full_name?: string | null; readonly first_name?: string | null; readonly last_name?: string | null } | null | undefined,
 ): string {
   return tenant?.full_name?.trim() || nomCompletDe(tenant) || '';
+}
+
+/**
+ * TCK-3812 — l'identifiant d'une pièce ou d'un élément ajoutés à l'écran : l'API le garde, et la photo prise
+ * avant l'enregistrement le porte déjà.
+ */
+export function nouvelIdentifiant(): string {
+  return globalThis.crypto.randomUUID();
+}
+
+/** La même pièce, ou le même élément : par identifiant, et par nom seulement si l'un des deux n'en a pas. */
+export function estLeMeme(a: { readonly id?: string | null; readonly nom?: string | null }, b: { readonly id?: string | null; readonly nom?: string | null }): boolean {
+  return a.id && b.id ? a.id === b.id : a.nom === b.nom;
+}
+
+/**
+ * TCK-3812 — les photos jointes d'une pièce, renommée ou non. Le groupe d'une pièce disparue (`room_id` nul)
+ * n'est à personne : une pièce neuve du même nom ne le reprend pas.
+ */
+export function photosDeLaPiece(inventory: Pick<Inventory, 'room_photos'>, room: Pick<InventoryRoom, 'id' | 'name'>): readonly InventoryRoomPhoto[] {
+  return inventory.room_photos?.find((g) => g.room_id !== null && estLeMeme({ id: g.room_id, nom: g.room_name }, { id: room.id, nom: room.name }))?.photos ?? [];
+}
+
+/** La première photo d'un élément, parmi celles de sa pièce. */
+export function photoDeLElement(photos: readonly InventoryRoomPhoto[], element: Pick<InventoryElement, 'id' | 'label'>): InventoryRoomPhoto | undefined {
+  return photos.find((p) => Boolean(p.element_label) && estLeMeme({ id: p.element_id, nom: p.element_label }, { id: element.id, nom: element.label }));
 }
 
 /** L'index de la pièce où reprendre : la première non terminée, ou la longueur quand tout est fait. */
@@ -103,15 +131,18 @@ export function totalDesRetenues(rooms: readonly InventoryRoom[]): number {
  */
 export function piecesPourLeServeur(rooms: readonly InventoryRoom[], type: InventoryType = 'move_out'): InventoryRoom[] {
   return rooms.map((r) => ({
+    ...(r.id ? { id: r.id } : {}),
     name: r.name,
     condition: r.condition,
     ...(r.completed !== undefined ? { completed: r.completed } : {}),
     notes: r.notes ?? null,
-    elements: (r.elements ?? []).map((e) =>
-      type === 'move_out'
-        ? { label: e.label, state: e.state, notes: e.notes ?? null, retention_amount: montant(e.retention_amount), retention_reason: e.retention_reason ?? null }
-        : { label: e.label, state: e.state, notes: e.notes ?? null },
-    ),
+    elements: (r.elements ?? []).map((e) => ({
+      ...(e.id ? { id: e.id } : {}),
+      label: e.label,
+      state: e.state,
+      notes: e.notes ?? null,
+      ...(type === 'move_out' ? { retention_amount: montant(e.retention_amount), retention_reason: e.retention_reason ?? null } : {}),
+    })),
   }));
 }
 

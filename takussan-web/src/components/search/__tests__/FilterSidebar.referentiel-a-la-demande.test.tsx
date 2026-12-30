@@ -1,7 +1,8 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { render, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+import { simulerLaFenetre } from '@/test/fenetre-simulee';
 import { withIntl } from '@/test/intl';
 import { FilterSidebar } from '../FilterSidebar';
 
@@ -26,18 +27,7 @@ function espionner() {
   return chemins;
 }
 
-function largeur(estLarge: boolean) {
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: query.includes('min-width: 1024px') ? estLarge : false,
-    media: query,
-    onchange: null,
-    addListener: () => {},
-    removeListener: () => {},
-    addEventListener: () => {},
-    removeEventListener: () => {},
-    dispatchEvent: () => false,
-  }));
-}
+const largeur = (px: number, police = 16) => onTestFinished(simulerLaFenetre(px, { police }));
 
 function monter(open: boolean) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -72,8 +62,12 @@ afterEach(() => {
 });
 
 describe('<FilterSidebar> — le référentiel se charge quand le panneau est visible', () => {
-  it('sous `lg`, tiroir fermé : rien n’est demandé', async () => {
-    largeur(false);
+  // P338.04 (TCK-3930) — à 24 px de police, `lg` commence à 1536 px : à 1440, le rail est encore masqué.
+  it.each([
+    [390, 16],
+    [1440, 24],
+  ])('sous `lg` (%i px, police %i), tiroir fermé : rien n’est demandé', async (px, police) => {
+    largeur(px, police);
     const chemins = espionner();
     monter(false);
 
@@ -83,7 +77,7 @@ describe('<FilterSidebar> — le référentiel se charge quand le panneau est vi
   });
 
   it('sous `lg`, à la première ouverture du tiroir : les trois listes', async () => {
-    largeur(false);
+    largeur(390);
     const chemins = espionner();
     const rerendre = monter(false);
 
@@ -92,7 +86,7 @@ describe('<FilterSidebar> — le référentiel se charge quand le panneau est vi
   });
 
   it('dès `lg`, le rail est visible : les trois listes au montage', async () => {
-    largeur(true);
+    largeur(1366);
     const chemins = espionner();
     monter(false);
 

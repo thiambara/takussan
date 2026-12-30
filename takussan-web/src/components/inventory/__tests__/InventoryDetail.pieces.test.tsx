@@ -19,7 +19,7 @@ import type { Inventory } from '@/types/inventory';
 
 const { etat, upload, remove } = vi.hoisted(() => ({
   etat: { inventory: null as Inventory | null },
-  upload: { mutateAsync: vi.fn(), isPending: false, isError: false },
+  upload: { mutateAsync: vi.fn(), relire: vi.fn(), isPending: false, isError: false },
   remove: { mutateAsync: vi.fn(), isPending: false, isError: false },
 }));
 
@@ -285,5 +285,18 @@ describe('<InventoryDetail> — un brouillon que l’API ne laisse pas modifier'
 
     expect(screen.getByRole('button', { name: 'Soumettre pour signature' })).toBeInTheDocument();
     expect(piece('Salon').querySelector('label')).not.toBeNull();
+  });
+
+  it('TCK-4064 — « Voir le bien » disparaît quand sa page publique ne s’ouvre pas', () => {
+    const bien = { id: 2, title: 'Villa Ngor', slug: 'villa-ngor' };
+    etat.inventory = etatDesLieux({ property: { ...bien, has_public_page: true } });
+    const { unmount } = render(withIntl(<InventoryDetail id={7} />));
+    expect(screen.getByRole('link', { name: 'Voir le bien' })).toHaveAttribute('href', '/properties/villa-ngor');
+    unmount();
+
+    etat.inventory = etatDesLieux({ property: { ...bien, has_public_page: false } });
+    render(withIntl(<InventoryDetail id={7} />));
+    expect(screen.queryByRole('link', { name: 'Voir le bien' })).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Villa Ngor' })).toBeInTheDocument();
   });
 });

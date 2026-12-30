@@ -5,6 +5,7 @@ import type {
   SpatieQueryParams,
 } from '@/types/api';
 import { cheminApi, requete } from '@/lib/chemin-api';
+import type { AvecAutresDevises } from '@/lib/format/par-devise';
 
 /**
  * TCK-256 — owners query layer.
@@ -83,6 +84,10 @@ export type OwnerProfileSummary = {
   readonly contact_email?: string | null;
   readonly remaining_to_pay?: number | null;
   readonly collected_this_month?: number | null;
+  /** P328.03 — la devise de ces deux montants, celle de l'agence ; `null` pour qui ne lit pas le relevé. */
+  readonly currency?: string | null;
+  /** P268.01 — les deux montants dans les autres devises que celle de l'agence. */
+  readonly other_currencies?: AvecAutresDevises<'remaining_to_pay' | 'collected_this_month'>['other_currencies'];
   readonly last_payout_at?: string | null;
   readonly user?: {
     readonly id: number;
@@ -171,6 +176,9 @@ export interface ResumeDuCarnet {
   readonly owners: number;
   readonly properties: number;
   readonly remaining_to_pay: number | null;
+  /** P328.03 — la devise de `remaining_to_pay`, celle de l'agence ; `null` avec lui. */
+  readonly currency?: string | null;
+  readonly other_currencies?: AvecAutresDevises<'remaining_to_pay'>['other_currencies'];
   readonly with_remaining: number | null;
   readonly invitations: number;
 }
@@ -236,6 +244,7 @@ export interface OwnerMonthFigures {
   readonly collections_count?: number;
   readonly remaining_to_pay: number;
   readonly from_snapshot: boolean;
+  readonly other_currencies?: AvecAutresDevises<'collected' | 'commission' | 'fees' | 'net' | 'paid_out' | 'remaining_to_pay'>['other_currencies'];
 }
 
 /**
@@ -243,7 +252,7 @@ export interface OwnerMonthFigures {
  * bailleur, toutes périodes confondues, arrêté à `as_of` (date de Dakar). Il ne dépend pas de `period`,
  * et peut être négatif (trop versé). `null` pour qui ne lit pas le relevé.
  */
-export interface OwnerBalance {
+export interface OwnerBalance extends AvecAutresDevises<'remaining_to_pay'> {
   readonly remaining_to_pay: number;
   readonly as_of: string;
 }
@@ -258,6 +267,8 @@ export interface OwnerMandate {
   readonly ends_on: string | null;
   readonly payout_method: string | null;
   readonly payout_day: number | null;
+  /** TCK-3865 — le jour qui s'applique : celui du mandat, sinon celui de l'agence. `payout_day` reste la valeur propre au mandat. */
+  readonly payout_rule?: { readonly day: number | null; readonly source: 'mandate' | 'agency' | null };
   readonly referent: {
     readonly id: number;
     readonly first_name: string | null;
@@ -308,12 +319,18 @@ export interface OwnerProfileDetail {
     readonly payment_method: string | null;
   } | null;
   readonly next_payout: unknown;
+  /** P328.07 — la devise de l'agence, celle du plafond ; `figures` peut manquer. */
+  readonly currency?: string | null;
   readonly works_approval_threshold: number | null;
   /** TCK-2909 / TCK-2910 — les termes du mandat (dates en jours calendaires `Y-m-d`). */
   readonly mandate?: OwnerMandate;
   /** TCK-2909 / TCK-2910 — la dernière pièce « mandat de gestion » déposée sur le profil ; `null` sans elle. */
   readonly mandate_document?: OwnerMandateDocument | null;
   readonly agency_commission_rate: number | null;
+  /** TCK-3867 — l'appelant écrit le taux de l'agence : la fiche mène au réglage quand il manque. */
+  readonly can_edit_commission_rate?: boolean;
+  /** TCK-3954 — le geste d'accès offert (suspendre, réactiver) prend aussi son accès à l'équipe. */
+  readonly suspension_includes_staff_access?: boolean;
   readonly lease_commission_rates: readonly number[];
   /** TCK-2641 — les masques seulement (ADR-0044 § 1) ; la valeur passe par {@link fetchOwnerSensitive}. */
   readonly rib_masked: string | null;

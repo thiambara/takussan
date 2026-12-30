@@ -2,6 +2,7 @@
 
 namespace App\Services\Messaging;
 
+use App\Events\Maintenance\MaintenanceStatusChanged;
 use LogicException;
 
 /**
@@ -32,14 +33,20 @@ final class CodesDuFil
      */
     private const DONNEES_INTERVENTION = ['status', 'from', 'provider_name', 'actor_name'];
 
+    /** TCK-4048 — le prestataire part : le passage à venir qui tombe avec lui (un instant), que le fil avait annoncé. */
+    private const DONNEES_DU_DEPART = [...self::DONNEES_INTERVENTION, MaintenanceStatusChanged::PREVIOUS_SCHEDULED_AT];
+
     /** TCK-2967 — ce qu'un loyer attend du locataire (payer) : clos par le paiement et par son reçu. */
     private const LOYER_ATTENDU = ['lease_payment.due_soon', 'lease_payment.overdue', 'lease_payment.reminded'];
 
     /** TCK-2967 — un devis qui attend sa décision : clos quand il est approuvé ou refusé. */
-    private const DEVIS_EN_ATTENTE = ['maintenance.quote_submitted', 'maintenance.quote_awaiting_owner'];
+    private const DEVIS_EN_ATTENTE = ['maintenance.quote_submitted', 'maintenance.quote_awaiting_owner', 'maintenance.quote_reopened'];
+
+    /** Le locataire propose d'autres créneaux : attendu jusqu'à ce qu'une date soit posée (TCK-4052). */
+    public const SLOT_REQUESTED = 'maintenance.slot_requested';
 
     /** TCK-2967 — tout geste attendu d'une intervention, clos quand le travail est fait, confirmé ou clos d'office. */
-    private const GESTES_D_INTERVENTION = ['maintenance.slot_requested', 'maintenance.quote_submitted', 'maintenance.quote_awaiting_owner'];
+    private const GESTES_D_INTERVENTION = [self::SLOT_REQUESTED, ...self::DEVIS_EN_ATTENTE];
 
     /**
      * TCK-2969 (ADR-0130 § 2) — ce qu'un engagement attend de son porteur : clos par le report, le « tenu » et
@@ -71,16 +78,18 @@ final class CodesDuFil
     private const CATALOGUE = [
         'maintenance.transition' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_INTERVENTION],
         'maintenance.assigned' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_INTERVENTION],
-        // TCK-2967 (décision du porteur) — un prestataire retiré, ou qui refuse, n'a plus de créneau à poser, et son
-        // devis n'attend plus personne : la réaffectation écrit ses propres événements.
-        'maintenance.unassigned' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_INTERVENTION, 'eteint' => self::GESTES_D_INTERVENTION],
+        // TCK-2967 — le devis d'un prestataire retiré, ou qui refuse, n'attend plus personne. TCK-4052 (ADR-0118, amendement
+        // du 2026-12-26) — la demande de créneau, elle, s'adresse aussi à l'agence : elle attend jusqu'à ce qu'une date soit posée.
+        'maintenance.unassigned' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_DU_DEPART, 'eteint' => self::DEVIS_EN_ATTENTE],
         'maintenance.accepted' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_INTERVENTION],
-        'maintenance.declined' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_INTERVENTION, 'eteint' => self::GESTES_D_INTERVENTION],
+        'maintenance.declined' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_DU_DEPART, 'eteint' => self::DEVIS_EN_ATTENTE],
         'maintenance.quote_requested' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_INTERVENTION],
         'maintenance.quote_submitted' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_INTERVENTION, 'attend' => true],
         'maintenance.quote_approved' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_INTERVENTION, 'eteint' => self::DEVIS_EN_ATTENTE],
-        'maintenance.quote_awaiting_owner' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_INTERVENTION, 'attend' => true, 'eteint' => ['maintenance.quote_submitted']],
+        'maintenance.quote_awaiting_owner' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_INTERVENTION, 'attend' => true, 'eteint' => ['maintenance.quote_submitted', 'maintenance.quote_reopened']],
         'maintenance.quote_rejected' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_INTERVENTION, 'eteint' => self::DEVIS_EN_ATTENTE],
+        // TCK-3712 — la décision reprise : le devis attend de nouveau.
+        'maintenance.quote_reopened' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_INTERVENTION, 'attend' => true],
         'maintenance.completed' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_INTERVENTION, 'eteint' => self::GESTES_D_INTERVENTION],
         'maintenance.confirmed' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_INTERVENTION, 'eteint' => self::GESTES_D_INTERVENTION],
         'maintenance.contested' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_INTERVENTION],
@@ -90,20 +99,29 @@ final class CodesDuFil
 
         // TCK-2961 (ADR-0128 § 3) — les objets parlent dans leur fil ({@see FilDeLObjet}). Des dates, des
         // codes et des identifiants : le montant d'une échéance se relit par sa projection, pour le lecteur.
-        'lease_payment.due_soon' => ['objet' => 'lease_payment', 'nature' => self::NATURE_EVENEMENT, 'data' => ['due_date'], 'attend' => true],
-        'lease_payment.overdue' => ['objet' => 'lease_payment', 'nature' => self::NATURE_EVENEMENT, 'data' => ['due_date', 'days_late'], 'attend' => true],
-        'lease_payment.reminded' => ['objet' => 'lease_payment', 'nature' => self::NATURE_EVENEMENT, 'data' => ['due_date'], 'attend' => true],
+        // TCK-4058 — `kind` : ce qu'est l'échéance quand elle n'est pas un loyer (`NotificationCode::NATURES`).
+        'lease_payment.due_soon' => ['objet' => 'lease_payment', 'nature' => self::NATURE_EVENEMENT, 'data' => ['due_date', 'kind'], 'attend' => true],
+        'lease_payment.overdue' => ['objet' => 'lease_payment', 'nature' => self::NATURE_EVENEMENT, 'data' => ['due_date', 'days_late', 'kind'], 'attend' => true],
+        'lease_payment.reminded' => ['objet' => 'lease_payment', 'nature' => self::NATURE_EVENEMENT, 'data' => ['due_date', 'kind'], 'attend' => true],
         // `method` : le CODE du moyen (`PaymentMethod`), jamais un numéro ni un nom.
-        'lease_payment.paid' => ['objet' => 'lease_payment', 'nature' => self::NATURE_EVENEMENT, 'data' => ['method'], 'eteint' => self::LOYER_ATTENDU],
+        'lease_payment.paid' => ['objet' => 'lease_payment', 'nature' => self::NATURE_EVENEMENT, 'data' => ['method', 'kind'], 'eteint' => self::LOYER_ATTENDU],
         // Un reçu ne s'émet que pour une échéance réglée.
-        'lease_payment.receipt_issued' => ['objet' => 'lease_payment', 'nature' => self::NATURE_EVENEMENT, 'data' => [], 'eteint' => self::LOYER_ATTENDU],
+        'lease_payment.receipt_issued' => ['objet' => 'lease_payment', 'nature' => self::NATURE_EVENEMENT, 'data' => ['kind'], 'eteint' => self::LOYER_ATTENDU],
+        // TCK-3743 — annulée par la sortie du bail ou son renouvellement : plus rien n'est à payer.
+        'lease_payment.cancelled' => ['objet' => 'lease_payment', 'nature' => self::NATURE_EVENEMENT, 'data' => ['due_date'], 'eteint' => self::LOYER_ATTENDU],
         'lease.notice_given' => ['objet' => 'lease', 'nature' => self::NATURE_EVENEMENT, 'data' => ['effective_date']],
+        // TCK-3747 — le préavis repris, sans date : le bail continue.
+        'lease.notice_withdrawn' => ['objet' => 'lease', 'nature' => self::NATURE_EVENEMENT, 'data' => []],
         'lease.renewed' => ['objet' => 'lease', 'nature' => self::NATURE_EVENEMENT, 'data' => ['renewed_lease_id', 'start_date']],
         'inventory.awaiting_signature' => ['objet' => 'inventory', 'nature' => self::NATURE_EVENEMENT, 'data' => ['type'], 'attend' => true],
         // TCK-2967 — une partie a signé (`party` : le CODE du rôle, `tenant` ou `landlord`) : clôt l'attente
         // de tous, et attend à son tour les parties qui doivent encore signer. Signé par tous : `signed`.
         'inventory.signed_by_party' => ['objet' => 'inventory', 'nature' => self::NATURE_EVENEMENT, 'data' => ['type', 'party'], 'attend' => true, 'eteint' => ['inventory.awaiting_signature']],
+        // TCK-3553 (ADR-0098) — revenu en brouillon : les signatures posées sont effacées, plus personne n'est attendu.
+        'inventory.returned_to_draft' => ['objet' => 'inventory', 'nature' => self::NATURE_EVENEMENT, 'data' => ['type'], 'eteint' => ['inventory.awaiting_signature', 'inventory.signed_by_party']],
         'inventory.signed' => ['objet' => 'inventory', 'nature' => self::NATURE_EVENEMENT, 'data' => ['type'], 'eteint' => ['inventory.awaiting_signature', 'inventory.signed_by_party']],
+        // TCK-3743 — contesté : il ne se signe plus. Ni l'auteur ni le motif, un texte libre.
+        'inventory.disputed' => ['objet' => 'inventory', 'nature' => self::NATURE_EVENEMENT, 'data' => ['type'], 'eteint' => ['inventory.awaiting_signature', 'inventory.signed_by_party']],
         // `slots` : le NOMBRE d'instants proposés (une valeur simple ; la liste est dans la demande de report).
         'maintenance.slot_requested' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => ['slots'], 'attend' => true],
         'maintenance.slot_set' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => ['scheduled_at'], 'eteint' => ['maintenance.slot_requested']],

@@ -60,6 +60,14 @@ const visites: DescriptionDeRessource = {
     'duration_minutes', 'feedback', 'rating', 'notes', 'metadata', 'visitor_display', 'report', 'created_at',
     // TCK-2849 — la capacité de confirmer, au détail et nommée en liste ; TCK-3005 — les gestes de la fiche.
     'can_confirm', 'abilities',
+    // TCK-3617 — l'avis au tiers d'une agence suspendue, servi quand les gestes le sont.
+    'agency_suspension',
+    // TCK-3781 — la page publique du bien s'ouvre-t-elle : à la fiche seule.
+    'property_has_public_page',
+    // TCK-3855 — bien vendu ou archivé : à la fiche seule.
+    'property_no_longer_available',
+    // TCK-4040 — la relance ouverte née de la visite : à la fiche, au lecteur du compte rendu.
+    'follow_up_task',
   ],
   inclusions: { property: ['property'], visitor: ['visitor'], agent: ['agent'], customer: ['customer'] },
   calculees: [],
@@ -70,7 +78,7 @@ const visites: DescriptionDeRessource = {
   php: 'app/Http/Resources/PropertyVisitResource.php',
   filtresPermis: [
     'property_id', 'visitor_id', 'customer_id', 'agent_id', 'type', 'status', 'scheduled_at_min', 'scheduled_at_max',
-    'unassigned', 'mine', 'to_close', 'search', 'day',
+    'unassigned', 'mine', 'as_landlord', 'to_close', 'search', 'day',
   ],
   modele: 'app/Models/PropertyVisit.php',
 };
@@ -85,16 +93,24 @@ const reservations: DescriptionDeRessource = {
   colonnes: [
     'id', 'reference_number', 'property_id', 'customer_id', 'agency_id', 'status', 'kind', 'offer_expires_at',
     'list_price_at_booking', 'total_amount', 'deposit_amount', 'currency', 'start_date', 'end_date', 'confirmed_at',
-    'cancelled_at', 'expires_at', 'cancellation_by', 'cancellation_reason', 'notes', 'guests', 'term_months',
+    'cancelled_at', 'expires_at', 'expired_at', 'cancellation_by', 'cancellation_reason', 'notes', 'guests', 'term_months',
     'renewable', 'security_deposit_months', 'security_deposit_amount', 'advance_months_at_booking',
-    'agency_fee_months_at_booking', 'financing', 'signature_within_days', 'conditions', 'source', 'created_at',
+    'agency_fee_months_at_booking', 'monthly_charges_at_booking', 'financing', 'signature_within_days', 'conditions',
+    'source', 'created_at',
   ],
   inclusions: {},
   calculees: [
     'created_by', 'recorded_by_staff', 'response_deadline', 'refund_status', 'booking_payments', 'amount_paid',
-    'property', 'customer', 'visits_on_property', 'last_visit_on_property', 'other_pending_on_property',
+    // TCK-3245 — `property_deleted` : servie dès que le bien est chargé, quoi que dise `fields[bookings]`.
+    'property', 'property_deleted', 'customer', 'visits_on_property', 'last_visit_on_property', 'other_pending_on_property',
     'property_visits_count', 'offer_rank', 'entry_amount', 'dossier', 'has_guarantor', 'guarantors',
     'declared_monthly_income_masked', 'income_to_rent_ratio', 'counter_offer', 'awaiting', 'stage_change', 'abilities',
+    // TCK-3619 — servie avec les gestes, jamais au client lui-même.
+    'customer_reach',
+    // TCK-3617 — l'avis au tiers d'une agence suspendue : à la fiche seule.
+    'agency_suspension',
+    // TCK-3781 — la page publique du bien s'ouvre-t-elle : à la fiche seule.
+    'property_has_public_page',
   ],
   idToujours: false,
   // Ce que `show` charge est déjà dans `calculees`.
@@ -115,10 +131,10 @@ const baux: DescriptionDeRessource = {
     'id', 'reference_number', 'property_id', 'landlord_id', 'tenant_id', 'agency_id', 'agent_id', 'booking_id',
     'renewed_from_lease_id', 'type', 'status', 'start_date', 'end_date', 'renewal_date', 'monthly_rent',
     'monthly_charges', 'sale_price', 'currency', 'deposit_amount', 'deposit_refunded_amount', 'deposit_refunded_at',
-    'deposit_refund_reason', 'commission_rate', 'commission_amount', 'payment_frequency', 'payment_day',
+    'deposit_refund_reason', 'deposit_retained_amount', 'commission_rate', 'commission_amount', 'payment_frequency', 'payment_day',
     'late_fee_percent', 'late_fee_grace_days', 'signed_at', 'terminated_at', 'early_termination_requested_at',
     'early_termination_requested_by', 'early_termination_effective_date', 'early_termination_penalty_amount',
-    'early_termination_reason', 'early_termination_invoice_id', 'notice_period_days', 'contract_sha256',
+    'early_termination_penalty_waived_at', 'early_termination_reason', 'early_termination_invoice_id', 'notice_period_days', 'contract_sha256',
     'signature_requested_at', 'created_at',
   ],
   inclusions: {
@@ -130,16 +146,22 @@ const baux: DescriptionDeRessource = {
     renewals: ['renewals'],
     renewalsCount: ['renewals_count'],
     attention: ['attention'],
-    due_summary: ['next_due', 'overdue_count', 'overdue_amount', 'next_due_notice_date'],
+    due_summary: ['next_due', 'overdue_count', 'overdue_amount', 'late_fees_outstanding_amount', 'next_due_notice_date'],
     maintenance_summary: ['maintenance_summary'],
     // `LeaseController::calculsDeLaFiche` : le nom d'inclusion n'est pas celui de la clé.
     documentsCount: ['documents_count'],
     historyCount: ['history_count'],
   },
+  // `terms`, `special_conditions` (TCK-3552) : au détail seul, quoi que dise `fields[leases]`.
   // `signatures` : la fiche les charge quoi qu'on demande, la liste ne sait pas les inclure (`Lease::$requestLoadable`).
   calculees: [
-    'signatures', 'early_termination_penalty_months', 'can_sign_as', 'can_request_signature', 'can_activate_on_paper', 'abilities',
+    'signatures', 'early_termination_requested_by_party', 'early_termination_penalty_months', 'early_termination_penalty_applies', 'can_sign_as', 'can_request_signature', 'can_activate_on_paper', 'conclusion_refusal', 'abilities',
     'origin_booking', 'has_inventory', 'rent_review_cap_pct', 'next_revision_date',
+    'terms', 'special_conditions',
+    // TCK-3617 — l'avis au tiers d'une agence suspendue : servi au lecteur, comme `abilities`.
+    'agency_suspension',
+    // ADR-0152 (TCK-3756, TCK-3758, TCK-3766) — le bail repris : déclaration, question à poser, bienvenue, mois sans loyer.
+    'settlement', 'settlement_question', 'tenant_already_housed', 'sale_settlement', 'missing_rent_months',
   ],
   idToujours: false,
   // `LeaseController::show` : `load(['property.address', 'signatures.signer', …])`.
@@ -148,7 +170,7 @@ const baux: DescriptionDeRessource = {
   filtresPermis: [
     'id', 'property_id', 'landlord_id', 'tenant_id', 'agency_id', 'agent_id', 'type', 'status', 'currency',
     'payment_frequency', 'renewed_from_lease_id', 'monthly_rent_min', 'monthly_rent_max', 'a_traiter', 'motif',
-    'onboarding_pending', 'search',
+    'onboarding_pending', 'search', 'as_landlord',
   ],
   modele: 'app/Models/Lease.php',
 };

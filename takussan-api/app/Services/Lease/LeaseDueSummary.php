@@ -18,8 +18,9 @@ use Illuminate\Support\Collection;
  * - `overdue_count` / `overdue_amount` : celles en retard, à la règle de l'historique et de la
  *   balance âgée ({@see OverdueInstalment::daysLate()} — échue avant aujourd'hui, heure de Dakar),
  *   comptées au RESTE DÛ. C'est ce que la fiche recomptait sur `is_overdue` (`LeaseDetail.tsx`) ;
+ * - `late_fees_outstanding_amount` (TCK-4073) : les pénalités de retard restant dues, comptées à part ;
  * - `next_due` : la prochaine à venir (échéance aujourd'hui ou plus tard, reste dû > 0) —
- *   `{due_date, amount, status}`, `amount` au reste dû ; `null` s'il n'y en a pas ;
+ *   `{due_date, amount, status, payment_type}`, `amount` au reste dû ; `null` s'il n'y en a pas ;
  * - `next_due_notice_date` (TCK-2915) : la date du prochain avis d'échéance (le rappel J-3), lue par
  *   {@see NextDueNotice} — une requête de plus pour la page ; `null` si aucun avis n'attend.
  */
@@ -39,6 +40,13 @@ final class LeaseDueSummary
             ->orderBy('lease_payments.id')
             ->get()
             ->groupBy('lease_id');
+        // TCK-4073 — les pénalités restant dues, y compris sur un loyer payé : sans elles, la salle du bail disait « à jour ».
+        $lateFees = CollectedPayments::lateFeesOutstanding()
+            ->whereIn('lease_payments.lease_id', $leases->map(fn (Lease $l) => $l->getKey())->all())
+            ->toBase()
+            ->selectRaw('lease_payments.lease_id, SUM('.CollectedPayments::LATE_FEE_OUTSTANDING_SQL.') AS total')
+            ->groupBy('lease_payments.lease_id')
+            ->pluck('total', 'lease_id');
         // TCK-2915 — la date du prochain avis d'échéance, une requête pour la page.
         $notices = NextDueNotice::forLeases($leases->map(fn (Lease $l) => (int) $l->getKey())->values()->all());
 
@@ -54,9 +62,11 @@ final class LeaseDueSummary
                     'due_date' => CarbonImmutable::parse($next->due_date),
                     'amount' => round((float) $next->remaining_amount, 2),
                     'status' => $next->status->value,
+                    'payment_type' => $next->payment_type?->value,
                 ],
                 'overdue_count' => $overdue->count(),
                 'overdue_amount' => round((float) $overdue->sum(fn (LeasePayment $p) => (float) $p->remaining_amount), 2),
+                'late_fees_outstanding_amount' => round((float) ($lateFees[$lease->getKey()] ?? 0), 2),
                 'next_due_notice_date' => isset($notices[$lease->getKey()]) ? CarbonImmutable::parse($notices[$lease->getKey()]) : null,
             ]);
         }

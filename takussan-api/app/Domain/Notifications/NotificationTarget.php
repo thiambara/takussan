@@ -36,6 +36,8 @@ final class NotificationTarget
     public const PATHS = [
         'lease' => '/app/leases/{id}',
         'payments' => '/app/payments',
+        // TCK-3740 (P320.01) — la fiche d'UNE facture, ouverte sur la page des paiements de son lecteur.
+        'invoice' => '/app/payments?invoice={id}',
         // TCK-1467 (P161.01) — l'onglet des reversements, où leur émetteur non admin les a programmés :
         // `finances` est fermée à qui n'est pas admin de l'agence.
         'payouts' => '/app/payments?tab=payouts',
@@ -44,6 +46,8 @@ final class NotificationTarget
         'payout_approvals' => '/app/payments?tab=approvals',
         // TCK-2270 (P224.01) — l'onglet des factures d'intervention, où se trouve la facture gardée.
         'service_provider_bills' => '/app/payments?tab=bills',
+        // TCK-3706 (P314.01) — la semaine du prestataire, où sa facture rejetée se corrige et se renvoie.
+        'provider_bills' => '/app/maintenance',
         // TCK-2661 — le relevé des commissions, où le bénéficiaire lit sa ligne payée.
         'commissions' => '/app/commissions',
         'booking' => '/app/bookings/{id}',
@@ -53,6 +57,8 @@ final class NotificationTarget
         'conversation' => '/app/messages?conversation={id}',
         // TCK-590 — la boîte « Demandes », ouverte sur la demande.
         'lead' => '/app/leads?lead={id}',
+        // TCK-4085 — une fiche client.
+        'customer' => '/app/customers/{id}',
         'agency_kyc' => '/app/agency/kyc',
         'kyc_review' => '/super-admin/kyc',
         // TCK-2704 — la revue d'une demande de passage en agence professionnelle, par le super-admin.
@@ -60,6 +66,13 @@ final class NotificationTarget
         'finances' => '/app/agency/finances',
         // TCK-2320 (P39.07) — les reversements de la plateforme à l'agence (`agency.update_billing`).
         'agency_billing' => '/app/agency/billing',
+        // TCK-3908 — la fiche d'un compte dans la console : l'effacement décidé que la personne conteste.
+        'platform_user' => '/super-admin/users/{id}',
+        // TCK-3455 — les reversements de la plateforme aux agences, côté console (étape « À approuver »).
+        'platform_payouts' => '/super-admin/payouts',
+        // P352.01 — un trop-payé encaissé par la plateforme, à rendre ; et l'agence sans personnel qui en doit un.
+        'platform_payments' => '/super-admin/payments?motif=duplicate_refund',
+        'platform_agency' => '/super-admin/agencies/{id}',
         'team' => '/app/agency/team',
         // TCK-2609 — le carnet des bailleurs et celui des prestataires, où l'invitant renvoie une
         // invitation de leur rôle (`OwnersList`, `ServiceProvidersList`).

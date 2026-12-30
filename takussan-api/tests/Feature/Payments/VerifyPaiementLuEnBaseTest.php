@@ -17,7 +17,7 @@ use Tests\Support\LeaseDueFixture;
 use Tests\TestCase;
 
 /**
- * TCK-2650 — `GET /api/{paymentType}/{paymentId}/verify` rend le paiement LU EN BASE (`data.payment`) :
+ * TCK-2650 — `POST /api/{paymentType}/{paymentId}/verify` rend le paiement LU EN BASE (`data.payment`) :
  * la page de retour ne croit plus l'adresse (P1 de l'audit). Le montant de la ligne, la devise, la
  * nature, la référence, le fournisseur (code), la date de paiement ; le bail et sa période pour une
  * échéance de loyer seulement. Le statut serveur reste `data.status`, à côté (le front le lit là).
@@ -42,7 +42,7 @@ class VerifyPaiementLuEnBaseTest extends TestCase
         Sanctum::actingAs($ctx['tenant']);
         $this->postJson("/api/lease-payments/{$ctx['payment']->id}/initiate", ['provider' => 'wave'])->assertOk();
 
-        $this->getJson("/api/lease-payments/{$ctx['payment']->id}/verify")
+        $this->postJson("/api/lease-payments/{$ctx['payment']->id}/verify")
             ->assertOk()
             ->assertJsonPath('data.status', PaymentStatus::Late->value)
             ->assertJsonPath('data.payment', [
@@ -63,7 +63,7 @@ class VerifyPaiementLuEnBaseTest extends TestCase
             ]);
 
         $spy->reglerALaVerification();
-        $reponse = $this->getJson("/api/lease-payments/{$ctx['payment']->id}/verify")->assertOk()
+        $reponse = $this->postJson("/api/lease-payments/{$ctx['payment']->id}/verify")->assertOk()
             ->assertJsonPath('data.status', PaymentStatus::Paid->value)
             ->assertJsonMissingPath('data.payment.status');
 
@@ -81,7 +81,7 @@ class VerifyPaiementLuEnBaseTest extends TestCase
         Sanctum::actingAs($ctx['tenant']);
         $this->postJson("/api/lease-payments/{$ctx['payment']->id}/initiate", ['provider' => 'wave'])->assertOk();
 
-        $this->getJson("/api/lease-payments/{$ctx['payment']->id}/verify")
+        $this->postJson("/api/lease-payments/{$ctx['payment']->id}/verify")
             ->assertOk()
             ->assertJsonPath('data.payment.amount', 150000)
             ->assertJsonPath('data.payment.checkout_amount', 150000)
@@ -93,7 +93,7 @@ class VerifyPaiementLuEnBaseTest extends TestCase
         $ctx = $this->leaseDue();
         Sanctum::actingAs($ctx['tenant']);
 
-        $this->getJson("/api/lease-payments/{$ctx['payment']->id}/verify")
+        $this->postJson("/api/lease-payments/{$ctx['payment']->id}/verify")
             ->assertOk()
             ->assertJsonPath('data.payment.amount', 150000)
             ->assertJsonPath('data.payment.checkout_amount', null)
@@ -106,7 +106,7 @@ class VerifyPaiementLuEnBaseTest extends TestCase
         $ctx = $this->leaseDue(payment: ['metadata' => ['gateway' => ['provider' => '<script>']]]);
         Sanctum::actingAs($ctx['tenant']);
 
-        $this->getJson("/api/lease-payments/{$ctx['payment']->id}/verify")
+        $this->postJson("/api/lease-payments/{$ctx['payment']->id}/verify")
             ->assertOk()
             ->assertJsonPath('data.payment.provider', null);
     }
@@ -121,7 +121,7 @@ class VerifyPaiementLuEnBaseTest extends TestCase
         $ctx['lease']->tenant->forceFill(['phone' => self::TELEPHONE_DU_PAYEUR, 'email' => 'awa.payeuse@example.test'])->save();
         Sanctum::actingAs($ctx['tenant']);
 
-        $reponse = $this->getJson("/api/lease-payments/{$ctx['payment']->id}/verify")
+        $reponse = $this->postJson("/api/lease-payments/{$ctx['payment']->id}/verify")
             ->assertOk()
             ->assertJsonPath('data.payment.provider', 'wave')
             ->assertJsonMissingPath('data.payment.phone')
@@ -143,7 +143,7 @@ class VerifyPaiementLuEnBaseTest extends TestCase
         $ctx = $this->leaseDue();
         Sanctum::actingAs(User::factory()->create());
 
-        $this->getJson("/api/lease-payments/{$ctx['payment']->id}/verify")->assertForbidden()
+        $this->postJson("/api/lease-payments/{$ctx['payment']->id}/verify")->assertForbidden()
             ->assertJsonMissingPath('data.payment')
             ->assertJsonMissingPath('data');
     }
@@ -153,7 +153,7 @@ class VerifyPaiementLuEnBaseTest extends TestCase
         $ctx = $this->leaseDue();
         Sanctum::actingAs($ctx['tenant']);
 
-        $this->getJson('/api/lease-payments/999999999/verify')->assertNotFound()->assertJsonMissingPath('data');
+        $this->postJson('/api/lease-payments/999999999/verify')->assertNotFound()->assertJsonMissingPath('data');
     }
 
     public function test_un_acompte_de_reservation_ne_porte_aucun_champ_de_bail(): void
@@ -176,7 +176,7 @@ class VerifyPaiementLuEnBaseTest extends TestCase
         ]);
         Sanctum::actingAs($client);
 
-        $this->getJson("/api/booking-payments/{$acompte->id}/verify")
+        $this->postJson("/api/booking-payments/{$acompte->id}/verify")
             ->assertOk()
             ->assertJsonPath('data.status', PaymentStatus::Pending->value)
             ->assertJsonPath('data.payment.amount', 50000)
@@ -188,7 +188,7 @@ class VerifyPaiementLuEnBaseTest extends TestCase
 
         // Le locataire du bail n'est pas le client de cette réservation.
         Sanctum::actingAs($ctx['tenant']);
-        $this->getJson("/api/booking-payments/{$acompte->id}/verify")->assertForbidden();
+        $this->postJson("/api/booking-payments/{$acompte->id}/verify")->assertForbidden();
     }
 
     public function test_une_facture_ne_porte_aucun_champ_de_bail(): void
@@ -201,7 +201,7 @@ class VerifyPaiementLuEnBaseTest extends TestCase
         ]);
         Sanctum::actingAs($ctx['agent']);
 
-        $this->getJson("/api/invoices/{$facture->id}/verify")
+        $this->postJson("/api/invoices/{$facture->id}/verify")
             ->assertOk()
             ->assertJsonPath('data.payment.amount', 25000)
             ->assertJsonPath('data.payment.payment_type', null)

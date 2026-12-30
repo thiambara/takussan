@@ -54,13 +54,13 @@ class DocumentResource extends BaseResource
         // Vérification de 416274da0 (r1, r2) — `abilities` se juge sur la ligne entière, quels que soient
         // les `fields[documents]` : le porteur (ses deux clés), l'auteur et le drapeau interne.
         DocumentVisibility::completerLesColonnes($documents, ['documentable_type', 'documentable_id', ...DocumentVisibility::COLONNES_DU_JUGEMENT]);
-        $documents->loadMissing('documentable');
+        Document::chargerLesPorteurs($documents);
 
         return MembershipCapabilityResolver::primed(
             [$request->user()->id],
-            $documents->map(fn (Document $document) => $document->documentable instanceof Agency
-                ? $document->documentable->id
-                : ($document->documentable?->agency_id ?? null)),
+            $documents->map(fn (Document $document) => $document->porteur() instanceof Agency
+                ? $document->porteur()->id
+                : ($document->porteur()?->agency_id ?? null)),
             fn () => self::collection($paginator)->toArray($request),
         );
     }
@@ -175,7 +175,7 @@ class DocumentResource extends BaseResource
             // P189.01 (TCK-1867) — les gestes que `DocumentPolicy` accorde à l'appelant : la fiche et
             // la bibliothèque n'ouvrent plus « Nouvelle version », « Restaurer », « Partager » et
             // « Supprimer » par la seule identité du téléverseur (le bailleur suspendu les perd, TCK-587).
-            'abilities' => $this->when($request->user() !== null, fn (): array => [
+            'abilities' => $this->when($request->user() !== null, fn (): array => $this->droits([
                 'update' => $request->user()->can('update', $this->resource),
                 'share' => $partage = $request->user()->can('share', $this->resource),
                 'delete' => $request->user()->can('delete', $this->resource),
@@ -189,9 +189,9 @@ class DocumentResource extends BaseResource
                 // visible du sujet : la seule bascule y serait refusée (TCK-2759 r1, DocumentVisibility::basculeOfferte).
                 'set_visibility' => $this->documentable_type === Customer::class
                     && $request->user()->can('setVisibility', $this->resource)
-                    && $this->documentable instanceof Customer
-                    && DocumentVisibility::basculeOfferte($this->resource, $this->documentable),
-            ]),
+                    && $this->porteur() instanceof Customer
+                    && DocumentVisibility::basculeOfferte($this->resource, $this->porteur()),
+            ])),
         ];
     }
 }

@@ -5,18 +5,26 @@ namespace App\Http\Resources;
 use App\Http\Controllers\Api\LeaseController;
 use App\Http\Resources\Bases\BaseResource;
 use App\Models\Booking;
+use App\Models\Enums\LeaseType;
 use App\Models\Inventory;
 use App\Models\Lease;
 use App\Models\LeaseSignature;
 use App\Models\User;
+use App\Services\Booking\AvisAuClientSansCompte;
 use App\Services\Lease\EarlyTerminationService;
 use App\Services\Lease\GestesDuBail;
 use App\Services\Lease\LandlordSignatory;
+use App\Services\Lease\LeaseDefaults;
 use App\Services\Lease\LeaseSignatureService;
+use App\Services\Lease\LoyersManquants;
+use App\Services\Lease\PartieDeLaRupture;
+use App\Services\Lease\PrixDeVente;
 use App\Services\Lease\RentReviewSchedule;
 use App\Services\Lease\RentReviewService;
+use App\Services\Lease\RepriseDuBail;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\MissingValue;
+use Illuminate\Support\Arr;
 
 class LeaseResource extends BaseResource
 {
@@ -102,6 +110,7 @@ class LeaseResource extends BaseResource
             'currency' => $this->currency?->value,
             'deposit_amount' => $this->deposit_amount !== null ? (float) $this->deposit_amount : null,
             'deposit_refunded_amount' => $this->deposit_refunded_amount !== null ? (float) $this->deposit_refunded_amount : null,
+            'deposit_retained_amount' => $this->deposit_retained_amount !== null ? (float) $this->deposit_retained_amount : null,
             'deposit_refunded_at' => $this->iso($this->deposit_refunded_at),
             'deposit_refund_reason' => $this->deposit_refund_reason,
             'commission_rate' => $this->commission_rate !== null ? (float) $this->commission_rate : null,
@@ -112,11 +121,17 @@ class LeaseResource extends BaseResource
             // manquante sortirait sérialisée (`[]`) au lieu d'être retirée. La clé est ôtée plus bas.
             'commission_amount' => $this->commission_amount !== null ? (float) $this->commission_amount : null,
             'payment_frequency' => $this->payment_frequency?->value,
-            'payment_day' => $this->payment_day,
+            // TCK-3568 (P304.06) — sur le détail, le jour et le préavis que le bail EXÉCUTE, colonnes vides
+            // comprises ; une liste rend les colonnes : ses champs choisis peuvent ne pas les avoir lues.
+            'payment_day' => $this->ditCeQuIlExecute() ? LeaseDefaults::jourDePaiement($this->resource) : $this->payment_day,
             // P133.04 (TCK-1381) — la pénalité de retard et son délai de grâce, que le renouvellement
             // reprend du bail d'origine : le dialogue de renouvellement les pré-remplit et les montre.
             'late_fee_percent' => $this->late_fee_percent !== null ? (float) $this->late_fee_percent : null,
             'late_fee_grace_days' => $this->late_fee_grace_days,
+            // P302.01 (TCK-3552) — les clauses générales et particulières que la fiche déplie et que le
+            // renouvellement reprend. Sur le détail seul, à qui lit déjà le contrat PDF (même règle, `view`).
+            'terms' => $this->when($this->viewer !== null, fn (): ?string => $this->terms),
+            'special_conditions' => $this->when($this->viewer !== null, fn (): ?string => $this->special_conditions),
             'signed_at' => $this->iso($this->signed_at),
             'terminated_at' => $this->iso($this->terminated_at),
             // TCK-090 — early termination workflow exposed for the dashboard
@@ -125,18 +140,27 @@ class LeaseResource extends BaseResource
             // the row, so the round-trip cost is zero.
             'early_termination_requested_at' => $this->iso($this->early_termination_requested_at),
             'early_termination_requested_by' => $this->early_termination_requested_by,
+            // TCK-3902 — la partie qui a demandé (`tenant`, `landlord`, `agency`), que le bandeau nomme : à la fiche seule.
+            'early_termination_requested_by_party' => $this->when($this->viewer !== null,
+                fn (): ?string => PartieDeLaRupture::demandeur($this->resource)),
             'early_termination_effective_date' => $this->calendarDate($this->early_termination_effective_date),
             'early_termination_penalty_amount' => $this->early_termination_penalty_amount !== null
                 ? (float) $this->early_termination_penalty_amount
                 : null,
+            'early_termination_penalty_waived_at' => $this->iso($this->early_termination_penalty_waived_at),
             'early_termination_reason' => $this->early_termination_reason,
             'early_termination_invoice_id' => $this->early_termination_invoice_id,
-            'notice_period_days' => $this->notice_period_days,
+            'notice_period_days' => $this->ditCeQuIlExecute()
+                ? app(EarlyTerminationService::class)->resolveNoticeDays($this->resource)
+                : $this->notice_period_days,
             // P98.05 — le nombre de mois que la résiliation exécutera (figé sur le bail, sinon le
             // réglage), pour l'estimation du dialogue de demande. Sur le détail seul (`forViewer`) :
             // à défaut de valeur figée, il lit le réglage de l'agence, une requête par bail.
             'early_termination_penalty_months' => $this->when($this->viewer !== null,
                 fn (): int => app(EarlyTerminationService::class)->penaltyMonthsFor($this->resource)),
+            // TCK-3863 — faux sans date de fin : l'écran dit « aucune indemnité » au lieu de ces mois.
+            'early_termination_penalty_applies' => $this->when($this->viewer !== null,
+                fn (): bool => app(EarlyTerminationService::class)->penaltyApplies($this->resource)),
             'property' => $this->whenLoaded('property', fn () => PropertyResource::make($this->property)),
             'tenant' => $this->when($this->locataire !== null && $this->locataire['inclus'], fn () => $this->tenant === null
                 ? null
@@ -165,14 +189,20 @@ class LeaseResource extends BaseResource
                     'otp_channel' => $s->otp_channel,
                 ])
                 ->all()),
-            'can_sign_as' => $this->when($this->viewer !== null, fn (): array => LeaseSignatureService::rolesFor($this->viewer, $this->resource)),
-            'can_request_signature' => $this->when($this->viewer !== null, fn (): bool => $this->viewer->can('requestSignature', $this->resource)),
+            'can_sign_as' => $this->when($this->viewer !== null, fn (): array => $this->droits(['roles' => LeaseSignatureService::rolesFor($this->viewer, $this->resource)], lecteur: $this->viewer)['roles']),
+            'can_request_signature' => $this->when($this->viewer !== null, fn (): bool => $this->droits(['oui' => GestesDuBail::bienEnPlace($this->resource) && GestesDuBail::refusDeConclure($this->resource) === null
+                && $this->viewer->can('requestSignature', $this->resource)])['oui']),
             // VERIF-596 M1 — la voie papier : gestionnaire ET signataire possible pour le bailleur.
-            'can_activate_on_paper' => $this->when($this->viewer !== null, fn (): bool => $this->viewer->can('update', $this->resource)
-                && LandlordSignatory::allows($this->viewer, $this->resource)),
+            'can_activate_on_paper' => $this->when($this->viewer !== null, fn (): bool => $this->droits(['oui' => GestesDuBail::signableSurPapier($this->resource) && GestesDuBail::refusDeConclure($this->resource) === null
+                && $this->viewer->can('update', $this->resource)
+                && LandlordSignatory::allows($this->viewer, $this->resource)])['oui']),
+            // TCK-3783 (P327.09) — ce qui empêche de conclure ce brouillon (`lease.property_closed`), dit à qui le gère.
+            'conclusion_refusal' => $this->when($this->viewer !== null && $this->viewer->can('update', $this->resource),
+                fn (): ?string => GestesDuBail::refusDeConclure($this->resource)),
             // P152.02, TCK-3011 (ADR-0139) — chaque geste que l'API accepterait maintenant pour ce lecteur,
             // policy ET état compris ({@see GestesDuBail}) : la fiche n'y ajoute plus le statut.
-            'abilities' => $this->when($this->viewer !== null, fn (): array => app(GestesDuBail::class)->pour($this->viewer, $this->resource)),
+            'abilities' => $this->when($this->viewer !== null, fn (): array => $this->droits(app(GestesDuBail::class)->pour($this->viewer, $this->resource), lecteur: $this->viewer)),
+            'agency_suspension' => $this->when($this->viewer !== null, fn (): ?array => $this->agenceSuspendue($this->viewer)),
             // TCK-2764 — la candidature d'où le bail est tiré, et son statut, pour que le dialogue
             // d'abandon propose de la fermer par son geste (`reject` si `pending`, `cancel` si
             // `confirmed`). À qui peut abandonner seulement, sur le détail (`forViewer`) ; `null` quand
@@ -196,6 +226,30 @@ class LeaseResource extends BaseResource
             // (bail terminé, vente, plafond figé à 0 %). Sur le détail seul : une requête par bail.
             'next_revision_date' => $this->when($this->viewer !== null && $this->resource instanceof Lease,
                 fn (): ?string => $this->calendarDate(RentReviewSchedule::nextRevisionDate($this->resource))),
+            // ADR-0152 (TCK-3756) — ce que l'agence a déclaré réglé avant Takussan, et la question à lui poser avant de faire
+            // signer un bail déjà commencé (`null` : rien à demander).
+            'settlement' => $this->when($this->viewer !== null, fn (): ?array => $this->settlement_declared_at === null ? null : [
+                'rent_settled_until' => $this->calendarDate($this->rent_settled_until),
+                'deposit_settled' => (bool) $this->deposit_settled,
+                'arrears_rent' => $this->arrears_rent !== null ? (float) $this->arrears_rent : null,
+                'declared_at' => $this->iso($this->settlement_declared_at),
+            ]),
+            'settlement_question' => $this->when($this->viewer !== null, fn (): ?array => RepriseDuBail::demandee($this->resource) ? [
+                'months' => RepriseDuBail::moisPossibles($this->resource),
+                'deposit' => RepriseDuBail::cautionDemandee($this->resource),
+                'declared' => RepriseDuBail::dejaDeclaree($this->resource),
+            ] : null),
+            // ADR-0152 § 7 (TCK-3766) — pas de fenêtre de bienvenue. Dérivé de trois colonnes : une liste bornée qui ne les demande
+            // pas toutes ne porte pas la clé, plutôt qu'une réponse fausse.
+            'tenant_already_housed' => $this->when(
+                Arr::has($this->resource->getAttributes(), ['start_date', 'signed_at', 'rent_settled_until']),
+                fn (): bool => RepriseDuBail::dejaDansLesLieux($this->resource),
+            ),
+            // TCK-4062 (ADR-0174) — le prix d'une vente, ce qui en est versé, ce qui reste ; `null` pour une location.
+            'sale_settlement' => $this->when($this->viewer !== null, fn (): ?array => PrixDeVente::etat($this->resource)),
+            // ADR-0152 § 5 (TCK-3758) — les mois signalés sans loyer, à qui peut les émettre.
+            'missing_rent_months' => $this->when($this->viewer !== null && $this->viewer->can('recordPayment', $this->resource),
+                fn (): array => LoyersManquants::mois($this->resource)),
             'created_at' => $this->iso($this->created_at),
         ];
 
@@ -220,6 +274,12 @@ class LeaseResource extends BaseResource
         }
 
         return $data;
+    }
+
+    /** TCK-3568 — le détail d'une location ; une vente garde ses colonnes, sans jour ni préavis prêté. */
+    private function ditCeQuIlExecute(): bool
+    {
+        return $this->viewer !== null && $this->resource instanceof Lease && $this->resource->type !== LeaseType::Sale;
     }
 
     /**
@@ -248,6 +308,7 @@ class LeaseResource extends BaseResource
                 : ['due_date' => $this->calendarDate($due['next_due']['due_date'])] + $due['next_due'];
             $out['overdue_count'] = $due['overdue_count'];
             $out['overdue_amount'] = $due['overdue_amount'];
+            $out['late_fees_outstanding_amount'] = $due['late_fees_outstanding_amount'];
             // TCK-2915 — la date du prochain avis d'échéance (le rappel J-3), `null` sans avis à venir.
             $out['next_due_notice_date'] = isset($due['next_due_notice_date']) ? $this->calendarDate($due['next_due_notice_date']) : null;
         }
@@ -309,8 +370,13 @@ class LeaseResource extends BaseResource
     /** @return array{id: int, status: string|null}|null */
     private function candidatureDOrigine(): ?array
     {
-        $candidature = Booking::query()->whereKey($this->booking_id)->first(['id', 'status']);
+        $candidature = Booking::query()->with('customer')->whereKey($this->booking_id)->first(['id', 'status', 'customer_id']);
 
-        return $candidature === null ? null : ['id' => $candidature->id, 'status' => $this->enumValue($candidature->status)];
+        return $candidature === null ? null : [
+            'id' => $candidature->id,
+            'status' => $this->enumValue($candidature->status),
+            // TCK-3619 — le dialogue d'abandon ne promet au candidat que l'avis qui part.
+            'customer_reach' => AvisAuClientSansCompte::joint($candidature),
+        ];
     }
 }

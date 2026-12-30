@@ -146,4 +146,22 @@ class RadarAdvertiserRankingTest extends TestCase
         $this->assertSame('agency', $lignes[$agence->id]['pipeline']);
         $this->assertSame('do_not_contact', $lignes[$stop->id]['pipeline']);
     }
+
+    /** TCK-3662 (P312.06) — un quartier fusionné compte avec sa cible, lu d'un instantané ou d'une extraction. */
+    public function test_un_quartier_fusionne_compte_avec_sa_cible(): void
+    {
+        $fann = GeoNeighborhood::factory()->create(['name' => 'Fann']);
+        $pointE = GeoNeighborhood::factory()->create(['name' => 'Point E', 'merged_into_id' => $fann->id]);
+        $annonceur = $this->annonceur('0005');
+        foreach ([$pointE, $fann] as $quartier) {
+            $this->instantane($this->annonceCollectee(['radar_advertiser_id' => $annonceur->id]), '2026-10-01 08:00:00', '2026-10-29 08:00:00', ['geo_neighborhood_id' => $quartier->id]);
+        }
+        RadarListing::factory()->extracted(['neighborhood' => ['neighborhood_id' => $pointE->id]])->create(['radar_advertiser_id' => $annonceur->id]);
+
+        $this->agirEnOperateur(PlatformProfileLevel::Support);
+        $ligne = $this->getJson(self::ROUTE)->assertOk()->json('data.0');
+
+        $this->assertSame(1, $ligne['neighborhoods_count']);
+        $this->assertSame([['id' => $fann->id, 'name' => 'Fann', 'listings' => 3]], $ligne['top_neighborhoods']);
+    }
 }

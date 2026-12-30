@@ -1,7 +1,7 @@
 import { ApiError } from '@/lib/api';
 import { AUTH_COOKIE_NAME } from '@/lib/constants';
 import { getMe } from '@/lib/auth';
-import { IMPERSONATION_COOKIE } from '@/lib/impersonation';
+import { IMPERSONATION_COOKIE, sessionSansJeton } from '@/lib/impersonation';
 import { effacerLaSession } from '@/lib/impersonation-serveur';
 import { ACTIVE_PROFILE_COOKIE } from '@/lib/profiles';
 import { cookies } from 'next/headers';
@@ -28,6 +28,10 @@ export async function GET(): Promise<NextResponse> {
       return repli;
     }
   }
+
+  // TCK-3345 (P277.01) — session ouverte, jeton absent : ni la cible ni l'opérateur. Pas un 401, que `refreshUser`
+  // lit comme la mort de la session et fait suivre d'une déconnexion.
+  if (sessionSansJeton(cookieStore)) return NextResponse.json(null, { status: 409 });
 
   return reponseOperateur(token, cookieStore.get(ACTIVE_PROFILE_COOKIE)?.value);
 }

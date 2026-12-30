@@ -4,17 +4,20 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Controller, useFormState, useWatch, type Control, type FieldPath } from 'react-hook-form';
+import { Controller, useFormState, useWatch, type Control, type FieldPath, type UseFormReturn } from 'react-hook-form';
 import { FileSignature, Info } from 'lucide-react';
 import { useApiForm } from '@/hooks/useApiForm';
 import { useAvertissementDepart } from '@/hooks/useAvertissementDepart';
+import { useFinDEnvoi } from '@/hooks/useFinDEnvoi';
 import { useWizardDraft } from '@/hooks/useWizardDraft';
+import { EchecDuBrouillon } from '@/components/wizard/EchecDuBrouillon';
+import { BrouillonEfface, BrouillonRepris, EffacerCeBrouillon } from '@/components/wizard/BrouillonRepris';
 import { serialiserEtatBrouillon } from '@/hooks/useAutosaveBrouillon';
 import { Button } from '@/components/ui/button';
 import { BarreDAction } from '@/components/ui/barre-d-action';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ErrorState } from '@/components/feedback';
+import { EchecDeLecture, ErreurDeLecture } from '@/components/feedback';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import {
   Select,
@@ -30,8 +33,10 @@ import {
   FormTextarea,
   FormGlobalError,
 } from '@/components/forms';
+import { CommissionNonReglee } from '@/components/commission/CommissionNonReglee';
 import { FormDatePicker } from '@/components/forms/FormDatePicker';
 import {
+  useBienNommePourUnBail,
   useCreateLease,
   useDemanderLaSignature,
   useLeaseCustomer,
@@ -40,9 +45,11 @@ import {
   useLeasePropertyOptions,
 } from '@/lib/queries/leases';
 import { useBooking } from '@/lib/queries/bookings';
-import { createLeaseSchema, type CreateLeaseFormValues } from '@/lib/schemas/lease';
+import { createLeaseSchema, createLeaseSchemaDuPersonnel, type CreateLeaseFormValues } from '@/lib/schemas/lease';
 import { messageErreurApi } from '@/lib/api';
-import { totalALEntreeDuBail } from '@/lib/cout-d-entree';
+import { lectureManquante, natureDeLErreur } from '@/lib/nature-de-l-erreur';
+import { commissionDeVente } from '@/lib/commission-de-vente';
+import { moisDeLaPremiereEcheance, totalALEntreeDuBail } from '@/lib/cout-d-entree';
 import { formatCurrency } from '@/lib/format';
 import type { FormatDateOptions } from '@/lib/format';
 import type { Locale } from '@/i18n/config';
@@ -50,11 +57,15 @@ import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { nomAffichable } from '@/lib/identite';
 import type { Booking } from '@/types/booking';
 // TCK-2878 — ce que le bail reprend d'une candidature (loyer, caution, terme).
-import { termesDuBailRepris } from '@/lib/reservations/candidature';
+import { candidatureClose, termesDuBailRepris } from '@/lib/reservations/candidature';
 import type { CustomerListItem } from '@/types/customer';
-import type { LeaseDefaults, SourceDuDefaut } from '@/types/lease';
+import type { DeclarationDeReprise as Declaration, LeaseDefaults, SourceDuDefaut } from '@/types/lease';
+import { aujourdhuiADakar } from './fiche/CartesDuBail';
+import { DeclarationDeReprise, useDeclarationDeReprise } from './reprise/DeclarationDeReprise';
+import { questionALaCreation, SANS_REPONSE } from './reprise/question';
 import type { PropertyListItem } from '@/types/property';
 import { CreationRapideDuLocataire, type LocataireRetenu } from './creation/CreationRapideDuLocataire';
+import { VisitesAvantSignature } from '@/components/demandes/VisitesAvantSignature';
 import { PasAPasDeMois } from './creation/PasAPasDeMois';
 import { CarteDeRecapitulatif, ReglagesAppliques, VignetteDuBien } from './creation/RecapitulatifDuBail';
 import { InitialesDuLocataire, LigneChoisie } from './creation/LigneChoisie';
@@ -64,6 +75,7 @@ import { ReperesDEtapes } from './creation/ReperesDEtapes';
 import { SectionDuBail, TitreDeBloc } from './creation/SectionDuBail';
 import { TotalALEntreeDuBail } from './creation/TotalALEntreeDuBail';
 import { ApercuDuContrat } from './creation/ApercuDuContrat';
+import { SejoursSousLeBail } from './SejoursSousLeBail';
 import { cleDuBrouillonDeBail, usePoserLeBrouillon } from './creation/BrouillonDuBail';
 import { lienVersLesReglagesDepuisLeBail, type RetourAuBail } from '@/lib/agence/retour-au-bail';
 
@@ -78,15 +90,7 @@ const LEASE_TYPES = ['residential_rent', 'commercial_rent', 'seasonal_rent', 'sa
 
 const PAYMENT_FREQUENCIES = ['monthly', 'quarterly', 'yearly'] as const;
 
-// TCK-084 — share the centralised currency catalogue.
 import { CURRENCY_METADATA } from '@/lib/format/currency';
-
-const CURRENCY_OPTIONS = (['XOF', 'EUR', 'USD', 'XAF'] as const).map((code) => ({
-  value: code,
-  label: `${code} (${CURRENCY_METADATA[code].symbol})`,
-}));
-
-const DEVISES = ['XOF', 'XAF', 'EUR', 'USD'] as const;
 
 /**
  * TCK-2643 — les quatre étapes du téléphone, et les champs que « Continuer » valide avant de passer
@@ -107,13 +111,13 @@ const CHAMPS_DES_ETAPES: readonly (readonly FieldPath<CreateLeaseFormValues>[])[
     'sale_price',
     'monthly_charges',
     'deposit_amount',
-    'currency',
     'payment_frequency',
     'payment_day',
     'late_fee_percent',
     'late_fee_grace_days',
     'early_termination_penalty_months',
     'notice_period_days',
+    'commission_amount',
     'terms',
     'special_conditions',
   ],
@@ -121,12 +125,13 @@ const CHAMPS_DES_ETAPES: readonly (readonly FieldPath<CreateLeaseFormValues>[])[
 ];
 const ETAPE_VERIFIER = 3;
 
-/** Les termes qu'une vente n'a pas : ni loyer, ni charges, ni pénalité de loyer, ni indemnité de départ, ni préavis (TCK-2912). */
-const TERMES_DE_LOCATION = ['monthly_rent', 'monthly_charges', 'late_fee_percent', 'late_fee_grace_days', 'early_termination_penalty_months', 'notice_period_days'] as const;
+/** Les termes qu'une vente n'a pas : ni loyer, ni charges, ni pénalité de loyer, ni indemnité de départ, ni préavis (TCK-2912), ni fin (ADR-0151 § 2). */
+const TERMES_DE_LOCATION = ['monthly_rent', 'monthly_charges', 'late_fee_percent', 'late_fee_grace_days', 'early_termination_penalty_months', 'notice_period_days', 'end_date'] as const;
 
-/** Le bail tel que la création l'envoie — et que l'aperçu du contrat le reçoit (TCK-2912) : une vente sans terme de location. */
-function corpsDuBail(values: CreateLeaseFormValues): CreateLeaseFormValues {
-  return values.type === 'sale' ? { ...values, ...Object.fromEntries(TERMES_DE_LOCATION.map((nom) => [nom, undefined])) } : values;
+/** Le bail tel que la création l'envoie — et que l'aperçu du contrat le reçoit (TCK-2912) : une vente sans terme de location, une location sans prix de vente (TCK-4092). */
+function corpsDuBail(values: CreateLeaseFormValues): CreateLeaseFormValues & { readonly commission_amount?: number } {
+  const corps = { ...values, commission_amount: values.commission_amount ?? undefined };
+  return values.type === 'sale' ? { ...corps, ...Object.fromEntries(TERMES_DE_LOCATION.map((nom) => [nom, undefined])) } : { ...corps, sale_price: undefined };
 }
 
 /** TCK-2912 — ce que le brouillon garde : les seuls champs SAISIS (jamais un préremplissage, TCK-566), et l'étape. */
@@ -142,8 +147,8 @@ interface CreateLeaseFormProps {
   readonly bookingId?: number;
   /**
    * TCK-2643 — `/app/leases/new?property=…` : venu de la fiche du bien (TCK-2639), le bien est
-   * préchoisi. Retenu seulement s'il figure parmi les biens proposés : le formulaire n'envoie jamais
-   * un bien que le sélecteur ne montre pas.
+   * préchoisi. Retenu s'il figure parmi les biens proposés, ou s'il est « Loué » sans bail en cours
+   * (TCK-3604) : le sélecteur le montre alors aussi. Sinon le formulaire dit pourquoi il ne l'est pas.
    */
   readonly propertyId?: number;
   /** TCK-2643 — `?customer=…` : le locataire préchoisi (lu par son identifiant, `useLeaseCustomer`). */
@@ -201,8 +206,22 @@ function CreateLeaseFormAvecLocataire({
   ...commun
 }: { readonly customerId: number; readonly propertyId?: number } & Commun) {
   const query = useLeaseCustomer(customerId);
+  // P284.10 (TCK-3378) — le refus est un verdict définitif pour ce `?customer=` : la lecture refusée n'a pas de donnée,
+  // et chaque retour sur l'onglet la relançait, repassait par le squelette et démontait le formulaire rempli.
+  const [refusePour, setRefusePour] = useState<number | null>(null);
+  const refuse = refusePour === customerId;
+  const refusLu = lectureManquante(query) && ['refus', 'introuvable'].includes(natureDeLErreur(query.error));
+  if (refusLu && !refuse) setRefusePour(customerId);
+  if (refuse || refusLu) {
+    return <AiguillageDuBien propertyId={propertyId} {...commun} />;
+  }
   if (query.isLoading) {
     return <Skeleton className="h-48 rounded-xl" />;
+  }
+  // P269.11 (TCK-3285) — un refus (403) ou une fiche absente (404) abandonnent le `?customer=`, comme voulu ; une panne,
+  // non : le locataire demandé se relit au lieu de disparaître sans un mot.
+  if (lectureManquante(query)) {
+    return <EchecDeLecture lectures={[query]} />;
   }
   const lisible = query.data?.data?.id === customerId;
   return <AiguillageDuBien propertyId={propertyId} {...commun} locatairePrechoisi={lisible ? customerId : undefined} />;
@@ -214,28 +233,122 @@ function CreateLeaseFormDepuisBien({ propertyId, ...commun }: { readonly propert
   if (query.isLoading) {
     return <Skeleton className="h-48 rounded-xl" />;
   }
-  const propose = (query.data?.data ?? []).some((bien) => bien.id === propertyId);
-  return <FormulaireDuBail reservation={null} bienPrechoisi={propose ? propertyId : undefined} {...commun} />;
+  // P269.01 (TCK-3265) — sans les biens lus, le formulaire ne se monte pas : il lit la même clé, et son montage
+  // relançait la lecture en échec, qui le démontait, sans fin.
+  if (lectureManquante(query)) {
+    return <EchecDeLecture lectures={[query]} />;
+  }
+  return <BienDemande key={propertyId} propertyId={propertyId} proposes={query.data?.data ?? []} {...commun} />;
+}
+
+/** Une fois tranché, le verdict ne bouge plus : une relecture qui le changerait démonterait le formulaire et sa saisie. */
+function BienDemande({ propertyId, proposes, ...commun }: { readonly propertyId: number; readonly proposes: readonly PropertyListItem[] } & Commun) {
+  const [propose] = useState(() => proposes.some((bien) => bien.id === propertyId));
+  return propose ? (
+    <FormulaireDuBail reservation={null} bienPrechoisi={propertyId} {...commun} />
+  ) : (
+    <BienHorsDuSelecteur propertyId={propertyId} {...commun} />
+  );
+}
+
+type RaisonDuBienNonRetenu = 'introuvable' | 'vendu' | 'archive' | 'bailEnCours';
+
+/** TCK-3604 (P300.02) — ce qui empêche de retenir le bien nommé ; `null` : il est retenu. */
+function raisonDeNePasRetenir(bien: PropertyListItem | null): RaisonDuBienNonRetenu | null {
+  if (!bien) return 'introuvable';
+  if (bien.status === 'sold') return 'vendu';
+  if (bien.status === 'archived') return 'archive';
+  const etat = bien.occupancy?.state;
+  const bailEnCours = etat === 'occupied' || etat === 'notice' || Boolean(bien.occupancy?.lease);
+  return bien.status === 'rented' && bailEnCours ? 'bailEnCours' : null;
+}
+
+/** TCK-3604 (P300.02) — `?property=` nomme un bien que la liste n'a pas : il se lit seul, et se juge une fois. */
+function BienHorsDuSelecteur({ propertyId, ...commun }: { readonly propertyId: number } & Commun) {
+  const query = useBienNommePourUnBail(propertyId);
+  const [bienLu, setBienLu] = useState<PropertyListItem | null | undefined>(undefined);
+  if (bienLu === undefined && query.data) setBienLu(query.data.data.find((bien) => bien.id === propertyId) ?? null);
+  if (bienLu === undefined) {
+    return lectureManquante(query) ? <EchecDeLecture lectures={[query]} /> : <Skeleton className="h-48 rounded-xl" />;
+  }
+  const raison = raisonDeNePasRetenir(bienLu);
+  if (bienLu && raison === null) {
+    return <FormulaireDuBail reservation={null} bienPrechoisi={propertyId} bienEnPlus={bienLu} {...commun} />;
+  }
+  return <FormulaireDuBail reservation={null} bienNonRetenu={{ raison: raison ?? 'introuvable', titre: bienLu?.title ?? '' }} {...commun} />;
+}
+
+/**
+ * TCK-3966 (P344.03) — le bien d'un brouillon repris, que la liste n'a plus : lu seul, il se juge comme celui de
+ * `?property=`. Une panne se dit et ne juge rien. Un composant, pour ne lire que dans ce cas.
+ */
+function BienDuBrouillon({ propertyId, surLecture }: { readonly propertyId: number; readonly surLecture: (bien: PropertyListItem | null) => void }) {
+  const query = useBienNommePourUnBail(propertyId);
+  const lu = query.data ? (query.data.data.find((bien) => bien.id === propertyId) ?? null) : undefined;
+  useEffect(() => {
+    if (lu !== undefined) surLecture(lu);
+  }, [lu, surLecture]);
+  return <EchecDeLecture lectures={[query]} />;
 }
 
 /** `useBooking` ne s'appelle que sur ce chemin : le formulaire vierge ne lit aucune réservation. */
 function CreateLeaseFormDepuisReservation({ bookingId, ...commun }: { readonly bookingId: number } & Commun) {
   const t = useTranslations('lease.form');
+  const tCommon = useTranslations('common');
   const query = useBooking(bookingId);
   if (query.isLoading) {
     return <Skeleton className="h-48 rounded-xl" />;
   }
+  // TCK-3168 (P262.09) — une réservation déjà lue garde le formulaire, quel que soit l'échec de sa relecture :
+  // il porte la saisie, et l'API juge le bail à l'envoi.
   const reservation = query.data?.data;
-  if (query.isError || !reservation) {
-    return <ErrorState message={t('fromBookingError')} />;
+  if (!reservation) {
+    return (
+      <ErreurDeLecture
+        erreur={query.error}
+        message={t('fromBookingError')}
+        onRetry={() => void query.refetch()}
+        retryLabel={tCommon('actions.retry')}
+      />
+    );
   }
-  return <FormulaireDuBail reservation={reservation} {...commun} />;
+  return <BailDeLaReservation reservation={reservation} {...commun} />;
+}
+
+/**
+ * TCK-3373 (P281.09) — un lien gardé ou un brouillon rouvert mène ici après la clôture de la candidature, et
+ * l'API refuserait l'envoi : l'écran le dit dès l'ouverture, à la place du formulaire. Close PENDANT la
+ * saisie (relecture), l'avis s'ajoute au-dessus : le formulaire porte la saisie, il ne se démonte pas.
+ */
+function BailDeLaReservation({ reservation, ...commun }: { readonly reservation: Booking } & Commun) {
+  const t = useTranslations('lease.form');
+  const close = candidatureClose(reservation);
+  const [closeALOuverture] = useState(close);
+  const sansFormulaire = close && closeALOuverture;
+  return (
+    <>
+      {close ? (
+        <div role="alert" data-slot="candidature-close" className="space-y-2 rounded-xl border border-border bg-card p-4 text-sm max-md:mx-4 max-md:mt-4">
+          <p className="text-foreground">{t('candidatureClose.message', { reference: reservation.reference_number ?? `#${reservation.id}` })}</p>
+          <Link href="/app/leases/new" className="inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline">
+            {t('candidatureClose.sansElle')}
+          </Link>
+        </div>
+      ) : null}
+      {sansFormulaire ? <DeclarerEnTete forme="plein-ecran" titre={t('titre')} repli={commun.retour} /> : <FormulaireDuBail reservation={reservation} {...commun} />}
+    </>
+  );
+}
+
+/** Sans son compte (`user_id`), rien n'est retenu : l'absence de compte ferme la signature, elle ne se suppose pas. */
+function locataireDeLaReservation(reservation: Booking | null): LocataireRetenu | null {
+  const client = reservation?.customer;
+  if (!client || client.user_id === undefined) return null;
+  return { id: client.id, first_name: client.first_name ?? '', last_name: client.last_name ?? '', phone: client.phone ?? null, email: null, user_id: client.user_id };
 }
 
 function valeursDeLaReservation(reservation: Booking): Partial<CreateLeaseFormValues> {
   const bien = reservation.property;
-  // TCK-2878 — la devise de la réservation d'abord (celle de son montant), sinon celle du bien.
-  const devise = DEVISES.find((code) => code === (reservation.currency ?? bien?.currency));
   /**
    * TCK-2878 (ADR-0102 § 3, TCK-2894) — une CANDIDATURE donne au bail SON loyer (le prix du bien à sa
    * création, pas le prix courant), sa caution et la fin de son terme. Le formulaire envoyait toujours
@@ -249,7 +362,8 @@ function valeursDeLaReservation(reservation: Booking): Partial<CreateLeaseFormVa
     start_date: reservation.start_date?.slice(0, 10) ?? '',
     end_date: reservation.end_date?.slice(0, 10) ?? '',
     ...(bien?.contract_type === 'rent' && typeof bien.price === 'number' ? { monthly_rent: bien.price } : {}),
-    ...(devise ? { currency: devise } : {}),
+    // TCK-4089 — une offre d'achat ne mène qu'à une vente.
+    ...(reservation.kind === 'offer' ? { type: 'sale' as const } : {}),
     ...termes,
   };
 }
@@ -276,7 +390,6 @@ const MONTANTS_VIDES: Record<(typeof MONTANTS_DU_BIEN)[number], number | undefin
  * — la valeur du formulaire vierge —, jamais par celle du bien précédent.
  */
 function valeursPreremplies(d: LeaseDefaults): [FieldPath<CreateLeaseFormValues>, unknown][] {
-  const devise = DEVISES.find((code) => code === d.currency);
   const valeurs: [FieldPath<CreateLeaseFormValues>, unknown][] = [
     ['type', d.type],
     ['monthly_rent', d.monthly_rent?.value ?? MONTANTS_VIDES.monthly_rent],
@@ -290,7 +403,6 @@ function valeursPreremplies(d: LeaseDefaults): [FieldPath<CreateLeaseFormValues>
   ];
   // TCK-2912 — le préavis (TCK-2906 : 30 jours de la plateforme, aucun réglage d'agence).
   if (d.notice_period_days) valeurs.push(['notice_period_days', d.notice_period_days.value]);
-  if (devise) valeurs.push(['currency', devise]);
   return valeurs;
 }
 
@@ -306,32 +418,57 @@ function symboleCourt(devise: string): string {
   return CURRENCY_METADATA[devise as keyof typeof CURRENCY_METADATA]?.symbol ?? devise;
 }
 
+/** Les seuls champs SAISIS : ce que le brouillon garde (TCK-566). */
+function valeursSaisies(form: UseFormReturn<CreateLeaseFormValues>, modifies: object): Partial<CreateLeaseFormValues> {
+  return Object.fromEntries(Object.keys(modifies).map((nom) => [nom, form.getValues(nom as FieldPath<CreateLeaseFormValues>)]));
+}
+
 type Envoi = { readonly id: number; readonly echec: string | null };
 
-function FormulaireDuBail({
+/** Ce que rend au plus `GET /api/leases/tenant-options` (`LeaseTenantOptionsController::MAX`) : pleine, elle ne prouve aucune absence. */
+const LOCATAIRES_DU_BAILLEUR_MAX = 50;
+
+interface FormulaireDuBailProps extends Commun {
+  readonly reservation: Booking | null;
+  readonly bienPrechoisi?: number;
+  /** TCK-3604 — le bien « Loué » que `?property=` nomme, ajouté aux biens proposés. */
+  readonly bienEnPlus?: PropertyListItem;
+  /** TCK-3604 — le bien que `?property=` nomme et que le formulaire ne retient pas. */
+  readonly bienNonRetenu?: { readonly raison: RaisonDuBienNonRetenu; readonly titre: string };
+}
+
+/** TCK-3976 (P344.08) — un brouillon effacé remonte le formulaire : il repart de l'adresse seule. */
+function FormulaireDuBail(props: FormulaireDuBailProps) {
+  const [effacements, setEffacements] = useState(0);
+  return <SaisieDuBail key={effacements} {...props} vientDEffacer={effacements > 0} onEfface={() => setEffacements((n) => n + 1)} />;
+}
+
+function SaisieDuBail({
   reservation,
   bienPrechoisi,
+  bienEnPlus,
+  bienNonRetenu,
   locatairePrechoisi,
   personnel,
   retour,
   cleDuBrouillon,
   idsDuBail,
-}: {
-  readonly reservation: Booking | null;
-  readonly bienPrechoisi?: number;
-} & Commun) {
+  vientDEffacer,
+  onEfface,
+}: FormulaireDuBailProps & { readonly vientDEffacer: boolean; readonly onEfface: () => void }) {
   const t = useTranslations('lease.form');
   const tLease = useTranslations('lease');
   const tRacine = useTranslations();
   const f = useFormatteurs();
   const router = useRouter();
+  const finDEnvoi = useFinDEnvoi();
   const idFormulaire = `nouveau-bail-${useId().replace(/:/g, '')}`;
   const createLease = useCreateLease();
   const demanderLaSignature = useDemanderLaSignature();
   const [customerSearch, setCustomerSearch] = useState('');
   const propertiesQuery = useLeasePropertyOptions();
-  const customersQuery = useLeaseCustomerOptions(customerSearch);
-  const [locataireConnu, setLocataireConnu] = useState<LocataireRetenu | null>(null);
+  // TCK-3695 — le client de la réservation se lit sur elle : le bailleur ne lit pas sa fiche.
+  const [locataireConnu, setLocataireConnu] = useState<LocataireRetenu | null>(() => locataireDeLaReservation(reservation));
   // TCK-2643 — un bien ou un locataire choisi se montre en une ligne ; « Changer » rend le sélecteur.
   const [changerLeBien, setChangerLeBien] = useState(false);
   const [changerLeLocataire, setChangerLeLocataire] = useState(false);
@@ -349,10 +486,17 @@ function FormulaireDuBail({
   // l'en-tête du téléphone, « brouillon enregistré à 10:42 » au bureau). Clos dès que le bail existe.
   const brouillon = useWizardDraft<BrouillonDuBail>(cleDuBrouillon);
   const brouillonClos = useRef(false);
+  const [repriseAnnoncee, setRepriseAnnoncee] = useState(false);
+  const [effacementAnnonce, setEffacementAnnonce] = useState(vientDEffacer);
   const poserLeBrouillon = usePoserLeBrouillon();
+  // TCK-3626 — l'API ne rend le taux qu'à qui fixe la commission du bail (`LeaseService::maySetCommissionTerms`).
+  const [fixeLaCommission, setFixeLaCommission] = useState(false);
+
+  // TCK-3756 (ADR-0152) — ce qui était réglé avant Takussan, lu à l'envoi ; seul l'envoi en signature l'exige.
+  const declaration = useRef<Declaration | null>(null);
 
   const { form, handleSubmit, isSubmitting, globalError } = useApiForm<CreateLeaseFormValues, Envoi>({
-    schema: createLeaseSchema,
+    schema: fixeLaCommission ? createLeaseSchemaDuPersonnel : createLeaseSchema,
     defaultValues: {
       property_id: 0,
       tenant_id: 0,
@@ -361,7 +505,6 @@ function FormulaireDuBail({
       end_date: '',
       monthly_rent: 0,
       deposit_amount: 0,
-      currency: 'XOF',
       payment_frequency: 'monthly',
       payment_day: 1,
       terms: '',
@@ -377,12 +520,13 @@ function FormulaireDuBail({
       // TCK-2912 — le bail existe : son brouillon n'a plus rien à reprendre, et plus rien ne s'y écrit
       // (le formulaire reste modifié jusqu'à la navigation). Aussi quand la signature échoue ensuite.
       brouillonClos.current = true;
-      void brouillon.clear();
+      // TCK-3381 — un brouillon qu'on n'a pas pu lire n'est pas forcément celui de ce bail : il reste.
+      if (!brouillon.lectureEnEchec) void brouillon.clear();
       if (intention.current !== 'signature') return { id, echec: null };
       // « Envoyer à la signature » = le brouillon, PUIS la demande de signature. Un échec de la
       // seconde laisse le brouillon : il ne se recrée jamais (aucun second POST).
       try {
-        await demanderLaSignature.mutateAsync({ leaseId: id });
+        await demanderLaSignature.mutateAsync({ leaseId: id, ...(declaration.current ? { reprise: declaration.current } : {}) });
         return { id, echec: null };
       } catch (erreur) {
         return { id, echec: messageErreurApi(erreur, tRacine, t('signature.echecInconnu')) };
@@ -393,14 +537,14 @@ function FormulaireDuBail({
         setBailCree({ id: envoi.id, message: envoi.echec });
         return;
       }
-      router.push(`/app/leases/${envoi.id}`);
+      finDEnvoi(`/app/leases/${envoi.id}`);
     },
   });
 
   // P08.06 (TCK-755) — avertir avant de quitter la page, seulement quand le formulaire est modifié.
   // `useFormState` et non `form.formState` lu au rendu : compilé, la lecture resterait figée (TCK-571).
   // Le brouillon créé (signature en échec), il n'y a plus rien à perdre.
-  const { isDirty, dirtyFields } = useFormState({ control: form.control });
+  const { isDirty, dirtyFields, errors } = useFormState({ control: form.control });
   useAvertissementDepart(isDirty && bailCree === null);
 
   const enregistreLe = brouillon.draft?.updated_at ?? null;
@@ -451,7 +595,6 @@ function FormulaireDuBail({
     type,
     selectedPropertyId,
     selectedTenantId,
-    currency,
     loyer,
     charges,
     caution,
@@ -463,13 +606,13 @@ function FormulaireDuBail({
     fin,
     prixDeVente,
     preavis,
+    commissionSaisie,
   ] = useWatch({
     control: form.control,
     name: [
       'type',
       'property_id',
       'tenant_id',
-      'currency',
       'monthly_rent',
       'monthly_charges',
       'deposit_amount',
@@ -481,20 +624,32 @@ function FormulaireDuBail({
       'end_date',
       'sale_price',
       'notice_period_days',
+      'commission_amount',
     ],
   });
   const isSale = type === 'sale';
-  const devise = currency ?? 'XOF';
-  const symbole = symboleCourt(devise);
+  const saisonnier = type === 'seasonal_rent';
+  const questionDeReprise = questionALaCreation({ debut, fin, caution, vente: isSale, aujourdhui: aujourdhuiADakar() });
+  const reprise = useDeclarationDeReprise(questionDeReprise, SANS_REPONSE);
 
+  // TCK-3966 — le bien du brouillon repris, hors de la liste : retenu (`bien`), ou écarté avec sa raison.
+  const [bienDuBrouillon, setBienDuBrouillon] = useState<{ readonly bien: PropertyListItem } | { readonly raison: RaisonDuBienNonRetenu; readonly titre: string } | null>(null);
+  const bienRetenu = bienDuBrouillon && 'bien' in bienDuBrouillon ? bienDuBrouillon.bien : null;
+  const bienEcarte = bienDuBrouillon && 'raison' in bienDuBrouillon ? bienDuBrouillon : bienNonRetenu;
   const properties = useMemo(() => {
     // TCK-2643 — les biens VACANTS d'abord (TCK-2637), dans l'ordre du titre.
-    const biens = propertiesQuery.data?.data ?? [];
-    return [...biens].sort((a, b) => Number(b.occupancy?.state === 'vacant') - Number(a.occupancy?.state === 'vacant'));
-  }, [propertiesQuery.data]);
+    const lus = propertiesQuery.data?.data ?? [];
+    const biens = [...lus];
+    for (const enPlus of [bienEnPlus, bienRetenu]) {
+      if (enPlus && !biens.some((bien) => bien.id === enPlus.id)) biens.push(enPlus);
+    }
+    return biens.sort((a, b) => Number(b.occupancy?.state === 'vacant') - Number(a.occupancy?.state === 'vacant'));
+  }, [propertiesQuery.data, bienEnPlus, bienRetenu]);
+  // TCK-3699 — au bailleur, les seuls clients de ses réservations et de ses baux, pour le bien choisi.
+  const customersQuery = useLeaseCustomerOptions(customerSearch, personnel ? undefined : selectedPropertyId);
   const customers = useMemo(() => customersQuery.data?.data ?? [], [customersQuery.data]);
-  const aucunBien = !propertiesQuery.isLoading && properties.length === 0;
-  const aucunLocataire = !customersQuery.isLoading && customers.length === 0;
+  const aucunBien = propertiesQuery.data !== undefined && properties.length === 0;
+  const aucunLocataire = customersQuery.data !== undefined && customers.length === 0;
   const selectedProperty = properties.find((p) => p.id === selectedPropertyId) ?? null;
 
   // Le locataire retenu : dans la liste proposée, créé ou choisi ici, sinon lu par son identifiant
@@ -527,6 +682,15 @@ function FormulaireDuBail({
   // rendu n'en dépend, le pas-à-pas relit les mois sur les montants.
   const defaultsQuery = useLeaseDefaults(selectedPropertyId);
   const defauts = defaultsQuery.data?.data?.property_id === selectedPropertyId ? defaultsQuery.data.data : null;
+  const duPersonnel = defauts !== null && 'agency_commission_rate' in defauts;
+  if (duPersonnel !== fixeLaCommission) setFixeLaCommission(duPersonnel);
+  // TCK-3491 (P285.03) — sans les réglages du bien choisi, un bail partirait avec une caution à 0 et des termes que
+  // l'agent n'a pas vus. Elle reste donc fermée, lecture en cours comprise.
+  const reglagesALire = selectedPropertyId > 0 && defauts === null;
+  // P268.03 (TCK-3238) — la devise du bail est celle de l'agence : l'API la dit et l'écrit, le formulaire ne
+  // la propose ni ne l'envoie.
+  const devise = defauts?.currency ?? selectedProperty?.currency ?? 'XOF';
+  const symbole = symboleCourt(devise);
   const bienDesDefauts = useRef<number | null>(null);
   // TCK-2643 (r1-bis) — le bien CHOISI, pas celui dont les défauts sont arrivés : si ceux du premier
   // bien n'arrivent jamais (lecture en échec, réseau lent), la caution tapée pour lui ne part pas avec
@@ -567,6 +731,17 @@ function FormulaireDuBail({
   }, [defauts, form, reservation]);
 
   /**
+   * TCK-3626 (P304.04) — la commission d'une vente suit le prix au taux de l'agence tant que l'agent ne l'a pas saisie ;
+   * celle d'une location reste vide : aucun taux ne la dit. `resetField` en fait la valeur PAR DÉFAUT : un simple
+   * `setValue` la laissait passer pour saisie dès qu'un autre champ changeait, et elle ne suivait plus le prix.
+   */
+  const commissionAuTaux = isSale ? commissionDeVente(prixDeVente, defauts?.agency_commission_rate?.value, devise) : null;
+  useEffect(() => {
+    if (!defauts || form.getFieldState('commission_amount').isDirty) return;
+    form.resetField('commission_amount', { defaultValue: commissionAuTaux });
+  }, [defauts, commissionAuTaux, form]);
+
+  /**
    * TCK-2643 (r1) — un AUTRE bien choisi vide tout de suite ses montants : jusqu'à l'arrivée de ses
    * défauts (réseau lent, lecture en échec), le formulaire ne porte plus ceux du bien d'avant.
    */
@@ -578,6 +753,7 @@ function FormulaireDuBail({
     for (const nom of MONTANTS_DU_BIEN) {
       form.setValue(nom, MONTANTS_VIDES[nom] as never, { shouldDirty: true });
     }
+    form.resetField('commission_amount', { defaultValue: null });
     moisDeCautionSuivis.current = null;
   };
 
@@ -592,37 +768,91 @@ function FormulaireDuBail({
   const toutesLesValeurs = useWatch({ control: form.control });
   const [brouillonRelu, setBrouillonRelu] = useState(false);
   const [aReprendre, setAReprendre] = useState<{ readonly etape: number; readonly valeurs: Partial<CreateLeaseFormValues> } | null>(null);
-  if (!brouillonRelu && !brouillon.isLoading) {
+  if (!brouillonRelu && !brouillon.isLoading && !brouillon.lectureEnEchec) {
     setBrouillonRelu(true);
     const repris = brouillon.draft?.data?.valeurs ?? null;
     if (repris && !isDirty) {
       const etapeReprise = Math.min(ETAPE_VERIFIER, Math.max(0, brouillon.draft?.step ?? 0));
       setAReprendre({ etape: etapeReprise, valeurs: repris });
       setEtape(etapeReprise);
+      setRepriseAnnoncee(true);
     }
   }
+  /**
+   * TCK-3381 (P285.01) — le brouillon ne se lit pas : l'échec prend la place du formulaire vierge. Une saisie faite avant
+   * lui reste à l'écran (une panne n'efface pas une saisie, TCK-3160), sans s'enregistrer. Un cran : vider le champ ne
+   * retire pas le formulaire sous les doigts.
+   */
+  const [saisieAvantLEchec, setSaisieAvantLEchec] = useState(false);
+  if (brouillon.lectureEnEchec && isDirty && !saisieAvantLEchec) setSaisieAvantLEchec(true);
   const dernierEnregistre = useRef<string | null>(null);
   useEffect(() => {
     if (!aReprendre) return;
     const bien = aReprendre.valeurs.property_id;
     if (typeof bien === 'number' && bien > 0) bienChoisi.current = bien;
     for (const [nom, valeur] of Object.entries(aReprendre.valeurs)) {
+      if (nom === 'currency') continue; // Un brouillon d'avant TCK-3238 la portait encore.
       form.setValue(nom as FieldPath<CreateLeaseFormValues>, valeur as never, { shouldDirty: true });
     }
     dernierEnregistre.current = serialiserEtatBrouillon(aReprendre.etape, { valeurs: aReprendre.valeurs });
   }, [aReprendre, form]);
 
+  /**
+   * TCK-3966 (P344.03) — ce que le brouillon repris nomme peut ne plus valoir : le bien est sorti de la liste, le locataire
+   * ne se lit plus. Écarté, il quitte le formulaire et l'on rouvre à son étape ; sans nom à l'écran, rien ne part.
+   */
+  const repris = reservation ? null : (aReprendre?.valeurs ?? null);
+  const bienSansNom = repris !== null && selectedPropertyId > 0 && !selectedProperty;
+  const jugerLeBienRepris = (lu: PropertyListItem | null) => {
+    const raison = raisonDeNePasRetenir(lu);
+    if (lu && raison === null) {
+      setBienDuBrouillon({ bien: lu });
+      return;
+    }
+    setBienDuBrouillon({ raison: raison ?? 'introuvable', titre: lu?.title ?? '' });
+    viderLesMontantsDuBienPrecedent(0);
+    bienChoisi.current = null;
+    form.setValue('property_id', 0, { shouldDirty: true });
+    setEtape(0);
+  };
+  // Au bailleur, l'API ferme la fiche (TCK-3695) : son refus ne juge rien, la liste des clients de ses dossiers le fait.
+  const listeDuBailleurLue = selectedPropertyId <= 0 || (customersQuery.data !== undefined && customers.length < LOCATAIRES_DU_BAILLEUR_MAX);
+  const locataireSansNom = repris !== null && selectedTenantId > 0 && !selectedCustomer;
+  const ficheRefusee = lectureManquante(locataireQuery) && ['refus', 'introuvable'].includes(natureDeLErreur(locataireQuery.error));
+  const [locataireRetire, setLocataireRetire] = useState(false);
+  if (locataireSansNom && !locataireRetire && selectedTenantId === repris?.tenant_id && ficheRefusee && (personnel || listeDuBailleurLue)) {
+    setLocataireRetire(true);
+    setEtape((e) => Math.min(e, 1));
+  }
+  useEffect(() => {
+    if (locataireRetire) form.setValue('tenant_id', 0, { shouldDirty: true });
+  }, [locataireRetire, form]);
+  // Nommé une fois, il le reste : une recherche le ferait sortir de la liste.
+  if (dansLaListe && !connu && selectedTenantId === repris?.tenant_id) setLocataireConnu(dansLaListe);
+  const repriseSansNom = bienSansNom || (locataireSansNom && (personnel || customersQuery.isLoading));
+
   const enregistrer = brouillon.save;
   useEffect(() => {
     if (!brouillonRelu || brouillonClos.current || !isDirty) return;
-    const valeurs = Object.fromEntries(
-      Object.keys(dirtyFields).map((nom) => [nom, form.getValues(nom as FieldPath<CreateLeaseFormValues>)]),
-    ) as Partial<CreateLeaseFormValues>;
+    const valeurs = valeursSaisies(form, dirtyFields);
     const etat = serialiserEtatBrouillon(etape, { valeurs });
     if (etat === dernierEnregistre.current) return;
     dernierEnregistre.current = etat;
     enregistrer(etape, { valeurs });
   }, [brouillonRelu, isDirty, dirtyFields, toutesLesValeurs, etape, form, enregistrer]);
+
+  /** TCK-3976 — refusé, le brouillon reste, et la saisie que `clear` a retirée de l'attente repart. */
+  const effacerCeBrouillon = async () => {
+    brouillonClos.current = true;
+    if (await brouillon.clear()) {
+      onEfface();
+      return true;
+    }
+    brouillonClos.current = false;
+    if (isDirty) enregistrer(etape, { valeurs: valeursSaisies(form, dirtyFields) });
+    return false;
+  };
+  const gesteDEffacer = brouillon.draft && bailCree === null ? <EffacerCeBrouillon desactive={isSubmitting} onEffacer={effacerCeBrouillon} /> : null;
 
   // TCK-2912 (AC7) — l'aperçu du contrat reçoit le bail que la création enverrait, et rien tant que ce
   // que l'API exige n'est pas saisi (bien, locataire, début, loyer ou prix) : elle refuserait l'aperçu
@@ -690,13 +920,33 @@ function FormulaireDuBail({
         moisDAvance: defauts?.advance_months?.value,
         moisDeFrais: defauts?.agency_fee_months?.value,
         devise,
+        moisParEcheance: moisDeLaPremiereEcheance(toutesLesValeurs.payment_frequency, toutesLesValeurs.start_date, toutesLesValeurs.end_date),
       });
 
-  const commission = defauts?.agency_commission_rate?.value ?? null;
+  // Le taux des reversements : une information sur les loyers, donc sur une location seulement (TCK-3626).
+  const commission = isSale ? null : (defauts?.agency_commission_rate?.value ?? null);
+  // TCK-3867 — l'agence n'a pas de taux : 0 % s'applique, et le formulaire le dit à qui lit ce taux.
+  const commissionNonReglee =
+    !isSale && defauts?.agency_commission_rate === null ? (
+      <CommissionNonReglee reglable={defauts.can_edit_commission_rate === true} onClick={(e) => void versLesReglages(e)} />
+    ) : null;
   const reglagesDeLAgence = [defauts?.late_fee_percent, defauts?.late_fee_grace_days, defauts?.early_termination_penalty_months].some(
     (d) => d?.source === 'agency',
   );
   const candidatures = (defauts?.open_applications ?? []).filter((a) => a.customer_id !== selectedTenantId).length;
+
+  // ADR-0148 (TCK-3479) — un bien n'a qu'un bail en cours à la fois : on PRÉVIENT ici, sans bloquer le brouillon ;
+  // l'activation refuse. Un jour partagé suffit, une vente ne loue pas le logement (`BauxEnCours`).
+  const { start_date: debutSaisi, end_date: finSaisie } = toutesLesValeurs;
+  const bauxQuiOccupent = isSale || !debutSaisi
+    ? []
+    : (defauts?.ongoing_leases ?? []).filter((b) => (!finSaisie || b.start_date <= finSaisie) && (b.end_date === null || b.end_date >= debutSaisi));
+  // Amendement du 2026-12-25 (TCK-3610) — et une vente ne prend pas effet tant qu'une autre est signée, quelles que soient les dates.
+  const ventesSignees = isSale ? (defauts?.active_sales ?? []) : [];
+  // TCK-3606 (P300.03) — des séjours confirmés sur ces dates : dit, sans bloquer. Le jour du départ n'est pas une nuit.
+  const sejoursSousLeBail = isSale || !debutSaisi
+    ? []
+    : (defauts?.confirmed_stays ?? []).filter((s) => s.end_date > debutSaisi && (!finSaisie || s.start_date <= finSaisie));
 
   const nomDuBailleur = (() => {
     const titulaire = selectedProperty?.owner ?? null;
@@ -747,20 +997,37 @@ function FormulaireDuBail({
       suffixe: (morceau) => <span className="font-normal text-muted-foreground">{morceau}</span>,
     });
   const etapeMin = 0;
+  /** Au premier pas, ni la reprise ni l'effacement ne s'annoncent plus. */
+  const taireLeBrouillon = () => {
+    setRepriseAnnoncee(false);
+    setEffacementAnnonce(false);
+  };
 
   const continuer = async () => {
     const valide = await form.trigger([...CHAMPS_DES_ETAPES[etape]]);
     if (!valide) return;
+    taireLeBrouillon();
     // Une réservation porte le bien ET le locataire : l'étape « Locataire » n'a rien à montrer.
     setEtape((e) => (reservation && e === 0 ? 2 : Math.min(ETAPE_VERIFIER, e + 1)));
     window.scrollTo?.({ top: 0 });
   };
   const revenir = () => {
+    taireLeBrouillon();
     setEtape((e) => (reservation && e === 2 ? 0 : Math.max(etapeMin, e - 1)));
     window.scrollTo?.({ top: 0 });
   };
 
   const envoyer = async (event: React.FormEvent<HTMLFormElement>) => {
+    declaration.current = null;
+    if (intention.current === 'signature') {
+      const lue = reprise.lire();
+      if (!lue) {
+        event.preventDefault();
+        setEtape(2);
+        return;
+      }
+      if (lue.rent_settled_until !== undefined) declaration.current = lue;
+    }
     await handleSubmit(event);
     // Une erreur (du schéma ou d'un 422) ramène, au téléphone, à l'étape qui porte le champ.
     const erreurs = form.formState.errors;
@@ -775,7 +1042,7 @@ function FormulaireDuBail({
         form={idFormulaire}
         size={dansLaBarre ? 'xl' : 'default'}
         className={dansLaBarre ? 'w-full font-semibold' : 'h-11 w-full gap-2'}
-        disabled={isSubmitting || sansCompte || bailCree !== null}
+        disabled={isSubmitting || reglagesALire || repriseSansNom || sansCompte || bailCree !== null}
         onClick={() => {
           intention.current = 'signature';
           setIntentionAffichee('signature');
@@ -790,7 +1057,7 @@ function FormulaireDuBail({
         variant="outline"
         size={dansLaBarre ? 'xl' : 'default'}
         className={dansLaBarre ? 'w-full' : 'h-11 w-full'}
-        disabled={isSubmitting || bailCree !== null}
+        disabled={isSubmitting || reglagesALire || repriseSansNom || bailCree !== null}
         onClick={() => {
           intention.current = 'brouillon';
           setIntentionAffichee('brouillon');
@@ -803,6 +1070,10 @@ function FormulaireDuBail({
 
   const avisDEnvoi = (
     <div className="space-y-2">
+      <EchecDeLecture lectures={[defaultsQuery]} />
+      {!isSale && !sansCompte && bailCree === null && defauts?.upcoming_visits?.length ? (
+        <VisitesAvantSignature visites={defauts.upcoming_visits} />
+      ) : null}
       {/* TCK-2734, décision 7b — les autres candidatures se closent à l’ENVOI en signature, plus à la création
           du brouillon : l’avis ne se dit que si l’envoi est ouvert (un locataire sans compte le ferme, et
           un brouillon déjà créé dont l’envoi a échoué aussi : « Envoyer à la signature » est alors désactivé,
@@ -832,6 +1103,18 @@ function FormulaireDuBail({
     </div>
   );
 
+  const echecDuBrouillon = brouillon.lectureEnEchec ? (
+    <EchecDuBrouillon erreur={brouillon.lectureEnEchec} onRelire={brouillon.relire} />
+  ) : null;
+  if (echecDuBrouillon && !saisieAvantLEchec) {
+    return (
+      <>
+        <DeclarerEnTete forme="plein-ecran" titre={t('titre')} repli={retour} />
+        <div className="max-md:px-4 max-md:pt-4">{echecDuBrouillon}</div>
+      </>
+    );
+  }
+
   return (
     <>
       <DeclarerEnTete
@@ -858,7 +1141,16 @@ function FormulaireDuBail({
         <div className="min-w-0 space-y-4">
           <ReperesDEtapes etapes={nomsDesEtapes} courante={etape} libelle={t('etapes.libelle')} className="md:hidden" />
 
-          <FormGlobalError>{globalError}</FormGlobalError>
+          {echecDuBrouillon}
+          {repriseAnnoncee ? <BrouillonRepris enregistreLe={enregistreLe} classeDuMoment="md:hidden" geste={gesteDEffacer} /> : null}
+          {effacementAnnonce ? <BrouillonEfface /> : null}
+
+          {/* TCK-3966 — au-dessus des étapes : au téléphone, une seule se montre. */}
+          {bienSansNom && !propertiesQuery.isLoading ? <BienDuBrouillon propertyId={selectedPropertyId} surLecture={jugerLeBienRepris} /> : null}
+          {locataireSansNom && !ficheRefusee ? <EchecDeLecture lectures={[locataireQuery]} /> : null}
+
+          {/* TCK-3373 — `booking_id` part avec le bail sans champ à l'écran : son refus se dit ici. */}
+          <FormGlobalError>{globalError ?? errors.booking_id?.message}</FormGlobalError>
 
           {bailCree ? (
             <div role="alert" className="space-y-2 rounded-xl border border-border bg-card p-4 text-sm">
@@ -878,6 +1170,11 @@ function FormulaireDuBail({
               />
             ) : (
               <div className="space-y-4">
+                {bienEcarte && !selectedProperty ? (
+                  <p role="status" data-testid="bien-non-retenu" className="rounded-xl border border-border bg-card p-3 text-sm text-foreground">
+                    {t(`bienNonRetenu.${bienEcarte.raison}`, { bien: bienEcarte.titre })}
+                  </p>
+                ) : null}
                 {selectedProperty && !changerLeBien ? (
                   <LigneChoisie
                     visuel={<VignetteDuBien src={selectedProperty.main_photo_url} className="size-12" />}
@@ -904,6 +1201,8 @@ function FormulaireDuBail({
                     required
                   />
                 )}
+                {/* P269.11 (TCK-3285) — des biens non lus ne sont pas « aucun bien » : ne pas inviter à en recréer. */}
+                <EchecDeLecture lectures={[propertiesQuery]} />
                 {aucunBien ? (
                   // TCK-776 (P15.09) — une liste vide se dit, et mène à ce qui la remplit.
                   <div className="space-y-2 rounded-lg border border-dashed border-border p-4 text-sm">
@@ -942,7 +1241,7 @@ function FormulaireDuBail({
                         profil="recherche"
                         value={customerSearch}
                         onChange={(event) => setCustomerSearch(event.target.value)}
-                        placeholder={t('tenantSearchPlaceholder')}
+                        placeholder={personnel ? t('tenantSearchPlaceholder') : t('ownerTenantSearch')}
                       />
                       <EntitySelect
                         control={form.control}
@@ -961,6 +1260,7 @@ function FormulaireDuBail({
                         required
                       />
                     </div>
+                    <EchecDeLecture lectures={[customersQuery]} />
                     {personnel ? (
                       <CreationRapideDuLocataire
                         onCree={(locataire) => {
@@ -975,13 +1275,10 @@ function FormulaireDuBail({
                         }}
                       />
                     ) : null}
-                    {aucunLocataire && !personnel ? (
-                      <div className="space-y-2 rounded-lg border border-dashed border-border p-4 text-sm">
-                        <p className="text-muted-foreground">{t('emptyTenants')}</p>
-                        <Link href="/app/customers/new" className="font-medium text-primary underline-offset-4 hover:underline">
-                          {t('addTenant')}
-                        </Link>
-                      </div>
+                    {!personnel && (aucunLocataire || selectedPropertyId <= 0) ? (
+                      <p role="status" className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
+                        {selectedPropertyId <= 0 ? t('ownerTenantsAfterProperty') : customerSearch ? t('emptyTenants') : t('ownerNoTenants')}
+                      </p>
                     ) : null}
                   </>
                 )}
@@ -1010,6 +1307,9 @@ function FormulaireDuBail({
                   </div>
                 </div>
               ) : null}
+              {/* TCK-3491 — au téléphone, dit dès les conditions que ces réglages auraient remplies ; ailleurs, au-dessus des
+                  boutons d'envoi (`avisDEnvoi`). */}
+              {etape === 2 ? <EchecDeLecture lectures={[defaultsQuery]} className="md:hidden" /> : null}
 
               {/* Maquette : 12 px entre le type et les dates au téléphone, 16 au bureau (×0,9). */}
               <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3">
@@ -1022,11 +1322,35 @@ function FormulaireDuBail({
                   containerClassName="max-lg:col-span-2"
                 />
                 <FormDatePicker<CreateLeaseFormValues> control={form.control} name="start_date" label={t('debut')} formatAffiche="d MMM yyyy" required />
-                <div>
-                  <FormDatePicker<CreateLeaseFormValues> control={form.control} name="end_date" label={t('fin')} formatAffiche="d MMM yyyy" />
-                  <p className="mt-1 text-xs text-muted-foreground">{t('finAide')}</p>
-                </div>
+                {isSale ? null : (
+                  <div>
+                    <FormDatePicker<CreateLeaseFormValues> control={form.control} name="end_date" label={t('fin')} formatAffiche="d MMM yyyy" required={saisonnier} />
+                    {saisonnier ? null : <p className="mt-1 text-xs text-muted-foreground">{t('finAide')}</p>}
+                  </div>
+                )}
               </div>
+              <DeclarationDeReprise question={questionDeReprise} form={reprise.form} currency={devise} loyer={loyer || null} />
+              {bauxQuiOccupent.length > 0 ? (
+                <div role="status" className="space-y-1 rounded-xl border border-border bg-card p-3 text-sm text-foreground">
+                  {bauxQuiOccupent.map((b) => (
+                    <p key={b.id}>
+                      {b.end_date
+                        ? t('dejaLoue', { reference: b.reference_number ?? `#${b.id}`, fin: f.date(b.end_date, DATE_DU_BAIL) })
+                        : t('dejaLoueSansFin', { reference: b.reference_number ?? `#${b.id}` })}
+                    </p>
+                  ))}
+                  <p className="text-xs text-muted-foreground">{t('dejaLoueAide')}</p>
+                </div>
+              ) : null}
+              {ventesSignees.length > 0 ? (
+                <div role="status" className="space-y-1 rounded-xl border border-border bg-card p-3 text-sm text-foreground">
+                  {ventesSignees.map((v) => (
+                    <p key={v.id}>{t('dejaVendu', { reference: v.reference_number ?? `#${v.id}` })}</p>
+                  ))}
+                  <p className="text-xs text-muted-foreground">{t('dejaVenduAide')}</p>
+                </div>
+              ) : null}
+              <SejoursSousLeBail sejours={sejoursSousLeBail} />
 
               <TitreDeBloc className="mt-1 md:sr-only">{t('loyerEtCharges')}</TitreDeBloc>
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -1189,11 +1513,17 @@ function FormulaireDuBail({
                 )}
                 {commission !== null ? (
                   <div>
-                    <p className="mb-1.5 text-sm font-medium">{t('commission.titre')}</p>
+                    <p className="mb-1.5 text-sm font-medium">{t('commission.gestion')}</p>
                     <p className="flex h-11 items-center rounded-lg border border-border bg-muted/40 px-3 text-corps tabular-nums">
                       {f.pourcentage(commission / 100, { maximumFractionDigits: 2 })}
                     </p>
                     <Aide>{t('commission.aide')}</Aide>
+                  </div>
+                ) : commissionNonReglee ? (
+                  <div data-testid="commission-de-gestion">
+                    <p className="mb-1.5 text-sm font-medium">{t('commission.gestion')}</p>
+                    <p className="flex min-h-11 items-center rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm">{commissionNonReglee}</p>
+                    <Aide>{brouillonEnEchec ? t('reglages.brouillonEchec') : t('commission.aide')}</Aide>
                   </div>
                 ) : null}
                 {isSale ? null : (
@@ -1212,21 +1542,31 @@ function FormulaireDuBail({
                   </div>
                 )}
               </div>
-              {/* Décision 12 — la devise reste au choix (la maquette ne la dessine pas) ; avec la fréquence,
-                  après les règles du bail : ce que la maquette montre garde sa place à l'écran. */}
+              {/* La fréquence après les règles du bail : ce que la maquette montre garde sa place à l'écran. */}
               <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-                <FormSelect<CreateLeaseFormValues>
-                  control={form.control}
-                  name="currency"
-                  label={t('currency')}
-                  options={CURRENCY_OPTIONS}
-                />
                 <FormSelect<CreateLeaseFormValues>
                   control={form.control}
                   name="payment_frequency"
                   label={t('frequency')}
                   options={paymentFrequencyOptions}
                 />
+                {fixeLaCommission ? (
+                  <div>
+                    <FormAmountInput<CreateLeaseFormValues>
+                      control={form.control}
+                      name="commission_amount"
+                      label={t('commission.titre')}
+                      currency={devise}
+                      unite={symbole}
+                      required
+                    />
+                    <Aide>
+                      {commissionAuTaux !== null && commissionSaisie === commissionAuTaux
+                        ? t('commission.aideVente', { taux: f.pourcentage((defauts?.agency_commission_rate?.value ?? 0) / 100, { maximumFractionDigits: 2 }) })
+                        : t('commission.aideLocation')}
+                    </Aide>
+                  </div>
+                ) : null}
               </div>
             </div>
           </SectionDuBail>
@@ -1289,16 +1629,21 @@ function FormulaireDuBail({
                     ? []
                     : [
                         { cle: t('recap.penalite'), valeur: valeurDePenalite },
-                        ...(commission !== null ? [{ cle: t('recap.commission'), valeur: f.pourcentage(commission / 100, { maximumFractionDigits: 2 }) }] : []),
+                        ...(commission !== null ? [{ cle: t('recap.gestion'), valeur: f.pourcentage(commission / 100, { maximumFractionDigits: 2 }) }] : []),
+                        ...(commissionNonReglee ? [{ cle: t('recap.gestion'), valeur: commissionNonReglee }] : []),
                         // TCK-2912 — maquette e3 (« Vérifier ») : « Préavis 3 mois ».
                         { cle: t('recap.preavis'), valeur: valeurDuPreavis },
                         { cle: t('recap.indemnite'), valeur: t('valeurs.mois', { count: typeof indemnite === 'number' ? indemnite : 0 }) },
                       ]),
+                  ...(fixeLaCommission && typeof commissionSaisie === 'number'
+                    ? [{ cle: t('recap.commission'), valeur: f.montantCourt(commissionSaisie, devise) }]
+                    : []),
                 ]}
               />
               <div className="px-1">{avisDEnvoi}</div>
             </div>
           ) : null}
+          {repriseAnnoncee ? null : gesteDEffacer}
         </div>
 
         {/* ── Bureau : la colonne du total et des deux envois (collante dès `xl`) ──────────── */}
@@ -1455,7 +1800,8 @@ function EntitySelect({
             </label>
           ) : null}
           <Select
-            value={field.value ? String(field.value) : ''}
+            // TCK-3966 — hors des options, la primitive écrirait l'identifiant nu.
+            value={options.some((option) => option.value === field.value) ? String(field.value) : ''}
             onValueChange={(value) => {
               field.onChange(Number(value));
               onChoisi?.(Number(value));
@@ -1525,10 +1871,7 @@ function nomDuClient(
   customer: CustomerListItem | LocataireRetenu,
   fallback: (id: number) => string,
 ): string {
-  return (
-    customer.full_name ||
-    nomAffichable({ id: customer.id, first_name: customer.first_name, last_name: customer.last_name }, fallback(customer.id))
-  );
+  return nomAffichable({ id: customer.id, first_name: customer.first_name, last_name: customer.last_name }, fallback(customer.id));
 }
 
 /**

@@ -20,6 +20,7 @@ use App\Models\Profiles\ServiceProviderProfile;
 use App\Models\Property;
 use App\Models\Review;
 use App\Models\User;
+use App\Services\Property\EtatPublicDuBien;
 use App\Services\Property\PrimaryPropertyContact;
 use App\Services\Review\ReceivedReviews;
 use App\Services\Review\ReviewEligibility;
@@ -58,7 +59,7 @@ class ReviewController extends Controller
      * Supports `filter[moderation_status]=pending|flagged|approved|rejected`, `filter[reported]=1`,
      * `filter[subject_type]=…`, `filter[author_id]=me`, sort by `-reported_count`, `-created_at`.
      *
-     * TCK-597 (ADR-0043 §1) — la file est CLOISONNÉE : le super-admin voit tout, l'admin d'agence
+     * TCK-597 (ADR-0043 §1) — la file est CLOISONNÉE : l'admin d'agence voit
      * les seuls avis dont `reviews.agency_id` est l'agence de son profil actif, et `pending_count`
      * compte le même périmètre. `filter[author_id]=me` reste ouvert à tout auteur, sur ses seuls avis.
      */
@@ -118,8 +119,8 @@ class ReviewController extends Controller
         // pas (sur l'agence elle-même, par exemple) : la ressource leur retire `reported_count` et
         // `risk`, donc le filtre, le tri et les comptes par signalement ou par risque ne portent que
         // sur les types qu'elle modère — sans quoi l'ordre ou le filtre trahirait le compte tu. La
-        // liste elle-même est inchangée. Le super-admin modère tout : aucune borne.
-        $moderatedTypes = $isSelfFilter || $user->agitEnConsole() ? null : Review::AGENCY_MODERATED_TYPES;
+        // liste elle-même est inchangée.
+        $moderatedTypes = $isSelfFilter ? null : Review::AGENCY_MODERATED_TYPES;
         $reported = $request->query('filter.reported')
             ?? data_get($request->query('filter', []), 'reported');
         if (! $isSelfFilter && in_array($reported, [1, '1', true, 'true'], true)) {
@@ -192,6 +193,12 @@ class ReviewController extends Controller
 
         $perPage = max(1, min((int) $request->input('per_page', 20), self::MAX_PER_PAGE));
         $paginator = $query->paginate($perPage);
+        Review::chargerLesDecideurs($paginator->getCollection());
+        if ($isSelfFilter) {
+            // TCK-4064 (P364.03) — « Voir la page » ne s'offre à l'auteur que si la page publique du bien s'ouvre.
+            app(EtatPublicDuBien::class)->marquer($paginator->getCollection()->pluck('reviewable')
+                ->filter(static fn (mixed $cible): bool => $cible instanceof Property));
+        }
 
         // Meta — le compteur de la file, dans le MÊME périmètre que la liste.
         $pendingCount = $isSelfFilter
@@ -245,8 +252,8 @@ class ReviewController extends Controller
     }
 
     /**
-     * Unified moderation endpoint — admin queue uses this rather than the
-     * split approve/reject/hide legacy routes. Body: `{ decision, reason? }`.
+     * La décision unitaire sur un avis, seule voie avec le lot ({@see self::moderateBatch()}) : sous verrou, et
+     * motivée pour tout ce qui n'est pas publier.
      */
     public function moderate(ModerateReviewRequest $request, Review $review): JsonResponse
     {
@@ -340,6 +347,7 @@ class ReviewController extends Controller
             ->latest()
             ->paginate(max(1, min((int) $request->input('per_page', 10), self::MAX_PER_PAGE)));
         $page->getCollection()->each->setRelation('reviewable', $subject);
+        Review::chargerLesDecideurs($page->getCollection());
 
         return $this->json([
             'data' => ReviewResource::collection($page)->toArray($request),
@@ -387,6 +395,7 @@ class ReviewController extends Controller
         }
 
         $paginator = $query->paginate((int) $request->validated('per_page', 20));
+        Review::chargerLesDecideurs($paginator->getCollection());
 
         return $this->json([
             'data' => ReviewResource::collection($paginator->getCollection())->toArray($request),
@@ -497,9 +506,9 @@ class ReviewController extends Controller
     {
         $user = $request->user();
 
-        // Rejected is a terminal state: no public-facing view, no reply.
+        // A rejected review has no public-facing view, hence no reply.
         // Reply is not a ReviewStatus transition so assertTransition() does
-        // not fit — just guard directly on the terminal state.
+        // not fit — just guard directly on that state.
         abort_code_if(
             ($review->status ?? ReviewStatus::Pending) === ReviewStatus::Rejected,
             422,
@@ -515,24 +524,6 @@ class ReviewController extends Controller
         ]);
 
         return $this->json(['data' => ReviewResource::make($review->refresh())->resolve($request)]);
-    }
-
-    public function approve(Request $request, Review $review): JsonResponse
-    {
-        $this->authorize('moderate', $review);
-
-        $review = $this->moderationService->approve($review, $request->user());
-
-        return $this->json(['data' => ReviewResource::make($review)->resolve($request)]);
-    }
-
-    public function reject(Request $request, Review $review): JsonResponse
-    {
-        $this->authorize('moderate', $review);
-
-        $review = $this->moderationService->reject($review, $request->user());
-
-        return $this->json(['data' => ReviewResource::make($review)->resolve($request)]);
     }
 
     public function indexForAgency(Request $request, Agency $agency): JsonResponse

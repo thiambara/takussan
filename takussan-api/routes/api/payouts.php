@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\PayoutClawbackController;
 use App\Http\Controllers\Api\PayoutController;
 use App\Http\Controllers\Api\PayoutMethodController;
 use App\Http\Controllers\Api\PayoutNoticePdfController;
@@ -23,7 +24,14 @@ Route::middleware('auth:sanctum')->group(function () {
         ->name('payouts.mark-failed');
     Route::post('payouts/{payout}/cancel', [PayoutController::class, 'cancel'])->name('payouts.cancel');
 
+    // TCK-4012 (ADR-0039, point 2.9) — les reprises en cours de l'agence, et leur solde à la main.
+    Route::get('payout-clawbacks', [PayoutClawbackController::class, 'index'])->name('payout-clawbacks.index');
+    Route::post('payout-clawbacks/{clawback}/settle', [PayoutClawbackController::class, 'settle'])
+        ->where('clawback', '[0-9]{1,18}')->name('payout-clawbacks.settle');
+
     // TCK-594 (ADR-0039 §6) — les destinations d'un bénéficiaire, côté agence (masquées).
     Route::get('payout-methods', [PayoutMethodController::class, 'index'])->name('payout-methods.index');
     Route::post('payout-methods/{payoutMethod}/verify', [PayoutMethodController::class, 'verify'])->name('payout-methods.verify');
+    // TCK-3583 (P293.07) — revenir sur la vérification de l'agence, par qui peut vérifier.
+    Route::delete('payout-methods/{payoutMethod}/verification', [PayoutMethodController::class, 'unverify'])->name('payout-methods.unverify');
 });

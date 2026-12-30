@@ -7,6 +7,7 @@ use App\Models\Agency;
 use App\Models\AppNotification;
 use App\Models\Booking;
 use App\Models\Customer;
+use App\Models\Enums\BookingStatus;
 use App\Models\Enums\ContractType;
 use App\Models\Enums\Currency;
 use App\Models\Enums\RentPeriod;
@@ -125,5 +126,16 @@ class BookingRejectionMessageTest extends TestCase
         $this->assertStringNotContainsString('garant', $sms);
         $this->assertStringContainsString('Dossier incomplet — garant', $renderer->render(NotificationCode::BookingRejected, $params, 'fr', 'Africa/Dakar', 'mail_body'));
         $this->assertStringContainsString('Reason: Incomplete file', $renderer->render(NotificationCode::BookingRejected, $params, 'en', 'Africa/Dakar', 'body'));
+    }
+
+    /** TCK-4091 (P391.04) — un refus porte un motif, codé ou écrit, quel que soit l'écran qui l'envoie. */
+    public function test_un_refus_sans_aucun_motif_est_refuse(): void
+    {
+        foreach ([[], ['reason_code' => null, 'reason' => '', 'message' => null]] as $corps) {
+            $this->postJson("/api/bookings/{$this->booking->id}/reject", $corps)
+                ->assertStatus(422)
+                ->assertJsonValidationErrors('reason_code');
+        }
+        $this->assertSame(BookingStatus::Pending, $this->booking->refresh()->status);
     }
 }

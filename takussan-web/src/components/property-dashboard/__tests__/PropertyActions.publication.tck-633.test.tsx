@@ -2,7 +2,9 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { TOUS_LES_GESTES_DU_BIEN } from '@/test/gestes-du-bien';
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 import type { PropertyDetail, PropertyListItem } from '@/types/property';
 import { PropertyHeaderActions } from '../PropertyHeaderActions';
 import { PropertyRowActions } from '../PropertyRowActions';
@@ -41,11 +43,12 @@ vi.mock('@/app/actions/publish-property', () => ({
 }));
 vi.mock('@/app/actions/contact-preferences', () => ({ updateContactPreferencesAction: vi.fn() }));
 vi.mock('@/app/actions/security', () => ({ phoneSendOtpAction: vi.fn(), phoneVerifyOtpAction: vi.fn() }));
+vi.mock('@/hooks/useProfiles', async () => (await import('@/test/espaces-du-compte')).SANS_ESPACE);
 vi.mock('@/context/AuthContext', () => ({
   useAuth: () => ({ user: m.user, setUser: vi.fn(), refreshUser: vi.fn() }),
 }));
 
-const BIEN = { id: 47, title: 'Studio à Ouakam', slug: 'studio-ouakam', status: 'draft', visibility: 'private' } as const;
+const BIEN = { id: 47, title: 'Studio à Ouakam', slug: 'studio-ouakam', status: 'draft', visibility: 'private', abilities: TOUS_LES_GESTES_DU_BIEN } as const;
 
 /** L'en-tête de la fiche dit « Plus d'actions » ; la ligne de liste y ajoute le bien (TCK-1035). */
 const MENU_DU_BIEN = (nom: string) => nom === 'Plus d’actions' || nom === `Plus d’actions — ${BIEN.title}`;
@@ -99,13 +102,23 @@ describe.each(Object.entries(MENUS))('publier depuis « %s » (TCK-633)', (_nom,
   it('un compte prêt publie au premier geste, sans boîte de dialogue', async () => {
     m.publier.mockResolvedValue({ ok: true, data: { id: 47, status: 'available' } });
     const user = userEvent.setup();
-    render(withIntl(menu.rendre()));
+    render(avecRequetes(withIntl(menu.rendre())));
 
     await cliquerPublier(user);
 
     await menu.dit('success', /^Bien publié\.$/);
-    expect(m.publier).toHaveBeenCalledWith(47, { acceptTerms: false });
+    expect(m.publier).toHaveBeenCalledWith(47, { acceptTerms: false }, null);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('« Publier » qui part en validation promet la mise en ligne une fois approuvé (TCK-3357)', async () => {
+    m.publier.mockResolvedValue({ ok: true, data: { id: 47, status: 'pending_review' } });
+    const user = userEvent.setup();
+    render(avecRequetes(withIntl(menu.rendre())));
+
+    await cliquerPublier(user);
+
+    await menu.dit('success', /le bien sera en ligne une fois approuvé\.$/);
   });
 
   it('CGU jamais acceptées : la boîte s’ouvre sur la phrase, et son « Publier » les accepte', async () => {
@@ -114,7 +127,7 @@ describe.each(Object.entries(MENUS))('publier depuis « %s » (TCK-633)', (_nom,
       .mockResolvedValueOnce({ ok: false, status: 422, message: 'x', missing: ['terms'], contactIsSelf: true })
       .mockResolvedValueOnce({ ok: true, data: { id: 47, status: 'available' } });
     const user = userEvent.setup();
-    render(withIntl(menu.rendre()));
+    render(avecRequetes(withIntl(menu.rendre())));
 
     await cliquerPublier(user);
 
@@ -122,7 +135,7 @@ describe.each(Object.entries(MENUS))('publier depuis « %s » (TCK-633)', (_nom,
     expect(within(dialogue).getByTestId('phrase-cgu')).toBeInTheDocument();
     await user.click(await publierDansLaBoite(dialogue));
 
-    await waitFor(() => expect(m.publier).toHaveBeenLastCalledWith(47, { acceptTerms: true }));
+    await waitFor(() => expect(m.publier).toHaveBeenLastCalledWith(47, { acceptTerms: true }, null));
     await menu.dit('success', /^Bien publié\.$/);
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
@@ -131,7 +144,7 @@ describe.each(Object.entries(MENUS))('publier depuis « %s » (TCK-633)', (_nom,
     m.user = { ...PRET, phone: null, phone_verified_at: null };
     m.publier.mockResolvedValue({ ok: false, status: 422, message: 'x', missing: ['verified_phone'], contactIsSelf: true });
     const user = userEvent.setup();
-    render(withIntl(menu.rendre()));
+    render(avecRequetes(withIntl(menu.rendre())));
 
     await cliquerPublier(user);
 
@@ -144,7 +157,7 @@ describe.each(Object.entries(MENUS))('publier depuis « %s » (TCK-633)', (_nom,
     m.user = { ...PRET, phone: null, phone_verified_at: null };
     m.publier.mockResolvedValue({ ok: false, status: 422, message: 'x', missing: ['verified_phone'], contactIsSelf: true });
     const user = userEvent.setup();
-    render(withIntl(menu.rendre()));
+    render(avecRequetes(withIntl(menu.rendre())));
 
     await cliquerPublier(user);
     const dialogue = await screen.findByRole('dialog', { name: 'Avant de publier' });
@@ -159,7 +172,7 @@ describe.each(Object.entries(MENUS))('publier depuis « %s » (TCK-633)', (_nom,
   it('un refus qui n’est pas un manque de coordonnées se dit, sans boîte', async () => {
     m.publier.mockResolvedValue({ ok: false, status: 422, message: 'Limite d’annonces atteinte.', missing: null, contactIsSelf: true });
     const user = userEvent.setup();
-    render(withIntl(menu.rendre()));
+    render(avecRequetes(withIntl(menu.rendre())));
 
     await cliquerPublier(user);
 

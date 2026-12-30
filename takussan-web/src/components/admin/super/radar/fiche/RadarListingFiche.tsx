@@ -290,6 +290,7 @@ export function RadarListingFiche({ id }: RadarListingFicheProps) {
       lecture={{
         chargement: fiche.isPending,
         erreur: fiche.error,
+        donnee: fiche.data,
         onRetry: () => void fiche.refetch(),
         lignesDeSquelette: 2,
         classeDeLigne: 'h-96',

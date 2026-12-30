@@ -10,6 +10,7 @@ const m = vi.hoisted(() => ({
   envoyer: vi.fn(),
   verifier: vi.fn(),
   retirer: vi.fn(),
+  preferences: vi.fn(),
   setUser: vi.fn(),
   courant: { user: null as Partial<User> | null },
 }));
@@ -18,7 +19,7 @@ vi.mock('@/app/actions/secondary-phone', () => ({
   secondaryPhoneVerifyAction: (p: string, c: string, w: boolean) => m.verifier(p, c, w),
   secondaryPhoneRemoveAction: () => m.retirer(),
 }));
-vi.mock('@/app/actions/contact-preferences', () => ({ updateContactPreferencesAction: vi.fn() }));
+vi.mock('@/app/actions/contact-preferences', () => ({ updateContactPreferencesAction: (p: unknown) => m.preferences(p) }));
 vi.mock('@/context/AuthContext', () => ({
   useAuth: () => ({ user: m.courant.user, setUser: m.setUser, refreshUser: vi.fn() }),
 }));
@@ -66,6 +67,33 @@ describe('<SecondaryPhoneSection> — TCK-633', () => {
     await user.click(screen.getByTestId('secondary-phone-remove'));
 
     await waitFor(() => expect(m.setUser).toHaveBeenCalledWith(VERIFIE));
+  });
+
+  it('TCK-3326 — l’aide dit que vérifier ne publie pas, avant comme après la vérification', () => {
+    const phrase = 'Vérifié, il ne paraît sur vos annonces que si vous cochez « Afficher sur mes annonces ».';
+    const { unmount } = render(withIntl(<SecondaryPhoneSection />));
+    expect(screen.getByText(phrase)).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: 'Afficher sur mes annonces' })).toBeNull();
+    unmount();
+
+    m.courant.user = { ...VERIFIE, secondary_phone: '+221770000602', secondary_phone_verified_at: '2026-10-12T00:00:00Z' };
+    render(withIntl(<SecondaryPhoneSection />));
+    expect(screen.getByText(phrase)).toBeInTheDocument();
+  });
+
+  it('TCK-3326 — « Afficher sur mes annonces » est éteint pour un numéro neuf et s’enregistre au geste', async () => {
+    m.courant.user = { ...VERIFIE, secondary_phone: '+221770000602', secondary_phone_verified_at: '2026-10-12T00:00:00Z', secondary_phone_on_listings: false };
+    const affiche = { ...m.courant.user, secondary_phone_on_listings: true };
+    m.preferences.mockResolvedValue({ ok: true, user: affiche });
+    const user = userEvent.setup();
+    render(withIntl(<SecondaryPhoneSection />));
+
+    const choix = screen.getByRole('checkbox', { name: 'Afficher sur mes annonces' });
+    expect(choix).not.toBeChecked();
+    await user.click(choix);
+
+    await waitFor(() => expect(m.setUser).toHaveBeenCalledWith(affiche));
+    expect(m.preferences).toHaveBeenCalledWith({ secondary_phone_on_listings: true });
   });
 
   it('un refus de l’API se dit', async () => {

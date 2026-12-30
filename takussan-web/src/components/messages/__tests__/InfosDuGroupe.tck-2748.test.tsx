@@ -81,6 +81,14 @@ describe('<InfosDuGroupe> (TCK-2748)', () => {
     expect(objets.getByRole('link', { name: /Appartement F2 · Grand Yoff/ })).toHaveAttribute('href', '/properties/f2-grand-yoff');
   });
 
+  it('TCK-4064 — sans page publique, le bien reste nommé, sans lien', () => {
+    contexte = { property: { id: 31, slug: 'f2-grand-yoff', title: 'Appartement F2 · Grand Yoff', reference_number: null, price: null, status: null, cover_url: null, has_public_page: false }, lease: null, maintenance: null, participants: [] };
+    render(withIntl(<InfosDuGroupe conversationId={5} />));
+    const objets = within(screen.getByTestId('objets-du-groupe'));
+    expect(objets.getByText('Appartement F2 · Grand Yoff')).toBeInTheDocument();
+    expect(objets.queryByRole('link')).toBeNull();
+  });
+
   it('AC4 — la dernière personne qui administre ne peut pas partir, et on lui dit pourquoi', () => {
     render(withIntl(<InfosDuGroupe conversationId={5} />));
     const zone = within(screen.getByTestId('quitter-le-groupe'));

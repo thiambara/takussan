@@ -8,6 +8,7 @@ import type { ReactNode } from 'react';
 import { StatusBadge } from '@/components/console/StatusBadge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { initiales } from '@/lib/fiche-publique';
+import { finDuBail } from '@/lib/fin-du-bail';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import type { BailDeLaListe, ElementDEntree, EntreeDAttention } from '@/lib/queries/leases-file';
 import { cn } from '@/lib/utils';
@@ -166,6 +167,7 @@ export function LigneDuBail({ bail, lecture }: { readonly bail: BailDeLaListe; r
   const t = useTranslations('lease.liste');
   const f = useFormatteurs();
   const nom = lecture.locataire(bail);
+  const fin = finDuBail(bail);
   return (
     <li data-slot="ligne-de-bail" className="relative flex items-start gap-3 rounded-xl border border-border bg-card p-4">
       <InitialesDuLocataire nom={nom} />
@@ -183,7 +185,7 @@ export function LigneDuBail({ bail, lecture }: { readonly bail: BailDeLaListe; r
         <p className="mt-1 flex items-baseline gap-2 text-ui">
           <span className="min-w-0 flex-1 truncate tabular-nums text-muted-foreground">
             {lecture.reference(bail)} · {f.date(bail.start_date, { day: 'numeric', month: 'short', year: 'numeric' })} →{' '}
-            {bail.end_date ? f.date(bail.end_date, { day: 'numeric', month: 'short', year: 'numeric' }) : t('sansFin')}
+            {fin ? f.date(fin, { day: 'numeric', month: 'short', year: 'numeric' }) : t('sansFin')}
           </span>
           <LoyerDuBail bail={bail} className="flex-none font-medium" />
         </p>
@@ -253,6 +255,7 @@ export function TableDAttente({
       <tbody className="divide-y divide-border">
         {lignes.map(({ bail, attente }) => {
           const ton = attente ? TON_DU_MOTIF[attente.entree.motif] : null;
+          const fin = finDuBail(bail);
           return (
             <tr key={bail.id} data-slot="rangee-d-attente" className="hover:bg-secondary/50 focus-within:bg-secondary/50">
               <td className="h-14 pr-3 pl-4">
@@ -277,7 +280,7 @@ export function TableDAttente({
                 <LoyerDuBail bail={bail} sansPeriode />
               </td>
               <td className="px-3 whitespace-nowrap tabular-nums text-encre-douce">
-                {bail.end_date ? f.date(bail.end_date, { day: 'numeric', month: 'short', year: 'numeric' }) : t('sansFin')}
+                {fin ? f.date(fin, { day: 'numeric', month: 'short', year: 'numeric' }) : t('sansFin')}
               </td>
               <td className="px-3">
                 <CelluleAgent bail={bail} />
@@ -298,6 +301,7 @@ export function TableDesBaux({ baux, lecture }: { readonly baux: readonly BailDe
   const t = useTranslations('lease.liste');
   const f = useFormatteurs();
   const date = (d: string) => f.date(d, { day: 'numeric', month: 'short', year: 'numeric' });
+  const dateDeFin = (d: string | null) => (d ? date(d) : t('sansFin'));
   return (
     <table className="w-full border-collapse text-sm">
       <caption className="sr-only">{t('caption')}</caption>
@@ -327,7 +331,7 @@ export function TableDesBaux({ baux, lecture }: { readonly baux: readonly BailDe
               <LoyerDuBail bail={bail} />
             </td>
             <td className="px-3 whitespace-nowrap tabular-nums text-encre-douce">{date(bail.start_date)}</td>
-            <td className="px-3 whitespace-nowrap tabular-nums text-encre-douce">{bail.end_date ? date(bail.end_date) : t('sansFin')}</td>
+            <td className="px-3 whitespace-nowrap tabular-nums text-encre-douce">{dateDeFin(finDuBail(bail))}</td>
             <td className="px-3">
               <CelluleAgent bail={bail} />
             </td>

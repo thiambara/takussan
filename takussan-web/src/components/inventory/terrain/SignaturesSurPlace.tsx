@@ -10,6 +10,7 @@ import { StatusBadge } from '@/components/console/StatusBadge';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { versionChangee } from '@/hooks/useVersionLue';
 import { ApiError } from '@/lib/api';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { inventoryKeys, useEnvoyerCodeSurPlace, useSignInventory } from '@/lib/queries/inventory';
@@ -224,7 +225,7 @@ function SignatureParCode({ inventory, partie, titre, nom, prenom, avantDeSigner
       return;
     }
     try {
-      const reponse = await envoyer.mutateAsync(partie === 'landlord' ? { party: 'landlord' } : undefined);
+      const reponse = await envoyer.mutateAsync({ ...(partie === 'landlord' ? { party: 'landlord' as const } : {}), expected_version: inventory.content_version ?? undefined });
       setEnvoi({ destination: reponse.data.destination, a: Date.now() });
       onEtat?.({ codeEnvoye: true });
       setMaintenant(Date.now());
@@ -241,6 +242,8 @@ function SignatureParCode({ inventory, partie, titre, nom, prenom, avantDeSigner
         onEtat?.({ codeEnvoye: true });
       }
       if (erreur instanceof ApiError && erreur.status === 423) setVerrouille(true);
+      // P367.01 — le contenu a changé : la fiche se relit, et le prochain envoi porte sur elle.
+      if (versionChangee(erreur)) void queryClient.invalidateQueries({ queryKey: inventoryKeys.detail(inventory.id) });
       setErreurEnvoi(messageErreur(erreur, t('envoiImpossible')));
     }
   };
@@ -254,7 +257,7 @@ function SignatureParCode({ inventory, partie, titre, nom, prenom, avantDeSigner
     setErreurCode(null);
     setEchecDeTransport(false);
     signer
-      .mutateAsync({ role: partie, signature: traceGardee, code: codeSaisi })
+      .mutateAsync({ role: partie, signature: traceGardee, code: codeSaisi, expected_version: inventory.content_version ?? undefined })
       .catch((erreur: unknown) => {
         const verdict = erreur instanceof ApiError && erreur.status >= 400 && erreur.status < 500 && ![401, 408, 429].includes(erreur.status);
         if (erreur instanceof ApiError && verdict) {
@@ -442,7 +445,7 @@ export function SignatureDeLAgence({ inventory, signataire, avantDeSigner, pourL
       return;
     }
     try {
-      await signer.mutateAsync({ role: 'landlord', signature: trace });
+      await signer.mutateAsync({ role: 'landlord', signature: trace, expected_version: inventory.content_version ?? undefined });
     } catch (e) {
       setErreur(messageErreur(e, t('signatureImpossible')));
     }

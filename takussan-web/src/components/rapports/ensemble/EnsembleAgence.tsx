@@ -17,14 +17,16 @@ import { AGENCY_INVITATIONS_COUNT_KEY, fetchPendingInvitationsCount } from '@/li
 import { fetchThresholdAlerts } from '@/lib/queries/alerts';
 import { fetchDashboardAgency } from '@/lib/queries/dashboard-agency';
 import type { LectureAmorcee } from '@/lib/queries/lectures-amorcees';
+import { unMontantPositif } from '@/lib/format/par-devise';
 import { cleMiseEnService, fetchMiseEnService } from '@/lib/queries/mise-en-service';
-import { chiffresDeLAgence, etatsDuJourAMarquer, seuilsDesAlertes, type ChiffreDuRapport, type SeuilsDesAlertes } from '@/lib/rapports/chiffres';
+import { chiffresDeLAgence, etatsDuJourAMarquer, parDevise, seuilsDesAlertes, type ChiffreDuRapport, type SeuilsDesAlertes } from '@/lib/rapports/chiffres';
 import { lireLeContexteDesRapports } from '@/lib/rapports/contexte-serveur';
 import { apercusDuResume } from '@/lib/rapports/indicateurs';
 import { getToken } from '@/lib/session';
 
 import { EquipeDuMois } from './EquipeDuMois';
 import { GraphiquesDuRapport } from './GraphiquesDuRapport';
+import { devisesDeLaSerie } from './series';
 
 /**
  * TCK-2628 (L2) — la vue d'ensemble de l'admin d'agence (maquette `app-rapports`, « Vue d'ensemble (admin) ») :
@@ -90,6 +92,7 @@ export async function EnsembleAgence({ periode = 'current_month' }: { readonly p
   const ouvertes = { impayes: ongletOuvert('impayes', contexte), equipe: ongletOuvert('equipe', contexte) };
   const chiffres = chiffresDeLAgence(data, ts ? { months: ts.months, revenue: ts.revenue } : undefined, { moisEnCours, moisServi, etatsDuJour, ouvertes, seuils });
 
+  const penalites = parDevise(data.finance, 'late_fees_outstanding_amount');
   const enChiffres: ChiffreDuRapport[] = [
     { cle: 'bookings', libelle: tActivite('items.bookings.label'), valeur: data.bookings.pending, forme: 'nombre', href: '/app/bookings', ...jour('bookings.pending') },
     { cle: 'maintenance', libelle: tActivite('items.maintenance.label'), valeur: data.maintenance.open, forme: 'nombre', href: '/app/maintenance', ...jour('maintenance.open') },
@@ -105,14 +108,15 @@ export async function EnsembleAgence({ periode = 'current_month' }: { readonly p
     // Repris des indices de l'ancienne tuile « Revenus du mois » et « Impayés » de l'ancienne vue d'agence : la commission de
     // l'agence sur le mois, et les pénalités de retard à recouvrer quand il y en a. Sans lien : aucune liste ne
     // les détaille pour l'admin (le grand livre des commissions est celui de l'agent, famille 6).
-    { cle: 'commission', libelle: douzeMois ? t('commissionsDouzeMois') : t('commissionsDuMois'), valeur: data.finance.commission_month, forme: 'montant' },
-    ...((data.finance.late_fees_outstanding_amount ?? 0) > 0
+    { cle: 'commission', libelle: douzeMois ? t('commissionsDouzeMois') : t('commissionsDuMois'), valeur: data.finance.commission_month, forme: 'montant', ...parDevise(data.finance, 'commission_month') },
+    ...((data.finance.late_fees_outstanding_amount ?? 0) > 0 || unMontantPositif(penalites.montants ?? [])
       ? [
           {
             cle: 'penalites',
             libelle: t('penalitesARecouvrer'),
             valeur: data.finance.late_fees_outstanding_amount ?? 0,
             forme: 'montant' as const,
+            ...penalites,
             ...jour('finance.late_fees_outstanding_amount'),
           },
         ]
@@ -147,11 +151,11 @@ export async function EnsembleAgence({ periode = 'current_month' }: { readonly p
           <GraphiquesDuRapport
             moisEnCours={moisEnCours}
             series={[
-              { id: 'encaisse', mois: ts.months, valeurs: ts.revenue },
+              { id: 'encaisse', mois: ts.months, valeurs: ts.revenue, ...devisesDeLaSerie(ts, 'revenue') },
               { id: 'occupation', mois: ts.months, valeurs: ts.occupancy },
               // TCK-2867 — « Impayés » (l'impayé en fin de mois, TCK-2865) : au téléphone, dans le segment (maquette).
               ...(ts.overdue && ts.overdue.length === ts.months.length
-                ? [{ id: 'impayes' as const, mois: ts.months, valeurs: ts.overdue, telephoneSeulement: true }]
+                ? [{ id: 'impayes' as const, mois: ts.months, valeurs: ts.overdue, telephoneSeulement: true, ...devisesDeLaSerie(ts, 'overdue') }]
                 : []),
             ]}
           />

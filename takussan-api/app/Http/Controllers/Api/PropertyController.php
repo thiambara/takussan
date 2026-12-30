@@ -14,10 +14,8 @@ use App\Http\Requests\PropertyBulkVisibilityRequest;
 use App\Http\Requests\PropertyDuplicateRequest;
 use App\Http\Requests\UpdatePropertyRequest;
 use App\Http\Resources\PropertyResource;
-use App\Models\Enums\BookingStatus;
 use App\Models\Enums\PropertyStatus;
 use App\Models\Enums\PropertyVisibility;
-use App\Models\Enums\VisitStatus;
 use App\Models\Property;
 use App\Models\User;
 use App\Notifications\PropertyProposedNotification;
@@ -25,6 +23,9 @@ use App\Services\Billing\QuotaResolver;
 use App\Services\Maintenance\MaintenanceSummary;
 use App\Services\Membership\AdminsDeLAgence;
 use App\Services\Membership\MembershipCapabilityResolver;
+use App\Services\Property\BailleurDuBien;
+use App\Services\Property\EtatPublicDuBien;
+use App\Services\Property\GestesDuBien;
 use App\Services\Property\MotifsHorsLigne;
 use App\Services\Property\PrimaryPropertyContact;
 use App\Services\Property\PropertyBulkArchiveService;
@@ -86,6 +87,9 @@ class PropertyController extends Controller
             )]);
         }
 
+        // TCK-3982 — « gardé par l'agence » se lit sur chaque ligne (contact, boost, fiche du bailleur) : une requête par page.
+        BailleurDuBien::chargerLaMarque($biens);
+
         $this->primeOnlineAndOccupancy($biens, $request);
 
         // TCK-2638 (lot B2, vérification adverse d1) — l'appelant est amorcé avec les titulaires : la fin
@@ -103,13 +107,11 @@ class PropertyController extends Controller
     {
         $data = $request->validated();
 
-        if (! $request->user()->agitEnConsole()) {
-            $data['agency_id'] = $request->user()->agency_id;
-        }
+        // Jamais nulle : `PropertyPolicy::create` refuse l'auteur qui n'a pas d'agence (ADR-0157).
+        $agencyId = (int) $request->user()->agency_id;
+        $data['agency_id'] = $agencyId;
 
-        if (! empty($data['agency_id'])) {
-            app(QuotaResolver::class)->assertCanCreateActiveListing((int) $data['agency_id']);
-        }
+        app(QuotaResolver::class)->assertCanCreateActiveListing($agencyId);
 
         // TCK-587 (ADR-0031 §2) — un bailleur sans `properties.create` PROPOSE un bien à son
         // agence : brouillon privé imposé, quel que soit le corps ; la publication reste au
@@ -126,14 +128,22 @@ class PropertyController extends Controller
         $titulaires = app(TitulaireALaSaisie::class);
         $titulaire = $titulaires->resoudre(
             $request->user(),
-            ! empty($data['agency_id']) ? (int) $data['agency_id'] : null,
+            $agencyId,
             $data['owner_id'] ?? null,
             $request->parentDemande(),
             $isProposal,
         );
+        // TCK-3982 (P342.01) — au nom d'un auteur aussi bailleur, sans « à moi » (`owner_id`), il est à l'agence.
+        $data['held_by_agency'] = $titulaires->gardeParLAgence(
+            $request->user(),
+            $agencyId,
+            $titulaire,
+            ($data['owner_id'] ?? null) !== null || $isProposal,
+            $request->parentDemande(),
+        );
         // TCK-1000 (Q2) — le bailleur invité : le bien reste au nom de l'auteur jusqu'à l'acceptation.
         $data['pending_owner_profile_id'] = $titulaires->bailleurEnAttente(
-            ! empty($data['agency_id']) ? (int) $data['agency_id'] : null,
+            $agencyId,
             $data['pending_owner_profile_id'] ?? null,
             $request->parentDemande(),
             $isProposal,
@@ -160,7 +170,7 @@ class PropertyController extends Controller
                 // TCK-2753 (r1) — un bien qui naît au nom d'un bailleur (désigné, celui du parent, ou
                 // l'auteur d'une proposition) : le bailleur est rejugé sous verrou APRÈS l'insertion,
                 // contre un départ concurrent ({@see TitulaireALaSaisie::exigerActifSousVerrou()}).
-                if ($property->agency_id !== null && ($titulaire !== $auteur || $isProposal)) {
+                if ($titulaire !== $auteur || $isProposal) {
                     $titulaires->exigerActifSousVerrou($titulaire, (int) $property->agency_id);
                 }
 
@@ -182,7 +192,7 @@ class PropertyController extends Controller
                 app(PublishReadiness::class)->recordTerms($request->user(), $request->boolean('accept_terms'));
             }
 
-            if ($isProposal && $property->agency_id !== null) {
+            if ($isProposal) {
                 $this->notifyAgencyAdminsOfProposal($property);
             }
 
@@ -217,6 +227,12 @@ class PropertyController extends Controller
                 Gate::authorize('viewRaw', $firstMedia);
             }
         }
+
+        // P257.03 (ADR-0139) — la fiche porte toujours les gestes de son lecteur, policy et état compris.
+        $property->setGestes(app(GestesDuBien::class)->pour($request->user(), $property));
+
+        // TCK-4064 (P364.05) — la page publique s'ouvre-t-elle ? La boîte des demandes n'y mène pas sinon.
+        app(EtatPublicDuBien::class)->marquer([$property]);
 
         // TCK-2637 — `include=online` et `include=occupancy` se lisent à la main : la fiche ne passe
         // pas par `buildQuery()`. Ni l'un ni l'autre n'est servi sans être demandé.
@@ -286,6 +302,12 @@ class PropertyController extends Controller
             $stats = app(PropertyStats30d::class)->for($biens->map(fn (Property $p) => (int) $p->getKey())->values()->all());
             $biens->each(fn (Property $p) => $p->setStats30d($stats[(int) $p->getKey()]));
         }
+
+        // P257.03 (ADR-0139 § 5) — les gestes du lecteur sur chaque ligne, jugés pour la page.
+        if (in_array('abilities', $includes, true)) {
+            $gestes = app(GestesDuBien::class)->pourLaPage($request->user(), $biens->map(fn (Property $p) => (int) $p->getKey())->values()->all());
+            $biens->each(fn (Property $p) => $p->setGestes($gestes[(int) $p->getKey()]));
+        }
     }
 
     /** @return list<string> */
@@ -338,7 +360,7 @@ class PropertyController extends Controller
             // jamais `user_id` : sous le bien d'un bailleur, le lot doit déjà être à ce bailleur.
             abort_code_if(
                 $newParent !== null && TitulaireALaSaisie::tenuParUnBailleur($newParent)
-                    && (int) $newParent->user_id !== (int) $property->user_id,
+                    && ((int) $newParent->user_id !== (int) $property->user_id || BailleurDuBien::gardeParLAgence($property)),
                 422,
                 'property.parent_owner_mismatch',
             );
@@ -349,7 +371,10 @@ class PropertyController extends Controller
             $data = array_merge($data, app(PropertyPublication::class)->statusAttributes($property, PropertyStatus::from($data['status'])));
         }
 
-        DB::transaction(function () use ($data, $property, $passeAPublic, $request) {
+        DB::transaction(function () use ($data, $property, $passeAPublic, $archive, $request) {
+            if ($archive) {
+                $this->refuserDArchiverSousVerrou($property);
+            }
             $addressData = $data['address'] ?? null;
             unset($data['address']);
 
@@ -396,25 +421,17 @@ class PropertyController extends Controller
     {
         $this->authorize('delete', $property);
 
-        // P130.04 (TCK-1708) — même forme que le client et le garant sous bail ouvert : un bien qui
-        // porte une réservation confirmée ou une visite à venir ne se supprime pas. Supprimé, il
-        // laissait la réservation `confirmed` et la visite `scheduled` sur un bien que plus
-        // personne ne voyait, sans que le client ni le visiteur en soient prévenus.
-        abort_code_if(
-            $property->bookings()->where('status', BookingStatus::Confirmed->value)->exists(),
-            422,
-            'property.has_confirmed_booking',
-        );
-        abort_code_if(
-            $property->visits()
-                ->whereIn('status', [VisitStatus::Scheduled->value, VisitStatus::Confirmed->value])
-                ->where('scheduled_at', '>=', now())
-                ->exists(),
-            422,
-            'property.has_upcoming_visit',
-        );
+        // P130.04 (TCK-1708) — même forme que le client et le garant sous bail ouvert ; la règle est celle
+        // qu'`abilities.delete` lit (P257.03).
+        // TCK-3255 — sous le verrou du bien, que prennent l'envoi d'un bail en signature et la confirmation d'une
+        // réservation : aucun des deux ne naît entre la lecture et la suppression.
+        DB::transaction(function () use ($property): void {
+            Property::query()->whereKey($property->getKey())->lockForUpdate()->first(['id']);
+            $refus = GestesDuBien::refusDeLaSuppression($property);
+            abort_code_if($refus !== null, 422, (string) $refus);
 
-        $property->delete();
+            $property->delete();
+        });
 
         return $this->json(['message' => 'deleted'], 204);
     }
@@ -422,11 +439,14 @@ class PropertyController extends Controller
     public function publish(Request $request, Property $property): JsonResponse
     {
         $this->authorize('publish', $property);
-        abort_code_if(
-            in_array($property->status, [PropertyStatus::Sold, PropertyStatus::Rented], true),
-            422,
-            'property.cannot_publish'
-        );
+        $refus = GestesDuBien::refusDeLaPublication($property);
+        abort_code_if($refus !== null, 422, (string) $refus);
+        $readiness = app(PublishReadiness::class);
+        $dejaEnLigne = $readiness->alreadyOnline($property);
+        // TCK-3363 (P279.08, ADR-0125 § 5) — ce refus ne se lève pas sur place : dit avant les coordonnées, que la
+        // personne compléterait pour rien, et avant la file, dont l'approbation le refuserait. L'observateur le garde
+        // pour toute autre sauvegarde.
+        abort_code_if(! $dejaEnLigne && $property->agency?->awaitsFirstVerification() === true, 422, 'agency.unverified_publication');
         // TCK-627 — publier une annonce qui n'occupait pas encore le quota (un brouillon) l'y fait
         // entrer : la borne se juge ici aussi. Elle n'était jugée qu'à la création, et un
         // brouillon créé sous la limite se publiait au-delà.
@@ -434,14 +454,13 @@ class PropertyController extends Controller
             app(QuotaResolver::class)->assertCanCreateActiveListing($property->agency_id);
         }
         // TCK-633 (lot C, AC11) — après les droits, l'état et le quota ; avant toute écriture.
-        $readiness = app(PublishReadiness::class);
         $accepte = $request->boolean('accept_terms');
-        $dejaEnLigne = $readiness->alreadyOnline($property);
         if (! $dejaEnLigne) {
             $readiness->ensureForProperty($property, $request->user(), $accepte);
         }
         $property->update([
-            'status' => PropertyStatus::Available,
+            // TCK-4063 (P363.01) — publier un bien archivé l'en sort : `archived_at` s'efface comme par `PUT …/status`.
+            ...app(PropertyPublication::class)->statusAttributes($property, PropertyStatus::Available),
             'visibility' => PropertyVisibility::Public,
             'published_at' => now(),
         ]);
@@ -486,14 +505,27 @@ class PropertyController extends Controller
 
         // TCK-591 (verif-591 M3) — l'écriture d'archivage partagée avec `bulk-archive` ; P147.02
         // (TCK-1431) — et avec le `PATCH` du bien.
-        $property->update(app(PropertyPublication::class)->statusAttributes($property, $status));
+        DB::transaction(function () use ($property, $status): void {
+            if ($status === PropertyStatus::Archived) {
+                $this->refuserDArchiverSousVerrou($property);
+            }
+            $property->update(app(PropertyPublication::class)->statusAttributes($property, $status));
+        });
         if ($remetEnLigne) {
             $readiness->recordTerms($request->user(), $accepte);
         }
 
-        return $this->json([
-            'data' => PropertyResource::make($property->refresh()->load('address'))->resolve($request),
-        ]);
+        // TCK-4063 (P363.02) — un bien sorti d'archive est « Disponible » mais privé : la réponse dit s'il est en ligne.
+        $property->refresh()->load('address')->markOnline($property->isOnline());
+
+        return $this->json(['data' => PropertyResource::make($property)->resolve($request)]);
+    }
+
+    /** TCK-3771 (P327.02) — le verrou du bien, que l'activation d'un bail prend aussi, puis le refus. */
+    private function refuserDArchiverSousVerrou(Property $property): void
+    {
+        Property::query()->whereKey($property->getKey())->lockForUpdate()->first();
+        GestesDuBien::refuserDArchiver($property);
     }
 
     public function updateVisibility(UpdateVisibilityPropertyRequest $request, Property $property): JsonResponse

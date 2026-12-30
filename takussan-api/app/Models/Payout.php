@@ -9,6 +9,8 @@ use App\Models\Enums\PayeeRole;
 use App\Models\Enums\PaymentMethod;
 use App\Models\Enums\PayoutNature;
 use App\Models\Enums\PayoutStatus;
+use App\Services\Payout\GestesDuReversement;
+use App\Support\Query\InclusionLueParLeControleur;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -17,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\QueryBuilder\AllowedFilter;
+use Spatie\QueryBuilder\AllowedInclude;
 
 class Payout extends AbstractModel
 {
@@ -41,7 +44,7 @@ class Payout extends AbstractModel
         // déjà sorti : la marque et le lien du `Payout` « constaté ».
         'refunded_payment_type', 'refunded_payment_id',
         // TCK-2151 (ADR-0039, amendement du 2026-10-24) — la reprise imputée à ce reversement.
-        'clawback_amount',
+        'clawback_amount', 'credit_amount',
         // TCK-2909 — acompte, solde, restitution… écrite à la création ({@see PayoutNature}).
         'nature',
     ];
@@ -64,6 +67,7 @@ class Payout extends AbstractModel
         'commission_amount' => 'decimal:2',
         'fees_amount' => 'decimal:2',
         'clawback_amount' => 'decimal:2',
+        'credit_amount' => 'decimal:2',
         'net_amount' => 'decimal:2',
         'scheduled_at' => 'datetime',
         'processed_at' => 'datetime',
@@ -78,6 +82,17 @@ class Payout extends AbstractModel
 
     // TCK-807 (P21.05) — seul `issuer` est émis par `PayoutResource`. `RequestLoadableEmittedTest` le garde.
     protected static array $requestLoadable = ['issuer'];
+
+    /**
+     * P257.11 (TCK-3209, ADR-0139 § 5) — `include=abilities` : les gestes du lecteur sur chaque ligne, jugés
+     * par le contrôleur pour toute la page ({@see GestesDuReversement::pourLaPage()}).
+     *
+     * @return array<int, AllowedInclude>
+     */
+    protected static function getAllowedQueryIncludes(): array
+    {
+        return [...parent::getAllowedQueryIncludes(), AllowedInclude::custom('abilities', new InclusionLueParLeControleur)];
+    }
 
     protected static array $requestRangeFilters = ['net_amount', 'gross_amount'];
 
@@ -181,6 +196,7 @@ class Payout extends AbstractModel
             null => null,
             BookingPayment::class => 'booking_payment',
             LeasePayment::class => 'lease_payment',
+            Invoice::class => 'invoice',
             default => $this->refunded_payment_type,
         };
     }

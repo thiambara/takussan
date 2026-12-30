@@ -6,12 +6,14 @@ import { ArrowRight, Banknote, CalendarDays, Check, CheckCircle2, ChevronRight, 
 
 import { BOUTON_D_ENTREE, BoutonCollant } from '@/components/auth/BoutonCollant';
 import { useDecalageDuClavier } from '@/components/entree/useDecalageDuClavier';
+import { VignettePrivee } from '@/components/shared/VignettePrivee';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { spAccepterInterventionAction } from '@/app/actions/service-provider-onboarding';
 import type { Locale } from '@/i18n/config';
 import { formatCurrency, formatDate, formatDateTime } from '@/lib/format';
+import { delaiDeReponse } from '@/lib/maintenance/delai-de-reponse';
 import type { PieceDuProfil } from '@/lib/pieces/pieces';
 import type { InterventionDOrigine, ReglagesDuPrestataire } from '@/lib/service-provider-onboarding';
 import { heureMuraleADakar, instantADakar } from '@/lib/visites/heure-de-dakar';
@@ -46,11 +48,11 @@ interface InterventionDuPrestataireProps {
   readonly intervention: InterventionDOrigine | null;
   /** Le libellé de la catégorie, traduit par la page : l'espace `maintenance` n'est pas servi à l'onboarding. */
   readonly categorie: string | null;
-  /** `null` : la lecture a échoué — la liste s'affiche sans rien cocher. */
+  /** `null` : la lecture a échoué — la liste s'affiche sans rien cocher ni compter. */
   readonly reglages: ReglagesDuPrestataire | null;
   readonly pieces: readonly PieceDuProfil[] | null;
-  /** Finalise l'onboarding sans quitter l'écran ; `false` si elle a échoué (l'échec est déjà dit). */
-  readonly finaliser: () => Promise<boolean>;
+  /** Finalise l'onboarding sans quitter l'écran et rend l'espace ouvert (TCK-3724) ; `null` si elle a échoué (déjà dit). */
+  readonly finaliser: () => Promise<string | null>;
   /** Finalise si besoin, puis va à `href`. */
   readonly onAller: (href: string) => void;
   readonly enCours: boolean;
@@ -101,9 +103,10 @@ export function InterventionDuPrestataire({
     setErreur(null);
     setErreurDuCreneau(null);
     try {
-      if (!(await finaliser())) return;
+      const espace = await finaliser();
+      if (espace === null) return;
       const scheduledAt = avecCreneau ? instantADakar(creneau.slice(0, 10), creneau.slice(11, 16)) : null;
-      const res = await spAccepterInterventionAction(intervention.id, scheduledAt);
+      const res = await spAccepterInterventionAction(intervention.id, scheduledAt, espace);
       if (!res.ok) {
         // Un créneau refusé s'écrit SOUS le champ, et l'intervention reste à accepter.
         const surLeCreneau = res.errors?.scheduled_at?.[0];
@@ -304,9 +307,7 @@ function CarteIntervention({
       {photo ? (
         <div className="relative h-40 bg-muted lg:h-44">
           {echeance ? <span className="absolute left-3 top-3 z-1">{echeance}</span> : null}
-          {/* URL signée et privée, servie par l'API : pas d'optimiseur ni de loader de médias publics. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={photo.thumbnail_url} alt={t('carte.photo')} className="size-full object-cover" />
+          <VignettePrivee vignette={photo.thumbnail_url} original={photo.url} alt={t('carte.photo')} className="size-full object-cover" />
           {photo.count > 1 ? (
             <span className="absolute bottom-3 right-3 rounded-full bg-foreground/75 px-2 py-0.5 text-xs font-medium text-background">
               {t('carte.photos', { compte: photo.count })}
@@ -391,18 +392,17 @@ function CarteIntervention({
  */
 function PastilleDEcheance({ respondBy, maintenant, locale }: { readonly respondBy: string; readonly maintenant: number; readonly locale: Locale }) {
   const t = useTranslations('onboarding.invite.prestataire.carte.echeance');
-  const reste = new Date(respondBy).getTime() - maintenant;
-  if (Number.isNaN(reste)) return null;
-  const heures = Math.ceil(reste / 3_600_000);
+  const delai = delaiDeReponse(respondBy, maintenant);
+  if (delai === null) return null;
   const texte =
-    reste <= 0
+    delai.forme === 'depassee'
       ? t('depassee')
-      : heures <= 72
-        ? t('sous', { heures })
+      : delai.forme === 'sous'
+        ? t('sous', { heures: delai.heures })
         : t('avant', { date: formatDate(respondBy, locale, { dateStyle: undefined, day: 'numeric', month: 'short' }) });
   return (
     <span data-echeance="" className="inline-flex h-7 items-center gap-1.5 rounded-full bg-card px-2.5 text-xs font-semibold text-foreground shadow-xs">
-      <Clock className={cn('size-3.5', reste <= 0 ? 'text-destructive' : 'text-warning')} aria-hidden="true" />
+      <Clock className={cn('size-3.5', delai.forme === 'depassee' ? 'text-destructive' : 'text-warning')} aria-hidden="true" />
       {/* Le délai se compte au montage : le rendu du serveur et celui du navigateur peuvent différer d'une heure. */}
       <span suppressHydrationWarning>{texte}</span>
     </span>
@@ -493,7 +493,10 @@ function ProfilACompleter({
         <h2 id={`${id}-titre`} className="text-[0.9375rem] font-semibold lg:text-[1.0625rem]">
           {titre}
         </h2>
-        <span className="flex-none text-[0.8125rem] tabular-nums text-muted-foreground">{t('compte', { faits, total: lignes.length })}</span>
+        {/* TCK-3510 (P286.12) — réglages illisibles : « 0 sur 5 » démentait un profil déjà rempli. */}
+        {reglages ? (
+          <span className="flex-none text-[0.8125rem] tabular-nums text-muted-foreground">{t('compte', { faits, total: lignes.length })}</span>
+        ) : null}
       </div>
       <ul className="mt-3 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
         {lignes.map(({ cle, Icone, fait, valeur, href }) => (

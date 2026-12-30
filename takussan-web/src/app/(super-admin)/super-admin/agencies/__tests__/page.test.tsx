@@ -36,7 +36,7 @@ const ligne = <E extends Record<string, unknown>>(id: number, nom: string, extra
   id, name: nom, slug: nom.toLowerCase().replace(/ /g, '-'), status: 'active', is_verified: false, verified_at: null,
   primary_admin_id: null, license_number: null, email: null, phone: null, logo_url: null,
   properties_count: 3, members_count: 2, last_activity_at: '2026-12-03T08:00:00Z', created_at: '2026-01-15T10:00:00Z',
-  plan: { code: 'pro', label: 'Pro', status: 'active', trial_ends_at: null }, revenue_30d: '0.00', city: 'Dakar',
+  plan: { code: 'pro', label: 'Pro', status: 'active', trial_ends_at: null }, revenue_30d: '0.00', currency: 'XOF', city: 'Dakar',
   ...extra,
 });
 
@@ -205,10 +205,32 @@ describe('AC4 — la colonne KYC et le revenu', () => {
     await screen.findByTestId('table-des-agences');
     const expire = within(ligneDe('Thiès Properties')).getByText('Expire dans 12 j');
     expect(expire.closest('[data-testid="kyc-de-l-agence"]')!.className).toContain('text-warning');
-    expect(within(ligneDe('Dakar Immo')).getByText('Vérifié jusqu’au 12 mars 2027')).toBeInTheDocument();
+    // P338.06 (TCK-3936) — dans la table, la date sans « Vérifié » ; la phrase entière en infobulle et au lecteur d'écran.
+    const verifiee = within(ligneDe('Dakar Immo')).getByTestId('kyc-de-l-agence');
+    expect(within(verifiee).getByText('Jusqu’au 12 mars 2027')).toHaveAttribute('aria-hidden', 'true');
+    expect(within(verifiee).getByText('Vérifié jusqu’au 12 mars 2027')).toHaveClass('sr-only');
+    expect(within(ligneDe('Dakar Immo')).getByTitle('Vérifié jusqu’au 12 mars 2027')).toContainElement(verifiee);
+    // Les cartes du téléphone gardent la phrase, seule.
+    const carte = within(screen.getByTestId('agences-telephone')).getByText('Vérifié jusqu’au 12 mars 2027');
+    expect(carte).not.toHaveClass('sr-only');
     expect(within(ligneDe('Keur Immo')).getByText('Soumis il y a 3 j')).toBeInTheDocument();
     expect(within(ligneDe('Dakar Immo')).getByText(/^138\s494\s202\sF$/)).toBeInTheDocument();
     expect(within(ligneDe('Keur Immo')).getByText(/^Essai · /)).toBeInTheDocument();
+  });
+});
+
+describe('P338.06 (TCK-3936) — la table des agences se lit à toute largeur', () => {
+  it('un mois long s’abrège dans la table, la phrase entière le garde', async () => {
+    reponse = { lignes: [ligne(9, 'Saly Location', { is_verified: true, kyc: { dossier_id: 9, state: 'verified', submitted_at: null, expires_at: '2027-09-30T00:00:00Z' }, pending_upgrade: null })], comptes: COMPTES_SUPER };
+    rendre(<ToastProvider><SuperAdminAgenciesPage /></ToastProvider>, { compte: { utilisateur: { id: 1, roles: [] } }, gestes: SUPER });
+    const rangee = await screen.findByTestId('agence-9');
+    expect(within(rangee).getByText('Jusqu’au 30 sept. 2027')).toBeInTheDocument();
+    expect(within(rangee).getByTitle('Vérifié jusqu’au 30 septembre 2027')).toBeInTheDocument();
+  });
+
+  it('elle ne descend pas sous 58 rem : elle défile dans son conteneur', async () => {
+    monter(SUPER);
+    expect(await screen.findByTestId('table-des-agences')).toHaveClass('[&_table]:min-w-[58rem]');
   });
 });
 
@@ -269,5 +291,22 @@ describe('AC6 — non-régression', () => {
     await screen.findByTestId('table-des-agences');
     await user.click(within(table()).getByRole('button', { name: 'Trier par nom' }));
     expect(navigationDeTest.replace).toHaveBeenLastCalledWith('?sort=-name', { scroll: false });
+  });
+});
+
+describe('P328.01 (TCK-3794) — le revenu se dit dans la devise de l’agence, puis dans chaque autre', () => {
+  it('une agence en euros qui encaisse aussi des francs : deux montants, jamais « 2 000 F »', async () => {
+    api.sur('GET', '/api/admin/agencies', () => ({
+      data: [ligne(1, 'Keur Immo', { revenue_30d: '2000.00', currency: 'EUR', other_currencies: [{ currency: 'XOF', revenue_30d: '50000.00' }] })],
+      meta: { total: 1, current_page: 1, last_page: 1, per_page: 15, counts: COMPTES_SUPER },
+    }));
+    rendre(
+      <ToastProvider>
+        <SuperAdminAgenciesPage />
+      </ToastProvider>,
+      { compte: { utilisateur: { id: 1, roles: [] } }, gestes: SUPER },
+    );
+
+    expect(await screen.findByTestId('agence-1')).toHaveTextContent(/2\s000,00\s€ \+ 50\s000\sF/);
   });
 });

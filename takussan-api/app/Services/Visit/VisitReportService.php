@@ -2,6 +2,7 @@
 
 namespace App\Services\Visit;
 
+use App\Http\Resources\Bases\BaseResource;
 use App\Models\Customer;
 use App\Models\CustomerNote;
 use App\Models\Enums\CustomerNoteKind;
@@ -48,10 +49,7 @@ class VisitReportService
             abort_code_if($creating && $locked->hasReport(), 409, 'visit.report_exists');
             abort_code_if(! $creating && ! $locked->hasReport(), 409, 'visit.report_missing');
 
-            $attributes = [
-                'reported_at' => now(),
-                'reported_by_id' => $author->id,
-            ];
+            $attributes = [];
             if ($creating || array_key_exists('outcome', $data)) {
                 $attributes['report_outcome'] = $data['outcome'];
             }
@@ -65,6 +63,15 @@ class VisitReportService
                 $attributes['report_follow_up'] = $data['follow_up'] ?? null;
             }
 
+            // P375.02 (TCK-4075) — l'auteur est celui du CONTENU : choisir la suite, ou renvoyer le même texte, ne le change
+            // pas. Un contenu réécrit garde sa trace au journal, sans la note (ADR-0101 § 7).
+            $avant = $locked->replicate();
+            $locked->fill($attributes);
+            $contenuChange = $creating || $locked->isDirty(['report_outcome', 'report_objections', 'report_note']);
+            if ($contenuChange) {
+                $attributes += ['reported_at' => now(), 'reported_by_id' => $author->id];
+            }
+
             // Un geste pour clore : la visite confirmée et passée est terminée comme par `complete`.
             if ($locked->status === VisitStatus::Confirmed) {
                 $attributes['status'] = VisitStatus::Completed;
@@ -72,9 +79,12 @@ class VisitReportService
             }
 
             $locked->update($attributes);
+            if ($contenuChange && ! $creating) {
+                $this->journaliserLaReecriture($locked, $avant, $author);
+            }
 
             $customer = $locked->customer;
-            $note = $customer !== null ? $this->writeNote($locked, $customer, $author) : null;
+            $note = $customer !== null ? $this->writeNote($locked, $customer, $contenuChange ? $author : ($locked->reportedBy ?? $author)) : null;
 
             // TCK-2583 — un compte rendu est un contact : le dernier contact de la fiche avance.
             if ($customer !== null) {
@@ -87,6 +97,22 @@ class VisitReportService
                 'suggested_stage' => $this->suggestedStage($locked, $customer),
             ];
         });
+    }
+
+    private function journaliserLaReecriture(PropertyVisit $visit, PropertyVisit $avant, User $author): void
+    {
+        activity()
+            ->performedOn($visit)
+            ->causedBy($author)
+            ->withProperties([
+                'agency_id' => VisitesLisibles::bien($visit)?->agency_id,
+                'previous_reported_by_id' => $avant->reported_by_id,
+                'previous_reported_at' => BaseResource::instantOnWire($avant->reported_at),
+                'previous_outcome' => $avant->report_outcome?->value,
+                'outcome' => $visit->report_outcome?->value,
+            ])
+            ->event('visit.report_changed')
+            ->log('visit.report_changed');
     }
 
     /**

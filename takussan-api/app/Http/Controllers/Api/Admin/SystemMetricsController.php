@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Base\Controller;
+use App\Models\Enums\Currency;
 use App\Models\PlatformMetricDaily;
+use App\Services\Payments\AmountsByCurrency;
 use App\Services\Reporting\PlatformMetricsSnapshotter;
 use Illuminate\Http\JsonResponse;
 
@@ -78,16 +80,22 @@ class SystemMetricsController extends Controller
                     'active' => $stocks['leases_active'],
                 ],
                 'revenue' => [
-                    'collected_total' => $collected,
+                    'collected_total' => $collected['collected_total'],
                     // Transition : même valeur que `collected_total`, retirée quand le front l'aura quittée.
-                    'platform_total_paid' => $collected,
+                    'platform_total_paid' => $collected['collected_total'],
                     'gmv_30d' => $flows['gmv'],
                     'platform_fees_30d' => $flows['fees'],
                     'take_rate' => PlatformMetricsSnapshotter::takeRate($flows['gmv'], $flows['fees']),
                     'mrr' => $stocks['mrr_amount'],
                     'mrr_trialing' => $stocks['mrr_trialing_amount'],
                     'active_subscriptions' => $stocks['active_subscriptions'],
-                    'currency' => 'XOF',
+                    'currency' => Currency::default()->value,
+                    // P268.06 — les flux des autres devises, sans somme commune ; absent s'il n'y en a pas.
+                    ...AmountsByCurrency::merge(
+                        ['collected_total', 'gmv_30d', 'platform_fees_30d'],
+                        $collected,
+                        AmountsByCurrency::only($flows, ['gmv' => 'gmv_30d', 'fees' => 'platform_fees_30d']),
+                    ),
                 ],
                 'trend' => $this->trend(),
                 'generated_at' => $this->instant(now()),

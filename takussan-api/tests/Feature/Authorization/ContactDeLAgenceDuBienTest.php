@@ -28,7 +28,7 @@ use Tests\Concerns\CreatesAgencyMembers;
  * (`CustomerPolicy::view`, `GuarantorPolicy::view`) : il la rattachait à un bail ou à une
  * réservation du bien de B, et le personnel de B la lisait ensuite par le bail.
  *
- * Témoins : la fiche de B passe, et un bien sans agence ne change pas. La fiche d'un client du
+ * Témoin : la fiche de B passe. La fiche d'un client du
  * tunnel (`CustomerService::findOrCreateFromUser`) naît dans l'agence du bien depuis P15.01
  * (TCK-2350) : le client réserve toujours pour lui, et le personnel de B la prend désormais.
  */
@@ -162,20 +162,6 @@ class ContactDeLAgenceDuBienTest extends ApiTestCase
             ->assertCreated();
 
         $bail = $this->bailBrouillon($this->bienB, $this->clientB);
-        $this->postJson("/api/leases/{$bail->id}/guarantors", ['guarantor_id' => $this->garantB->id])
-            ->assertCreated();
-    }
-
-    /** Un bien sans agence ne change pas : son bailleur y rattache toujours les fiches qu'il lit. */
-    public function test_temoin_un_bien_sans_agence_ne_change_pas(): void
-    {
-        $sansAgence = Property::factory()->create(['user_id' => $this->double->id, 'agency_id' => null]);
-
-        $this->actingAsApi($this->double)
-            ->postJson('/api/leases', $this->bail($sansAgence, $this->clientA, ['guarantor_id' => $this->garantA->id]))
-            ->assertCreated();
-
-        $bail = $this->bailBrouillon($sansAgence, $this->clientA);
         $this->postJson("/api/leases/{$bail->id}/guarantors", ['guarantor_id' => $this->garantB->id])
             ->assertCreated();
     }

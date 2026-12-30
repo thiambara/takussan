@@ -31,7 +31,7 @@ vi.mock('@/context/AuthContext', () => ({
 }));
 vi.mock('@/i18n/hooks', () => ({ useCurrentLocale: () => 'fr' }));
 vi.mock('@/lib/auth', () => ({ login: vi.fn(), isTwoFactorChallenge: () => false }));
-vi.mock('@/components/bookings/useIdentiteParTelephone', () => ({ useDrapeauConnexionParTelephone: () => true }));
+vi.mock('@/components/auth/useDrapeauConnexionParTelephone', () => ({ useDrapeauConnexionParTelephone: () => true }));
 
 const demanderCode = vi.fn();
 const verifierCode = vi.fn();

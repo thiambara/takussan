@@ -19,10 +19,7 @@ class ContactLeadResponseStatsController extends Controller
         PropertyContactLeadPolicy $policy,
         ContactLeadResponseStatsService $stats,
     ): JsonResponse {
-        $user = $request->user();
-        $agencyId = $user->agitEnConsole()
-            ? (int) $request->validated('agency_id')
-            : (int) $policy->agencyScopeFor($user);
+        $agencyId = (int) $policy->agencyScopeFor($request->user());
 
         return $this->json(['data' => $stats->compute($agencyId, $request->periodDays())]);
     }

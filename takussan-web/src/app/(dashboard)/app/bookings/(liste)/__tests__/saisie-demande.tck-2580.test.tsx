@@ -7,7 +7,7 @@
  * TCK-2594, l'en-tête (et l'entrée) est celui de `BookingsList`.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { withIntl } from '@/test/intl';
@@ -16,10 +16,11 @@ import { ToastProvider } from '@/components/ui/toast';
 import profilsAgent from '@/components/visits/__tests__/fixtures/r2-profils-agent.json';
 import profilsBailleur from '@/components/visits/__tests__/fixtures/r2-profils-bailleur.json';
 
+const url = vi.hoisted(() => ({ requete: '', replace: vi.fn() }));
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), replace: url.replace, refresh: vi.fn(), prefetch: vi.fn() }),
   usePathname: () => '/app/bookings',
-  useSearchParams: () => new URLSearchParams(''),
+  useSearchParams: () => new URLSearchParams(url.requete),
   notFound: vi.fn(),
   redirect: vi.fn(),
 }));
@@ -54,6 +55,8 @@ async function monterLaPage() {
 }
 
 beforeEach(() => {
+  url.requete = '';
+  url.replace.mockReset();
   moi.courant = { id: 3, roles: ['agent'], agency_id: 1 };
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ data: [], meta: { total: 0 } }), { status: 200, headers: { 'Content-Type': 'application/json' } })));
 });
@@ -76,6 +79,26 @@ describe('TCK-2580 — l’entrée « Saisir une demande » de la page Réservat
     // La page est bien rendue (témoin) : l'absence de l'entrée n'est pas celle de la page.
     expect(screen.getAllByRole('radiogroup', { name: fr.bookings.liste.natures.label }).length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'Saisir une demande' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Saisir une candidature ou une offre' })).not.toBeInTheDocument();
+  });
+
+  it('TCK-3951 — `?saisir=<bien>` ouvre la feuille sur ce bien ; fermée, le paramètre s’en va', async () => {
+    profils.courant = profilsAgent;
+    url.requete = 'kind=stay&saisir=42';
+    vi.stubGlobal('fetch', vi.fn(async (entree: RequestInfo | URL) =>
+      new Response(
+        JSON.stringify(
+          String(entree).includes('/api/properties/42')
+            ? { data: { id: 42, title: 'Duplex · Ngor', price: 55000, currency: 'XOF', contract_type: 'rent', rent_period: 'daily' } }
+            : { data: [], meta: { total: 0 } },
+        ),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      )));
+    await monterLaPage();
+
+    const feuille = await screen.findByRole('dialog', { name: 'Saisir une demande' });
+    expect(await within(feuille).findByText('Duplex · Ngor')).toBeInTheDocument();
+    expect(await within(feuille).findByRole('button', { name: 'Enregistrer le séjour' })).toBeInTheDocument();
+    fireEvent.click(within(feuille).getByRole('button', { name: 'Fermer' }));
+    expect(url.replace).toHaveBeenCalledWith('?kind=stay', { scroll: false });
   });
 });

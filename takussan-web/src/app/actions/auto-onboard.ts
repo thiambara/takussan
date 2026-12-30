@@ -14,7 +14,7 @@ import { journaliserErreurInattendue } from '@/lib/journal-erreur-action';
  * Pose le cookie du profil actif comme `hostIndividualOnboardAction`.
  */
 export type ResultatCreationAuto =
-  | { ok: true; created: boolean }
+  | { ok: true; created: boolean; activeProfileId: string }
   | { ok: false; reason: 'disabled' }
   | { ok: false; reason: 'unauthenticated' }
   | ({ ok: false; reason: 'failed' } & RefusDAction);
@@ -40,7 +40,7 @@ export async function autoOnboardAction(): Promise<ResultatCreationAuto> {
       path: '/',
       maxAge: 60 * 60 * 24 * 30,
     });
-    return { ok: true, created: res.data.created };
+    return { ok: true, created: res.data.created, activeProfileId: res.data.active_profile_id };
   } catch (err) {
     journaliserErreurInattendue('auto-onboard', err);
     if (err instanceof ApiError && err.status === 403 && err.codeMetier === 'onboarding.auto_space_disabled') {

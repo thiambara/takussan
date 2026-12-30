@@ -5,10 +5,12 @@ namespace App\Models;
 use App\Models\Bases\AbstractModel;
 use App\Models\Enums\ReviewStatus;
 use App\Models\Profiles\ServiceProviderProfile;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection;
 
 class Review extends AbstractModel
 {
@@ -102,5 +104,38 @@ class Review extends AbstractModel
     public function approvedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approved_by_id');
+    }
+
+    /** TCK-3708 — qui a pris la décision en vigueur : le modérateur d'un avis masqué, sinon qui l'a publié. */
+    public function decideurId(): ?int
+    {
+        $id = match ($this->status) {
+            ReviewStatus::Rejected => $this->metadata['moderated_by_id'] ?? null,
+            ReviewStatus::Approved => $this->approved_by_id,
+            default => null,
+        };
+
+        return $id === null ? null : (int) $id;
+    }
+
+    public function decideur(): ?User
+    {
+        if (! $this->relationLoaded('decideur')) {
+            self::chargerLesDecideurs(new EloquentCollection([$this]));
+        }
+
+        return $this->getRelation('decideur');
+    }
+
+    /**
+     * Une seule requête pour toute une page : le modérateur d'un avis masqué vit dans `metadata`, hors d'une relation.
+     *
+     * @param  Collection<int, Review>  $avis
+     */
+    public static function chargerLesDecideurs(Collection $avis): void
+    {
+        $ids = $avis->map(fn (self $a): ?int => $a->decideurId())->filter()->unique()->values();
+        $personnes = $ids->isEmpty() ? collect() : User::query()->whereKey($ids->all())->get()->keyBy('id');
+        $avis->each(fn (self $a) => $a->setRelation('decideur', $personnes->get($a->decideurId() ?? 0)));
     }
 }

@@ -7,8 +7,8 @@ use App\Http\Controllers\Api\Admin\PropertyModerationController;
 use App\Http\Controllers\Api\Admin\SuperAdminInvitationController;
 use App\Http\Controllers\Api\Admin\UserLifecycleController;
 use App\Http\Controllers\Api\AgentProfileController;
-use App\Http\Controllers\Api\LeaseController;
 use App\Http\Controllers\Api\LeaseDepositRefundController;
+use App\Http\Controllers\Api\LeaseEarlyTerminationController;
 use App\Http\Controllers\Api\Me\PayoutMethodController as MePayoutMethodController;
 use App\Http\Controllers\Api\PayoutController;
 use App\Http\Controllers\Api\PayoutMethodController;
@@ -162,6 +162,7 @@ class ProtectedActionsCoverageTest extends TestCase
             MePayoutMethodController::class.'@destroy',
             // VERIF-594 passe 4, P4-6 — qui vérifie une destination décide où l'argent part.
             PayoutMethodController::class.'@verify',
+            PayoutMethodController::class.'@unverify', // TCK-3583
             PlatformPayoutController::class.'@approve',
             PlatformPayoutController::class.'@markPaid',
         ] as $action) {
@@ -222,9 +223,10 @@ class ProtectedActionsCoverageTest extends TestCase
     }
 
     /**
-     * TCK-609 AC2-bis (ADR-0033 §8, amendement du 2026-11-16 ; option (b) du porteur) — `Gate::before`
-     * ouvre au super-admin TOUTE route : chaque route mutante sous `/api` servie par un contrôleur
-     * est soit couverte par la console (`/api/admin/*`) ou par l'exemption structurelle de
+     * TCK-609 AC2-bis (ADR-0033 §8, amendement du 2026-11-16 ; option (b) du porteur) — un compte
+     * plateforme peut appeler toute route (depuis l'ADR-0144, `Gate::before` ne lui ouvre que la
+     * console ; ailleurs, ses propres profils décident). Chaque route mutante sous `/api` servie par
+     * un contrôleur est soit couverte par la console (`/api/admin/*`) ou par l'exemption structurelle de
      * `/api/auth/*` (le middleware n'y juge rien : on s'y enrôle), soit gardée par une liste, soit
      * rangée dans une exemption MOTIVÉE. Une liste qu'on oublie de compléter rougit ici, avec le
      * nom de la route.
@@ -237,7 +239,7 @@ class ProtectedActionsCoverageTest extends TestCase
         $this->assertGreaterThan(100, count(ProtectedActions::PLATFORM_ANY_ROUTE_EXEMPT));
         $this->assertSame([], $this->routesPlateformeNonRangees());
         $this->assertTrue(ProtectedActions::requiresPlatformTwoFactor(ReviewController::class.'@reply'));
-        $this->assertTrue(ProtectedActions::requiresAgencyTwoFactor(LeaseController::class.'@terminate'));
+        $this->assertTrue(ProtectedActions::requiresAgencyTwoFactor(LeaseEarlyTerminationController::class.'@store'));
     }
 
     /** TCK-609 AC5 — l'ablation rendue permanente : une route mutante factice, rangée nulle part, rougit. */
@@ -309,7 +311,8 @@ class ProtectedActionsCoverageTest extends TestCase
     public function test_les_alias_sans_nom_sont_couverts(): void
     {
         $sansNom = collect(Route::getRoutes()->getRoutes())
-            ->filter(fn (RouteDefinition $r) => $r->getName() === null)
+            // `generated::…` : le nom que le cache de routes donne à une route sans nom (la suite le charge, TCK-3096).
+            ->filter(fn (RouteDefinition $r) => $r->getName() === null || str_starts_with($r->getName(), 'generated::'))
             ->filter(fn (RouteDefinition $r) => in_array($r->uri(), [
                 'api/integrations/{integration}',
                 'api/agencies/{agency}',

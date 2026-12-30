@@ -80,9 +80,9 @@ describe('TCK-2628 — les chiffres de la vue d’ensemble', () => {
     expect(screen.getAllByRole('listitem').every((li) => !li.className.includes('max-md:hidden'))).toBe(true);
   });
 
-  it('deux colonnes au téléphone, quatre ou six au bureau', () => {
+  it('deux colonnes au téléphone (une sous 18 rem, TCK-4081), quatre ou six au bureau', () => {
     const { rerender } = render(withIntl(<TuilesDuRapport chiffres={chiffresDeLAgence(RESUME, SERIES, CLOS)} />));
-    expect(screen.getByRole('list').className).toMatch(/grid-cols-2 .*xl:grid-cols-4/);
+    expect(screen.getByRole('list').className).toMatch(/(^| )min-\[18rem\]:grid-cols-2 .*xl:grid-cols-4/);
     rerender(withIntl(<TuilesDuRapport chiffres={chiffresDeLAgence(RESUME, SERIES, CLOS)} colonnes={6} />));
     expect(screen.getByRole('list').className).toMatch(/lg:grid-cols-3 xl:grid-cols-6/);
   });

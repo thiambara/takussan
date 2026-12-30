@@ -129,6 +129,7 @@ describe('InterventionsDuBailleur — TCK-2654', () => {
     expect(within(c).getByText('Devis de Ibrahima Fall')).toBeTruthy();
 
     fireEvent.click(within(c).getByRole('button', { name: /^Approuver .*485.000/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Confirmer : / }));
     await waitFor(() =>
       expect(reseau.appels).toContainEqual({ path: '/api/maintenance-requests/42/quote/approve', method: 'POST' }),
     );
@@ -141,6 +142,7 @@ describe('InterventionsDuBailleur — TCK-2654', () => {
     // L'API a décidé : le devis quitte `awaiting_owner`, la liste relue ne le rend plus.
     reseau.devis = [];
     fireEvent.click(await within(c).findByRole('button', { name: /^Approuver/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Confirmer : / }));
     await waitFor(() => expect(document.querySelector('[data-slot="devis-a-decider"]')).toBeNull());
     const lecturesApres = reseau.appels.filter((a) => a.method === 'GET' && a.path.includes('filter[status]=awaiting_owner')).length;
     expect(lecturesApres).toBeGreaterThan(lecturesAvant);
@@ -208,6 +210,19 @@ describe('InterventionsDuBailleur — TCK-2654', () => {
     expect(ligne.textContent).toMatch(/180.000/);
     expect(within(ligne).getByText(/^Devis approuvé le /)).toBeTruthy();
     expect(document.querySelector('[data-slot="devis-a-decider"]')).toBeNull();
+  });
+
+  it('P328.07 (TCK-3856) — en cours : le coût réel dans la devise de l’agence, le devis dans la sienne', async () => {
+    reseau.devis = [];
+    const property = { id: 8, title: 'Appartement Mermoz', slug: null, agency: { id: 1, name: 'Dakar Immo', currency: 'EUR' } };
+    reseau.enCours = [
+      { ...LIGNE_DU_DEVIS, id: 11, title: 'Au coût réel', status: 'in_progress', actual_cost: 120, property },
+      { ...LIGNE_DU_DEVIS, id: 12, title: 'Au devis', status: 'assigned', property },
+    ];
+    monter();
+    const ligne = async (nom: string) => (await screen.findByRole('link', { name: nom })).closest('[data-slot="bailleur-en-cours"]');
+    expect(await ligne('Au coût réel')).toHaveTextContent(/120,00\s€/);
+    expect(await ligne('Au devis')).toHaveTextContent(/485\s000\sF\sCFA/);
   });
 
   it('en cours : « Sous le seuil : sans accord » quand le devis ne dépasse pas le plafond de la fiche — égal compris (ADR-0037 § 2)', async () => {

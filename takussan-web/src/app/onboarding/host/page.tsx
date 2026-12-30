@@ -15,6 +15,7 @@ import { getTranslations } from 'next-intl/server';
 import { getMyProfilesAction } from '@/app/actions/profiles';
 import { HostIndividualWizard } from '@/components/onboarding/HostIndividualWizard';
 import { OnboardingShell } from '@/components/onboarding/OnboardingShell';
+import { profilsIllisibles } from '@/components/onboarding/profils-illisibles';
 import { getToken } from '@/lib/session';
 import type { ProfileType } from '@/types/profile';
 
@@ -54,11 +55,11 @@ export default async function HostOnboardingPage() {
   // OwnerProfile listed as `type: 'owner'`, which previously slipped past
   // the gate and let the user re-run the wizard, duplicating their agency.
   const profilesRes = await getMyProfilesAction();
-  const hasAgencyProfile =
-    profilesRes.ok &&
-    profilesRes.data.data.some(
-      (p) => PROFILS_LIES_A_UNE_AGENCE.has(p.type) && typeof p.agency_id === 'number',
-    );
+  // TCK-3384 (P286.03) — illisibles, ils n'établissent pas qu'aucune agence n'existe : l'assistant ne s'ouvre pas.
+  if (!profilesRes.ok) return profilsIllisibles(t('pageTitle'), profilesRes);
+  const hasAgencyProfile = profilesRes.data.data.some(
+    (p) => PROFILS_LIES_A_UNE_AGENCE.has(p.type) && typeof p.agency_id === 'number',
+  );
 
   if (hasAgencyProfile) {
     redirect('/app/properties/new');

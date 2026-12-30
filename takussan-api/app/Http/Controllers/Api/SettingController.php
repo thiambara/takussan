@@ -9,26 +9,25 @@ use App\Http\Resources\SettingResource;
 use App\Models\Agency;
 use App\Models\Enums\SettingScope;
 use App\Models\Setting;
+use App\Services\Settings\AgencySettingWriter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class SettingController extends Controller
 {
+    public function __construct(private readonly AgencySettingWriter $writer) {}
+
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();
 
-        $base = Setting::query();
-
-        // TCK-965 (P47.05) — hors super-admin, la liste est à l'admin de l'agence, et ne rend que
-        // les lignes de son agence : jamais les lignes `global`, dont les publiques passent par
-        // `GET /api/settings/public`.
-        if (! $user->agitEnConsole()) {
-            // TCK-2024 (P116.02) — `AgencyPolicy::configure` : l'admin ET `agency.update`.
-            abort_unless($user->agency_id !== null && $user->can('configure', Agency::query()->find($user->agency_id)), 403);
-            $base->where('scope', SettingScope::Agency)
-                ->where('scope_id', $user->agency_id);
-        }
+        // TCK-965 (P47.05) — la liste est à l'admin de l'agence, et ne rend que les lignes de son
+        // agence : jamais les lignes `global`, dont les publiques passent par `GET /api/settings/public`.
+        // TCK-2024 (P116.02) — `AgencyPolicy::configure` : l'admin ET `agency.update`.
+        abort_unless($user->agency_id !== null && $user->can('configure', Agency::query()->find($user->agency_id)), 403);
+        $base = Setting::query()
+            ->where('scope', SettingScope::Agency)
+            ->where('scope_id', $user->agency_id);
 
         $paginator = Setting::buildQuery($base, $request)
             ->defaultSort('-created_at')
@@ -52,17 +51,12 @@ class SettingController extends Controller
         }
         $data['scope_id'] = $data['scope_id'] ?? $user->agency_id;
 
-        $setting = Setting::updateOrCreate(
-            [
-                'key' => $data['key'],
-                'scope' => $data['scope'],
-                'scope_id' => $data['scope_id'] ?? null,
-            ],
-            [
-                // TCK-1999 (P181.04) — la forme canonique : la valeur jugée, sans les clés reçues autour.
-                'value' => StoreSettingRequest::formeCanonique($data['key'], $data['value']),
-                'updated_by_id' => $user->id,
-            ]
+        $setting = $this->writer->put(
+            $data['key'],
+            $data['scope_id'] === null ? null : (int) $data['scope_id'],
+            // TCK-1999 (P181.04) — la forme canonique : la valeur jugée, sans les clés reçues autour.
+            StoreSettingRequest::formeCanonique($data['key'], $data['value']),
+            $user,
         );
 
         return $this->json(['data' => SettingResource::make($setting)->resolve($request)], $setting->wasRecentlyCreated ? 201 : 200);
@@ -77,10 +71,7 @@ class SettingController extends Controller
 
         // TCK-1999 (P181.04) — la ligne (d'agence : la portée globale a rendu 422) sous sa forme
         // canonique.
-        $setting->update([
-            'value' => UpdateSettingRequest::formeCanonique((string) $setting->key, $data['value']),
-            'updated_by_id' => $user->id,
-        ]);
+        $setting = $this->writer->update($setting, UpdateSettingRequest::formeCanonique((string) $setting->key, $data['value']), $user);
 
         return $this->json(['data' => SettingResource::make($setting->refresh())->resolve($request)]);
     }
@@ -89,20 +80,15 @@ class SettingController extends Controller
     {
         $user = $request->user();
 
-        if ($setting->scope === SettingScope::Global) {
-            abort_unless($user->agitEnConsole(), 403);
-        } else {
-            abort_unless(
-                $user->agitEnConsole() || ($user->agency_id !== null && $user->agency_id === $setting->scope_id && $user->can('configure', Agency::query()->find($setting->scope_id))),
-                403
-            );
-        }
-
         // TCK-600 — supprimer une ligne de catalogue la remettait à son défaut sans règle ni trace ;
-        // TCK-651 (ADR-0065) — aucune ligne globale ne s'efface plus d'ici.
-        abort_code_if($setting->scope === SettingScope::Global, 422, 'setting.global_not_writable');
+        // TCK-651 (ADR-0065) — aucune ligne globale ne s'efface d'ici.
+        abort_if($setting->scope === SettingScope::Global, 403);
+        abort_unless(
+            $user->agency_id !== null && $user->agency_id === $setting->scope_id && $user->can('configure', Agency::query()->find($setting->scope_id)),
+            403
+        );
 
-        $setting->delete();
+        $this->writer->delete($setting, $user);
 
         return $this->json(null, 204);
     }

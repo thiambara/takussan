@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Models\Enums\Capability;
 use App\Models\Invitation;
 use App\Models\User;
+use App\Services\Invitation\InvitationRenewalRequests;
 use App\Services\Membership\MembershipCapabilityResolver;
 
 /**
@@ -38,6 +39,9 @@ class InvitationPolicy
      * le geste sans la capacité. La liste, la lecture et la création jugeaient le type de profil
      * admin, la révocation la capacité : un admin sans `team.invite` créait et révoquait, un agent
      * qui la tient révoquait une invitation qu'il ne pouvait pas lister.
+     *
+     * TCK-3713 (P311.09) — la capacité ne vaut que pour le PERSONNEL de l'agence : un bailleur qui la tenait révoquait
+     * l'invitation d'un administrateur, que sa liste ne lui montrait pas.
      */
     public function invitesAt(User $user, ?int $agencyId, ?Agency $loaded = null): bool
     {
@@ -59,7 +63,8 @@ class InvitationPolicy
             : Agency::query()->find($agencyId);
 
         return $agency !== null
-            && ($agency->primary_admin_id === $user->id || $user->canActAt(Capability::TeamInvite, $agency));
+            && ($agency->primary_admin_id === $user->id
+                || ($user->canActAt(Capability::TeamInvite, $agency) && BasePolicy::gereLEquipeDe($user, $agency)));
     }
 
     public function viewAny(User $user): bool
@@ -70,12 +75,21 @@ class InvitationPolicy
         return $this->invitesAt($user, $user->staffAgencyId());
     }
 
+    /**
+     * Lire la fiche d'une invitation, qui porte l'adresse d'un tiers. La liste
+     * (`InvitationController::visibleScope`) dit la même règle en SQL ; `ListeEtFicheParityTest` les tient.
+     */
     public function view(User $user, Invitation $invitation): bool
     {
+        // TCK-3207 (P257.10, décision du porteur) — sans agence, l'invitation n'est qu'à la plateforme
+        // (`Gate::before`, dans la console) et à son émetteur : tout admin d'agence l'ouvrait.
+        if ($invitation->agency_id === null) {
+            return $invitation->invited_by === $user->id;
+        }
+
         if ($this->invitesAt($user, $user->staffAgencyId())) {
             // TCK-587 — un admin actif est personnel : le prédicat unique (ADR-0031 §1).
-            return $invitation->agency_id === null
-                || $invitation->agency_id === $user->staffAgencyId();
+            return $invitation->agency_id === $user->staffAgencyId();
         }
 
         // Non-admin actors can only see invitations they emitted (so the
@@ -85,8 +99,7 @@ class InvitationPolicy
         // invitation's agency, as `revoke` and `resend` since TCK-429: the
         // suspended or removed emitter read the invitee's address.
         return $invitation->invited_by === $user->id
-            && ($invitation->agency_id === null
-                || app(MembershipCapabilityResolver::class)->isMemberAt($user, (int) $invitation->agency_id));
+            && app(MembershipCapabilityResolver::class)->isMemberAt($user, (int) $invitation->agency_id);
     }
 
     /**
@@ -121,8 +134,20 @@ class InvitationPolicy
      * compris ({@see self::invitesAt()}) : le test `isAgencyAdminAt()` qui
      * passait en tête laissait révoquer un admin dont le rôle la retire. Seule
      * exception : l'émetteur d'une invitation de client (TCK-2668, D1).
+     *
+     * TCK-3327 (P273.05) — l'appelant agit depuis l'espace de l'agence de l'invitation.
      */
     public function revoke(User $user, Invitation $invitation): bool
+    {
+        return ($invitation->agency_id === null || BasePolicy::dansLEspaceDe($user, $invitation->agency_id))
+            && $this->tientLesGestes($user, $invitation);
+    }
+
+    /**
+     * Le droit de relancer et de révoquer, sans l'espace ouvert : ce que se demande un avis qui cherche ses
+     * destinataires ({@see InvitationRenewalRequests::recipients()}), pour qui l'espace d'un tiers n'existe pas.
+     */
+    public function tientLesGestes(User $user, Invitation $invitation): bool
     {
         $agencyId = $invitation->agency_id;
 

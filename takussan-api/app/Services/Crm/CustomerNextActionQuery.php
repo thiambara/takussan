@@ -28,7 +28,7 @@ use Illuminate\Support\Carbon;
  * règle de `TaskPolicy::update` (créateur membre de l'agence de la fiche, assigné qui en est le
  * personnel, remplaçant d'un assigné absent ; le lecteur d'équipe `crm.view_all` lit sans modifier),
  * jugée pour toute la page en quelques requêtes ({@see self::juges()}). Une visite n'en porte pas :
- * `upcoming_visits[].manage` le dit déjà.
+ * `upcoming_visits[].abilities` le dit déjà.
  *
  * UNE définition des deux viviers ({@see self::upcomingVisits()}, {@see self::openTasks()}) : la
  * page et `sort=next_action_at` les lisent tous deux. L'instant est celui de PHP.

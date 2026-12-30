@@ -95,6 +95,7 @@ export function useMenuDeLEspace({
   const lireCapacites = isAgent(user.roles) || isAdmin(user.roles);
   const { data: mesCapacites } = useMyCapabilities(undefined, lireCapacites);
   const capacites = lireCapacites ? (mesCapacites?.data.capabilities ?? null) : [];
+  const capacitesDeLecture = lireCapacites ? (mesCapacites?.data.reading_capabilities ?? capacites) : [];
 
   // TCK-2480 — `personaDeLaCoque` : la MÊME formule que le fournisseur des préférences (`AppShell`).
   const persona = personaDeLaCoque({
@@ -106,6 +107,7 @@ export function useMenuDeLEspace({
   const ctx: ContexteDeMenu = {
     roles: user.roles,
     capacites,
+    capacitesDeLecture,
     cheminsAdmin: accesAdmin.chemins,
     agenceSuspendue: agencySuspended,
     // TCK-2483 — le menu rendu ET les groupes de la disposition (onglets) : une seule porte.

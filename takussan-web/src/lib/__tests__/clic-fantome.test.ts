@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { avalerLeClicFantome, DELAI_DU_CLIC_FANTOME_MS } from '../clic-fantome';

@@ -6,7 +6,7 @@ import type { MetaDePage } from '@/lib/queries/super-admin-propositions';
  * TCK-3057 (ADR-0142 § 4, audit 11 §§ 3-5) — les lectures des Référentiels de la console, sur le contrat de TCK-3056 :
  *
  *  · la file UNIQUE des propositions (`GET admin/referentials/proposals`) : équipements et quartiers en attente, dans
- *    l'ordre de l'API (la plus ancienne d'abord), `meta.counts` indépendant du filtre ;
+ *    l'ordre de l'API (la plus ancienne d'abord), `meta.counts` indépendant du filtre ; ou les REFUSÉES (TCK-3676) ;
  *  · les quartiers APPROUVÉS avec l'état de leur photo et de leurs textes (`GET admin/geo/neighborhoods`, `meta.summary`) ;
  *  · la fiche d'un quartier (`GET admin/geo/neighborhoods/{id}`).
  *
@@ -21,7 +21,7 @@ import type { MetaDePage } from '@/lib/queries/super-admin-propositions';
 /** Fabrique des clés : tout sous `['super-admin', 'referentials']`, qu'une décision invalide d'un coup. */
 export const referentielsKeys = {
   all: ['super-admin', 'referentials'] as const,
-  propositions: (genre: GenreDeLaFile, page: number) => [...referentielsKeys.all, 'proposals', genre, page] as const,
+  propositions: (genre: GenreDeLaFile, page: number, refusees = false) => [...referentielsKeys.all, 'proposals', genre, page, refusees] as const,
   quartiers: (f: FiltresDesQuartiers) => [...referentielsKeys.all, 'neighborhoods', f.villeId, f.recherche, f.texte, f.page] as const,
   fiche: (id: number) => [...referentielsKeys.all, 'neighborhood', id] as const,
 };
@@ -62,8 +62,9 @@ export interface FileDesPropositions {
   readonly meta: MetaDePage & { readonly counts: ComptesDesPropositions };
 }
 
-export async function lireLaFile(genre: GenreDeLaFile, page: number): Promise<FileDesPropositions> {
+export async function lireLaFile(genre: GenreDeLaFile, page: number, refusees = false): Promise<FileDesPropositions> {
   const qs = new URLSearchParams();
+  if (refusees) qs.set('filter[status]', 'rejected');
   if (genre !== 'all') qs.set('filter[kind]', genre);
   qs.set('page', String(page));
   qs.set('per_page', '20');

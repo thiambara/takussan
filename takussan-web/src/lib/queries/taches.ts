@@ -1,12 +1,14 @@
 'use client';
 
+import { useMemo } from 'react';
 import { useInfiniteQuery, useQueries, useQuery } from '@tanstack/react-query';
 
 import { useAuth } from '@/context/AuthContext';
 import { useApiMutation } from '@/hooks/useApiQuery';
 import { ApiError, apiRequest, buildQueryString } from '@/lib/api';
 import { cheminApi, requete } from '@/lib/chemin-api';
-import { fetchAgencyAgents } from '@/lib/queries/agent-crm';
+import { AGENT_CRM_QUERY_KEY, fetchAgencyAgents } from '@/lib/queries/agent-crm';
+import { relecturesDUneTache } from '@/lib/queries/relectures-des-taches';
 import { filtreDeLaListe, filtreDuCompte, triDeLaListe, type EtatDesTaches } from '@/lib/taches/taches';
 import type { AgencyStaffMember, AgentTask, TaskDue } from '@/types/agent-crm';
 import type { PaginatedResponse } from '@/types/api';
@@ -23,7 +25,7 @@ export const tachesQueryKeys = {
 
 /**
  * Les colonnes d'une ligne : `assigned_to_id` et `created_by_id` portent l'assigné et le créateur
- * (sans elles, l'API les rend nuls et « Supprimer » ne se jugerait plus).
+ * (sans elles, l'API les rend nuls). Les gestes viennent d'`include=abilities` (P257.05), jamais d'elles.
  */
 export const TACHE_FIELDS = ['id', 'title', 'status', 'priority', 'due_at', 'taskable_id', 'taskable_type', 'assigned_to_id', 'created_by_id', 'created_at', 'completed_at'];
 
@@ -33,6 +35,8 @@ export interface TacheDeLaPage extends AgentTask {
   readonly creator?: { readonly id: number; readonly name: string } | null;
   readonly created_at?: string | null;
   readonly completed_at?: string | null;
+  /** P257.05 (ADR-0139) — les gestes que l'API accorde à l'appelant ; absents, aucun n'est offert. */
+  readonly abilities?: { readonly update: boolean; readonly delete: boolean };
 }
 
 /** La liste de la sélection, par pages de 30 (« Voir plus »). */
@@ -43,6 +47,7 @@ export function useListeDesTaches(etat: EtatDesTaches) {
     queryFn: ({ pageParam, signal }) => {
       const qs = buildQueryString({
         fields: { tasks: TACHE_FIELDS },
+        include: ['abilities'],
         filter: filtreDeLaListe(etat),
         sort: triDeLaListe(etat.selection),
         page: pageParam,
@@ -102,7 +107,25 @@ export function useMembresAssignables(agencyId: number | null | undefined) {
   });
 }
 
-const INVALIDER = { invalidate: [['agent-crm', 'tasks'], ['calendar']] };
+const PERSONNE: ReadonlySet<number> = new Set();
+
+/**
+ * TCK-3701 (P309.05) — parmi le personnel à qui confier une tâche, ceux qui ne lisent pas la fiche de ce client : la tâche
+ * ne la leur ouvre pas, et ils n'y verraient ni nom ni numéro. Vide sans client, ou si la liste est refusée.
+ */
+export function useNonLecteursDeLaFiche(customerId: number | null): ReadonlySet<number> {
+  const { token, user } = useAuth();
+  const agencyId = user?.agency_id ?? null;
+  const { data } = useQuery<readonly AgencyStaffMember[], ApiError>({
+    queryKey: AGENT_CRM_QUERY_KEY.lecteursDeLaFiche(agencyId ?? 0, customerId ?? 0),
+    queryFn: () => fetchAgencyAgents(token ?? '', agencyId ?? 0, customerId ?? 0),
+    enabled: !!token && !!agencyId && customerId !== null,
+  });
+  return useMemo(() => (data ? new Set(data.filter((m) => m.readsCustomer === false).map((m) => m.id)) : PERSONNE), [data]);
+}
+
+/** Le geste ne connaît que la tâche, pas son client ({@link relecturesDUneTache}). */
+const INVALIDER = { invalidate: relecturesDUneTache() };
 
 export interface ModificationDeTache {
   readonly id: number;
@@ -116,13 +139,20 @@ export interface ModificationDeTache {
 export function useModifierTache() {
   return useApiMutation<{ data: TacheDeLaPage }, ModificationDeTache>(
     { path: ({ id }) => cheminApi`/api/tasks/${id}`, method: 'PATCH', body: ({ id: _id, ...corps }) => corps },
-    INVALIDER,
+    // Après une case cochée ou un report, le focus va à la ligne, ou à sa voisine si elle a quitté la liste relue (P306.04).
+    { ...INVALIDER, attendreLaRelecture: true },
   );
 }
 
-/** Supprimer une tâche : le geste du créateur (`TaskPolicy::delete`). */
+/** Supprimer une tâche : `abilities.delete`, le geste du créateur (`TaskPolicy::delete`). */
 export function useSupprimerTache() {
-  return useApiMutation<unknown, { id: number }>({ path: ({ id }) => cheminApi`/api/tasks/${id}`, method: 'DELETE' }, INVALIDER);
+  return useApiMutation<unknown, { id: number }>({ path: ({ id }) => cheminApi`/api/tasks/${id}`, method: 'DELETE' }, {
+    ...INVALIDER,
+    retirer: ({ variables: { id } }) => [
+      { cle: ['agent-crm', 'tasks', 'page'], estElle: (t: TacheDeLaPage) => t.id === id },
+      { cle: ['agent-crm', 'tasks', 'journee'], estElle: (t: AgentTask) => t.id === id },
+    ],
+  });
 }
 
 /** Le modèle Laravel attendu par `StoreTaskRequest::TASKABLE_TYPES`. */
@@ -148,6 +178,6 @@ export function useCreerTache() {
         ...(v.assigned_to_id !== null ? { assigned_to_id: v.assigned_to_id } : {}),
       }),
     },
-    INVALIDER,
+    { invalidate: ({ variables: { taskable } }) => relecturesDUneTache(taskable.type === 'customer' ? taskable.id : null) },
   );
 }

@@ -147,7 +147,7 @@ class DepositInstalmentScheduleTest extends TestCase
         $this->assertSame(PaymentStatus::Paid, $deposit->fresh()->status);
         $this->assertSame(200000.0, $lease->fresh()->collectedDeposit());
 
-        app(LeaseService::class)->terminate($lease->fresh(), $lease->landlord);
+        $lease->fresh()->forceFill(['status' => LeaseStatus::Terminated, 'terminated_at' => now()])->save();
         $this->postJson("/api/leases/{$lease->id}/deposit-refund", ['amount' => 200_000])->assertSuccessful();
         $this->assertSame(0.0, $lease->fresh()->deposit_remaining);
     }

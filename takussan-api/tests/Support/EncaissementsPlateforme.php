@@ -40,7 +40,7 @@ trait EncaissementsPlateforme
                 'transaction_id' => $transactionId,
                 'provider' => $integration->provider,
                 'integration_id' => $integration->id,
-                'amount' => (float) $payment->amount + $lateFee,
+                'amount' => (float) ($payment->amount ?? $payment->total_amount) + $lateFee,
                 'late_fee_included' => $lateFee > 0,
                 'late_fee_amount' => $lateFee,
             ]],

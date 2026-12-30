@@ -77,7 +77,7 @@ export function AjusterLeSolde({ agence, solde }: { readonly agence: { readonly 
   };
 
   return (
-    <aside className="w-[20rem] flex-none self-start" aria-labelledby="ajuster-le-solde" data-testid="ajuster-le-solde">
+    <aside className="max-xl:mt-6 xl:w-[20rem] xl:flex-none xl:self-start" aria-labelledby="ajuster-le-solde" data-testid="ajuster-le-solde">
       <div className="overflow-hidden rounded-xl border border-border bg-card">
         <h2 id="ajuster-le-solde" className="border-b border-border px-4 py-3 text-[0.9375rem] font-semibold">{t('titre')}</h2>
         <form

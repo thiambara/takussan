@@ -17,6 +17,8 @@ import { CustomerPayments } from '../CustomerPayments';
 const usePaymentsHistory = vi.fn();
 // TCK-2650 — sans résumé lisible (`schedule_state` nul : un client de réservation, ou l'API en échec),
 // la page garde la tête d'avant. Les trois états du résumé sont éprouvés par `CustomerPayments.tck-2650`.
+// TCK-3205 — « Mes factures » a son propre test (`FacturesDuClient.test.tsx`).
+vi.mock('../locataire/FacturesDuClient', () => ({ FacturesDuClient: () => null }));
 vi.mock('@/lib/queries/payments', () => ({
   usePaymentsHistory: (...args: unknown[]) => usePaymentsHistory(...args),
   useResumeDuLoyer: () => ({ data: undefined, isLoading: false, isError: true }),

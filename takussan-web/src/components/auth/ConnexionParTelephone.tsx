@@ -19,6 +19,7 @@ import { BOUTON_D_ENTREE, BoutonCollant } from './BoutonCollant';
 import { CasesDuCode, LONGUEUR_DU_CODE } from './CasesDuCode';
 import { EnTeteDAccueil, PanneauDAccueil } from './AccueilDeLaPorte';
 import { BarreDuBien, EnTeteDuBien, PanneauDeReprise, PanneauDuBien, avecBien, type IntentionAffichee } from './IntentionDEntree';
+import { MentionDesConditions } from './MentionDesConditions';
 import { RetourAuth } from './RetourAuth';
 import { useEntreeParTelephone } from './useEntreeParTelephone';
 
@@ -90,8 +91,8 @@ export function ConnexionParTelephone({ onConnecte, onEmail, intention = null, r
   } = useEntreeParTelephone({ onConnecte: (nouveauCompte) => onConnecte(nouveauCompte), onEmail });
   const decalage = useDecalageDuClavier();
 
-  // Le renvoi du code et le changement de numéro : à l'étape du code, et à celle des conditions (TCK-2404, I2), où un
-  // code peut expirer pendant la lecture.
+  // Le renvoi du code et le changement de numéro : à l'étape du code, à celle des conditions (TCK-2404, I2), où un code
+  // peut expirer pendant la lecture, et à celle du second facteur (TCK-3630), où cinq essais faux l'invalident.
   const liensDuCode = (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <button
@@ -147,14 +148,14 @@ export function ConnexionParTelephone({ onConnecte, onEmail, intention = null, r
     etape === 'numero' ? (
       // Sous la photo du bien, la maquette pose le titre à 16 px ; sous une barre, à 20 (la coque).
       <div className={avecBien(intention) ? 'max-lg:-mt-1' : undefined}>
-        <h1 className="font-display text-[28px] font-semibold leading-[1.12] tracking-[-0.025em] text-balance lg:text-[36px] lg:leading-[1.08]">
+        <h1 className="font-display text-affiche-28 font-semibold leading-[1.12] tracking-[-0.025em] text-balance lg:text-[2.25rem] lg:leading-[1.08]">
           {tPorte('titre')}
         </h1>
-        <p className="mt-2 text-[15px] leading-normal text-muted-foreground text-pretty lg:mt-3 lg:text-[17px]">{tPorte('sousTitre')}</p>
+        <p className="mt-2 text-corps leading-normal text-muted-foreground text-pretty lg:mt-3 lg:text-titre-court">{tPorte('sousTitre')}</p>
       </div>
     ) : etape === 'code' ? (
       <div>
-        <h1 className="font-display text-[26px] font-semibold leading-[1.15] tracking-[-0.025em] lg:text-[32px] lg:leading-[1.1]">
+        <h1 className="font-display text-affiche-26 font-semibold leading-[1.15] tracking-[-0.025em] lg:text-affiche-32 lg:leading-[1.1]">
           {tPorte.rich('code.titre', {
             phone: numeroAffiche(telephone),
             numero: (chunks) => (
@@ -165,7 +166,7 @@ export function ConnexionParTelephone({ onConnecte, onEmail, intention = null, r
             ),
           })}
         </h1>
-        <p className="mt-2 text-[15px] text-muted-foreground">
+        <p className="mt-2 text-corps text-muted-foreground">
           {tPorte('code.pasLeBon')}{' '}
           <button type="button" onClick={revenirAuNumero} className={`${CLASSE_LIEN_EN_LIGNE} rounded focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring`}>
             {tPorte('code.modifier')}
@@ -227,20 +228,7 @@ export function ConnexionParTelephone({ onConnecte, onEmail, intention = null, r
           </div>
           {/* TCK-624 — la connexion par téléphone ouvre un compte au premier code d'un numéro
               inconnu : la mention des conditions est montrée avant. */}
-          <p className="mt-3 text-xs leading-relaxed text-muted-foreground text-pretty max-lg:order-2 lg:mt-4">
-            {t.rich('termsNotice', {
-              terms: (chunks) => (
-                <LienLocalise href={ROUTES_LEGALES.terms} target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-foreground">
-                  {chunks}
-                </LienLocalise>
-              ),
-              privacy: (chunks) => (
-                <LienLocalise href={ROUTES_LEGALES.privacy} target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-foreground">
-                  {chunks}
-                </LienLocalise>
-              ),
-            })}
-          </p>
+          <MentionDesConditions className="mt-3 max-lg:order-2 lg:mt-4" />
           <BoutonCollant decalage={decalage} className="max-lg:order-3 max-lg:mt-4 lg:mt-6">
             <Button
               type="submit"
@@ -419,6 +407,7 @@ export function ConnexionParTelephone({ onConnecte, onEmail, intention = null, r
           >
             {codeDeSecours ? t2fa('useApp') : t2fa('useRecovery')}
           </button>
+          {liensDuCode}
         </form>
       ) : null}
 

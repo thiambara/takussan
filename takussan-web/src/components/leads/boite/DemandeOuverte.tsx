@@ -46,6 +46,7 @@ import { AttribuerDialog } from './AttribuerDialog';
 import { bienEtQuartier } from './message-whatsapp';
 import {
   ageAffiche,
+  aDesGestesAuTelephone,
   BarreDeLaDemande,
   CitationDuMessage,
   GestesDuBureau,
@@ -290,7 +291,7 @@ export function DemandeOuverte(props: DemandeOuverteProps) {
         {/* La barre collante du téléphone, dans l'emplacement de la coque. `md:flex` : de 768 à 1023 la
             boîte garde son régime téléphone (deux panneaux dès `lg` seulement) — sans elle, les gestes
             n'y seraient nulle part. */}
-        <BarreDAction className="md:flex">{pied ?? <BarreDeLaDemande {...props} />}</BarreDAction>
+        {pied || aDesGestesAuTelephone(props) ? <BarreDAction className="md:flex">{pied ?? <BarreDeLaDemande {...props} />}</BarreDAction> : null}
       </div>
     );
   }
@@ -397,7 +398,8 @@ function CarteDuBien({ lead, bien }: { readonly lead: ContactLead; readonly bien
       : null;
   return (
     <Link
-      href={`/properties/${lead.property.slug}`}
+      // TCK-4064 — sans page publique (bien privé ou archivé), la carte ouvre la fiche de gestion.
+      href={bien?.has_public_page === false ? `/app/properties/${lead.property.id}` : `/properties/${lead.property.slug}`}
       data-slot="carte-du-bien"
       className="flex items-center gap-3 rounded-xl border border-border bg-card p-3 outline-none hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring"
     >

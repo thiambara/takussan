@@ -19,7 +19,8 @@ import { IconeWhatsApp } from '@/components/crm/IconeWhatsApp';
 import { isReachable, telHref, whatsappHref } from '@/components/crm/contact';
 import { useAuth } from '@/context/AuthContext';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
-import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
+import { REQUETE_SOUS_LG } from '@/lib/seuils-d-ecran';
 import { useConversationContext, useToggleMute } from '@/lib/queries/conversations';
 import { initiales } from '@/lib/fiche-publique';
 import { cn } from '@/lib/utils';
@@ -40,14 +41,12 @@ import type { GestesDuFil } from './GestesDuFil';
  */
 export const ID_COLONNE_DE_CONTEXTE = 'messagerie-contexte';
 
-/** Sous `lg`, la messagerie est une seule colonne : l'en-tête du fil est celui du téléphone. */
-const SOUS_LG_PX = 1023;
-
 interface EnTeteDuFilProps {
   readonly conversationId: number;
   readonly conversation: Conversation | undefined;
   readonly onBack?: () => void;
-  readonly sourdine: boolean;
+  /** `null` : la conversation n'est pas lue, la bascule ne s'offre pas (TCK-3385). */
+  readonly sourdine: boolean | null;
   /** Les infos d'un groupe (`ConversationInfoSheet`) : renommer, participants, quitter. */
   readonly onInfosDuGroupe: () => void;
   /**
@@ -126,7 +125,8 @@ export function EnTeteDuFil({
   const t = useTranslations('messaging');
   const tWidget = useTranslations('messaging.widget');
   const { user } = useAuth();
-  const compact = useMatchesMaxWidth(SOUS_LG_PX);
+  // Sous `lg`, la messagerie est une seule colonne : l'en-tête du fil est celui du téléphone.
+  const compact = useMatchesMedia(REQUETE_SOUS_LG);
   const [feuilleOuverte, setFeuilleOuverte] = useState(false);
   const { data: contexteData } = useConversationContext(conversationId);
   // Réserve de TCK-2632 : un second appui pendant que le geste est en cours est ignoré.
@@ -247,6 +247,9 @@ export function EnTeteDuFil({
               <ChevronRight className="size-3.5 flex-none" aria-hidden="true" />
               {sourdine ? <BellOff className="ml-1 size-3.5 flex-none" role="img" aria-label={t('list.muted')} /> : null}
             </button>
+          ) : conversation?.property?.has_public_page === false ? (
+            // TCK-4064 — le bien n'a plus de page publique : son titre reste, sans lien vers une page introuvable.
+            <span className={cn('block truncate text-muted-foreground', compact ? 'text-xs' : 'text-ui')}>{conversation.property.title}</span>
           ) : conversation?.property ? (
             <Link
               href={`/properties/${conversation.property.slug}`}
@@ -355,7 +358,7 @@ export function EnTeteDuFil({
           >
             <MoreHorizontal className="size-5" aria-hidden="true" />
           </button>
-        ) : (
+        ) : isGroup || sourdine !== null || gestes ? (
         <DropdownMenu>
           <DropdownMenuTrigger
             aria-label={t('chat.plusDActions')}
@@ -374,6 +377,7 @@ export function EnTeteDuFil({
                 {t('chat.groupInfoAria')}
               </DropdownMenuItem>
             ) : null}
+            {sourdine === null ? null : (
             <DropdownMenuItem onClick={basculer}>
               {sourdine ? (
                 <Bell className="size-4 text-muted-foreground stroke-[1.75]" aria-hidden="true" />
@@ -382,6 +386,7 @@ export function EnTeteDuFil({
               )}
               {sourdine ? t('group.info.unmute') : t('group.info.mute')}
             </DropdownMenuItem>
+            )}
             {gestes ? (
               <>
                 <DropdownMenuItem
@@ -416,8 +421,8 @@ export function EnTeteDuFil({
             ) : null}
           </DropdownMenuContent>
         </DropdownMenu>
-        )}
-        {isGroup && !compact ? (
+        ) : null}
+        {isGroup && !compact && sourdine !== null ? (
           // TCK-2860 (maquette e5, l. 951) — la sourdine d'un groupe, en bouton direct au bureau.
           <button
             type="button"

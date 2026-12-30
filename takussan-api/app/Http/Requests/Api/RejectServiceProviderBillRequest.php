@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Api;
 
 use App\Http\Requests\BaseFormRequest;
+use App\Support\VersionLue;
 
 /** TCK-594 (ADR-0039 §8) — le rejet porte son motif. */
 class RejectServiceProviderBillRequest extends BaseFormRequest
@@ -17,6 +18,8 @@ class RejectServiceProviderBillRequest extends BaseFormRequest
     {
         return [
             'rejection_reason' => ['required', 'string', 'max:2000'],
+            // P367.03 — la facture lue.
+            'expected_version' => VersionLue::REGLES,
         ];
     }
 }

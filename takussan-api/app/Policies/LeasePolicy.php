@@ -5,12 +5,15 @@ namespace App\Policies;
 use App\Models\Document;
 use App\Models\Enums\Capability;
 use App\Models\Enums\LeaseStatus;
+use App\Models\Enums\LeaseType;
 use App\Models\Lease;
 use App\Models\LeaseSignature;
 use App\Models\Property;
 use App\Models\User;
+use App\Services\Lease\GestesDuBail;
 use App\Services\Lease\LandlordSignatory;
 use App\Services\Lease\LeaseSignatureService;
+use App\Services\Lease\PartieDeLaRupture;
 use App\Services\Lecture\BauxLisibles;
 use App\Services\Property\BailleurDuBien;
 use App\Services\Review\ReviewEligibility;
@@ -65,7 +68,7 @@ class LeasePolicy extends BasePolicy
 
         // TCK-1722 (P160.03) — le créateur du bien seulement s'il en est le bailleur : l'agent qui
         // l'a saisi ouvre un bail au titre du personnel, sous `leases.create`.
-        if (BailleurDuBien::est($user, $property->user_id, $property->agency_id)
+        if (BailleurDuBien::est($user, $property->user_id, $property->agency_id, $property)
             && ($property->agency_id === null || ! $user->isBlockedOwnerAt((int) $property->agency_id))) {
             return true;
         }
@@ -102,11 +105,11 @@ class LeasePolicy extends BasePolicy
             return false;
         }
 
-        if ($this->bailleurEcrit($user, $model->landlord_id, $model->agency_id)) {
+        if ($this->bailleurEcrit($user, $model->landlord_id, $model->agency_id, $model)) {
             return true;
         }
 
-        if ($this->isStaffOf($user, $model->agency_id)) {
+        if ($this->agitPourLAgence($user, $model->agency_id, $model->tenant)) {
             return true;
         }
 
@@ -138,11 +141,11 @@ class LeasePolicy extends BasePolicy
      */
     public function recordPayment(User $user, Lease $lease): bool
     {
-        if ($this->bailleurEcrit($user, $lease->landlord_id, $lease->agency_id)) {
+        if ($this->bailleurEcrit($user, $lease->landlord_id, $lease->agency_id, $lease)) {
             return true;
         }
 
-        if ($this->isStaffOf($user, $lease->agency_id)) {
+        if ($this->agitPourLAgence($user, $lease->agency_id, $lease->tenant)) {
             return $user->can(Capability::PaymentsRecord->value, $lease);
         }
 
@@ -159,11 +162,11 @@ class LeasePolicy extends BasePolicy
     {
         // TCK-278 — Le landlord direct est toujours autorisé sur ses propres
         // baux (cf. requestEarlyTermination), peu importe son agence.
-        if ($this->bailleurEcrit($user, $lease->landlord_id, $lease->agency_id)) {
+        if ($this->bailleurEcrit($user, $lease->landlord_id, $lease->agency_id, $lease)) {
             return true;
         }
 
-        if ($this->isStaffOf($user, $lease->agency_id)) {
+        if ($this->agitPourLAgence($user, $lease->agency_id, $lease->tenant)) {
             return $user->can('leases.refund_deposit');
         }
 
@@ -178,15 +181,44 @@ class LeasePolicy extends BasePolicy
      */
     public function refundDuplicate(User $user, Lease $lease): bool
     {
-        if ($this->bailleurEcrit($user, $lease->landlord_id, $lease->agency_id)) {
+        if ($this->bailleurEcrit($user, $lease->landlord_id, $lease->agency_id, $lease)) {
             return true;
         }
 
-        if ($this->isStaffOf($user, $lease->agency_id)) {
+        if ($this->agitPourLAgence($user, $lease->agency_id, $lease->tenant)) {
             return $user->can(Capability::PaymentsRefund->value, $lease);
         }
 
         return $user->agitEnConsole();
+    }
+
+    /**
+     * P345.04 (ADR-0039, amendement du 2026-12-26) — abandonner une échéance de loyer jamais encaissée : le personnel de
+     * l'agence du bail qui détient `invoices.write_off`, comme pour une facture. Ni le bailleur ni le locataire.
+     */
+    public function writeOffPayment(User $user, Lease $lease): bool
+    {
+        return $this->agitPourLAgence($user, $lease->agency_id, $lease->tenant)
+            && $user->can(Capability::InvoicesWriteOff->value, $lease);
+    }
+
+    /**
+     * P355.02 (ADR-0039, dernier amendement du 2026-12-26) — renoncer à l'indemnité de départ : une créance qui s'efface,
+     * comme {@see self::writeOffPayment()}. Ni l'agent, ni le bailleur, ni le locataire.
+     */
+    public function waiveExitPenalty(User $user, Lease $lease): bool
+    {
+        return $this->writeOffPayment($user, $lease);
+    }
+
+    /**
+     * P349.01 (ADR-0158, point 3) — annuler un encaissement saisi à la main par erreur : l'administrateur de l'agence du
+     * bail, par la capacité qu'il détient seul par défaut (`payments.refund`). Ni l'agent, ni le bailleur, ni le locataire.
+     */
+    public function annulPayment(User $user, Lease $lease): bool
+    {
+        return $this->agitPourLAgence($user, $lease->agency_id, $lease->tenant)
+            && $user->can(Capability::PaymentsRefund->value, $lease);
     }
 
     /**
@@ -201,11 +233,11 @@ class LeasePolicy extends BasePolicy
     {
         // TCK-278 — Le landlord direct est toujours autorisé sur ses propres
         // baux (cf. requestEarlyTermination).
-        if ($this->bailleurEcrit($user, $lease->landlord_id, $lease->agency_id)) {
+        if ($this->bailleurEcrit($user, $lease->landlord_id, $lease->agency_id, $lease)) {
             return true;
         }
 
-        if ($this->isStaffOf($user, $lease->agency_id)) {
+        if ($this->agitPourLAgence($user, $lease->agency_id, $lease->tenant)) {
             return $user->can('leases.renew');
         }
 
@@ -221,11 +253,14 @@ class LeasePolicy extends BasePolicy
      *     `leases.terminate` permission — covers an agent acting on the
      *     bailleur's behalf.
      *
+     * TCK-3780 (P326.06, ADR-0151 § 5) — a signed SALE is undone by the agency staff or the seller only: the buyer
+     * asks them, he does not « give notice ».
+     *
      * `super_admin` is granted globally via `Gate::before`.
      */
     public function requestEarlyTermination(User $user, Lease $lease): bool
     {
-        if ($lease->tenant && $lease->tenant->user_id === $user->id) {
+        if ($lease->type !== LeaseType::Sale && $lease->tenant && $lease->tenant->user_id === $user->id) {
             return true;
         }
 
@@ -233,11 +268,11 @@ class LeasePolicy extends BasePolicy
         // baux (pre-existing : check déplacé avant `can()` puisque la résolution
         // par capacité passe désormais par le profil agence, qui peut être
         // null pour un bailleur particulier sans agency rattachée).
-        if ($this->bailleurEcrit($user, $lease->landlord_id, $lease->agency_id)) {
+        if ($this->bailleurEcrit($user, $lease->landlord_id, $lease->agency_id, $lease)) {
             return true;
         }
 
-        if ($this->isStaffOf($user, $lease->agency_id)) {
+        if ($this->agitPourLAgence($user, $lease->agency_id, $lease->tenant)) {
             return $user->can('leases.terminate');
         }
 
@@ -245,13 +280,29 @@ class LeasePolicy extends BasePolicy
     }
 
     /**
-     * TCK-090 — Cancel a pending early-termination request. Same actors as
-     * `requestEarlyTermination`: whoever can open the request can call it
-     * back (within the cancellation window — service-level guard).
+     * TCK-090 — Cancel a pending early-termination request (within the cancellation window — service-level guard).
+     *
+     * TCK-3902 (P334.01) — chaque partie n'annule que la rupture qu'elle a demandée ; le personnel de l'agence annule
+     * la sienne et celle du bailleur, jamais le congé du locataire. Sans auteur connu : le personnel, ou le bailleur
+     * d'un bail sans agence. Hors préavis il n'y a rien à annuler : le droit reste celui de la demande, et c'est le
+     * service qui refuse (422).
      */
     public function cancelEarlyTermination(User $user, Lease $lease): bool
     {
-        return $this->requestEarlyTermination($user, $lease);
+        if (! $this->requestEarlyTermination($user, $lease)) {
+            return false;
+        }
+        if (! GestesDuBail::preavisEnCours($lease) || (int) $lease->early_termination_requested_by === (int) $user->id) {
+            return true;
+        }
+        if (PartieDeLaRupture::demandeur($lease) === PartieDeLaRupture::LOCATAIRE) {
+            return false;
+        }
+        if ($lease->agency_id === null) {
+            return $this->bailleurEcrit($user, $lease->landlord_id, null, $lease);
+        }
+
+        return $this->agitPourLAgence($user, $lease->agency_id, $lease->tenant) && $user->can('leases.terminate');
     }
 
     /**
@@ -264,11 +315,11 @@ class LeasePolicy extends BasePolicy
     {
         // TCK-278 — Le landlord direct est toujours autorisé (cf.
         // requestEarlyTermination).
-        if ($this->bailleurEcrit($user, $lease->landlord_id, $lease->agency_id)) {
+        if ($this->bailleurEcrit($user, $lease->landlord_id, $lease->agency_id, $lease)) {
             return true;
         }
 
-        if ($this->isStaffOf($user, $lease->agency_id)) {
+        if ($this->agitPourLAgence($user, $lease->agency_id, $lease->tenant)) {
             return $user->can('leases.terminate');
         }
 
@@ -285,11 +336,11 @@ class LeasePolicy extends BasePolicy
     {
         // TCK-278 — Le landlord direct est toujours autorisé (cf.
         // requestEarlyTermination).
-        if ($this->bailleurEcrit($user, $lease->landlord_id, $lease->agency_id)) {
+        if ($this->bailleurEcrit($user, $lease->landlord_id, $lease->agency_id, $lease)) {
             return true;
         }
 
-        if ($this->isStaffOf($user, $lease->agency_id)) {
+        if ($this->agitPourLAgence($user, $lease->agency_id, $lease->tenant)) {
             return $user->can('leases.rent_review');
         }
 
@@ -333,11 +384,11 @@ class LeasePolicy extends BasePolicy
     /**
      * TCK-2642 — « donner congé » : le préavis venu du LOCATAIRE ({@see requestEarlyTermination()}
      * juge le droit de le poser ; celle-ci dit qui le pose comme partie). Même lecture hors de
-     * `Gate::before` que {@see leaveReview()}.
+     * `Gate::before` que {@see leaveReview()}. Un acheteur ne donne pas congé (TCK-3780).
      */
     public function giveNotice(User $user, Lease $lease): bool
     {
-        return $this->isTenantOf($user, $lease);
+        return $lease->type !== LeaseType::Sale && $this->isTenantOf($user, $lease);
     }
 
     private function isTenantOf(User $user, Lease $lease): bool

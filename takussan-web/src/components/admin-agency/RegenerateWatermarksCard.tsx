@@ -14,6 +14,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { regenerateAgencyWatermarksAction } from '@/app/actions/admin-agency';
+import { espaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 
 /**
  * TCK-370 — la regénération des filigranes, depuis la configuration d'agence.
@@ -71,7 +72,7 @@ export function RegenerateWatermarksCard({ agencyId }: { readonly agencyId: numb
     setMessage(null);
     startTransition(async () => {
       try {
-        const resultat = await regenerateAgencyWatermarksAction(agencyId);
+        const resultat = await regenerateAgencyWatermarksAction(agencyId, espaceDeLOnglet());
         if (resultat.ok) {
           setMessage(t('queued'));
         } else {

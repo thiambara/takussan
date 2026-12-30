@@ -11,6 +11,7 @@ import { useMyProfiles } from '@/hooks/useProfiles';
 import { ApiError, apiRequest } from '@/lib/api';
 import { cheminApi } from '@/lib/chemin-api';
 import type { CanalDeRelance } from '@/lib/queries/relances';
+import { estProfilPerdu } from '@/lib/profil-perdu';
 import type { ApiResponse } from '@/types/api';
 import type { PaymentHistoryRow } from '@/types/invoice';
 
@@ -134,7 +135,7 @@ export function useRelanceDUnImpaye(
       : lienDeCetteLigne && lien.isPending
         ? 'chargement'
         : lienDeCetteLigne && lien.error
-          ? lien.error.status === 409
+          ? lien.error.status === 409 && !estProfilPerdu(lien.error)
             ? 'refuse'
             : 'echec'
           : 'aCreer';

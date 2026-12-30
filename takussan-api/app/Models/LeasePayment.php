@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Activitylog\Support\LogOptions;
 
@@ -54,8 +55,14 @@ class LeasePayment extends AbstractModel implements HasAuditAgency
         'late_fee_amount', 'late_fee_applied_at', 'late_fee_paid_at', 'refund_amount', 'transaction_id', 'notes', 'metadata',
         'marked_paid_at', 'bank_reconciled_at', 'bank_statement_line_id',
         'late_fee_bank_reconciled_at', 'late_fee_bank_statement_line_id',
-        'platform_fee_pct_at_payment', 'platform_payout_id',
+        'platform_fee_pct_at_payment', 'platform_fee_cap_at_payment', 'platform_payout_id',
     ];
+
+    /**
+     * P283.02 — la commission de l'agence ne sort jamais avec la pièce brute (export du droit d'accès) :
+     * le locataire ne lit pas non plus celle de son bail. Écrits par `PaymentPlatformFeeObserver` seul.
+     */
+    protected $hidden = ['agency_commission_rate_at_payment', 'late_fee_commission_rate_at_payment'];
 
     protected $casts = [
         'payment_type' => LeasePaymentType::class,
@@ -80,6 +87,12 @@ class LeasePayment extends AbstractModel implements HasAuditAgency
         // payée seule, à côté de celui du loyer. Écrit par `ReconciliationManager` seul.
         'late_fee_bank_reconciled_at' => 'datetime',
         'platform_fee_pct_at_payment' => 'decimal:2',
+        'platform_fee_cap_at_payment' => 'decimal:2',
+        'agency_commission_rate_at_payment' => 'decimal:2',
+        'late_fee_commission_rate_at_payment' => 'decimal:2',
+        // P351.01 (ADR-0159) — le bailleur a reçu la somme lui-même. Écrits par les services seuls, jamais par la requête.
+        'received_by_landlord' => 'boolean',
+        'late_fee_received_by_landlord' => 'boolean',
     ];
 
     /** TCK-2793 — la part d'une échéance qu'une ligne de relevé désigne : la pénalité payée seule. */
@@ -291,6 +304,12 @@ class LeasePayment extends AbstractModel implements HasAuditAgency
         return $this->belongsTo(BankStatementLine::class, 'bank_statement_line_id');
     }
 
+    /** TCK-3186 (P264.06) — le lien de paiement en cours : au plus un, les précédents sont révoqués. */
+    public function activeLink(): HasOne
+    {
+        return $this->hasOne(LeasePaymentLink::class)->whereNull('revoked_at');
+    }
+
     /** TCK-2658 (ADR-0105) — les relances notées à la main ; les rappels automatiques restent dans `metadata`. */
     public function reminders(): HasMany
     {
@@ -310,8 +329,13 @@ class LeasePayment extends AbstractModel implements HasAuditAgency
      */
     public function scopeAwaitingBankCredit(Builder $query, int $agencyId): Builder
     {
-        return $query->whereNotReconciled()
+        // TCK-3198 — un paiement ignoré n'aura pas de ligne de banque : ni proposé, ni trouvé par la recherche.
+        return ReconciliationIgnoredPayment::without($query)->whereNotReconciled()
+            // P352.04 — annulé, il n'attend aucun crédit : celui qui arrive est son doublon.
+            ->where($query->qualifyColumn('status'), '!=', PaymentStatus::Cancelled->value)
             ->whereHas('lease', fn (Builder $q) => $q->where('agency_id', $agencyId))
+            // P351.01 (ADR-0159, point 2) — reçu par le bailleur, il n'arrive pas sur le compte de l'agence.
+            ->where($query->qualifyColumn('received_by_landlord'), false)
             ->exceptDepositRefunds()
             ->whereNotSettledByPlatform();
     }
@@ -346,6 +370,7 @@ class LeasePayment extends AbstractModel implements HasAuditAgency
         // même réglée le même jour.
         $memeJour = $this->late_fee_paid_at !== null && $this->paid_at !== null
             && ($this->metadata['gateway']['late_fee_settled_by'] ?? null) === null
+            && ! $this->late_fee_received_by_landlord
             && $this->late_fee_paid_at->toDateString() === $this->paid_at->toDateString();
 
         return (float) $this->amount + ($memeJour ? (float) ($this->late_fee_amount ?? 0) : 0.0);
@@ -381,6 +406,7 @@ class LeasePayment extends AbstractModel implements HasAuditAgency
         // TCK-2793 — sauf une pénalité payée en ligne seule : son versement est rapproché à part.
         $offline = "{$rowAmount} + CASE WHEN {$lateFeePaidAt} IS NOT NULL AND {$paidAt} IS NOT NULL "
             ."AND ({$metadata}->'gateway'->>'late_fee_settled_by') IS NULL "
+            .'AND NOT '.$query->qualifyColumn('late_fee_received_by_landlord').' '
             ."AND {$lateFeePaidAt}::date = {$paidAt}::date THEN COALESCE({$lateFee}, 0) ELSE 0 END";
 
         return $query->whereRaw(
@@ -404,8 +430,8 @@ class LeasePayment extends AbstractModel implements HasAuditAgency
     /**
      * TCK-607 (E11, contrainte 3) — sans les loyers et charges d'un bail sorti dont la période commence
      * APRÈS sa sortie : bail `terminated` (date d'effet du préavis, à défaut le jour de
-     * `terminated_at` — la date que passent `LeaseService::terminate` et
-     * `EarlyTerminationService::confirm` à `LeaseExitScheduleService::cancelAfterExit`) ou `renewed`
+     * `terminated_at` — la date que passe `EarlyTerminationService::confirm` à
+     * `LeaseExitScheduleService::cancelAfterExit`) ou `renewed`
      * (sa `end_date`, coupée la veille de l'enfant par `LeaseRenewalService::handOver`).
      *
      * Les voies vivantes annulent déjà ces échéances ; ce filtre ferme ce qu'elles n'ont pas repris
@@ -437,12 +463,23 @@ class LeasePayment extends AbstractModel implements HasAuditAgency
      * TCK-2375 (P04.10) — les mouvements de caution réellement passés : les lignes `deposit` et
      * `deposit_refund` PAYÉES. Une seule définition, que lisent les cautions détenues des rapports
      * (`PortfolioMetrics::depositsHeld`, `AgingBalanceService::depositsHeld`) et la caution encaissée
-     * qui borne la restitution (`Lease::collectedDeposit`).
+     * qui borne la restitution (`Lease::collectedDeposit`). TCK-4062 (ADR-0174) — les parts du prix d'une vente, rendues
+     * à l'acheteur si elle s'annule, en sont.
      */
     public function scopePaidDepositMovements(Builder $query): Builder
     {
         return $query
             ->where($query->qualifyColumn('status'), PaymentStatus::Paid->value)
-            ->whereIn($query->qualifyColumn('payment_type'), [LeasePaymentType::Deposit->value, LeasePaymentType::DepositRefund->value]);
+            ->whereIn($query->qualifyColumn('payment_type'), [LeasePaymentType::Deposit->value, LeasePaymentType::SalePrice->value, LeasePaymentType::DepositRefund->value]);
+    }
+
+    /**
+     * TCK-4062 (ADR-0174) — les mouvements de caution encore DÉTENUS : hors ceux d'une vente conclue (bien « Vendu »), dont
+     * l'argent est au vendeur. Ce que comptent les cautions détenues des tableaux et des exports.
+     */
+    public function scopeHeldDepositMovements(Builder $query): Builder
+    {
+        return $query->paidDepositMovements()
+            ->whereNotIn($query->qualifyColumn('lease_id'), Lease::withTrashed()->ventesConclues()->select('id'));
     }
 }

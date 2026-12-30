@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { ShieldCheck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { DeclarerEntree } from '@/components/entree/CoqueDEntree';
@@ -28,16 +29,20 @@ export function AssistantDInvite({
   etape,
   agence,
   pret,
+  brouillon,
   children,
 }: {
   readonly etape: number;
   readonly agence: string | null;
   /** Faux tant que le brouillon n'est pas relu : l'écran attend, l'avancement aussi. */
   readonly pret: boolean;
+  /** Un brouillon est enregistré : la note le dit, et jamais avant (P305.03). */
+  readonly brouillon: boolean;
   readonly children: ReactNode;
 }) {
   const t = useTranslations('onboarding.invite.barre');
   const tAssistant = useTranslations('wizardDrafts.component');
+  const tCoque = useTranslations('onboarding.shell');
   return (
     <>
       <DeclarerEntree
@@ -53,6 +58,12 @@ export function AssistantDInvite({
           <div className="h-11 w-full rounded-xl bg-muted motion-safe:animate-pulse" />
         </div>
       )}
+      {pret && brouillon ? (
+        <p className="mt-10 flex items-start gap-2 text-xs leading-relaxed text-pretty text-muted-foreground">
+          <ShieldCheck className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+          {tCoque('autosave')}
+        </p>
+      ) : null}
     </>
   );
 }

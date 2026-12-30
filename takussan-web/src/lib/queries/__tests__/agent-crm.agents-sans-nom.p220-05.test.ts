@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * P220.05 (TCK-2140) — `fetchAgencyAgents` nomme un agent par `nomAffichable()`. La requête ne
  * demande que `id`, `first_name` et `last_name` (aucun champ de contact neuf) : un agent sans nom

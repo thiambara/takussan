@@ -9,6 +9,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { withIntl } from '@/test/intl';
+import { styleCompile } from '@/test/__tests__/style-compile';
 import { AccesAdminProvider } from '@/lib/access/acces-admin-contexte';
 import { accesDepuis } from '@/lib/access/pages-admin';
 import { clePagesRecentes } from '@/lib/navigation/pages-recentes';
@@ -20,6 +21,8 @@ const chemin = vi.hoisted(() => ({ courant: '/app' }));
 const routeur = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }));
 const choisirLangue = vi.hoisted(() => vi.fn());
 const deconnecter = vi.hoisted(() => vi.fn(() => Promise.resolve()));
+const charger = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/charger-la-page', () => ({ chargerLaPage: charger }));
 vi.mock('next/navigation', () => ({
   usePathname: () => chemin.courant,
   useRouter: () => routeur,
@@ -218,7 +221,7 @@ describe('TCK-2491 (ADR-0090 §2) — l’en-tête de la colonne et le menu du c
     menu = await screen.findByRole('menu');
     await u.click(within(menu).getByRole('menuitem', { name: 'Déconnexion' }));
     expect(deconnecter).toHaveBeenCalled();
-    await waitFor(() => expect(routeur.replace).toHaveBeenCalledWith('/fr'));
+    await waitFor(() => expect(charger).toHaveBeenCalledWith('/fr'));
   });
 
   // Revue adverse (I2) — dans le tiroir (menu dans un dialogue modal), le voile interne de Base UI n'est
@@ -366,3 +369,47 @@ describe('TCK-2712 — les touches de « Aller à »', () => {
   });
 });
 // TCK-2712:fin
+
+/**
+ * TCK-3424 (P288.07) — au téléphone couché, l'en-tête, l'action, « Aller à » et le compte laissaient 91 à 127 px au
+ * menu. Sous 30 rem de haut, c'est la colonne entière qui défile. Le défilement réel se mesure au navigateur ; ici, la
+ * règle compilée.
+ */
+describe('TCK-3424 — écran bas : la colonne défile d’un seul tenant', () => {
+  const styles = async () => {
+    const { container } = monter(() => {});
+    const colonne = container.querySelector('aside')!;
+    const nav = screen.getByRole('navigation', { name: 'Navigation du tableau de bord' });
+    const zone = container.querySelector('[data-slot="defilement"]')!;
+    return {
+      colonne: await styleCompile(colonne.className),
+      nav: await styleCompile(nav.className),
+      zone: await styleCompile(zone.className),
+    };
+  };
+
+  it.each([
+    { largeur: 844, hauteur: 390 },
+    { largeur: 932, hauteur: 430 },
+    { largeur: 1440, hauteur: 480 },
+  ])('$largeur × $hauteur : la colonne défile, et rien ne défile dedans', async (ecran) => {
+    const { colonne, nav, zone } = await styles();
+    // `relative` : bloc conteneur des `sr-only` de l'en-tête et du pied, qui allongeraient sinon le document (TCK-843).
+    expect(colonne(ecran)).toMatchObject({ 'overflow-y': 'auto', position: 'relative' });
+    expect(nav(ecran).flex).toBe('1 0 auto');
+    expect(zone(ecran)).toMatchObject({ flex: '1 0 auto', 'overflow-y': 'visible' });
+  });
+
+  it.each([
+    { largeur: 844, hauteur: 481 },
+    { largeur: 820, hauteur: 1180 },
+    { largeur: 1440, hauteur: 900 },
+    // Sous `md`, la colonne n'est rendue que dans le tiroir : il ne change pas.
+    { largeur: 767, hauteur: 390 },
+  ])('$largeur × $hauteur : seul le menu défile, l’action et « Aller à » restent', async (ecran) => {
+    const { colonne, nav, zone } = await styles();
+    expect(colonne(ecran)['overflow-y']).toBeUndefined();
+    expect(nav(ecran)).toMatchObject({ flex: '1', 'min-height': 'calc(var(--spacing) * 0)' });
+    expect(zone(ecran)).toMatchObject({ flex: '1', 'overflow-y': 'auto' });
+  });
+});

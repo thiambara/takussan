@@ -75,7 +75,8 @@ export function useLectureDuBail(maintenant: Date) {
         case 'rent_review_open':
           return t('motifs.rent_review_open');
         case 'deposit_to_refund':
-          return t('motifs.deposit_to_refund', { date: jourMois(e.since) });
+          // TCK-4090 (P361.03) — d'une vente annulée, ce n'est pas une caution et personne n'est sorti.
+          return bail.type === 'sale' ? t('motifs.venteARendre', { date: jourMois(e.since) }) : t('motifs.deposit_to_refund', { date: jourMois(e.since) });
         case 'ending_soon':
           return t('motifs.ending_soon', { date: jourMoisAn(bail.end_date ?? e.due_date ?? e.since) });
         case 'onboarding_incomplete':
@@ -98,7 +99,8 @@ export function useLectureDuBail(maintenant: Date) {
     },
 
     /** Le libellé du geste, long (carte) ou court (colonne d'action du tableau). */
-    geste: (motif: MotifDAttention, court = false): string => t(court ? `gestesCourts.${motif}` : `gestes.${motif}`),
+    geste: (motif: MotifDAttention, court = false, type?: BailDeLaListe['type']): string =>
+      motif === 'deposit_to_refund' && type === 'sale' ? t('gestes.rendreALAcheteur') : t(court ? `gestesCourts.${motif}` : `gestes.${motif}`),
   };
 }
 

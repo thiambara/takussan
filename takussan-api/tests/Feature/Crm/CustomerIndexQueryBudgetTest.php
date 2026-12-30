@@ -166,7 +166,7 @@ class CustomerIndexQueryBudgetTest extends ApiTestCase
                 $fiche = $this->ficheClient($agence, null, ['added_by_id' => $agent->id, 'pipeline_stage' => CustomerPipelineStage::Negotiating]);
                 PropertyVisit::factory()->create([
                     'property_id' => $this->bienDe($agence)->id, 'customer_id' => $fiche->id, 'agent_id' => $agent->id,
-                    'status' => VisitStatus::Confirmed, 'scheduled_at' => Carbon::parse('2026-11-12 10:00:00'),
+                    'status' => VisitStatus::Scheduled, 'scheduled_at' => Carbon::parse('2026-11-12 10:00:00'),
                 ]);
                 Task::factory()->forCustomer($fiche)->create([
                     'title' => 'Ma tâche', 'created_by_id' => $agent->id, 'assigned_to_id' => $agent->id,
@@ -202,8 +202,8 @@ class CustomerIndexQueryBudgetTest extends ApiTestCase
                 $this->assertSame('overdue_task', $ligne['follow_up']['reason']);
                 $this->assertSame($agent->id, $ligne['referent']['id']);
                 $this->assertCount(1, $ligne['upcoming_visits']);
-                // TCK-2589 — `manage` jugé pour chaque visite à venir, sans requête par ligne.
-                $this->assertTrue($ligne['upcoming_visits'][0]['manage']);
+                // TCK-2589 — `abilities.confirm` jugé pour chaque visite à venir, sans requête par ligne.
+                $this->assertTrue($ligne['upcoming_visits'][0]['abilities']['confirm']);
             }
 
             return $n;

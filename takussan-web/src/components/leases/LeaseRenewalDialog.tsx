@@ -10,10 +10,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { ErrorState } from '@/components/feedback';
+import { EchecDeLecture } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
+import { DestructiveBanner } from '@/components/ui/destructive-banner';
 import { lireNombre } from '@/lib/clavier';
 import { Input } from '@/components/ui/input';
+import { neufAChaqueOuverture } from '@/components/ui/neuf-a-chaque-ouverture';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Textarea } from '@/components/ui/textarea';
 import { WarningBanner } from '@/components/ui/warning-banner';
@@ -54,8 +56,10 @@ function defaultStartDate(parent: Lease): string {
   return decalerJour(parent.end_date.slice(0, 10), 1);
 }
 
-function defaultEndDate(start: string): string {
-  if (!start) return '';
+// P372.03 (TCK-4072) — un bail sans date de fin se renouvelle sans date de fin : un an proposé d'office en faisait, sans le
+// dire, un bail à durée fixe. Seule une location saisonnière exige une fin (TCK-4092).
+function defaultEndDate(start: string, parent: Lease): string {
+  if (!start || (!parent.end_date && parent.type !== 'seasonal_rent')) return '';
   return decalerAnnees(start.slice(0, 10), 1);
 }
 
@@ -72,6 +76,33 @@ function num(value: string, milliers = true): number | undefined {
 }
 
 /**
+ * P302.02 (TCK-3554) — la saisie qui CHANGE les conditions du bail en cours, sinon `undefined` : vide, l'API
+ * reprend le texte du parent ; identique, elle n'est pas renvoyée. Un `<textarea>` rend « \n » pour « \r\n » :
+ * renvoyé tel quel, un texte inchangé passerait pour un terme signé renégocié, donc pour un avenant à signer.
+ */
+function conditionsChangees(saisie: string, parent: Lease): string | undefined {
+  const normaliser = (texte: string) => texte.replace(/\r\n?/g, '\n').trim();
+  const texte = normaliser(saisie);
+  return texte === '' || texte === normaliser(parent.terms ?? '') ? undefined : saisie;
+}
+
+interface EcheanceEnCause {
+  readonly reference: string;
+  readonly echeance: string;
+}
+
+/** P339.05 (TCK-3957) — les échéances déjà réglées que rend le 409, `[]` si le corps n'en porte pas de lisible. */
+function echeancesEnCause(err: ApiError): readonly EcheanceEnCause[] {
+  const payments = (err.data as { payments?: unknown } | null)?.payments;
+  if (!Array.isArray(payments)) return [];
+  return payments.flatMap((p: { reference_number?: unknown; due_date?: unknown } | null) =>
+    typeof p?.reference_number === 'string' && typeof p.due_date === 'string'
+      ? [{ reference: p.reference_number, echeance: p.due_date }]
+      : [],
+  );
+}
+
+/**
  * TCK-089 — Wizard 3 étapes pour créer un avenant chaîné.
  *
  * Pré-remplit avec les valeurs du parent ; les champs modifiables sont
@@ -79,25 +110,32 @@ function num(value: string, milliers = true): number | undefined {
  * `tenant_id` / `property_id` ne sont pas exposés — l'API les rejette
  * avec 422 (`prohibited`) pour préserver l'intégrité de la chaîne.
  */
-export function LeaseRenewalDialog({
+export const LeaseRenewalDialog = neufAChaqueOuverture(LeaseRenewalDialogContenu);
+
+function LeaseRenewalDialogContenu({
   open,
   onOpenChange,
   parent,
   onRenewed,
 }: LeaseRenewalDialogProps) {
   const t = useTranslations('lease.renewal');
+  const tBail = useTranslations('lease');
+  const tGarant = useTranslations('lease.guarantor');
   const fmt = useFormatteurs();
   const messageErreur = useMessageErreurApi();
   const renew = useRenewLease(parent.id);
   // P231.01 (TCK-2316) — le bail renouvelé naît sans garant (l'API le dit aussi, dans
   // `meta.guarantors_not_carried_over`) : le récapitulatif l'annonce avant la confirmation.
-  const garantsDuParent = useLeaseGuarantors(parent.id).data?.data.length ?? 0;
+  // P269.09 (TCK-3281) — leur lecture en échec se dit aussi : le silence y vaudrait « aucun garant ».
+  const lectureDesGarants = useLeaseGuarantors(parent.id);
+  const garantsDuParent = lectureDesGarants.data?.data.length ?? 0;
   const [step, setStep] = useState<Step>(1);
   const [error, setError] = useState<string | null>(null);
+  const [enCause, setEnCause] = useState<readonly EcheanceEnCause[]>([]);
   const initialStart = useMemo(() => defaultStartDate(parent), [parent]);
   const [form, setForm] = useState<FormState>({
     start_date: initialStart,
-    end_date: defaultEndDate(initialStart),
+    end_date: defaultEndDate(initialStart, parent),
     monthly_rent: parent.monthly_rent !== null ? String(parent.monthly_rent) : '',
     deposit_amount: parent.deposit_amount !== null ? String(parent.deposit_amount) : '',
     late_fee_percent: texteOuVide(parent.late_fee_percent),
@@ -125,28 +163,25 @@ export function LeaseRenewalDialog({
       late_fee_grace_days:
         num(form.late_fee_grace_days) !== undefined &&
         num(form.late_fee_grace_days) !== (parent.late_fee_grace_days ?? undefined),
-      terms: (form.terms || null) !== parent.terms,
+      terms: conditionsChangees(form.terms, parent) !== undefined,
     }),
     [form, parent],
   );
 
-  function reset() {
-    setStep(1);
+  function effacerLeRefus() {
     setError(null);
-    const start = defaultStartDate(parent);
-    setForm({
-      start_date: start,
-      end_date: defaultEndDate(start),
-      monthly_rent: parent.monthly_rent !== null ? String(parent.monthly_rent) : '',
-      deposit_amount: parent.deposit_amount !== null ? String(parent.deposit_amount) : '',
-      late_fee_percent: texteOuVide(parent.late_fee_percent),
-      late_fee_grace_days: texteOuVide(parent.late_fee_grace_days),
-      terms: parent.terms ?? '',
-    });
+    setEnCause([]);
+  }
+
+  // P287.09 — fermé pendant l'envoi, le dialogue rouvert ne saurait plus qu'un renouvellement est parti.
+  function changerOuverture(suivant: boolean) {
+    if (renew.isPending) return;
+    onOpenChange(suivant);
   }
 
   async function submit() {
-    setError(null);
+    effacerLeRefus();
+    const terms = conditionsChangees(form.terms, parent);
     const payload: RenewLeasePayload = {
       start_date: form.start_date,
       ...(form.end_date ? { end_date: form.end_date } : {}),
@@ -160,17 +195,21 @@ export function LeaseRenewalDialog({
       ...(num(form.late_fee_grace_days) !== undefined
         ? { late_fee_grace_days: num(form.late_fee_grace_days) }
         : {}),
-      ...(form.terms.trim() !== '' ? { terms: form.terms } : {}),
+      ...(terms !== undefined ? { terms } : {}),
     };
 
     try {
       const response = await renew.mutateAsync(payload);
       onRenewed?.(response.data.id);
       onOpenChange(false);
-      reset();
     } catch (err) {
       if (err instanceof ApiError) {
         setError(messageErreur(err));
+        // P339.05 — le seul refus qui porte sur la date : la saisie reste, on revient à l'écran qui la corrige.
+        if (err.codeMetier === 'lease.renewal_overlaps_paid_schedule') {
+          setEnCause(echeancesEnCause(err));
+          setStep(1);
+        }
       } else {
         setError(t('error_generic'));
       }
@@ -180,10 +219,7 @@ export function LeaseRenewalDialog({
   return (
     <Dialog
       open={open}
-      onOpenChange={(next) => {
-        if (!next) reset();
-        onOpenChange(next);
-      }}
+      onOpenChange={changerOuverture}
     >
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
@@ -209,7 +245,19 @@ export function LeaseRenewalDialog({
           ))}
         </ol>
 
-        {error && <ErrorState className="mb-3" message={error} />}
+        {error && (
+          // Pas `ErrorState` : son message tient dans un `<p>`, où une liste n'a pas le droit d'être.
+          <DestructiveBanner className="mb-3">
+            <p className="font-medium">{error}</p>
+            {enCause.length > 0 ? (
+              <ul className="mt-2 list-disc pl-5">
+                {enCause.map(({ reference, echeance }) => (
+                  <li key={reference}>{t('echeance_en_cause', { reference, date: fmt.date(echeance) })}</li>
+                ))}
+              </ul>
+            ) : null}
+          </DestructiveBanner>
+        )}
 
         {step === 1 && (
           <div className="space-y-4">
@@ -219,13 +267,15 @@ export function LeaseRenewalDialog({
                 <DatePicker
                   id="renew-start"
                   value={form.start_date}
-                  onValueChange={(value) =>
+                  onValueChange={(value) => {
+                    effacerLeRefus();
                     setForm((s) => ({
                       ...s,
                       start_date: value,
-                      end_date: defaultEndDate(value),
-                    }))
-                  }
+                      // Rien n'est proposé pour un bail sans fin : la date saisie à la main reste.
+                      end_date: defaultEndDate(value, parent) || s.end_date,
+                    }));
+                  }}
                 />
               </div>
               <div>
@@ -315,6 +365,7 @@ export function LeaseRenewalDialog({
 
         {step === 3 && (
           <div className="space-y-3">
+            <EchecDeLecture lectures={[lectureDesGarants]} message={tGarant('lectureEchouee')} />
             {garantsDuParent > 0 && (
               <WarningBanner>
                 {t('guarantors_not_carried_over', { count: garantsDuParent })}
@@ -358,10 +409,14 @@ export function LeaseRenewalDialog({
             />
             <RenewalDiffRow
               label={t('field_terms')}
-              from={parent.terms ?? '—'}
-              to={form.terms || '—'}
+              from={parent.terms || '—'}
+              to={form.terms.trim() || parent.terms || '—'}
               modified={diffs.terms}
             />
+            {/* Reprises telles quelles : ce dialogue ne les modifie pas, il les montre. */}
+            {parent.special_conditions ? (
+              <RenewalDiffRow label={tBail('specialConditions')} to={parent.special_conditions} modified={false} />
+            ) : null}
           </div>
         )}
 
@@ -369,7 +424,8 @@ export function LeaseRenewalDialog({
           <Button
             type="button"
             variant="ghost"
-            onClick={() => (step === 1 ? onOpenChange(false) : setStep((step - 1) as Step))}
+            disabled={renew.isPending}
+            onClick={() => (step === 1 ? changerOuverture(false) : setStep((step - 1) as Step))}
           >
             {step === 1 ? t('cancel') : t('back')}
           </Button>
@@ -377,7 +433,7 @@ export function LeaseRenewalDialog({
             <Button
               type="button"
               onClick={() => setStep((step + 1) as Step)}
-              disabled={!form.start_date}
+              disabled={!form.start_date || (parent.type === 'seasonal_rent' && !form.end_date)}
             >
               {t('next')}
             </Button>
@@ -405,7 +461,8 @@ function RenewalDiffRow({
   modified,
 }: {
   readonly label: string;
-  readonly from: string;
+  /** La valeur du bail en cours ; absente, la ligne montre une valeur reprise, sans rien barrer. */
+  readonly from?: string;
   readonly to: string;
   readonly modified: boolean;
 }) {
@@ -417,7 +474,7 @@ function RenewalDiffRow({
     >
       <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</span>
       <span className="flex flex-1 items-baseline justify-end gap-2">
-        <span className="text-muted-foreground line-through">{from}</span>
+        {from !== undefined ? <span className="text-muted-foreground line-through">{from}</span> : null}
         <span className={`font-medium ${modified ? 'text-warning' : 'text-muted-foreground'}`}>{to}</span>
       </span>
     </div>

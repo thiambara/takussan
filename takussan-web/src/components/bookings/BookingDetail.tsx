@@ -1,8 +1,11 @@
 'use client';
 
 // TCK-2878 — le nom d'un garant, par la règle du nom affichable.
+import { AvisDAgenceSuspendue } from '@/components/agency/AvisDAgenceSuspendue';
 import { nomAffichable } from '@/lib/identite';
 import { useState, type ReactNode } from 'react';
+import dynamic from 'next/dynamic';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { Check, FileSignature, Plus, RotateCcw, XCircle } from 'lucide-react';
@@ -13,8 +16,8 @@ import {
   useCreateBookingPayment,
   useRejectBooking,
 } from '@/lib/queries/bookings';
-import { ErrorState } from '@/components/feedback';
-import { ApiError } from '@/lib/api';
+import { ErreurDeLecture } from '@/components/feedback';
+import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import { PageHeader, StatusBadge } from '@/components/console';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { RetenirLaFiche } from '@/components/layout/RetenirLaFiche';
@@ -24,6 +27,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/context/AuthContext';
+import { useDejaOuvert } from '@/hooks/useDejaOuvert';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useMinuteCourante } from '@/hooks/useMinuteCourante';
 import { usePersonnelActif } from '@/hooks/usePersonnelActif';
@@ -36,10 +40,11 @@ import { BlocDeLaSalle } from '@/components/messages/salle/BlocDeLaSalle';
 import type { Locale } from '@/i18n/config';
 import type { Booking, BookingPayment } from '@/types/booking';
 import { BOOKING_PAYMENT_STATUS_TONE } from './booking-status';
-import { BookingPaymentDialog } from './BookingPaymentDialog';
 import { BookingRefundDialog, BookingRefundPanel } from './BookingRefundPanel';
 // TCK-3007 (ADR-0139) — les gestes de la fiche, lus dans `abilities` par une fonction pure.
 import { gestesDeLaReservation, paiementsRemboursables } from './detail/gestes';
+import { SaisiParErreur } from './detail/SaisiParErreur';
+import { REFUS_DITS_AU_CLIENT, contreOffreSansBien, demandeSansBien } from '@/lib/reservations/appel-du-client';
 // TCK-2877 — les nuits du bien autour du séjour, au bureau.
 import { NuitsDuBien } from './detail/nuits-du-bien';
 import { FeuilleDeDecision } from './feuilles/FeuilleDeDecision';
@@ -77,6 +82,9 @@ import { BandeauAcceptee, BandeauDOrigine, EtapeDuClient, FilDeLaCandidature, us
 import { GarantsDeLaCandidature } from './detail/garants';
 import { PanneauDuBailRepris } from './feuilles/PanneauDuBailRepris';
 import { heuresAvantLaReponse } from '@/lib/reservations/candidature';
+
+// TCK-1461 — la feuille porte un calendrier : elle n'est chargée qu'à sa première ouverture.
+const BookingPaymentDialog = dynamic(() => import('./BookingPaymentDialog').then((m) => m.BookingPaymentDialog));
 
 /** Le téléphone : la coque de `/app` change de forme sous `md` (48 rem). */
 const REQUETE_TELEPHONE = '(width < 48rem)';
@@ -155,6 +163,7 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
   const telephone = useMatchesMedia(REQUETE_TELEPHONE);
   const syntheseDe = useSyntheseDeLaCandidature();
   const [paymentOpen, setPaymentOpen] = useState(false);
+  const paiementMonte = useDejaOuvert(paymentOpen);
   const [action, setAction] = useState<'confirm' | 'reject' | 'cancel' | null>(null);
   // TCK-2876 — la feuille « Contre-proposer », montée seulement ouverte (elle porte sa mutation).
   const [contreOffreOuverte, setContreOffreOuverte] = useState(false);
@@ -166,16 +175,18 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
   const libelleDuFinancement = useLibelleDuFinancement();
   const evenementsDeLaContreOffre = useEvenementsDeLaContreOffre();
   const bookingQuery = useBooking(bookingId);
-  const { data, isLoading, isError } = bookingQuery;
+  const { data, isLoading } = bookingQuery;
   // TCK-2879 — `#dossier` et `#paiement` (les gestes de la carte du client) : la section n'existe qu'une
   // fois la réservation lue ; on y descend alors.
   useAncreDeLaFiche(Boolean(data));
   const { user } = useAuth();
-  // TCK-602 — lus sur le premier paiement en attente : agence et devise sont celles de la réservation.
+  // TCK-602 — lus sur le premier paiement que ce lecteur règle en ligne : agence et devise sont celles de
+  // la réservation. TCK-3203 — l'API les refuse à qui n'ouvre pas le paiement (personnel, bailleur).
   const { providers } = usePaymentProviders(
     'booking-payments',
-    data?.data?.booking_payments?.find((p) => p.status === 'pending')?.id ?? null,
+    data?.data?.booking_payments?.find(sePaieEnLigneIci)?.id ?? null,
   );
+  const router = useRouter();
   const cancelBooking = useCancelBooking(bookingId);
   const confirmBooking = useConfirmBooking(bookingId);
   const rejectBooking = useRejectBooking(bookingId);
@@ -195,22 +206,19 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
     return <Skeleton className="h-48 rounded-xl" />;
   }
 
-  if (isError || !data) {
-    // Un 403 n'est pas une panne : « réessayer » n'y changerait rien.
-    const forbidden = bookingQuery.error instanceof ApiError && bookingQuery.error.status === 403;
+  if (erreurRemplaceLEcran(bookingQuery) || !data) {
     // Le seul titre de la page est celui de la réservation : l'écran d'erreur garde un h1.
     return (
       <>
         <h1 className="sr-only">{tBookings('fallbackTitle', { id: String(bookingId) })}</h1>
-        {forbidden ? (
-          <ErrorState message={t('forbidden')} />
-        ) : (
-          <ErrorState
-            message={t('error')}
-            onRetry={() => void bookingQuery.refetch()}
-            retryLabel={tCommon('actions.retry')}
-          />
-        )}
+        <ErreurDeLecture
+          erreur={bookingQuery.error}
+          message={t('panne')}
+          refus={t('forbidden')}
+          introuvable={t('error')}
+          onRetry={() => void bookingQuery.refetch()}
+          retryLabel={tCommon('actions.retry')}
+        />
       </>
     );
   }
@@ -230,6 +238,22 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
   const canReject = g.refuser;
   const canCounterOffer = g.contreProposer;
   const canCreateLease = g.creerLeBail;
+  // TCK-3245 — le bien est supprimé : la demande ne s'accepte ni ne se paie plus, et chacun le lit dans ses mots.
+  const sansBien = demandeSansBien(booking);
+  // La contre-offre du client porte déjà la phrase, à la place de la proposition.
+  const noteDuBienSupprime = sansBien && !g.repondreALaContreOffre ? (
+    <p data-slot="bien-supprime" className="rounded-lg bg-warning/15 px-3 py-2 text-sm leading-snug text-foreground">
+      {isCustomer ? tBookings('client.bienSupprime') : tFiche(booking.customer_reach === 'none' ? 'bienSupprimeSansAvis' : 'bienSupprime')}
+    </p>
+  ) : null;
+
+  // TCK-3619 — la contre-offre se lit et s'accepte depuis un compte : sans lui, la fiche dit pourquoi elle n'est pas offerte.
+  const sansContreOffre =
+    booking.kind === 'offer' && personnel && !isCustomer && canReject && !canCounterOffer && (booking.customer_reach === 'sms' || booking.customer_reach === 'none') ? (
+      <p data-slot="sans-contre-offre" className="rounded-lg bg-muted px-3 py-2 text-sm leading-snug text-foreground">
+        {tFiche('contreOffre.sansCompte')}
+      </p>
+    ) : null;
 
   /* ─────────────────────────────── Les mots de la réservation ─────────────────────────────── */
 
@@ -242,7 +266,7 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
   const m = montantDansLaNature(booking);
   const etat = (() => {
     if (booking.status === 'confirmed') {
-      const le = booking.confirmed_at ?? booking.confirmation_date;
+      const le = booking.confirmed_at;
       if (le) {
         const memeJour = f.date(le, { dateStyle: 'short' }) === f.date(maintenant, { dateStyle: 'short' });
         // Dans la phrase, le jour reste en minuscule : « acceptée mer. 11 nov. ».
@@ -250,7 +274,7 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
         return tFiche('etat.confirmee', { nature, quand });
       }
     }
-    const recue = booking.created_at ?? booking.booking_date;
+    const recue = booking.created_at;
     return recue ? tFiche('etat.recue', { age: age(recue) }) : null;
   })();
   /**
@@ -281,7 +305,7 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
   const lienDuBien = booking.property
     ? isDashboardAgent
       ? { href: `/app/properties/${booking.property.id}`, publique: false }
-      : booking.property.slug
+      : booking.property.slug && booking.property_has_public_page !== false
         ? { href: `/properties/${booking.property.slug}`, publique: true }
         : null
     : null;
@@ -301,8 +325,13 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
   const totalDu = m.forme === 'nuits' && m.montant !== null ? m.montant : Number(booking.total_amount ?? 0);
   const resteAEncaisser = totalDu > encaisse ? totalDu - encaisse : null;
 
-  /** « Expire le » : une demande EN ATTENTE seulement (l'audit le relevait sur une confirmée). */
-  const expireLe = booking.status === 'pending' ? (nature === 'offer' ? (booking.offer_expires_at ?? booking.expires_at) : booking.expires_at) : null;
+  /**
+   * « Expire le » : une demande EN ATTENTE seulement (l'audit le relevait sur une confirmée).
+   * L'échéance réelle (`response_deadline`, P325.02) devance les 7 jours d'`expires_at`, lue seulement à défaut ; une offre
+   * datée par l'acheteur expire à sa date (P325.01), même quand une contre-offre l'attend.
+   */
+  const expireLe =
+    booking.status === 'pending' ? ((nature === 'offer' ? booking.offer_expires_at : null) ?? booking.response_deadline ?? booking.expires_at) : null;
 
   /* ───────────────────────────────────── Les blocs ───────────────────────────────────── */
 
@@ -358,7 +387,7 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
 
   const montantDuSejour = (() => {
     if (nature !== 'stay' || m.forme !== 'nuits' || m.montant === null) return null;
-    const parNuit = booking.price_at_booking ?? Math.round(m.montant / m.nuits);
+    const parNuit = Math.round(m.montant / m.nuits);
     const depot = booking.deposit_amount ?? null;
     return (
       <>
@@ -505,12 +534,13 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
             })}
             detail={[
               p.payment_method ? (estUnMoyenConnu(p.payment_method) ? tPayments(`methods.${p.payment_method}`) : p.payment_method) : null,
-              p.payment_date ?? p.created_at ? `${f.jourMois(p.payment_date ?? p.created_at, maintenant)} ${f.heure(p.payment_date ?? p.created_at)}` : null,
+              // P302.04 (TCK-3558) — le jour du règlement ; celui de la ligne tant que rien n'est réglé.
+              p.paid_at ?? p.created_at ? `${f.jourMois(p.paid_at ?? p.created_at, maintenant)} ${f.heure(p.paid_at ?? p.created_at)}` : null,
             ]
               .filter(Boolean)
               .join(' · ')}
             reference={p.transaction_id ? tFiche('paiement.reference', { reference: p.transaction_id }) : null}
-            geste={<GesteDuPaiement p={p} providers={providers} />}
+            geste={<GesteDuPaiement p={p} providers={sansBien ? [] : providers} />}
           />
         ))}
       </ul>
@@ -526,7 +556,7 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
     <HistoriqueDeLaFiche
       booking={booking}
       // TCK-2876 — la contre-offre (son envoi, sa réponse) entre à sa date ; au seul personnel (TCK-2879 pour le client).
-      evenements={[...evenementsDeLHistorique(booking, nature, nom, tFiche, t), ...(isCustomer ? [] : evenementsDeLaContreOffre(booking.counter_offer, montant))]}
+      evenements={[...evenementsDeLHistorique(booking, nature, nom, isCustomer, tFiche, t), ...(isCustomer ? [] : evenementsDeLaContreOffre(booking.counter_offer, montant))]}
       personnel={personnel} formater={(at) => instantEnClair(f, at)} />
   );
 
@@ -574,10 +604,10 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
   const avisEtPaiementDuClient = (
     <div id={ancreSurLesPaiements ? undefined : 'paiement'} className="scroll-mt-20 space-y-5 empty:hidden">
       {contreOffreDuClient ? (
-        <ReponseALaContreOffre bookingId={booking.id} co={contreOffreDuClient} devise={devise} className="rounded-xl border border-border bg-card p-4 max-md:mx-4 max-md:my-4" />
+        <ReponseALaContreOffre bookingId={booking.id} co={contreOffreDuClient} devise={devise} bienSupprime={contreOffreSansBien(booking)} className="rounded-xl border border-border bg-card p-4 max-md:mx-4 max-md:my-4" />
       ) : null}
-      {g.laisserUnAvis && booking.property?.slug && (
-        <LeaveReviewCta slug={booking.property.slug} context={t('reviewContext')} propertyTitle={booking.property.title} />
+      {g.laisserUnAvis && booking.property && (
+        <LeaveReviewCta context={t('reviewContext')} propertyTitle={booking.property.title} />
       )}
       {g.payer && (
         <CustomerPayCta
@@ -632,10 +662,11 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
       </>
     ) : canCreateLease ? (
       // TCK-2878 — au bureau, le panneau « Nouveau bail · repris de la candidature » ; au téléphone, le formulaire prérempli.
-      telephone ? (
+      // TCK-4089 — le contrat de vente d'une offre acceptée passe toujours par le formulaire : son panneau parlerait d'un loyer.
+      telephone || booking.kind === 'offer' ? (
         <Link href={`/app/leases/new?booking_id=${booking.id}`} className={buttonVariants()}>
           <FileSignature className="size-4" aria-hidden="true" />
-          {t('actions.createLease')}
+          {t(booking.kind === 'offer' ? 'actions.createSale' : 'actions.createLease')}
         </Link>
       ) : (
         <Button type="button" onClick={() => setBailOuvert(true)}>
@@ -662,18 +693,22 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
 
   const dialogues = (
     <>
-      <BookingPaymentDialog
-        bookingId={bookingId}
-        open={paymentOpen}
-        onOpenChange={setPaymentOpen}
-        restant={resteAEncaisser}
-        typeParDefaut={acompte ? 'advance' : 'deposit'}
-        devise={devise}
-      />
+      {paiementMonte ? (
+        <BookingPaymentDialog
+          bookingId={bookingId}
+          open={paymentOpen}
+          onOpenChange={setPaymentOpen}
+          restant={resteAEncaisser}
+          typeParDefaut={acompte ? 'advance' : 'deposit'}
+          devise={devise}
+        />
+      ) : null}
       <FeuilleDeDecision
         action={action}
         nature={nature}
         prenom={prenom}
+        joint={booking.customer_reach}
+        avertissement={nature === 'application' && booking.property?.status === 'rented' ? t('decision.bienLoue') : null}
         onOpenChange={(open) => {
           if (!open) setAction(null);
         }}
@@ -693,6 +728,8 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
             toast.add({ title: t('toasts.cancelled.title'), description: t('toasts.cancelled.description'), type: 'success' });
           }
           setAction(null);
+          // P322.04 — l'accueil, gardé par Next, compterait encore cette demande « à traiter » au retour.
+          router.refresh();
         }}
       />
       {/* TCK-2876 — la feuille « Contre-proposer », montée ouverte seulement. */}
@@ -710,7 +747,7 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
       ) : null}
       {/* TCK-2877 — « Rembourser » d'un séjour confirmé, montée ouverte seulement. */}
       {/* TCK-2878 — le bail repris de la candidature, montée ouverte seulement. */}
-      {canCreateLease && bailOuvert && !telephone ? (
+      {canCreateLease && bailOuvert && !telephone && booking.kind !== 'offer' ? (
         <PanneauDuBailRepris
           booking={booking}
           nom={nom}
@@ -767,6 +804,7 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
         {/* TCK-2846 — au téléphone aussi : la fiche entre dans les récents sous son titre. */}
         <RetenirLaFiche type="reservation" id={booking.id} titre={titre} chemin={`/app/bookings/${booking.id}`} />
         <h1 className="sr-only">{titre}</h1>
+        <AvisDAgenceSuspendue suspension={booking.agency_suspension} className="mx-4 mt-4" />
         <div className="p-4">
           {/* TCK-2878 — maquette e6 : le bandeau du dépôt en tête. */}
           {bandeauDOrigine ? <div className="mb-4">{bandeauDOrigine}</div> : null}
@@ -785,6 +823,8 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
             {etapeDuClient}
           </div>
         ) : null}
+        {noteDuBienSupprime ? <div className="px-4 pb-4">{noteDuBienSupprime}</div> : null}
+        {sansContreOffre ? <div className="px-4 pb-4">{sansContreOffre}</div> : null}
         {suiteDuBail || comparaison || dates ? (
           <div className="px-4 pb-4">
             {suiteDuBail}
@@ -996,6 +1036,7 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
           </>
         }
       />
+      <AvisDAgenceSuspendue suspension={booking.agency_suspension} className="mt-6" />
       <div className="mt-6 grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_23.75rem]">
         <div className="min-w-0 space-y-5">
           {gauche.map((carte, i) => (carte ? <div key={i}>{carte}</div> : null))}
@@ -1006,6 +1047,8 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
           {/* TCK-2963 — la salle de la réservation, en tête de la colonne (maquette `fil-salle-bail` A, « fiche »). */}
           <BlocDeLaSalle nature="booking" id={booking.id} />
           {/* TCK-2878 — maquette e7 bureau : l'acceptation et le passage en Négociation en tête de la colonne. */}
+          {noteDuBienSupprime}
+          {sansContreOffre}
           {bandeauAcceptee}
           {etapeDuClient}
           {suiteDuBail}
@@ -1045,6 +1088,15 @@ function joursDepuis(depuis: string, maintenant: Date): number {
   return Math.max(0, Math.floor((maintenant.getTime() - debut) / 86_400_000));
 }
 
+/**
+ * TCK-3203 (P257.08, ADR-0139) — « Payer en ligne » suit `abilities.pay` : le statut seul l'offrait au
+ * personnel et au bailleur. Le statut ne fait plus que PRÉSENTER : un paiement en échec se reprend par
+ * « Payer l'acompte », pas par un second bouton sur sa ligne.
+ */
+function sePaieEnLigneIci(p: BookingPayment): boolean {
+  return p.abilities?.pay === true && p.status === 'pending';
+}
+
 /** Le geste d'un paiement : le reçu d'un paiement encaissé, le paiement en ligne d'un paiement attendu. */
 function GesteDuPaiement({ p, providers }: { readonly p: BookingPayment; readonly providers: readonly GatewayProvider[] | undefined }) {
   const t = useTranslations('bookings');
@@ -1056,14 +1108,15 @@ function GesteDuPaiement({ p, providers }: { readonly p: BookingPayment; readonl
           label={PAYMENT_STATUS_LABEL_KEY[p.status] ? t(PAYMENT_STATUS_LABEL_KEY[p.status]) : p.status}
         />
       ) : null}
-      {p.status === 'pending' && (
+      {sePaieEnLigneIci(p) && (
         <PayOnlineButton paymentType="booking-payments" paymentId={p.id} currency={p.currency} availableProviders={providers} />
       )}
-      {p.status === 'paid' && (
+      {(p.status === 'paid' || p.status === 'refunded') && (
         <BoutonTelechargement chemin={`/api/booking-payments/${p.id}/receipt`} nomFichier={`recu-acompte-${p.id}.pdf`} variant="outline">
           {t('detail.receipt')}
         </BoutonTelechargement>
       )}
+      {p.abilities?.annul === true ? <SaisiParErreur paiement={p} /> : null}
     </>
   );
 }
@@ -1076,6 +1129,7 @@ function evenementsDeLHistorique(
   booking: Booking,
   nature: Nature,
   nom: string,
+  isCustomer: boolean,
   tFiche: ReturnType<typeof useTranslations<'bookings.fiche'>>,
   t: ReturnType<typeof useTranslations<'bookings.detail'>>,
 ): EvenementDeLHistorique[] {
@@ -1088,14 +1142,24 @@ function evenementsDeLHistorique(
       quoi: saisie ? tFiche('historique.saisie', { nature, nom: booking.created_by!.name }) : tFiche('historique.creee', { nature, nom }),
     });
   }
-  const confirmedAt = booking.confirmed_at ?? booking.confirmation_date;
+  const confirmedAt = booking.confirmed_at;
   if (confirmedAt) evenements.push({ cle: 'confirmee', at: confirmedAt, quoi: t('timeline.confirmed') });
   const acompte = acomptePaye(booking);
-  const acompteLe = acompte?.paid_at ?? acompte?.payment_date;
+  const acompteLe = acompte?.paid_at;
   if (acompteLe) evenements.push({ cle: 'acompte', at: acompteLe, quoi: t('timeline.depositPaid') });
-  const cancelledAt = booking.cancelled_at ?? booking.cancellation_date;
-  if (cancelledAt) evenements.push({ cle: 'annulee', at: cancelledAt, quoi: t('timeline.cancelled') });
-  const expiredAt = booking.expired_at ?? booking.expires_at;
+  const cancelledAt = booking.cancelled_at;
+  if (cancelledAt) {
+    // TCK-4026 — un refus pose la même date, sans être une annulation. Le motif servi se cite ; l'API tait au client
+    // celui d'un autre qui ne lui a pas été annoncé.
+    const quoi = booking.status === 'rejected'
+      ? t('timeline.rejected')
+      : tFiche('historique.annuleePar', { qui: isCustomer && booking.cancellation_by === 'customer' ? 'vous' : booking.cancellation_by ?? 'other' });
+    const motif = booking.cancellation_reason?.trim();
+    evenements.push({ cle: 'annulee', at: cancelledAt, quoi: motif ? tFiche('historique.citation', { quoi, texte: motif }) : quoi });
+  }
+  // P302.03 (TCK-3556) — le jour de l'expiration, jamais l'échéance (`expires_at`) : le délai de l'agence
+  // passe d'ordinaire avant elle, et l'événement se lisait à une date à venir.
+  const expiredAt = booking.expired_at;
   if (expiredAt && booking.status === 'expired') evenements.push({ cle: 'expiree', at: expiredAt, quoi: t('timeline.expired') });
   // Le tri et la mise en forme : `HistoriqueDeLaFiche`, qui y mêle les visites du client (TCK-2875).
   return evenements;
@@ -1112,7 +1176,7 @@ function CustomerPayCta({
 }) {
   const t = useTranslations('bookings.detail');
   const createPayment = useCreateBookingPayment(bookingId);
-  const messageErreur = useMessageErreurApi();
+  const messageErreur = useMessageErreurApi({ tables: [{ t: useTranslations('bookings.client'), codes: REFUS_DITS_AU_CLIENT }] });
   // P210.02 (TCK-2082) — le refus de l'API (422 `booking_payment.nothing_due` quand le paiement a
   // été acquitté pendant que la fiche montrait encore le bouton) se dit sous le bouton (ADR-0019).
   const [erreur, setErreur] = useState<string | null>(null);

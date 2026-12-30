@@ -6,6 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 
+import { ApiError } from '@/lib/api';
 import { doublerLApi } from '@/test/api-simulee';
 import { rendre } from '@/test/rendu';
 import type { AgentTask } from '@/types/agent-crm';
@@ -353,6 +354,54 @@ describe('le téléphone', () => {
     await waitFor(() => expect(within(telephone()).getByText('Rien de prévu aujourd’hui.')).toBeInTheDocument());
     // TCK-2856 — la ligne attend sa suggestion nominative (`include=suggestions`).
     expect(await within(telephone()).findByRole('link', { name: /6 prospects à relancer/ })).toHaveAttribute('href', '/app/customers?vue=a-relancer');
+  });
+});
+
+// P269.04 (TCK-3271) — une lecture en échec n'est pas une journée vide.
+describe('les lectures en échec', () => {
+  const LIBRE = /Rien de prévu|rien à régler|Toute la journée est libre|Journée libre/;
+  const semaineLibre = () => screen.queryAllByRole('button', { name: /: Libre$/ });
+  const PANNE = { message: 'Panne.' };
+
+  it('tout en 500 : l’échec se dit, ni « Rien de prévu », ni « Journée libre », ni « Libre » dans la semaine', async () => {
+    api.sur('GET', /^\/api\//, PANNE, 500);
+    monter();
+    await waitFor(() => expect(within(telephone()).getByText('La journée n’a pas pu être chargée.')).toBeInTheDocument());
+    await api.auRepos();
+
+    expect(document.body.textContent).not.toMatch(LIBRE);
+    expect(semaineLibre()).toHaveLength(0);
+  });
+
+  it.each([
+    ['les demandes', '/api/contact-leads'],
+    ['les comptes rendus à faire', '/api/property-visits'],
+  ])('%s en 500, le reste vide : « À régler » dit son échec et le relance', async (_nom, route) => {
+    etat.vide = true;
+    api.sur(
+      'GET',
+      route,
+      ({ requete: p }: { requete: URLSearchParams }) => {
+        if (route === '/api/property-visits' && !p.get('filter[to_close]')) return page([]);
+        throw new ApiError(500, PANNE);
+      },
+    );
+    monter();
+    const bouton = await within(telephone()).findByRole('button', { name: 'Réessayer' });
+
+    expect(document.body.textContent).not.toMatch(/Rien de prévu|rien à régler|Journée libre/);
+    api.oublierLesAppels();
+    fireEvent.click(bouton);
+    await waitFor(() => expect(api.appels(route)).toHaveLength(1));
+  });
+
+  it('l’agenda seul en 500 : la semaine ne dit « Libre » d’aucun jour', async () => {
+    etat.vide = true;
+    api.sur('GET', '/api/calendar', PANNE, 500);
+    monter();
+    await waitFor(() => expect(within(telephone()).getByText('Rien de prévu aujourd’hui.')).toBeInTheDocument());
+    await api.auRepos();
+    expect(semaineLibre()).toHaveLength(0);
   });
 });
 

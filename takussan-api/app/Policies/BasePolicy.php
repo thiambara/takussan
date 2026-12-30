@@ -2,6 +2,8 @@
 
 namespace App\Policies;
 
+use App\Models\Agency;
+use App\Models\Customer;
 use App\Models\Enums\Capability;
 use App\Models\User;
 use App\Services\Membership\MembershipCapabilityResolver;
@@ -119,6 +121,51 @@ abstract class BasePolicy
     }
 
     /**
+     * TCK-4086 (P386, ADR-0031, amendement du 2026-12-27) — l'appelant décide-t-il ici POUR l'agence : personnel, et pas le
+     * client du dossier (`$client` : le locataire du bail, le client de la réservation ou de la facture) ? Sur son propre
+     * dossier, il n'est que la partie : un collègue, le bailleur ou la console décide.
+     */
+    protected function agitPourLAgence(User $user, mixed $agencyId, ?Customer $client): bool
+    {
+        return $this->isStaffOf($user, $agencyId) && ! self::estLeClient($user, $client);
+    }
+
+    /** TCK-4086 — la fiche est-elle celle de ce compte ? Une fiche lue sans `user_id` (`fields[customers]`) est relue. */
+    public static function estLeClient(User $user, ?Customer $client): bool
+    {
+        if ($client === null) {
+            return false;
+        }
+        $compte = array_key_exists('user_id', $client->getAttributes())
+            ? $client->user_id
+            : Customer::withTrashed()->whereKey($client->getKey())->value('user_id');
+
+        return $compte !== null && (int) $compte === (int) $user->id;
+    }
+
+    /**
+     * TCK-3713 (P311.09, ADR-0031 § 2) — gérer l'équipe (inviter, relancer, révoquer, lire l'annuaire) : le PERSONNEL de
+     * l'agence, délégation comprise, et l'administrateur principal quel que soit son profil. Se demande EN PLUS de la
+     * capacité, et vaut pour un tiers : il ne lit aucun profil actif.
+     */
+    public static function gereLEquipeDe(User $user, Agency $agency): bool
+    {
+        return $user->agitEnConsole()
+            || $agency->primary_admin_id === $user->id
+            || app(MembershipCapabilityResolver::class)->isStaffAt($user, (int) $agency->getKey());
+    }
+
+    /**
+     * TCK-3327 (P273.05, ADR-0031 § 1) — l'espace ouvert est-il celui de cette agence ? Un geste sur l'objet d'une
+     * agence l'exige, en plus du droit que l'appelant y détient : un onglet resté sur une autre agence ne supprime ni
+     * ne publie rien dans celle-ci. Ne se demande que de l'APPELANT : l'espace d'un tiers ne se lit pas.
+     */
+    public static function dansLEspaceDe(User $user, mixed $agencyId): bool
+    {
+        return $agencyId !== null && $user->agency_id !== null && (int) $user->agency_id === (int) $agencyId;
+    }
+
+    /**
      * TCK-587 (ADR-0031 §2, vérification adverse m3) — le bailleur ÉCRIT sur ce qui le désigne
      * (`landlord_id`), sauf s'il est suspendu (`blocked`) — ou parti (`inactive`, TCK-2753, ADR-0108
      * § 5 : `isBlockedOwnerAt` compte les deux) — dans l'agence de la ressource : il en garde
@@ -166,14 +213,14 @@ abstract class BasePolicy
     /**
      * TCK-1722 (P160.03) — `landlordWrites` pour une colonne qui désigne le BAILLEUR d'un bien ou
      * d'un bail (`properties.user_id`, `leases.landlord_id`) : l'utilisateur désigné n'en est le
-     * bailleur que s'il y est propriétaire ({@see BailleurDuBien}). L'agent qui a saisi le bien, que
+     * bailleur que s'il y est propriétaire et que `$porteur` n'est pas gardé par l'agence ({@see BailleurDuBien}). L'agent qui a saisi le bien, que
      * `LeaseService::create` recopie en `landlord_id`, agit au titre du personnel, sous ses capacités.
      *
      * `landlordWrites` reste tel quel pour les colonnes d'AUTEUR (`conducted_by`, `uploaded_by`).
      */
-    protected function bailleurEcrit(User $user, mixed $landlordId, mixed $agencyId): bool
+    protected function bailleurEcrit(User $user, mixed $landlordId, mixed $agencyId, ?object $porteur): bool
     {
-        return BailleurDuBien::est($user, $landlordId, $agencyId)
+        return BailleurDuBien::est($user, $landlordId, $agencyId, $porteur)
             && $this->landlordWrites($user, $landlordId, $agencyId);
     }
 

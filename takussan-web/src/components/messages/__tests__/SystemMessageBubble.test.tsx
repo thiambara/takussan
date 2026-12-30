@@ -104,6 +104,18 @@ describe('<SystemMessageBubble>', () => {
     expect(screen.getByText('Intervention confiée à Awa.')).toBeInTheDocument();
   });
 
+  // TCK-4048 (P354.08) — la date tombe avec le prestataire : le fil le dit, sinon la phrase d'avant.
+  it.each([
+    ['declined', "Awa a refusé l'intervention."],
+    ['unassigned', "L'intervention n'est plus confiée à Awa."],
+  ])('%s : dit le passage qui tombe, quand l’événement le porte', (cause, phrase) => {
+    const { unmount } = render(wrap(<SystemMessageBubble message={mkEvent(`maintenance.${cause}`, { status: 'open', provider_name: 'Awa', previous_scheduled_at: '2026-11-12T09:30:00+00:00' })} />));
+    expect(screen.getByText(/refusé|plus confiée/).textContent).toMatch(new RegExp(`${phrase.replace('.', '\\.')} Le passage du 12 nov.* 09:30 n’est plus prévu\\.`));
+    unmount();
+    render(wrap(<SystemMessageBubble message={mkEvent(`maintenance.${cause}`, { status: 'open', provider_name: 'Awa' })} />));
+    expect(screen.getByText(phrase)).toBeInTheDocument();
+  });
+
   it('renders a maintenance step from its status', () => {
     render(wrap(<SystemMessageBubble message={mkEvent('maintenance.quote_awaiting_owner', { status: 'awaiting_owner' })} />));
     expect(screen.getByText('Statut : En attente du bailleur.')).toBeInTheDocument();

@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { CheckCircle2, CopyCheck, Loader2, RotateCcw, X } from 'lucide-react';
 
 import { ErrorState } from '@/components/feedback';
+import { PiedDeSurface } from '@/components/ui/pied-de-surface';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -283,12 +284,12 @@ function RadarIntakeSheetAutorise({ open, onOpenChange }: RadarIntakeSheetProps)
             </div>
           </div>
 
-          <div className="flex justify-end gap-2 border-t border-border p-4">
+          <PiedDeSurface className="flex justify-end gap-2 border-t border-border p-4">
             <Button type="submit" disabled={!pret || mutation.isPending}>
               {mutation.isPending ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
               {mutation.isPending ? t('intake.submitting') : t('intake.submit')}
             </Button>
-          </div>
+          </PiedDeSurface>
         </form>
       </SheetContent>
     </Sheet>

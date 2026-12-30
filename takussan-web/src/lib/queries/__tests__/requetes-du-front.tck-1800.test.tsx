@@ -11,7 +11,7 @@ import { fetchAdminUsers } from '../admin-users';
 import { useBookingCounts, useBookings } from '../bookings';
 import { fetchDashboardCustomers } from '../customers';
 import { useLeases } from '../leases';
-import { useInvoices } from '../payments';
+import { useInvoices, useServiceProviderBills } from '../payments';
 import { fetchDashboardProperties } from '../properties-server';
 import { fetchIntegrations } from '../settings';
 import { fetchAdminAgencies, fetchAdminAgencyUpgradeRequests } from '../super-admin';
@@ -86,12 +86,14 @@ const INVOCATIONS: readonly Invocation[] = [
     appel: () =>
       monter(() => useBookings({ kind: 'offer', status: 'pending', avecClient: true, search: 'Sarr', propertyId: 1, customerId: 1, onlyMine: true })),
   },
-  { source: 'useBookings(Mes réservations, en cours)', acteur: 'agence', appel: () => monter(() => useBookings({ status: 'pending,confirmed', per_page: 30 })) },
+  { source: 'useBookings(Mes réservations, en cours)', acteur: 'agence', appel: () => monter(() => useBookings({ status: 'pending,confirmed', per_page: 30, avecGestes: true })) },
   {
     source: 'useBookingCounts(filtres du bureau)',
     acteur: 'agence',
     appel: () => monter(() => useBookingCounts({ search: 'Sarr', propertyId: 1, customerId: 1, onlyMine: true })),
   },
+  // TCK-3135 : le registre de l'agence, ses gestes demandés par `include=abilities`.
+  { source: 'useServiceProviderBills(agence, gestes)', acteur: 'agence', appel: () => monter(() => useServiceProviderBills({ agency_id: 1, avecGestes: true })) },
   { source: 'useInvoices()', acteur: 'agence', appel: () => monter(() => useInvoices()) },
   { source: 'fetchDashboardCustomers()', acteur: 'agence', appel: () => fetchDashboardCustomers(JETON) },
   { source: 'fetchDashboardProperties()', acteur: 'agence', appel: () => fetchDashboardProperties(JETON) },

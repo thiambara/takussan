@@ -70,6 +70,31 @@ class DashboardAgencyAccessTest extends ApiTestCase
             ->assertOk();
     }
 
+    /**
+     * TCK-3709 (P311.04) — un bailleur ne lit pas les chiffres de l'agence, même si son rôle porte la capacité : la
+     * balance âgée lui nommait les locataires et les impayés des autres bailleurs.
+     */
+    #[DataProvider('rapportsDeLAgence')]
+    public function test_un_bailleur_qui_tient_la_capacite_est_refuse(string $endpoint): void
+    {
+        $agency = Agency::factory()->create();
+
+        $this->actingAsApi($this->ownerWith($agency, Capability::ReportsViewAgency))
+            ->getJson($this->url($endpoint, $agency))
+            ->assertForbidden();
+    }
+
+    /** @return array<string, array{string}> */
+    public static function rapportsDeLAgence(): array
+    {
+        return [
+            ...self::consolidatedEndpoints(),
+            'balance âgée' => ['/api/agencies/{agency}/finance/aging'],
+            'résumé financier' => ['/api/agencies/{agency}/finance/summary'],
+            'performance de l’équipe' => ['/api/agencies/{agency}/team-performance'],
+        ];
+    }
+
     #[DataProvider('consolidatedEndpoints')]
     public function test_the_admin_of_another_agency_is_refused(string $endpoint): void
     {

@@ -16,7 +16,7 @@ Route::middleware('auth:sanctum')->group(function () {
         // TCK-2590 (décision 8 du porteur) — et vingt sondes au numéro COMPLET par heure et par personne.
         ->middleware(['throttle:20,1,customer_duplicate_probe', 'throttle:customer-duplicate-probe-full-number'])
         ->name('customers.duplicates');
-    Route::post('customers', [CustomerController::class, 'store'])->name('customers.store');
+    Route::post('customers', [CustomerController::class, 'store'])->middleware('idempotent')->name('customers.store');
     Route::get('customers/{customer}', [CustomerController::class, 'show'])->name('customers.show');
     // TCK-955 (ADR-0070 § 5) — le numéro de pièce en clair : admin de l'agence du client, sous
     // step-up, consultation journalisée.
@@ -46,7 +46,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Customer notes
     Route::get('customers/{customer}/notes', [CustomerNoteController::class, 'index'])->name('customer-notes.index');
-    Route::post('customers/{customer}/notes', [CustomerNoteController::class, 'store'])->name('customer-notes.store');
+    Route::post('customers/{customer}/notes', [CustomerNoteController::class, 'store'])->middleware('idempotent')->name('customer-notes.store');
     Route::delete('customers/{customer}/notes/{note}', [CustomerNoteController::class, 'destroy'])->name('customer-notes.destroy');
 
     // Customer tags (TCK-093)

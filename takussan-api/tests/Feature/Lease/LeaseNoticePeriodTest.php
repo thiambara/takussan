@@ -42,7 +42,7 @@ class LeaseNoticePeriodTest extends TestCase
     {
         return $extra + [
             'property_id' => $this->bien->id,
-            'tenant_id' => Customer::factory()->create(['added_by_id' => $this->bailleur->id])->id,
+            'tenant_id' => Customer::factory()->create(['added_by_id' => $this->bailleur->id, 'agency_id' => $this->bien->agency_id])->id,
             'type' => 'residential_rent',
             'start_date' => now()->toDateString(),
             'monthly_rent' => 300000,

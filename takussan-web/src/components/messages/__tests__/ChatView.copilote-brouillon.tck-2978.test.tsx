@@ -93,7 +93,7 @@ beforeEach(() => {
   apiRequest.mockImplementation(async (chemin: string, options?: { method?: string }) => {
     if (chemin.endsWith('/copilote')) return { data: { conversation_id: 42, sortes } };
     if (chemin.endsWith('/copilote/brouillon') && options?.method === 'POST') {
-      sortes = { ...sortes, brouillon: { statut: 'prete', suggestion_id: 88, proposition: { texte: BROUILLON, appuis: [{ type: 'lease', id: 3 }] } } };
+      sortes = { ...sortes, brouillon: { statut: 'prete', suggestion_id: 88, proposition: { texte: BROUILLON, appuis: [{ type: 'objet', id: 3, objet_type: 'lease' }] } } };
     }
     return {};
   });
@@ -108,6 +108,7 @@ async function recevoirLeBrouillon() {
   fireEvent.click(await screen.findByTestId('bouton-brouillon'));
   await waitFor(() => expect(champ().value).toBe(BROUILLON));
   expect(screen.getByTestId('brouillon-de-l-assistant').textContent).toContain('Brouillon de l’assistant · relisez avant d’envoyer');
+  expect(within(screen.getByTestId('brouillon-de-l-assistant')).getByText('Bail')).toBeTruthy();
 }
 
 describe('TCK-2978 — le brouillon dans le composeur', () => {
@@ -142,6 +143,14 @@ describe('TCK-2978 — le brouillon dans le composeur', () => {
     expect(appels('/api/copilote/suggestions/88/decision')[0]![1]).toMatchObject({ body: { decision: 'rejected' } });
     expect(champ().value).toBe('');
     expect(envoyer).not.toHaveBeenCalled();
+  });
+
+  it('la demande est répondue et l’état reste `aucun` : l’échec se dit, l’attente s’arrête (TCK-3157)', async () => {
+    apiRequest.mockImplementation(async (chemin: string) => (chemin.endsWith('/copilote') ? { data: { conversation_id: 42, sortes } } : {}));
+    monter();
+    fireEvent.click(await screen.findByTestId('bouton-brouillon'));
+    expect(await screen.findByText('L’assistant n’a pas pu proposer de brouillon.')).toBeTruthy();
+    expect(screen.queryByTestId('brouillon-en-cours')).toBeNull();
   });
 
   it('✦ du composeur est absent en mode Équipe', async () => {
@@ -185,5 +194,19 @@ describe('TCK-2978 — les promesses repérées', () => {
     expect(apres.filter((c) => c.includes('/copilote/') && !c.includes('/decision'))).toEqual([]);
     await waitFor(() => expect(appels('/api/copilote/suggestions/61/decision')).toHaveLength(1));
     expect(appels('/api/copilote/suggestions/61/decision')[0]![1]).toMatchObject({ body: { decision: 'accepted' } });
+  });
+
+  it('un engagement corrigé → `edited`, aux seuls champs que l’API accepte (TCK-3165)', async () => {
+    sortes = { ...sortes, promesses: { statut: 'prete', promesses: [PROMESSE] } };
+    monter();
+    fireEvent.click(await screen.findByRole('button', { name: 'Noter l’engagement' }));
+    const formulaire = await screen.findByTestId('noter-un-engagement');
+    fireEvent.change(within(formulaire).getByDisplayValue('Repasser changer le siphon'), { target: { value: 'Repasser jeudi' } });
+    fireEvent.submit(formulaire);
+    await waitFor(() => expect(appels('/api/copilote/suggestions/61/decision')).toHaveLength(1));
+    expect((appels('/api/copilote/suggestions/61/decision')[0]![1] as { body: unknown }).body).toEqual({
+      decision: 'edited',
+      final: { holder_id: 9, title: 'Repasser jeudi', due_at: '2026-11-26T10:00:00+00:00' },
+    });
   });
 });

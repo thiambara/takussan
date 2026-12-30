@@ -291,4 +291,18 @@ class InvoiceTest extends TestCase
         ])->assertStatus(422)
             ->assertJsonValidationErrors(['tax_rate']);
     }
+
+    /** TCK-4095 (P395.04) — une facture émise ne se date pas d'un jour à venir. */
+    public function test_la_date_d_emission_ne_peut_pas_etre_a_venir(): void
+    {
+        $this->travelTo('2026-12-30 09:00:00');
+        $agent = User::factory()->withAgentProfile(Agency::factory()->create())->create();
+        $customer = Customer::factory()->create(['added_by_id' => $agent->id]);
+        Sanctum::actingAs($agent);
+
+        $this->postJson('/api/invoices', ['customer_id' => $customer->id, 'issue_date' => '2027-01-02', 'subtotal' => 100000])
+            ->assertStatus(422)->assertJsonValidationErrors(['issue_date']);
+        $this->postJson('/api/invoices', ['customer_id' => $customer->id, 'issue_date' => '2026-12-30', 'due_date' => '2027-01-31', 'subtotal' => 100000])
+            ->assertCreated();
+    }
 }

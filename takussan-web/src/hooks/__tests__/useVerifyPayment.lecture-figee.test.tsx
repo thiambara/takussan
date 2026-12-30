@@ -56,6 +56,9 @@ describe('useVerifyPayment — une vérification figée', () => {
 
     await vi.waitFor(() => expect(fetchSpy.mock.calls.length).toBeGreaterThanOrEqual(2), { timeout: 3_000 });
     expect(String(fetchSpy.mock.calls[1][0])).toContain('/api/lease-payments/12/verify');
+    // TCK-3180 (P264.01) — elle peut solder l'échéance : jamais un `GET`, que l'API ne sert plus.
+    expect(fetchSpy.mock.calls.map(([, init]) => init?.method)).not.toContain('GET');
+    expect(fetchSpy.mock.calls[1][1]?.method).toBe('POST');
 
     unmount();
     client.clear();

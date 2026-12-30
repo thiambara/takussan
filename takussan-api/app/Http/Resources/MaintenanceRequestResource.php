@@ -9,7 +9,9 @@ use App\Models\MaintenanceRequest;
 use App\Models\User;
 use App\Policies\MaintenanceRequestPolicy;
 use App\Services\Maintenance\AgencyResponseTime;
+use App\Services\Maintenance\InvitesDeLIntervention;
 use App\Services\Maintenance\MaintenanceQueue;
+use App\Services\Maintenance\MaintenanceQuoteWorkflow;
 use App\Services\Maintenance\MaintenanceStateMachine;
 use App\Services\Maintenance\OwnerApprovalThreshold;
 use App\Services\Maintenance\OwnerReminder;
@@ -31,7 +33,7 @@ class MaintenanceRequestResource extends BaseResource
     private const QUOTE_FIELDS = [
         'quote_amount', 'quote_currency', 'quote_submitted_at', 'quote_decision_at',
         'quote_decision_by_id', 'quote_rejection_reason', 'quote_decision_by',
-        'quote_lines', 'quote_valid_until', 'quote_estimated_duration_days',
+        'quote_lines', 'quote_valid_until', 'quote_estimated_duration_days', 'quote_version',
     ];
 
     /**
@@ -67,6 +69,11 @@ class MaintenanceRequestResource extends BaseResource
 
     public function toArray(Request $request): array
     {
+        // TCK-3249 — `refresh()` a pu remettre à nul le bien supprimé d'une intervention encore suivie.
+        if ($this->resource->relationLoaded('property')) {
+            $this->resource->bienSuivi();
+        }
+
         $data = [
             'id' => $this->id,
             'property_id' => $this->property_id,
@@ -89,6 +96,8 @@ class MaintenanceRequestResource extends BaseResource
             'quote_lines' => $this->quote_lines,
             'quote_valid_until' => $this->calendarDate($this->quote_valid_until),
             'quote_estimated_duration_days' => $this->quote_estimated_duration_days,
+            // P367.02 — ce que renvoie qui approuve ou refuse (`expected_version`).
+            'quote_version' => $this->resource->versionDuDevis(),
             'scheduled_at' => $this->iso($this->scheduled_at),
             'started_at' => $this->iso($this->started_at),
             'completed_at' => $this->iso($this->completed_at),
@@ -134,13 +143,16 @@ class MaintenanceRequestResource extends BaseResource
         if ($user !== null && $this->isDetailRequest($request)) {
             $data['media'] = $this->mediaBlock($user);
             $data['conversation_id'] = $this->conversationIdFor($user);
-            $data['abilities'] = $this->abilitiesBlock($user);
+            $data['abilities'] = $this->droits($this->abilitiesBlock($user), lecteur: $user);
+            $data['agency_suspension'] = $this->agenceSuspendue($user);
             // TCK-2654 (décision 1a) — le plafond de travaux du bailleur (ADR-0037), pour que l'écran du
             // devis le rappelle : servi au seul donneur d'ordre (le bailleur du bien, le personnel de
             // son agence), jamais au locataire, au prestataire, à un autre bailleur ni à une autre
             // agence — clé ABSENTE. Au détail seulement : une lecture par demande.
             if ($isPrincipal) {
-                $threshold = app(OwnerApprovalThreshold::class)->of($this->resource);
+                // TCK-4065 — dans une autre devise que le devis, le plafond ne se compare pas : il ne se montre pas à côté.
+                $plafond = app(OwnerApprovalThreshold::class);
+                $threshold = $plafond->comparable($this->resource) ? $plafond->of($this->resource) : null;
                 $data['owner_approval_threshold'] = $threshold !== null ? (float) $threshold : null;
             }
             // TCK-2911 (ADR-0120 § 3) — la mise en concurrence : aux seuls donneurs d'ordre (bailleur du
@@ -149,6 +161,11 @@ class MaintenanceRequestResource extends BaseResource
             if ($isPrincipal) {
                 $data['quote_alternatives'] = $this->quoteAlternativesBlock();
             }
+            // P305.05 (TCK-3593) — les prestataires invités pour cette demande et leur état : à qui la gère dans l'agence.
+            // Clé ABSENTE pour le locataire, le bailleur et tout prestataire.
+            if ($user->can('viewInvitedProviders', $this->resource)) {
+                $data['invited_providers'] = app(InvitesDeLIntervention::class)->de($this->resource);
+            }
             if ($this->opensAccess($user)) {
                 $data['access'] = $this->accessBlock();
             }
@@ -156,10 +173,11 @@ class MaintenanceRequestResource extends BaseResource
             // prestataire assigné et aux donneurs d'ordre (tout lecteur de la demande).
             $data['pending_reschedule_request'] = $this->pendingRescheduleBlock();
             // TCK-2917 (ADR-0118 § 5) — le délai de prise en charge médian de l'agence du bien.
-            $data['maintenance_response_minutes'] = app(AgencyResponseTime::class)->minutesFor($this->property?->agency_id);
+            $data['maintenance_response_minutes'] = app(AgencyResponseTime::class)->minutesFor($this->resource->bienSuivi()?->agency_id);
         } elseif ($user !== null && $this->gestes) {
             // TCK-2958 — la carte du fil : les gestes de CE lecteur, le même bloc que le détail.
-            $data['abilities'] = $this->abilitiesBlock($user);
+            $data['abilities'] = $this->droits($this->abilitiesBlock($user), lecteur: $user);
+            $data['agency_suspension'] = $this->agenceSuspendue($user);
         }
         // TCK-2982 (ADR-0132 § 5) — la réponse d'un lien d'action (`POST /api/a/{token}`) n'est pas la route de la
         // demande : elle donne quand même au prestataire qui vient d'accepter l'adresse et le contact sur place,
@@ -246,7 +264,7 @@ class MaintenanceRequestResource extends BaseResource
     /** @return array<string, mixed> */
     private function accessBlock(): array
     {
-        $address = $this->property?->address;
+        $address = $this->resource->bienSuivi()?->address;
 
         return [
             'street' => $address?->street,
@@ -278,6 +296,8 @@ class MaintenanceRequestResource extends BaseResource
         $canRespond = ! in_array($status, MaintenanceQueue::NOT_ACCEPTABLE, true)
             && $user->can('respondToAssignment', $mr) && $mr->accepted_at === null;
 
+        $decidesQuote = $user->can('decideQuote', $mr) && in_array($status, MaintenanceStateMachine::AWAITING_QUOTE_DECISION, true);
+
         // Mêmes portes que `UpdateStatusMaintenanceRequestRequest::authorize()` : `update` PUIS
         // (acteur, cible). Le demandeur n'a pas `update` : il confirme par son propre geste.
         $transitions = collect($user->can('update', $mr) ? $machine->targetsFrom($mr) : [])
@@ -292,8 +312,11 @@ class MaintenanceRequestResource extends BaseResource
             'can_request_quote' => $user->can('manageQuotes', $mr)
                 && $machine->canTransition($status, MaintenanceStatus::QuoteRequested),
             // ADR-0037 — en `awaiting_owner`, seul le bailleur du bien tranche : `decideQuote` le dit.
-            'can_decide_quote' => $user->can('decideQuote', $mr)
-                && in_array($status, MaintenanceStateMachine::AWAITING_QUOTE_DECISION, true),
+            'can_decide_quote' => $decidesQuote,
+            // TCK-4059 (P359.02) — un devis expiré se refuse encore, il ne s'approuve plus.
+            'can_approve_quote' => $decidesQuote && ! MaintenanceQuoteWorkflow::expired($mr),
+            // TCK-3712 — la décision se reprend tant que les travaux n'ont pas commencé.
+            'can_reopen_quote' => in_array($status, MaintenanceStateMachine::REOPENABLE_QUOTE, true) && $user->can('reopenQuote', $mr),
             'can_view_quote_pdf' => $mr->quote_submitted_at !== null && $user->can('viewQuote', $mr),
             'can_submit_quote' => $isProvider
                 && in_array($status, [MaintenanceStatus::QuoteRequested, MaintenanceStatus::Rejected], true),
@@ -312,6 +335,8 @@ class MaintenanceRequestResource extends BaseResource
             'can_view_journal' => $user->can('viewJournal', $mr),
             // TCK-2917 (ADR-0118 § 3) — « Changer le créneau » du demandeur.
             'can_request_reschedule' => $user->can('requestReschedule', $mr),
+            // TCK-4052 — « Fixer ce créneau » sur une demande en attente : la règle du `PATCH {scheduled_at}`.
+            'can_set_schedule' => ! $terminal && $status !== MaintenanceStatus::Completed && $user->can('setSchedule', $mr),
             'transitions' => $transitions,
         ];
     }
@@ -349,7 +374,7 @@ class MaintenanceRequestResource extends BaseResource
         $request = request();
         $key = 'maintenance_request_resource.staff_agency_id.'.$user->id;
 
-        return MaintenanceRequestPolicy::isPrincipalFor($user, $this->property, function () use ($request, $user, $key): ?int {
+        return MaintenanceRequestPolicy::isPrincipalFor($user, $this->resource->bienSuivi(), function () use ($request, $user, $key): ?int {
             if (! $request->attributes->has($key)) {
                 $request->attributes->set($key, $user->staffAgencyId());
             }
@@ -397,8 +422,9 @@ class MaintenanceRequestResource extends BaseResource
                 'region' => $address?->region,
                 'country' => $address?->country,
             ],
+            // P328.07 — `currency` : celle du coût réel et du plafond de travaux, que rien n'enregistre à côté d'eux.
             'agency' => $property->relationLoaded('agency') && $property->agency !== null
-                ? ['id' => $property->agency->id, 'name' => $property->agency->name]
+                ? ['id' => $property->agency->id, 'name' => $property->agency->name, 'currency' => $this->enumValue($property->agency->currency)]
                 : null,
         ];
     }
@@ -415,7 +441,7 @@ class MaintenanceRequestResource extends BaseResource
         // personnel actif de l'agence du bien (lecteur du bail à ce titre, règle de TCK-2637), au
         // détail. Clé absente pour le bailleur, un prestataire, une autre agence, et sur une liste.
         if ($summary !== null && $viewer !== null && $detail
-            && MaintenanceRequestPolicy::isTeamPrincipalFor($viewer, $this->property)) {
+            && MaintenanceRequestPolicy::isTeamPrincipalFor($viewer, $this->resource->bienSuivi())) {
             $summary['phone'] = $this->requester?->phone;
         }
 

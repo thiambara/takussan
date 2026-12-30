@@ -71,8 +71,9 @@ describe('gestesDeLaVisite', () => {
     expect(gestesDeLaVisite(visite({ status: 'confirmed', abilities: complete }), avant).terminer).toBe(true);
   });
 
-  it('présentation : « Proposer » demande la grille du bien (`slug`)', () => {
+  it('« Proposer » ne demande plus la page publique du bien (`slug`), seulement un bien qui existe encore', () => {
     const propose = { ...TOUT_REFUSE, propose: true };
-    expect(gestesDeLaVisite(visite({ abilities: propose, property: { id: 10, title: 'Villa', slug: null } as PropertyVisit['property'] }), MAINTENANT).proposer).toBe(false);
+    expect(gestesDeLaVisite(visite({ abilities: propose, property: { id: 10, title: 'Villa', slug: null } }), MAINTENANT).proposer).toBe(true);
+    expect(gestesDeLaVisite(visite({ abilities: propose, property: null }), MAINTENANT).proposer).toBe(false);
   });
 });

@@ -3,6 +3,7 @@
 namespace App\Services\Model;
 
 use App\Models\Agency;
+use App\Models\BankStatementLine;
 use App\Models\Booking;
 use App\Models\Customer;
 use App\Models\Enums\BookingStatus;
@@ -13,10 +14,14 @@ use App\Models\Enums\LeaseStatus;
 use App\Models\Invoice;
 use App\Models\Lease;
 use App\Models\User;
+use App\Services\Invoice\AvisDeLIndemniteReglee;
 use App\Services\Invoice\GestesDeLaFacture;
 use App\Services\Invoice\InvoiceNumberAllocator;
+use App\Services\Invoice\OverdueReminderService;
 use App\Services\Maintenance\CurrencyUnit;
+use App\Services\Payments\EncaissementSaisi;
 use App\Services\Payments\PaymentGatewayService;
+use App\Services\Payout\FacturesDuBailleur;
 use Illuminate\Support\Facades\DB;
 
 class InvoiceService
@@ -49,7 +54,9 @@ class InvoiceService
             // TCK-587 — le PERSONNEL de l'agence du client (ADR-0031), plus tout membre.
             || ($customer->agency_id !== null && $user->staffAgencyId() === (int) $customer->agency_id)
             || ($customer->added_by_id === $user->id && $customer->agency_id === null);
-        abort_unless($canIssue, 403);
+        // TCK-3474 (P290.02) — la facture imprime nom, téléphone et e-mail du client : l'émetteur lit sa fiche, ou
+        // facture un bail ou une réservation de ce client qu'il lit.
+        abort_unless($canIssue && ($user->can('view', $customer) || $this->citeUnObjetLisibleDe($user, $customer, $data)), 403);
 
         $agencyId = $user->agency_id;
 
@@ -138,16 +145,24 @@ class InvoiceService
         return ['lines' => $lines, 'subtotal' => $subtotal];
     }
 
-    public function send(Invoice $invoice): Invoice
+    /**
+     * TCK-3625 (P299.08) — une échéance passée refuse l'envoi : la relance compte les jours depuis elle, et partait le
+     * lendemain de l'émission. `$dueDate`, une nouvelle échéance, remplace celle du brouillon.
+     */
+    public function send(Invoice $invoice, ?string $dueDate = null): Invoice
     {
         // TCK-594 (ADR-0039 §7) — l'émission attribue le numéro, dans la même transaction.
-        DB::transaction(function () use ($invoice): void {
+        DB::transaction(function () use ($invoice, $dueDate): void {
             $locked = $this->locked($invoice);
             abort_code_unless(
                 GestesDeLaFacture::envoyable($locked),
                 422,
                 'invoice.not_draft_send'
             );
+            if ($dueDate !== null) {
+                $locked->due_date = $dueDate;
+            }
+            abort_code_if($locked->due_date !== null && $locked->due_date->lt(today()), 422, 'invoice.due_date_passed');
 
             $locked->update(['status' => InvoiceStatus::Sent]);
             $this->numbers->allocate($locked);
@@ -156,10 +171,14 @@ class InvoiceService
         return $invoice->refresh();
     }
 
-    public function markPaid(Invoice $invoice): Invoice
+    /**
+     * @param  array{paid_at?: \DateTimeInterface|string|null, payment_method?: ?string}  $reglement  P349.05 — ce que l'agence a saisi
+     * @param  User|null  $par  P355.01 — qui la note payée : l'avis de l'indemnité de départ ne lui revient pas
+     */
+    public function markPaid(Invoice $invoice, array $reglement = [], ?User $par = null): Invoice
     {
         // TCK-594 (ADR-0039 §7) — payer un brouillon vaut émission : il reçoit son numéro.
-        DB::transaction(function () use ($invoice): void {
+        DB::transaction(function () use ($invoice, $reglement, $par): void {
             $locked = $this->locked($invoice);
             abort_code_unless(
                 GestesDeLaFacture::encaissable($locked),
@@ -170,31 +189,103 @@ class InvoiceService
             // TCK-593 (passe 2, N4) — un règlement manuel le dit : un checkout payé ensuite reste un
             // double encaissement, pas le règlement de la facture.
             app(PaymentGatewayService::class)->markManualSettlement($locked);
-            $locked->update(['status' => InvoiceStatus::Paid]);
+            // TCK-3750 (P320.05) — la date du règlement, celle du geste, posée une seule fois.
+            $locked->update([
+                'status' => InvoiceStatus::Paid,
+                'paid_at' => $reglement['paid_at'] ?? $locked->paid_at ?? now(),
+                ...(! empty($reglement['payment_method']) ? ['payment_method' => $reglement['payment_method']] : []),
+            ]);
             $this->numbers->allocate($locked);
+            DB::afterCommit(fn () => rescue(fn () => app(AvisDeLIndemniteReglee::class)->envoyer($locked, $par)));
         });
 
         return $invoice->refresh();
     }
 
-    public function cancel(Invoice $invoice, ?User $actor = null): Invoice
+    /**
+     * P349.05 (ADR-0158, point 6) — une facture notée payée par erreur se remet à payer et garde son numéro : elle était
+     * juste, son règlement ne l'était pas. Un brouillon que ce règlement avait émis reste une facture émise. Aucun avis :
+     * la marquer payée n'en avait envoyé aucun.
+     */
+    public function reopen(Invoice $invoice, User $par, string $motif): Invoice
+    {
+        DB::transaction(function () use ($invoice, $par, $motif): void {
+            $locked = $this->locked($invoice);
+            abort_code_unless(GestesDeLaFacture::payeeSansAvoir($locked), 422, 'invoice.cannot_reopen');
+            abort_code_unless(EncaissementSaisi::aLaMain($locked), 422, 'invoice.reopen_settled_online');
+            abort_code_if($locked->bank_reconciled_at !== null, 422, 'invoice.reopen_reconciled');
+            abort_code_if($locked->landlord_payout_id !== null, 422, 'invoice.reopen_paid_out'); // P355.01
+
+            $perdu = [
+                'amount' => (float) $locked->total_amount,
+                'currency' => $locked->currency?->value,
+                'paid_at' => $locked->paid_at?->toIso8601String(),
+                'payment_method' => $locked->payment_method instanceof \BackedEnum ? $locked->payment_method->value : $locked->payment_method,
+                'recorded_by_id' => EncaissementSaisi::auteurId($locked),
+            ];
+
+            if ($locked->landlord_share === FacturesDuBailleur::INDEMNITE) {
+                DB::afterCommit(fn () => rescue(fn () => app(AvisDeLIndemniteReglee::class)->dementir($locked, $perdu['amount'], $perdu['paid_at'], $par)));
+            }
+            $locked->remiseAPayer = true;
+            $locked->update([
+                // `overdue` est l'état d'une facture déjà relancée ({@see OverdueReminderService}) ; sinon son retard se lit de sa date.
+                'status' => $locked->last_reminder_sent_at !== null && $locked->due_date?->lt(today()) ? InvoiceStatus::Overdue : InvoiceStatus::Sent,
+                'paid_at' => null,
+                'payment_method' => null,
+                'metadata' => EncaissementSaisi::metadonneesSansReglement($locked),
+            ]);
+            BankStatementLine::libererLesPropositionsSur($locked);
+            EncaissementSaisi::neLIgnorePlus($locked);
+
+            activity('Invoice')
+                ->causedBy($par)
+                ->performedOn($locked)
+                ->withProperties(['reason' => $motif] + $perdu)
+                ->event('invoice_reopened')
+                ->log('invoice_reopened');
+        });
+
+        return $invoice->refresh();
+    }
+
+    /** @param  bool  $duPreavis  P355.02 — l'indemnité s'éteint avec le préavis, ou l'agence y renonce : le geste vient du bail. */
+    public function cancel(Invoice $invoice, ?User $actor = null, bool $duPreavis = false): Invoice
     {
         // TCK-594 (ADR-0039 §7) — une facture ÉMISE ne s'annule que par un avoir du même montant,
         // créé dans la même transaction ; un brouillon reste un simple changement de statut.
-        DB::transaction(function () use ($invoice, $actor): void {
+        DB::transaction(function () use ($invoice, $actor, $duPreavis): void {
             $locked = $this->locked($invoice);
             abort_code_unless(
                 GestesDeLaFacture::annulable($locked),
                 422,
                 'invoice.cannot_cancel'
             );
+            abort_code_if(! $duPreavis && GestesDeLaFacture::tientUnPreavis($locked), 422, 'invoice.exit_penalty_in_notice');
 
             $issued = in_array($locked->status, [InvoiceStatus::Sent, InvoiceStatus::Overdue], true);
             $locked->update(['status' => InvoiceStatus::Cancelled]);
+            // TCK-3461 (P281.06) — la ligne de relevé proposée sur elle redevient libre : sa validation rendait 422.
+            BankStatementLine::libererLesPropositionsSur($locked);
 
             if ($issued && $locked->kind !== InvoiceKind::CreditNote) {
                 $this->numbers->allocate($this->creditNoteFor($locked, $actor));
             }
+        });
+
+        return $invoice->refresh();
+    }
+
+    /**
+     * TCK-3748 (P320.04) — l'avoir d'une facture payée que le fournisseur a entièrement remboursée, par un
+     * geste et jamais d'office. La facture reste `paid` : son règlement a eu lieu, l'avoir l'annule.
+     */
+    public function credit(Invoice $invoice, ?User $actor = null): Invoice
+    {
+        DB::transaction(function () use ($invoice, $actor): void {
+            $locked = $this->locked($invoice);
+            abort_code_unless(GestesDeLaFacture::creditable($locked), 422, 'invoice.cannot_credit');
+            $this->numbers->allocate($this->creditNoteFor($locked, $actor));
         });
 
         return $invoice->refresh();
@@ -248,6 +339,30 @@ class InvoiceService
     }
 
     /**
+     * L'objet facturé est-il un bail ou une réservation DE CE CLIENT, que l'émetteur lit ? Le reste (type inconnu,
+     * objet introuvable, d'un autre client) n'ouvre rien : le refus ne dit pas lequel.
+     *
+     * @param  array<string,mixed>  $data
+     */
+    private function citeUnObjetLisibleDe(User $user, Customer $customer, array $data): bool
+    {
+        $fqcn = empty($data['invoiceable_type']) ? null : $this->resolveInvoiceableType($data['invoiceable_type']);
+        $objet = $fqcn === null ? null : $fqcn::query()->find($data['invoiceable_id'] ?? null);
+
+        return $objet !== null
+            && $this->destinataireDe($objet) === (int) $customer->id
+            && $user->can('view', $objet);
+    }
+
+    /** Le client de la réservation, ou le locataire du bail. */
+    private function destinataireDe(Lease|Booking $objet): ?int
+    {
+        $id = $objet instanceof Lease ? $objet->tenant_id : $objet->customer_id;
+
+        return $id !== null ? (int) $id : null;
+    }
+
+    /**
      * @return array{0:?string,1:?int}
      */
     protected function resolveInvoiceableTarget(?string $typeAlias, ?int $id, ?int $agencyId = null, ?int $customerId = null): array
@@ -281,9 +396,8 @@ class InvoiceService
 
         // TCK-2156 (P200.04, décision du porteur du 2026-10-24) — le destinataire est le client de la
         // réservation ou le locataire du bail.
-        $recipientId = $fqcn === Lease::class ? $target->tenant_id : $target->customer_id;
         abort_code_unless(
-            $customerId !== null && $recipientId !== null && (int) $recipientId === $customerId,
+            $customerId !== null && $this->destinataireDe($target) === $customerId,
             422,
             'invoice.recipient_mismatch'
         );

@@ -19,6 +19,7 @@ use App\Http\Requests\Public\ReportPublicPropertyRequest;
 use App\Http\Requests\Public\SearchPublicPropertyRequest;
 use App\Http\Requests\Public\VisitRequestPublicPropertyRequest;
 use App\Http\Requests\Public\VisitSlotsPublicPropertyRequest;
+use App\Http\Resources\Bases\BaseResource;
 use App\Http\Resources\BookingResource;
 use App\Http\Resources\PropertyMapGeoJsonResource;
 use App\Http\Resources\PropertyResource;
@@ -41,6 +42,7 @@ use App\Models\Enums\VisitWindow;
 use App\Models\GeoNeighborhood;
 use App\Models\Property;
 use App\Models\PropertyReport;
+use App\Models\PropertyVisit;
 use App\Models\User;
 use App\Rules\PersonnelDeLAgence;
 use App\Services\Booking\BookingConditions;
@@ -52,7 +54,9 @@ use App\Services\Lead\ContactLeadService;
 use App\Services\Media\PublicPhotoUrl;
 use App\Services\Messaging\PropertyConversationResolver;
 use App\Services\Model\CustomerService;
+use App\Services\Places\SlugPublicDeLieu;
 use App\Services\Privacy\ConsentLedger;
+use App\Services\Property\BailleurDuBien;
 use App\Services\Property\EtatPublicDuBien;
 use App\Services\Property\HomepageDiscoveryService;
 use App\Services\Property\PrimaryPropertyContact;
@@ -70,7 +74,6 @@ use App\Support\CaseInsensitive;
 use App\Support\DistanceHaversine;
 use App\Support\FinInclusive;
 use App\Support\VisitorFingerprint;
-use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -231,8 +234,11 @@ class PublicPropertyController extends Controller
      * réellement atteignables par une fiche publique — une ville dont toutes les annonces sont
      * retirées quitte le domaine, et sa page de facette cesse d'être canonique d'elle-même.
      * C'est le comportement voulu.
+     *
+     * TCK-3130 (P256.05) — `shared_name` dit que plusieurs villes du référentiel portent ce nom : le front n'indexe
+     * pas une recherche qui mêle leurs biens. Une ville hors du référentiel rend `false`.
      */
-    public function cities(): JsonResponse
+    public function cities(SlugPublicDeLieu $slugs): JsonResponse
     {
         // P35.04 — les variantes de casse d'une ville sont UNE entrée, comptée une fois, sous sa
         // graphie la plus fréquente : le même repli que `neighborhoods()`. Groupée sur la valeur
@@ -274,6 +280,7 @@ class PublicPropertyController extends Controller
                 'contracts' => collect(ContractType::cases())
                     ->mapWithKeys(fn (ContractType $contrat) => [$contrat->value => (int) $l->{'compte_'.$contrat->value}])
                     ->all(),
+                'shared_name' => $slugs->nomPartage((string) $l->valeur),
             ])
             ->values()
             ->all();
@@ -712,7 +719,6 @@ class PublicPropertyController extends Controller
                 'collaborators.user.agencyAdminProfiles',
                 // TCK-633 (lot C) — `primary_contact.has_whatsapp` compte les contacts sur place.
                 'contacts',
-                'documents.media',
                 'priceHistory',
                 'reviews' => fn ($q) => $q->where('is_approved', true),
             ])
@@ -967,19 +973,29 @@ class PublicPropertyController extends Controller
      */
     public function visitSlots(VisitSlotsPublicPropertyRequest $request, VisitSchedulingService $scheduling, string $slug): JsonResponse
     {
-        $property = $request->property()->loadMissing(PrimaryPropertyContact::eagerLoads());
-        $date = CarbonImmutable::createFromFormat('Y-m-d', $request->validated('date'), VisitSchedulingService::TIMEZONE)->startOfDay();
+        return $this->json(['data' => $scheduling->grilleDuVisiteur($request->property(), $request->validated('date'))]);
+    }
 
-        $primary = PrimaryPropertyContact::for($property);
-        $agent = PersonnelDeLAgence::estPersonnel($primary, $property->agency_id) ? $primary : null;
+    /**
+     * TCK-3959 (P339.06) — les visites du compte connecté qui comptent dans la limite par bien, par la règle
+     * même du refus : la boîte de demande les montre à la limite, au lieu d'un formulaire refusé à l'envoi.
+     * Les siennes seulement, personnel compris.
+     */
+    public function mesVisites(Request $request, VisitSchedulingService $scheduling, string $slug): JsonResponse
+    {
+        $property = Property::query()->public()->whereNot('status', PropertyStatus::Draft)->where('slug', $slug)->firstOrFail();
+        $user = $request->user();
 
-        return $this->json([
-            'data' => [
-                'date' => $date->format('Y-m-d'),
-                'timezone' => VisitSchedulingService::TIMEZONE,
-                'slots' => $scheduling->availableSlots($property, $date, $agent),
-            ],
-        ]);
+        return $this->json(['data' => [
+            'max' => VisitSchedulingService::MAX_ACTIVE_VISITS_PER_CUSTOMER,
+            'visits' => $scheduling->visitesQuiComptent($property, $user, $scheduling->ficheDuVisiteur($property, $user))
+                ->map(fn (PropertyVisit $visit): array => [
+                    'id' => $visit->id,
+                    'status' => $visit->status->value,
+                    'scheduled_at' => BaseResource::instantOnWire($visit->scheduled_at),
+                    'preferred_window' => $visit->preferred_window?->value,
+                ])->all(),
+        ]]);
     }
 
     /**
@@ -1041,7 +1057,7 @@ class PublicPropertyController extends Controller
         // propriétaire ne réserve pas (et ne fait pas d'offre sur) son propre bien. Avant tout
         // calcul et toute écriture, pour ne pas lui créer de fiche client.
         abort_code_if(
-            $property->user_id === $user->id && ! $user->agitEnConsole(),
+            $property->user_id === $user->id,
             403,
             'booking.own_property'
         );
@@ -1204,6 +1220,7 @@ class PublicPropertyController extends Controller
 
         $recipient = $resolver->recipientFor($property);
         $canMessage = $recipient !== null && $recipient->id !== $user->id;
+        $isOwner = BailleurDuBien::est($user, $property->user_id, $property->agency_id, $property);
 
         return $this->json([
             'data' => [
@@ -1211,6 +1228,11 @@ class PublicPropertyController extends Controller
                     ? $resolver->findExisting($property, $user)?->id
                     : null,
                 'can_message' => $canMessage,
+                // TCK-3951 — ce que ce compte est pour ce bien, AVANT qu'il ne remplisse une demande que
+                // `BookingService::create()` lui refuserait : son bailleur (l'hôte individuel l'est d'abord,
+                // le créateur seul ne l'est pas, TCK-1718), ou le personnel, qui saisit pour un client.
+                'is_owner' => $isOwner,
+                'can_record_booking' => ! $isOwner && $user->can('recordForCustomer', [Booking::class, $property]),
                 'property' => [
                     'id' => $property->id,
                     'slug' => $property->slug,

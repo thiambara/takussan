@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Notifications\AccountDeletionReminderNotification;
 use App\Services\Account\AccountDeletionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\Channels\MailChannel;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
@@ -69,6 +70,46 @@ class AccountDeletionScheduledTest extends TestCase
                 && ($context['account_deletion_request_id'] ?? null) === $enEchec->id
                 && ! str_contains(json_encode($context) ?: '', 'donnée personnelle');
         })->once();
+    }
+
+    /**
+     * TCK-3484 (P282.05) — un rappel qui lève se traite comme une suppression en échec : les échues s'exécutent au même
+     * passage, le journal ne porte aucune donnée personnelle, la commande sort en échec, et le rappel repart ensuite.
+     */
+    public function test_un_rappel_en_echec_ne_bloque_ni_les_suppressions_echues_ni_les_autres_rappels(): void
+    {
+        $canal = $this->mock(MailChannel::class);
+        $panne = true;
+        $rappeles = [];
+        $enEchec = AccountDeletionRequest::factory()->for(User::factory())->create(['scheduled_for' => now()->addDays(5), 'reminder_sent_at' => null]);
+        $rappelee = AccountDeletionRequest::factory()->for(User::factory())->create(['scheduled_for' => now()->addDays(6), 'reminder_sent_at' => null]);
+        $echue = AccountDeletionRequest::factory()->for(User::factory())->create(['scheduled_for' => now()->subDay(), 'reminder_sent_at' => now()->subDays(8)]);
+        $canal->shouldReceive('send')->andReturnUsing(function (User $user, object $avis) use (&$panne, &$rappeles, $enEchec): void {
+            if (! $avis instanceof AccountDeletionReminderNotification) {
+                return;
+            }
+            if ($panne && $user->id === $enEchec->user_id) {
+                throw new \RuntimeException('donnée personnelle dans le message');
+            }
+            $rappeles[] = $user->id;
+        });
+        Log::spy();
+
+        $this->artisan('account:execute-deletions')->expectsOutputToContain('reminders=1 executions=1 failures=1')->assertExitCode(1);
+
+        $this->assertNotNull($echue->fresh()->executed_at);
+        $this->assertSame([$rappelee->user_id], $rappeles);
+        $this->assertNull($enEchec->fresh()->executed_at, 'pas avant son terme');
+        $this->assertNull($enEchec->fresh()->reminder_sent_at);
+        Log::shouldHaveReceived('error')->withArgs(fn (string $message, array $context = []): bool => $message === '[account-deletion] rappel en échec'
+            && ($context['exception'] ?? null) === \RuntimeException::class
+            && ($context['account_deletion_request_id'] ?? null) === $enEchec->id
+            && ! str_contains(json_encode($context) ?: '', 'donnée personnelle'))->once();
+
+        $panne = false;
+        $this->artisan('account:execute-deletions')->assertExitCode(0);
+        $this->assertSame([$rappelee->user_id, $enEchec->user_id], $rappeles);
+        $this->assertNotNull($enEchec->fresh()->reminder_sent_at);
     }
 
     public function test_tck741_les_demandes_echues_sont_rendues_par_date_prevue(): void

@@ -22,6 +22,9 @@ use Illuminate\Support\Collection;
  */
 class ThresholdAlertController extends Controller
 {
+    /** L'événement du journal d'une alerte de seuil modifiée. */
+    public const EVENT_UPDATED = 'threshold_alert_updated';
+
     public function __construct(private readonly ThresholdAlertReading $reading) {}
 
     public function index(Request $request): JsonResponse
@@ -29,12 +32,9 @@ class ThresholdAlertController extends Controller
         $user = $request->user();
         // TCK-587 — configuration de l'agence : son PERSONNEL (ADR-0031), plus tout membre.
         $staffAgencyId = $user->staffAgencyId();
-        abort_code_unless($staffAgencyId !== null || $user->agitEnConsole(), 403, 'agency.staff_only');
+        abort_code_unless($staffAgencyId !== null, 403, 'agency.staff_only');
 
-        $base = ThresholdAlert::query();
-        if (! $user->agitEnConsole()) {
-            $base->where('agency_id', $staffAgencyId);
-        }
+        $base = ThresholdAlert::query()->where('agency_id', $staffAgencyId);
 
         $paginator = ThresholdAlert::buildQuery($base, $request)
             ->defaultSort('-created_at')
@@ -92,9 +92,7 @@ class ThresholdAlertController extends Controller
 
         $agencyId = $validated['agency_id'] ?? $user->agency_id;
         abort_code_unless($agencyId, 422, 'agency.id_required');
-        if (! $user->agitEnConsole()) {
-            abort_unless((int) $agencyId === (int) $user->agency_id, 403);
-        }
+        abort_unless((int) $agencyId === (int) $user->agency_id, 403);
         $validated['agency_id'] = $agencyId;
 
         // TCK-2866 — les destinataires choisis : ceux de la mesure seulement.
@@ -115,24 +113,58 @@ class ThresholdAlertController extends Controller
 
         $validated = $request->validated();
 
-        // TCK-2866 — le choix re-jugé sur la mesure qu'aura l'alerte : un changement de mesure (vers un
-        // chiffre consolidé) refuse un choix devenu trop large, même s'il n'est pas renvoyé.
+        $before = $thresholdAlert->chosenRecipientIds();
         if (array_key_exists('recipient_ids', $validated)) {
             $validated['recipient_ids'] = $this->chosen($validated['recipient_ids']);
         }
-        // Par une requête, et non la relation : posée sur l'alerte, elle sortirait dans la ressource.
-        $agency = Agency::query()->find($thresholdAlert->agency_id);
-        if ($agency !== null) {
-            ThresholdAlertRecipients::assertChoosable(
-                $agency,
-                (string) ($validated['metric'] ?? $thresholdAlert->metric),
-                array_key_exists('recipient_ids', $validated) ? ($validated['recipient_ids'] ?? []) : $thresholdAlert->chosenRecipientIds(),
-            );
+        $metric = (string) ($validated['metric'] ?? $thresholdAlert->metric);
+        $chosen = array_key_exists('recipient_ids', $validated) ? ($validated['recipient_ids'] ?? []) : $before;
+
+        // TCK-2866 — le choix re-jugé sur la mesure qu'aura l'alerte : un changement de mesure (vers un
+        // chiffre consolidé) refuse un choix devenu trop large, même s'il n'est pas renvoyé.
+        // P343.04 (TCK-3963) — et seulement si l'un des deux change : un ancien destinataire faisait refuser un seuil,
+        // ou l'extinction. Il n'est pas prévenu pour autant ({@see ThresholdAlertRecipients::forAlert()}).
+        $sameChoice = array_diff($chosen, $before) === [] && array_diff($before, $chosen) === [];
+        if ($metric !== (string) $thresholdAlert->metric || ! $sameChoice) {
+            // Par une requête, et non la relation : posée sur l'alerte, elle sortirait dans la ressource.
+            $agency = Agency::query()->find($thresholdAlert->agency_id);
+            if ($agency !== null) {
+                ThresholdAlertRecipients::assertChoosable($agency, $metric, $chosen);
+            }
         }
 
         $thresholdAlert->update($validated);
+        $this->traceUpdate($request->user(), $thresholdAlert, $before);
 
         return $this->json(['data' => $this->withReading(collect([$thresholdAlert->fresh()]), $request)[0]]);
+    }
+
+    /**
+     * P330.04 — la modification au journal de l'agence : les champs changés, et combien de destinataires choisis sont
+     * entrés et sortis, jamais lesquels. Une modification qui ne change rien n'y laisse rien.
+     *
+     * @param  list<int>  $before
+     */
+    private function traceUpdate(User $actor, ThresholdAlert $alert, array $before): void
+    {
+        $fields = array_values(array_diff(array_keys($alert->getChanges()), ['updated_at']));
+        if ($fields === []) {
+            return;
+        }
+        $after = $alert->chosenRecipientIds();
+
+        activity('Agency')
+            ->causedBy($actor)
+            ->performedOn($alert)
+            ->withProperties([
+                'agency_id' => (int) $alert->agency_id,
+                'metric' => $alert->metric,
+                'fields' => $fields,
+                'recipients_added' => count(array_diff($after, $before)),
+                'recipients_removed' => count(array_diff($before, $after)),
+            ])
+            ->event(self::EVENT_UPDATED)
+            ->log(self::EVENT_UPDATED);
     }
 
     /**

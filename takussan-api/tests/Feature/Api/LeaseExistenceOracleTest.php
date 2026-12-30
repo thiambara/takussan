@@ -80,7 +80,7 @@ class LeaseExistenceOracleTest extends TestCase
         $landlord = User::factory()->create();
         Sanctum::actingAs($landlord);
         $property = Property::factory()->create(['user_id' => $landlord->id]);
-        $sien = Customer::factory()->create(['added_by_id' => $landlord->id]);
+        $sien = Customer::factory()->create(['added_by_id' => $landlord->id, 'agency_id' => $property->agency_id]);
 
         $clientTiers = $this->verdict($this->lease(['property_id' => $property->id, 'tenant_id' => Customer::factory()->create(['agency_id' => $this->tierce->id])->id]));
         $clientAbsent = $this->verdict($this->lease(['property_id' => $property->id, 'tenant_id' => self::ABSENT]));
@@ -89,8 +89,9 @@ class LeaseExistenceOracleTest extends TestCase
 
         $this->assertSame(403, $clientTiers[0]);
         $this->assertSame($clientTiers, $clientAbsent);
-        $this->assertSame($clientTiers, $garantTiers);
-        $this->assertSame($clientTiers, $garantAbsent);
+        // TCK-3697 — le client a son motif, le garant le sien : l'absent reste celui du tiers, dans les deux cas.
+        $this->assertSame(403, $garantTiers[0]);
+        $this->assertSame($garantTiers, $garantAbsent);
         $this->assertDatabaseCount('leases', 0);
     }
 
@@ -113,7 +114,7 @@ class LeaseExistenceOracleTest extends TestCase
         $landlord = User::factory()->create();
         Sanctum::actingAs($landlord);
         $property = Property::factory()->create(['user_id' => $landlord->id]);
-        $sien = Customer::factory()->create(['added_by_id' => $landlord->id]);
+        $sien = Customer::factory()->create(['added_by_id' => $landlord->id, 'agency_id' => $property->agency_id]);
         $dAilleurs = Booking::factory()->create();
 
         $autreBien = $this->verdict($this->lease(['property_id' => $property->id, 'tenant_id' => $sien->id, 'booking_id' => $dAilleurs->id]));
@@ -138,7 +139,7 @@ class LeaseExistenceOracleTest extends TestCase
         $landlord = User::factory()->create();
         Sanctum::actingAs($landlord);
         $property = Property::factory()->create(['user_id' => $landlord->id]);
-        $sien = Customer::factory()->create(['added_by_id' => $landlord->id]);
+        $sien = Customer::factory()->create(['added_by_id' => $landlord->id, 'agency_id' => $property->agency_id]);
         // P48.03 (TCK-2352) — le locataire d'un bail tiré d'une réservation en est le client.
         $booking = Booking::factory()->create(['property_id' => $property->id, 'customer_id' => $sien->id]);
 

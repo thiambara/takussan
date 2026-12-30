@@ -321,3 +321,19 @@ describe('CouvrirUneAbsence', () => {
     expect(onFermer).not.toHaveBeenCalled();
   });
 });
+
+describe('CouvrirUneAbsence — absences non lues (P269.11, TCK-3285)', () => {
+  it('le dit et se relit, sans annoncer « aucune absence prévue »', async () => {
+    fetchAbsences.mockRejectedValue(new ApiError(500, {}));
+    monter(false);
+    const khady = await screen.findByRole('radio', { name: /Khady Diallo/ });
+    const reessayer = await screen.findByRole('button', { name: 'Réessayer' });
+    expect(khady.closest('label')).toHaveTextContent('14 biens');
+    expect(screen.queryByText(/aucune absence prévue/)).toBeNull();
+
+    fetchAbsences.mockResolvedValue([]);
+    await userEvent.click(reessayer);
+    expect(await screen.findByText(/aucune absence prévue/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Réessayer' })).toBeNull();
+  });
+});

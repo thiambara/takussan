@@ -3,11 +3,13 @@
 namespace Tests\Feature\Api;
 
 use App\Models\Agency;
+use App\Models\Booking;
 use App\Models\BookingPayment;
 use App\Models\Enums\BookingPaymentType;
 use App\Models\Enums\BookingStatus;
 use App\Models\Enums\Capability;
 use App\Models\Enums\PaymentStatus;
+use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\User;
@@ -48,7 +50,7 @@ class BookingPaymentRefundAuthorizationTest extends TestCase
             Sanctum::actingAs($user);
         }
 
-        return $this->postJson("/api/booking-payments/{$this->payment->id}/refund", ['refund_amount' => $amount]);
+        return $this->postJson("/api/booking-payments/{$this->payment->id}/refund", ['refund_amount' => $amount, 'returned_by' => 'agency']);
     }
 
     private function assertStillPaid(): void
@@ -141,7 +143,7 @@ class BookingPaymentRefundAuthorizationTest extends TestCase
 
         foreach (['confirm', 'reject', 'cancel'] as $gesture) {
             $booking = $this->bookingOfClient();
-            $this->postJson("/api/bookings/{$booking->id}/{$gesture}")->assertOk();
+            $this->postJson("/api/bookings/{$booking->id}/{$gesture}", $gesture === 'reject' ? ['reason_code' => 'property_unavailable'] : [])->assertOk();
         }
     }
 
@@ -169,12 +171,12 @@ class BookingPaymentRefundAuthorizationTest extends TestCase
 
         $booking = $this->bookingOfClient();
         $payment = $this->paidDeposit($booking);
-        $this->postJson("/api/booking-payments/{$payment->id}/refund", ['refund_amount' => 1000.5])
+        $this->postJson("/api/booking-payments/{$payment->id}/refund", ['refund_amount' => 1000.5, 'returned_by' => 'agency'])
             ->assertStatus(422)
             ->assertJsonPath('code', 'booking_payment.refund_fractional');
         $this->assertSame(PaymentStatus::Paid, $payment->fresh()->status);
 
-        $this->postJson("/api/booking-payments/{$payment->id}/refund", ['refund_amount' => '1000.00'])->assertOk();
+        $this->postJson("/api/booking-payments/{$payment->id}/refund", ['refund_amount' => '1000.00', 'returned_by' => 'agency'])->assertOk();
     }
 
     public function test_another_landlord_of_the_same_agency_cannot_record_a_paid_payment(): void
@@ -251,5 +253,64 @@ class BookingPaymentRefundAuthorizationTest extends TestCase
         AgentProfile::factory()->create(['user_id' => $this->landlord->id, 'agency_id' => $this->agency->id]);
 
         $this->refundAs($this->landlord)->assertOk();
+    }
+
+    /**
+     * TCK-3478 (P290.04 ; ADR-0031, amendement du 2026-12-24, point 2) — administrateur de l'agence de la
+     * réservation et agent d'une autre : l'argent se touche depuis l'espace de la première seulement, comme la fiche.
+     */
+    public function test_staff_touch_the_money_only_from_the_space_of_the_bookings_agency(): void
+    {
+        $double = $this->agencyAdmin($this->agency);
+        $ailleurs = AgentProfile::factory()->create(['user_id' => $double->id, 'agency_id' => Agency::factory()->create()->id]);
+        $ici = AgencyAdminProfile::query()->where('user_id', $double->id)->sole();
+        $booking = $this->bookingOfClient(['total_amount' => 100_000]);
+        $payment = $this->paidDeposit($booking);
+        Sanctum::actingAs($double);
+
+        $this->sousLEspace("agent:{$ailleurs->id}");
+        $this->getJson("/api/bookings/{$booking->id}")->assertForbidden();
+        $this->postJson("/api/bookings/{$booking->id}/confirm")->assertForbidden();
+        $this->encaisser($booking)->assertForbidden();
+        $this->rembourser($payment)->assertForbidden();
+        $this->assertSame([$payment->id], $booking->payments()->pluck('id')->all());
+        $this->assertSame(PaymentStatus::Paid, $payment->fresh()->status);
+
+        $this->sousLEspace("agency_admin:{$ici->id}");
+        $this->encaisser($booking)->assertCreated();
+        $this->rembourser($payment)->assertOk();
+        $this->postJson("/api/bookings/{$booking->id}/confirm")->assertOk();
+    }
+
+    /** Le bailleur direct n'est pas borné par l'espace : il agit sur SON bien, même depuis une autre agence. */
+    public function test_the_direct_landlord_keeps_the_money_from_another_space(): void
+    {
+        $ailleurs = AgentProfile::factory()->create(['user_id' => $this->landlord->id, 'agency_id' => Agency::factory()->create()->id]);
+        $booking = $this->bookingOfClient(['total_amount' => 100_000]);
+        $payment = $this->paidDeposit($booking);
+        Sanctum::actingAs($this->landlord);
+
+        $this->sousLEspace("agent:{$ailleurs->id}");
+        $this->encaisser($booking)->assertCreated();
+        $this->rembourser($payment)->assertOk();
+    }
+
+    private function sousLEspace(string $profil): void
+    {
+        $this->withHeaders(['X-Profile-Id' => $profil]);
+    }
+
+    private function encaisser(Booking $booking): TestResponse
+    {
+        return $this->postJson("/api/bookings/{$booking->id}/payments", [
+            'amount' => 10_000,
+            'payment_type' => BookingPaymentType::Deposit->value,
+            'status' => PaymentStatus::Paid->value,
+        ]);
+    }
+
+    private function rembourser(BookingPayment $payment): TestResponse
+    {
+        return $this->postJson("/api/booking-payments/{$payment->id}/refund", ['refund_amount' => 10_000, 'returned_by' => 'agency']);
     }
 }

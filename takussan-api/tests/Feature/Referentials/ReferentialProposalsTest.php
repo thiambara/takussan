@@ -92,6 +92,26 @@ class ReferentialProposalsTest extends TestCase
         $this->assertSame(['amenity' => 3, 'neighborhood' => 2, 'total' => 5], app(ReferentialProposals::class)->compter());
     }
 
+    /** TCK-3676 (P314.06) — « Refusées » : les refus, le plus récent d'abord ; la pastille garde le compte des attentes. */
+    public function test_le_filtre_des_refusees_rend_les_refus_le_plus_recent_d_abord(): void
+    {
+        $this->actingAsRole('super_admin');
+        $this->equipement('Clim', 5);
+        $puits = $this->equipement('Puits', 1);
+        $cite = $this->quartier('Cité X', 9);
+        $fusionne = $this->quartier('Cité Y', 9);
+        $puits->forceFill(['status' => ReferentialStatus::Rejected, 'updated_at' => now()->subDays(1)])->save();
+        $cite->forceFill(['status' => ReferentialStatus::Rejected, 'updated_at' => now()])->save();
+        $fusionne->forceFill(['status' => ReferentialStatus::Rejected, 'merged_into_id' => $cite->id])->save();
+
+        $refusees = $this->getJson('/api/admin/referentials/proposals?filter[status]=rejected')->assertOk();
+
+        $this->assertSame(['Cité X', 'Puits'], array_column($refusees->json('data'), 'name'));
+        $refusees->assertJsonPath('meta.total', 2)->assertJsonPath('meta.counts', ['amenity' => 1, 'neighborhood' => 0, 'total' => 1]);
+        $this->getJson('/api/admin/referentials/proposals?filter[status]=rejected&filter[kind]=amenity')->assertOk()->assertJsonCount(1, 'data');
+        $this->getJson('/api/admin/referentials/proposals?filter[status]=approved')->assertUnprocessable();
+    }
+
     /** AC1 — une pagination sur l'union : la page 2 commence à la 21ᵉ plus ancienne, tous genres mêlés. */
     public function test_la_page_deux_commence_a_la_vingt_et_unieme_plus_ancienne_de_l_union(): void
     {

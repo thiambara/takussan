@@ -31,7 +31,6 @@ const { BIENS, CLIENTS, AUTH, ROUTEUR, CREATION, SIGNATURE, DEFAUTS, LOCATAIRES,
     deposit_amount: { value: 1_340_000, source: 'property' },
     advance_months: { value: 1, source: 'property' },
     agency_fee_months: null,
-    entry_cost: { total: 2_035_000 },
     payment_day: { value: 1, source: 'platform' },
     late_fee_percent: { value: 5, source: 'agency' },
     late_fee_grace_days: { value: 5, source: 'agency' },
@@ -41,7 +40,6 @@ const { BIENS, CLIENTS, AUTH, ROUTEUR, CREATION, SIGNATURE, DEFAUTS, LOCATAIRES,
       { id: 90, customer_id: 7 },
       { id: 91, customer_id: 8 },
     ],
-    agency_commission_rate: { value: 8, source: 'agency' },
     // TCK-2912 — le préavis prérempli (TCK-2906 : la plateforme).
     notice_period_days: { value: 90, source: 'platform' },
     ...surcharge,
@@ -76,7 +74,6 @@ const { BIENS, CLIENTS, AUTH, ROUTEUR, CREATION, SIGNATURE, DEFAUTS, LOCATAIRES,
             deposit_months: null,
             deposit_amount: null,
             advance_months: null,
-            entry_cost: null,
             open_applications: [],
           }),
         },
@@ -110,7 +107,7 @@ const { BIENS, CLIENTS, AUTH, ROUTEUR, CREATION, SIGNATURE, DEFAUTS, LOCATAIRES,
 vi.mock('next/navigation', () => ({ useRouter: () => ROUTEUR }));
 // TCK-2912 — la largeur : l'aperçu n'est demandé qu'au bureau.
 const ECRAN = vi.hoisted(() => ({ bureau: false }));
-vi.mock('@/hooks/useMatchesMedia', () => ({ useMatchesMedia: () => ECRAN.bureau, useMatchesMaxWidth: () => false }));
+vi.mock('@/hooks/useMatchesMedia', () => ({ useMatchesMedia: () => ECRAN.bureau }));
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => AUTH }));
 vi.mock('@/lib/queries/leases', () => ({
   useCreateLease: () => CREATION,
@@ -147,6 +144,9 @@ const espaces = (texte: string) => texte.replace(/[  ]/g, ' ');
 type Appel = { readonly url: string; readonly methode: string; readonly corps: unknown };
 const appels: Appel[] = [];
 let brouillonServeur: Record<string, unknown> | null = null;
+/** TCK-3381 — la lecture du brouillon échoue ; `attendreLaLecture` la retient. */
+let lectureEnPanne = false;
+let attendreLaLecture: Promise<void> | null = null;
 const CLE = 'lease-new.property-11.customer-7';
 
 function repondre(url: string, init: RequestInit = {}) {
@@ -155,13 +155,15 @@ function repondre(url: string, init: RequestInit = {}) {
   appels.push({ url, methode, corps });
   if (url.includes('/api/me/wizard-drafts/')) {
     if (methode === 'GET') {
+      if (lectureEnPanne) return new Response('{}', { status: 500 });
       return brouillonServeur
         ? new Response(JSON.stringify({ data: brouillonServeur }), { status: 200 })
         : new Response('{}', { status: 404 });
     }
     if (methode === 'PUT') {
       const { step, data } = corps as { step: number; data: unknown };
-      brouillonServeur = { id: 1, key: CLE, step, data, updated_at: '2026-11-15T10:42:00Z' };
+      // Enregistré AUJOURD'HUI : d'un autre jour, l'en-tête en dirait la date (TCK-3976).
+      brouillonServeur = { id: 1, key: CLE, step, data, updated_at: `${new Date().toISOString().slice(0, 10)}T10:42:00Z` };
       return new Response(JSON.stringify({ data: brouillonServeur }), { status: 200 });
     }
     brouillonServeur = null;
@@ -179,8 +181,13 @@ beforeEach(() => {
   ROUTEUR.push.mockClear();
   appels.length = 0;
   brouillonServeur = null;
+  lectureEnPanne = false;
+  attendreLaLecture = null;
   ECRAN.bureau = false;
-  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => repondre(String(url), init)));
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    if (attendreLaLecture && (init?.method ?? 'GET') === 'GET' && String(url).includes('/api/me/wizard-drafts/')) await attendreLaLecture;
+    return repondre(String(url), init);
+  }));
   let n = 0;
   vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => `blob:apercu-${++n}`, revokeObjectURL: () => {} }));
 });
@@ -206,11 +213,12 @@ describe('AC6 — le brouillon enregistré', () => {
     await user.clear(screen.getByLabelText(/^Loyer/));
     await user.type(screen.getByLabelText(/^Loyer/), '700000');
 
-    await waitFor(() => expect(ecritures().length).toBeGreaterThan(0), { timeout: 3000 });
-    const derniere = ecritures().at(-1)!;
-    expect(derniere.url).toBe(`/api/me/wizard-drafts/${CLE}`);
-    const { data } = derniere.corps as { data: { valeurs: Record<string, unknown> } };
-    expect(data.valeurs.monthly_rent).toBe(700_000);
+    // Machine chargée : plus de 800 ms entre l'effacement et la frappe, et une première écriture part sans loyer. On
+    // attend celle de la saisie finie.
+    const derniereSaisie = () => (ecritures().at(-1)?.corps as { data: { valeurs: Record<string, unknown> } } | undefined)?.data;
+    await waitFor(() => expect(derniereSaisie()?.valeurs.monthly_rent).toBe(700_000), { timeout: 3000 });
+    expect(ecritures().at(-1)!.url).toBe(`/api/me/wizard-drafts/${CLE}`);
+    const data = derniereSaisie()!;
     // Un préremplissage n'est pas une saisie : les charges du bien ne s'enregistrent pas.
     expect(data.valeurs).not.toHaveProperty('monthly_charges');
     await waitFor(() => expect(screen.getByTestId('sous-titre')).toHaveTextContent('Prérempli depuis la fiche du bien · brouillon enregistré à 10:42'));
@@ -249,11 +257,52 @@ describe('AC6 — le brouillon enregistré', () => {
     const user = userEvent.setup();
     render(withIntl(<CreateLeaseForm propertyId={11} customerId={7} />));
     await waitFor(() => expect(espaces(valeur(/^Caution/))).toBe('1 340 000'));
-    await user.type(screen.getByLabelText('Début'), '2026-12-01');
+    await user.type(screen.getByLabelText('Début'), '2098-12-01');
     await user.click(screen.getByRole('button', { name: 'Créer le brouillon' }));
 
     await waitFor(() => expect(CREATION.mutateAsync).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(appels.some((a) => a.methode === 'DELETE' && a.url === `/api/me/wizard-drafts/${CLE}`)).toBe(true));
+  });
+});
+
+describe('TCK-3381 (P285.01) — le brouillon ne se lit pas', () => {
+  const GARDE = { id: 1, key: CLE, step: 2, data: { valeurs: { monthly_rent: 720_000, notice_period_days: 60 } }, updated_at: '2026-11-15T10:42:00Z' };
+
+  it('l’échec remplace le formulaire vierge, rien ne s’écrit, et « Réessayer » rend le brouillon', async () => {
+    const user = userEvent.setup();
+    brouillonServeur = GARDE;
+    lectureEnPanne = true;
+    render(withIntl(<CreateLeaseForm propertyId={11} customerId={7} />));
+    expect(await screen.findByText('Une erreur est survenue')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Début')).not.toBeInTheDocument();
+    await new Promise((r) => setTimeout(r, 1000));
+    expect(ecritures()).toHaveLength(0);
+
+    lectureEnPanne = false;
+    await user.click(screen.getByRole('button', { name: 'Réessayer' }));
+    await waitFor(() => expect(espaces(valeur(/^Loyer/))).toBe('720 000'));
+    expect(valeur(/^Préavis/)).toBe('60');
+  });
+
+  it('une saisie faite avant l’échec reste à l’écran, ne s’écrit pas, et créer le bail n’efface pas le brouillon non lu', async () => {
+    const user = userEvent.setup();
+    brouillonServeur = GARDE;
+    lectureEnPanne = true;
+    let liberer = () => {};
+    attendreLaLecture = new Promise((r) => (liberer = r));
+    render(withIntl(<CreateLeaseForm propertyId={11} customerId={7} />));
+    await waitFor(() => expect(espaces(valeur(/^Caution/))).toBe('1 340 000'));
+    await user.type(screen.getByLabelText('Début'), '2098-12-01');
+    liberer();
+    expect(await screen.findByText('Une erreur est survenue')).toBeInTheDocument();
+    expect(screen.getByLabelText('Début')).toHaveValue('2098-12-01');
+    await new Promise((r) => setTimeout(r, 1000));
+    expect(ecritures()).toHaveLength(0);
+
+    await user.click(screen.getByRole('button', { name: 'Créer le brouillon' }));
+    await waitFor(() => expect(CREATION.mutateAsync).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(ROUTEUR.push).toHaveBeenCalled());
+    expect(appels.filter((a) => a.methode === 'DELETE')).toHaveLength(0);
   });
 });
 
@@ -269,9 +318,9 @@ describe('AC7 — l’aperçu du contrat, au bureau', () => {
     // Sans début, le bail ne passe pas le schéma : rien n'est demandé.
     expect(apercus()).toHaveLength(0);
 
-    await user.type(screen.getByLabelText('Début'), '2026-12-01');
+    await user.type(screen.getByLabelText('Début'), '2098-12-01');
     await waitFor(() => expect(apercus()).toHaveLength(1), { timeout: 3000 });
-    expect(apercus()[0]!.corps).toMatchObject({ property_id: 11, tenant_id: 7, monthly_rent: 670_000, start_date: '2026-12-01' });
+    expect(apercus()[0]!.corps).toMatchObject({ property_id: 11, tenant_id: 7, monthly_rent: 670_000, start_date: '2098-12-01' });
     await waitFor(() => expect(within(carte).getByTitle('Aperçu du contrat de bail')).toHaveAttribute('src', expect.stringMatching(/^blob:apercu-1#/)));
 
     await user.clear(screen.getByLabelText(/^Loyer/));
@@ -288,7 +337,7 @@ describe('AC7 — l’aperçu du contrat, au bureau', () => {
     const user = userEvent.setup();
     render(withIntl(<CreateLeaseForm propertyId={11} customerId={7} />));
     await waitFor(() => expect(espaces(valeur(/^Caution/))).toBe('1 340 000'));
-    await user.type(screen.getByLabelText('Début'), '2026-12-01');
+    await user.type(screen.getByLabelText('Début'), '2098-12-01');
     await new Promise((r) => setTimeout(r, 1300));
     expect(apercus()).toHaveLength(0);
   });
@@ -305,7 +354,7 @@ describe('AC8 — le préavis', () => {
     await user.clear(screen.getByLabelText(/^Préavis/));
     await user.type(screen.getByLabelText(/^Préavis/), '60');
     expect(within(champ).getByText('2 mois')).toBeInTheDocument();
-    await user.type(screen.getByLabelText('Début'), '2026-12-01');
+    await user.type(screen.getByLabelText('Début'), '2098-12-01');
     await user.click(screen.getByRole('button', { name: 'Créer le brouillon' }));
 
     await waitFor(() => expect(CREATION.mutateAsync).toHaveBeenCalledTimes(1));

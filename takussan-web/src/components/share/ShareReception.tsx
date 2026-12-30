@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
-import { CalendarClock, Download, FileText, Loader2, Lock, SearchX } from 'lucide-react';
+import { CalendarClock, Download, FileText, FileX, Hourglass, Loader2, Lock, SearchX } from 'lucide-react';
 
 import { ErrorState } from '@/components/feedback';
 import { BasDeLien } from '@/components/lien-public/BasDeLien';
@@ -13,26 +13,38 @@ import { LienMort } from '@/components/lien-public/LienMort';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { usePhraseOuDelai } from '@/hooks/usePhraseOuDelai';
 import { ApiError } from '@/lib/api';
+import { CORPS_SOUS_LA_BARRE } from '@/lib/barre-sur-le-clavier';
+import { SuiviDeLaFenetre } from '@/lib/fenetre';
 import {
   downloadSharedDocument,
   fetchSharedDocument,
   type SharedDocument,
 } from '@/lib/queries/share-reception';
+import { cn } from '@/lib/utils';
 
 type Etat =
   | { readonly kind: 'loading' }
   | { readonly kind: 'ready'; readonly doc: SharedDocument }
   | { readonly kind: 'password'; readonly wrong: boolean }
+  | { readonly kind: 'locked'; readonly rouvreA: Date }
   | { readonly kind: 'gone' }
+  | { readonly kind: 'fileMissing' }
   | { readonly kind: 'notFound' }
-  | { readonly kind: 'error' };
+  | { readonly kind: 'error'; readonly refus: unknown };
 
 /** L'état que nomme une réponse d'erreur de l'API ; `null` pour une erreur sans état propre. */
 function etatDeLErreur(err: unknown, motDePasseEnvoye: boolean): Etat | null {
   if (!(err instanceof ApiError)) return null;
   if (err.status === 401) return { kind: 'password', wrong: motDePasseEnvoye };
+  // TCK-3182 (P264.03) — l'attente vient du serveur ; arrondie à la minute au-dessus, l'heure dite suffit toujours.
+  if (err.codeMetier === 'share_link.too_many_attempts' && err.retryAfter !== undefined) {
+    return { kind: 'locked', rouvreA: new Date(Math.ceil((Date.now() + err.retryAfter * 1000) / 60_000) * 60_000) };
+  }
   if (err.status === 410) return { kind: 'gone' };
+  // TCK-3425 (P289.03) — le lien vaut toujours, son fichier est perdu : lu au code, avant tout autre 404.
+  if (err.codeMetier === 'document.file_missing') return { kind: 'fileMissing' };
   if (err.status === 404) return { kind: 'notFound' };
   return null;
 }
@@ -61,12 +73,14 @@ export function ShareReception({ token }: ShareReceptionProps) {
   const tL = useTranslations('lienPublic.document');
   const format = useFormatter();
   const fmt = useFormatteurs();
+  const phraseOuDelai = usePhraseOuDelai();
   const [etat, setEtat] = useState<Etat>({ kind: 'loading' });
   const [motDePasse, setMotDePasse] = useState('');
   const [motDePasseValide, setMotDePasseValide] = useState<string | undefined>(undefined);
   const [envoi, setEnvoi] = useState(false);
   const [telechargement, setTelechargement] = useState(false);
-  const [erreurTelechargement, setErreurTelechargement] = useState(false);
+  /** Le refus du téléchargement, `null` tant qu'aucun n'a échoué. */
+  const [refusTelechargement, setRefusTelechargement] = useState<{ readonly err: unknown } | null>(null);
   const [tentative, setTentative] = useState(0);
 
   useEffect(() => {
@@ -76,7 +90,7 @@ export function ShareReception({ token }: ShareReceptionProps) {
         if (!annule) setEtat({ kind: 'ready', doc });
       })
       .catch((err: unknown) => {
-        if (!annule) setEtat(etatDeLErreur(err, false) ?? { kind: 'error' });
+        if (!annule) setEtat(etatDeLErreur(err, false) ?? { kind: 'error', refus: err });
       });
     return () => {
       annule = true;
@@ -93,7 +107,7 @@ export function ShareReception({ token }: ShareReceptionProps) {
         setMotDePasseValide(motDePasse);
         setEtat({ kind: 'ready', doc });
       } catch (err) {
-        setEtat(etatDeLErreur(err, true) ?? { kind: 'error' });
+        setEtat(etatDeLErreur(err, true) ?? { kind: 'error', refus: err });
       } finally {
         setEnvoi(false);
       }
@@ -104,7 +118,7 @@ export function ShareReception({ token }: ShareReceptionProps) {
   const telecharger = useCallback(
     async (doc: SharedDocument) => {
       setTelechargement(true);
-      setErreurTelechargement(false);
+      setRefusTelechargement(null);
       try {
         const fichier = await downloadSharedDocument(token, motDePasseValide);
         const url = URL.createObjectURL(fichier);
@@ -119,7 +133,7 @@ export function ShareReception({ token }: ShareReceptionProps) {
         // Un lien épuisé ENTRE la lecture et le téléchargement est un état, pas une panne.
         const nomme = etatDeLErreur(err, motDePasseValide !== undefined);
         if (nomme) setEtat(nomme);
-        else setErreurTelechargement(true);
+        else setRefusTelechargement({ err });
       } finally {
         setTelechargement(false);
       }
@@ -150,12 +164,34 @@ export function ShareReception({ token }: ShareReceptionProps) {
     );
   }
 
+  if (etat.kind === 'locked') {
+    return (
+      <>
+        {enTete}
+        <CarteDeLien data-testid="share-locked" className="pb-8" ton="alerte" icone={<Hourglass />} titre={t('lockedTitle')}>
+          <p role="status">{t('lockedDescription', { heure: fmt.heure(etat.rouvreA) })}</p>
+        </CarteDeLien>
+      </>
+    );
+  }
+
   if (etat.kind === 'gone') {
     return (
       <>
         {enTete}
         <LienMort data-testid="share-gone" titre={t('goneTitle')}>
           {t('goneDescription')}
+        </LienMort>
+      </>
+    );
+  }
+
+  if (etat.kind === 'fileMissing') {
+    return (
+      <>
+        {enTete}
+        <LienMort data-testid="share-file-missing" icone={<FileX />} titre={t('fileMissingTitle')}>
+          {t('fileMissingDescription')}
         </LienMort>
       </>
     );
@@ -178,7 +214,7 @@ export function ShareReception({ token }: ShareReceptionProps) {
         {enTete}
         <div className="px-5 py-10">
           <ErrorState
-            message={t('error')}
+            message={phraseOuDelai(etat.refus, t('error'))}
             onRetry={() => {
               setEtat({ kind: 'loading' });
               setTentative((n) => n + 1);
@@ -197,7 +233,14 @@ export function ShareReception({ token }: ShareReceptionProps) {
         <CarteDeLien data-testid="share-password-form" ton="alerte" icone={<Lock />} titre={t('passwordTitle')}>
           {t('passwordHint')}
         </CarteDeLien>
-        <form id="share-password-form" onSubmit={ouvrir} className="mx-auto w-full max-w-88 space-y-3 px-5 pb-8 pt-6">
+        {/* ADR-0133 § 13 (TCK-3256) — le champ a le focus à l'arrivée : la page s'abonne à la mesure de la fenêtre. */}
+        <SuiviDeLaFenetre corps="mot-de-passe-du-lien" />
+        <form
+          id="share-password-form"
+          data-slot="mot-de-passe-du-lien"
+          onSubmit={ouvrir}
+          className={cn('mx-auto w-full max-w-88 space-y-3 px-5 pb-8 pt-6', CORPS_SOUS_LA_BARRE)}
+        >
           {etat.wrong ? <ErrorState id="share-password-error" message={t('wrongPassword')} /> : null}
           <div className="space-y-1.5">
             <Label htmlFor="share-password">{t('passwordLabel')}</Label>
@@ -287,7 +330,7 @@ export function ShareReception({ token }: ShareReceptionProps) {
         {restants !== null ? <p className="mt-6 text-[0.8125rem] leading-relaxed text-muted-foreground">{tL('compte')}</p> : null}
       </section>
       <BasDeLien>
-        {erreurTelechargement ? <ErrorState message={t('downloadError')} /> : null}
+        {refusTelechargement ? <ErrorState message={phraseOuDelai(refusTelechargement.err, t('downloadError'))} /> : null}
         <Button
           size="lg"
           className="h-12 w-full text-[0.9375rem] font-semibold"

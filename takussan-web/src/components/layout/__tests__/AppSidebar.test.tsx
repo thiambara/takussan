@@ -39,9 +39,11 @@ import { resolveActiveHref, APP_EXACT_ROOTS } from '@/lib/navigation/active-path
 
 let pathname = '/app';
 // P152.03 — les rôles système portent `properties.create` : « Publier un bien » se juge par elle.
-const capacitesLues = vi.hoisted(() => ({ liste: ['properties.create'] as string[] }));
+const capacitesLues = vi.hoisted(() => ({ liste: ['properties.create'] as string[], boost: false }));
 vi.mock('@/hooks/useCan', () => ({
-  useMyCapabilities: () => ({ data: { data: { agency_id: 1, capabilities: capacitesLues.liste } } }),
+  useMyCapabilities: () => ({
+    data: { data: { agency_id: 1, capabilities: capacitesLues.boost ? [...capacitesLues.liste, 'boost.spend'] : capacitesLues.liste } },
+  }),
 }));
 vi.mock('next/navigation', () => ({
   usePathname: () => pathname,
@@ -173,6 +175,8 @@ interface OptionsDeBarre {
 }
 
 function barre(compte: Compte, options: OptionsDeBarre = {}) {
+  // TCK-3441 — « Crédits » se juge par `boost.spend`, que porte le rôle système d'admin et pas celui d'agent.
+  capacitesLues.boost = compte.roles.includes('agency_admin');
   const acces = accesDepuis({
     roles: compte.roles,
     agence: compte.agence ? { kind: compte.agence } : null,
@@ -349,8 +353,9 @@ const MENU_ATTENDU: Record<Persona, { action: string | null; enTete?: string; gr
       ],
     ],
   },
-  // AC5 — ni action ni titre de section. Six destinations sous « Plus », replié, qui n'est pas un
-  // titre : cinq que le plancher `customer` lui ouvre (`occupeUnLogement`, TCK-379), et le calendrier.
+  // AC5 — ni action ni titre de section. Sept destinations sous « Plus », replié, qui n'est pas un
+  // titre : cinq que le plancher `customer` lui ouvre (`occupeUnLogement`, TCK-379), ses avis reçus (TCK-3883)
+  // et le calendrier.
   prestataire: {
     action: null,
     groupes: [
@@ -358,7 +363,7 @@ const MENU_ATTENDU: Record<Persona, { action: string | null; enTete?: string; gr
       [null, false, 'Interventions', 'Messagerie', 'Documents', 'Tableau de bord'],
       // Revue de TCK-2478 — « Statistiques » sort (M2 : sa page le renvoie sur `/app`), « Calendrier »
       // entre (M3 : `assertCanReachCalendar` le laisse entrer, TCK-591).
-      ['Plus', true, 'Réservations', 'Visites', 'Mes favoris', 'Recherches sauvegardées', 'Baux', 'Calendrier'],
+      ['Plus', true, 'Réservations', 'Visites', 'Mes favoris', 'Recherches sauvegardées', 'Baux', 'Avis reçus', 'Calendrier'],
     ],
   },
 
@@ -554,14 +559,14 @@ describe('TCK-2478 — le complément « Aussi … » (AC2)', () => {
   });
 
   // TCK-2479 — même compte, SANS profil actif lisible (la connexion ne pose pas le cookie) : l'API
-  // lie `owner:N` (auto-bascule, `ProfilesEndpointTest`), le menu suit — celui du bailleur, l'admin
-  // sous « Aussi administrateur ». L'ancien repli (admin d'abord) montait le menu de l'admin.
-  it('sans profil actif lisible : le menu du profil que l’API retient, le bailleur', () => {
+  // lie `agency_admin:N` (auto-bascule, `ProfilesEndpointTest` ; le personnel d'abord, TCK-3692), le menu suit :
+  // celui de l'admin, le bailleur sous « Aussi bailleur ».
+  it('sans profil actif lisible : le menu du profil que l’API retient, l’administrateur', () => {
     pathname = '/app';
     const { container } = render(barre({ ...ADMIN_AUSSI_BAILLEUR, typeProfilActif: undefined }));
-    expect(screen.getByRole('button', { name: 'Aussi administrateur' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Aussi bailleur' })).toBeNull();
-    expect(groupesRendus(container).slice(0, -1)).not.toEqual(MENU_ATTENDU['admin-agence'].groupes);
+    expect(screen.getByRole('button', { name: 'Aussi bailleur' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Aussi administrateur' })).toBeNull();
+    expect(groupesRendus(container).slice(0, -1)).toEqual(MENU_ATTENDU['admin-agence'].groupes);
   });
 
   it('un compte sans autre profil n’a pas de complément', () => {

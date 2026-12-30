@@ -2,10 +2,10 @@
 
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
-import { ErrorState } from '@/components/feedback';
+import { ErrorState, SessionExpiree } from '@/components/feedback';
 import { Skeleton } from '@/components/ui/skeleton';
 
-import { natureDeLErreur } from '@/lib/nature-de-l-erreur';
+import { erreurRemplaceLEcran, natureDeLErreur } from '@/lib/nature-de-l-erreur';
 import { cn } from '@/lib/utils';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 
@@ -36,7 +36,7 @@ type QueryBoundaryProps<T> = {
  * Bridges a `useQuery` result to a React subtree:
  *
  *   - loading → configurable skeleton (defaults to a stack of `Skeleton`)
- *   - error   → inline retry card
+ *   - error   → inline retry card, unless a failed refetch (not a 403/404) still has its last answer
  *   - success → `children(data)`
  *
  * Intentionally minimal — callers wire toasts at the mutation layer, not
@@ -78,7 +78,8 @@ export function QueryBoundary<T>({
     );
   }
 
-  if (query.isError) {
+  // TCK-3160 — une relecture en panne garde les enfants, donc la saisie qu'ils portent.
+  if (erreurRemplaceLEcran(query)) {
     const retry = () => query.refetch?.();
     if (errorFallback) {
       return <div className={className}>{errorFallback({ error: query.error, retry })}</div>;
@@ -91,8 +92,9 @@ export function QueryBoundary<T>({
     // TCK-2751 — un 403 ne se répare pas en réessayant : l'objet relève d'un autre espace, ou d'un
     // droit absent. « Réessayer » y promettait un geste qui ne change rien. TCK-2814 — un 404 non plus :
     // la règle se lit dans `natureDeLErreur`, l'unique point où le statut décide de la reprise.
-    const panne = natureDeLErreur(query.error) === 'panne';
-    return query.refetch && panne ? (
+    const nature = natureDeLErreur(query.error);
+    if (nature === 'session') return <SessionExpiree className={className} />;
+    return query.refetch && nature === 'panne' ? (
       <ErrorState
         className={className}
         message={message}

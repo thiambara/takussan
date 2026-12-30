@@ -7,9 +7,9 @@
  * Remplace, au harnais (ADR-0140), `billing/__tests__/AdminPlansClient.tck-505.test.tsx` : le code figé et absent du
  * `PATCH` (TCK-3045) y est repris ; les grilles en colonnes dès `xl` (TCK-505 #7) n'existent plus (panneau).
  */
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { GardeDePageDeConsole } from '@/components/admin/super/briques';
 import { GardeDoubleFacteur } from '@/components/auth/GardeDoubleFacteur';
@@ -17,12 +17,14 @@ import { ToastProvider, Toaster } from '@/components/ui/toast';
 import { ApiError } from '@/lib/api';
 import { PLATFORM_ABILITIES, type PlatformAbilities } from '@/lib/platform-abilities';
 import { doublerLApi } from '@/test/api-simulee';
+import { simulerLaFenetre } from '@/test/fenetre-simulee';
 import { navigationDeTest } from '@/test/navigation-url';
 import { rendre } from '@/test/rendu';
 import type { AdminSubscriptionRow, Plan } from '@/types/super-admin';
 
 import { Abonnements } from '../Abonnements';
 import { PanneauDuPlan } from '../PanneauDuPlan';
+import { CLE_DES_PLANS } from '../plans';
 
 vi.mock('next/navigation', async () => {
   const { moduleNavigation } = await import('@/test/navigation-url');
@@ -108,21 +110,7 @@ function monter(url = '', gestes: PlatformAbilities = SUPER) {
   );
 }
 
-function auTelephone() {
-  vi.spyOn(window, 'matchMedia').mockImplementation(
-    (query: string) =>
-      ({
-        matches: query.includes('767px'),
-        media: query,
-        onchange: null,
-        addListener: () => {},
-        removeListener: () => {},
-        addEventListener: () => {},
-        removeEventListener: () => {},
-        dispatchEvent: () => false,
-      }) as unknown as MediaQueryList,
-  );
-}
+const auTelephone = () => onTestFinished(simulerLaFenetre(390));
 
 const panneau = () => screen.getByTestId('panneau-plan');
 const lectures = (chemin: string) => api.appels().filter((a) => a.methode === 'GET' && a.chemin === chemin);
@@ -240,6 +228,28 @@ describe('Abonnements — les plans', () => {
     expect(await screen.findByText('Plan Pro enregistré')).toBeInTheDocument();
   });
 
+  it('TCK-4098 — la commission se plafonne par paiement : la table le dit ; 0 est refusé ; vidé, le plafond part à `null`', async () => {
+    api.sur('PATCH', '/api/admin/plans/1', { data: PRO });
+    api.sur('GET', '/api/admin/plans', { data: [plan(1, { platform_fee_cap_xof: 5_000 }), ESSAI, VIDE] });
+    const user = userEvent.setup();
+    monter('onglet=plans&plan=1');
+    const p = await screen.findByTestId('panneau-plan');
+    expect(screen.getByTestId('plan-1').textContent).toMatch(/3\s%\s·\smax\s5\s000\sF/);
+    const plafond = within(p).getByLabelText('Commission maximale par paiement (F)');
+    expect(plafond).toHaveValue('5000');
+    await user.clear(plafond);
+    await user.type(plafond, '0');
+    expect(within(p).getByText('Écrivez un montant entier d’au moins 1 F, ou laissez vide.')).toBeInTheDocument();
+    expect(within(p).getByRole('button', { name: 'Enregistrer…' })).toBeDisabled();
+    await user.clear(plafond);
+    await user.click(within(p).getByRole('button', { name: 'Enregistrer…' }));
+    const recap = await screen.findByTestId('recapitulatif-du-geste');
+    expect(recap.textContent).toMatch(/Commission maximale par paiement.*5\s000\sF\sCFA.*Sans plafond/);
+    await user.click(within(recap).getByRole('button', { name: 'Enregistrer le plan' }));
+    await waitFor(() => expect(api.appels('/api/admin/plans/1')).toHaveLength(1));
+    expect(api.appels('/api/admin/plans/1')[0].corps).toEqual({ platform_fee_cap_xof: null });
+  });
+
   it('un quota vidé part à `null` (l’API fusionne `limits` clé par clé) ; le prix se dit en « F CFA »', async () => {
     api.sur('PATCH', '/api/admin/plans/1', { data: PRO });
     const user = userEvent.setup();
@@ -307,6 +317,167 @@ describe('Abonnements — les plans', () => {
     const recap = await screen.findByTestId('recapitulatif-du-geste');
     expect(recap).toHaveTextContent('Les 2 agences du plan ont une commission négociée : elle ne change pas.');
     expect(recap.textContent).not.toMatch(/Aucune agence/);
+  });
+});
+
+describe('Abonnements — un plan changé par un collègue pendant que son panneau est ouvert (TCK-3631, P303.03)', () => {
+  const LIGNE = /La valeur enregistrée a changé entre-temps/;
+
+  async function ouvrir() {
+    let lu = PRO;
+    api.sur('GET', '/api/admin/plans', () => ({ data: [lu, ESSAI, VIDE] }));
+    const user = userEvent.setup();
+    const { client } = monter('onglet=plans&plan=1');
+    const p = within(await screen.findByTestId('panneau-plan'));
+    const relire = async (surcharge: Partial<Plan>) => {
+      lu = plan(1, surcharge);
+      await act(() => client.refetchQueries({ queryKey: CLE_DES_PLANS }));
+    };
+    return { user, p, relire };
+  }
+  const enregistrer = (p: ReturnType<typeof within>) => p.getByRole('button', { name: 'Enregistrer…' });
+
+  it('sans saisie : prix, commission, essai et quota suivent ; aucun « modifié », « Enregistrer… » inactif', async () => {
+    const { p, relire } = await ouvrir();
+    await relire({ monthly_price_xof: 65_000, platform_fee_pct: 4, trial_days: 14, limits: { max_active_listings: 200, max_branches: 3 } });
+    await waitFor(() => expect(p.getByLabelText('Prix par mois (F)')).toHaveValue('65000'));
+    expect(p.getByLabelText('Commission sur les paiements (%)')).toHaveValue('4');
+    expect(p.getByRole('radio', { name: 'Sans essai' })).not.toBeChecked();
+    expect(p.getByLabelText('Annonces actives')).toHaveValue('200');
+    expect(p.getByLabelText('Agents')).toHaveValue('');
+    expect(panneau()).not.toHaveTextContent('modifié');
+    expect(enregistrer(p)).toBeDisabled();
+    expect(p.queryByText(LIGNE)).toBeNull();
+  });
+
+  it('nom seul changé : le `PATCH` ne porte ni le prix ni une autre clé', async () => {
+    api.sur('PATCH', '/api/admin/plans/1', { data: PRO });
+    const { user, p, relire } = await ouvrir();
+    await user.type(p.getByLabelText('Nom'), ' +');
+    await relire({ monthly_price_xof: 65_000, limits: { max_active_listings: 200, max_agents: 15, max_branches: 3 } });
+    await waitFor(() => expect(p.getByLabelText('Annonces actives')).toHaveValue('200'));
+    await user.click(enregistrer(p));
+    await user.click(within(await screen.findByTestId('recapitulatif-du-geste')).getByRole('button', { name: 'Enregistrer le plan' }));
+    await waitFor(() => expect(api.appels('/api/admin/plans/1')).toHaveLength(1));
+    expect(api.appels('/api/admin/plans/1')[0].corps).toEqual({ label: 'Pro +' });
+  });
+
+  it('prix touché et changé ailleurs : la saisie reste, la ligne dit le nouveau prix, le geste le reprend', async () => {
+    const { user, p, relire } = await ouvrir();
+    const prix = p.getByLabelText('Prix par mois (F)');
+    await user.clear(prix);
+    await user.type(prix, '60 000');
+    await relire({ monthly_price_xof: 65_000 });
+    expect((await p.findByText(LIGNE)).textContent).toMatch(/65\s000\sF/);
+    expect(prix).toHaveValue('60 000');
+    expect(enregistrer(p)).toBeEnabled();
+    await user.click(p.getByRole('button', { name: 'Reprendre cette valeur' }));
+    expect(prix).toHaveValue('65000');
+    expect(enregistrer(p)).toBeDisabled();
+  });
+
+  it('prix retapé à la même valeur (« 50 000 ») : ce n’est pas une saisie, il suit', async () => {
+    const { user, p, relire } = await ouvrir();
+    const prix = p.getByLabelText('Prix par mois (F)');
+    await user.clear(prix);
+    await user.type(prix, '50 000');
+    await relire({ monthly_price_xof: 65_000 });
+    await waitFor(() => expect(prix).toHaveValue('65000'));
+    expect(p.queryByText(LIGNE)).toBeNull();
+  });
+
+  it('essai et quota touchés et changés ailleurs : chacun a sa ligne, et la reprise de l’un garde l’autre', async () => {
+    const { user, p, relire } = await ouvrir();
+    await user.click(p.getByRole('radio', { name: 'Essai de … jours' }));
+    await user.type(p.getByLabelText('Durée de l’essai, en jours'), '7');
+    await user.clear(p.getByLabelText('Agents'));
+    await relire({ trial_days: 30, limits: { max_active_listings: 100, max_agents: 25, max_branches: 3 } });
+    expect((await p.findAllByText(LIGNE)).map((l) => l.textContent)).toEqual([expect.stringContaining('30 jours'), expect.stringContaining('25')]);
+    await user.click(p.getAllByRole('button', { name: 'Reprendre cette valeur' })[0]);
+    expect(p.getByLabelText('Durée de l’essai, en jours')).toHaveValue('30');
+    expect(p.getByRole('radio', { name: 'Essai de … jours' })).toHaveFocus();
+    expect(p.getByLabelText('Agents')).toHaveValue('');
+    expect(p.getAllByText(LIGNE)).toHaveLength(1);
+  });
+});
+
+describe('Abonnements — un plan modifié, puis un geste qui le ferme (TCK-3807, P331.08)', () => {
+  const nom = () => within(panneau()).getByLabelText<HTMLInputElement>('Nom');
+  const sortie = () => screen.findByRole('dialog', { name: 'Quitter sans enregistrer ?' });
+  const ligneDuPlan = (id: number) => document.querySelector<HTMLElement>(`[data-plan-ligne="${id}"]`)!;
+  const fermetureRetenue = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+  async function ouvrir(url = '?onglet=plans&plan=1') {
+    const user = userEvent.setup();
+    monter(url);
+    await screen.findByTestId('panneau-plan');
+    return user;
+  }
+
+  it.each([
+    ['Échap', (user: ReturnType<typeof userEvent.setup>) => user.keyboard('{Escape}')],
+    ['la croix', (user: ReturnType<typeof userEvent.setup>) => user.click(within(panneau()).getByRole('button', { name: 'Fermer le panneau' }))],
+  ])('%s : le dialogue s’ouvre ; « Rester » garde la saisie, « Abandonner » ferme le panneau', async (_cas, fermer) => {
+    const user = await ouvrir();
+    await user.type(nom(), ' plus');
+    await fermer(user);
+    await sortie();
+    await user.click(screen.getByRole('button', { name: 'Rester' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(nom()).toHaveValue('Pro plus');
+    expect(fermetureRetenue()).toBe(true);
+
+    await fermer(user);
+    await sortie();
+    await user.click(screen.getByRole('button', { name: 'Abandonner les modifications' }));
+    await waitFor(() => expect(screen.queryByTestId('panneau-plan')).toBeNull());
+    await waitFor(() => expect(ligneDuPlan(1)).toHaveFocus());
+    expect(fermetureRetenue()).toBe(false);
+  });
+
+  it('un autre plan : « Rester » garde le premier, « Abandonner » ouvre l’autre', async () => {
+    const user = await ouvrir();
+    await user.type(nom(), ' plus');
+    await user.click(ligneDuPlan(1));
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    await user.click(ligneDuPlan(2));
+    await sortie();
+    expect(screen.getByDisplayValue('Pro plus')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Abandonner les modifications' }));
+    await waitFor(() => expect(nom()).toHaveValue('Essai'));
+  });
+
+  it('« Nouveau plan… » demande aussi ; un plan neuf commencé se garde de même', async () => {
+    const user = await ouvrir();
+    await user.type(nom(), ' plus');
+    await user.click(screen.getByTestId('abonnements-nouveau-plan'));
+    await sortie();
+    await user.click(screen.getByRole('button', { name: 'Abandonner les modifications' }));
+    await waitFor(() => expect(nom()).toHaveValue(''));
+
+    await user.type(nom(), 'Solo');
+    await user.keyboard('{Escape}');
+    await sortie();
+  });
+
+  it('un prix illisible compte comme une modification', async () => {
+    const user = await ouvrir();
+    await user.type(within(panneau()).getByLabelText(/^Prix/), 'abc');
+    await user.keyboard('{Escape}');
+    await sortie();
+  });
+
+  it('« Annuler » ferme sans demander, même modifié ; rien de modifié, Échap ferme aussi', async () => {
+    const user = await ouvrir();
+    await user.type(nom(), ' plus');
+    await user.click(within(panneau()).getByRole('button', { name: 'Annuler' }));
+    await waitFor(() => expect(screen.queryByTestId('panneau-plan')).toBeNull());
+
+    await user.click(ligneDuPlan(1));
+    await screen.findByTestId('panneau-plan');
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByTestId('panneau-plan')).toBeNull());
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
 

@@ -16,10 +16,10 @@ import { cn } from '@/lib/utils';
  * d'identité, le RIB, le NINEA (requis d'une société seulement) ; l'ancienne étape unique `kyc` n'est plus rendue.
  * Leur phrase ne promet rien que le code ne tienne : aucune pièce ne conditionne un reversement (décision 5a de TCK-2614).
  */
-const ETAPES_DU_BAILLEUR = ['premier_bien', 'piece:cni', 'piece:rib', 'piece:ninea'] as const satisfies readonly CodeDEtape[];
+const ETAPES_DU_BAILLEUR = ['numero', 'premier_bien', 'piece:cni', 'piece:rib', 'piece:ninea'] as const satisfies readonly CodeDEtape[];
 type EtapeDuBailleur = (typeof ETAPES_DU_BAILLEUR)[number];
 
-/** La clé d'une étape sous `etapes` et `enPhrase` : `premier_bien`, ou `pieces.<code>`. */
+/** La clé d'une étape sous `etapes` et `enPhrase` : `numero`, `premier_bien`, ou `pieces.<code>`. */
 function cleDe(code: EtapeDuBailleur): string {
   const piece = pieceDeLEtape(code);
   return piece ? `pieces.${piece}` : code;

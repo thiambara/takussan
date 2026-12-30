@@ -3,6 +3,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { useForm, type UseFormReturn } from 'react-hook-form';
 
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
+import { rendre } from '@/test/rendu';
 import {
   FIELD_DENSITY_HEIGHT,
   FIELD_DENSITY_HEIGHT_SIZED,
@@ -23,7 +25,7 @@ vi.mock('@/hooks/useGeoSuggestion', () => ({ useGeoSuggestion: () => geo.valeur 
 vi.mock('@/components/ui/toast', () => ({ useToast: () => ({ add: vi.fn() }) }));
 vi.mock('@/app/actions/dashboard-properties', () => ({
   updatePropertyAction: vi.fn(),
-  setPropertyTagsAction: vi.fn(),
+  setPropertyTagsAction: vi.fn(), changePropertyTagsAction: vi.fn(),
   createPropertyAction: vi.fn(),
   uploadPropertyPhotosAction: vi.fn(),
 }));
@@ -148,7 +150,7 @@ function harnais(
     // ci-dessous) ; ici on la reproduit à l'identique pour éprouver CHAQUE étape.
     return <form {...fieldDensityScope()}>{rendu(form)}</form>;
   }
-  return render(withIntl(<Harnais />));
+  return render(avecRequetes(withIntl(<Harnais />)));
 }
 
 function maison(patch: Record<string, unknown> = {}): PropertyDetail {
@@ -162,7 +164,7 @@ function maison(patch: Record<string, unknown> = {}): PropertyDetail {
 
 describe('la portée de densité est ouverte par les deux écrans', () => {
   it('publication — `PropertyWizard` la pose sur son `<form>`, sans nœud intercalé', () => {
-    const { container } = render(withIntl(<PropertyWizard tags={[]} />));
+    const { container } = render(avecRequetes(withIntl(<PropertyWizard tags={[]} />)));
     const formulaire = container.querySelector('form');
     expect(formulaire).not.toBeNull();
     expect(formulaire).toHaveAttribute('data-field-density', 'comfortable');
@@ -173,7 +175,7 @@ describe('la portée de densité est ouverte par les deux écrans', () => {
   });
 
   it('édition — `PropertyForm` la pose sur son `<form>`', () => {
-    const { container } = render(withIntl(<PropertyForm mode="edit" property={maison()} />));
+    const { container } = rendre(<PropertyForm mode="edit" property={maison()} />);
     expect(container.querySelector('form')).toHaveAttribute('data-field-density', 'comfortable');
   });
 });
@@ -237,7 +239,7 @@ describe('AC1 — publication : tous les champs sont à 44 px, et les pastilles 
 
 describe('AC1 — édition : le même régime, des deux côtés', () => {
   it('les champs sont à 44 px', () => {
-    const { container } = render(withIntl(<PropertyForm mode="edit" property={maison()} />));
+    const { container } = rendre(<PropertyForm mode="edit" property={maison()} />);
     exigeCiblesConfortables(container, 'PropertyForm');
   });
 
@@ -245,9 +247,7 @@ describe('AC1 — édition : le même régime, des deux côtés', () => {
     // TCK-633 — l'équipement retenu est une PUCE de la liste à puces : il en faut un pour qu'il y
     // ait une pastille à mesurer, et sa croix « Retirer » est la cible.
     const piscine = { id: 1, name: 'Piscine', slug: 'piscine', type: 'amenity' } as never;
-    const { container } = render(
-      withIntl(<PropertyForm mode="edit" property={maison({ tags: [piscine] })} tags={[piscine]} />),
-    );
+    const { container } = rendre(<PropertyForm mode="edit" property={maison({ tags: [piscine] })} tags={[piscine]} />);
     exigePastilles44(container, 'PropertyForm');
   });
 });

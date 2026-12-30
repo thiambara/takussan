@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
+import { ApiError } from '@/lib/api';
 import { withIntl } from '@/test/intl';
 import type { AgencySubscription } from '@/types/super-admin';
 
@@ -106,6 +107,22 @@ describe('/app/agency/billing — le bloc prix et jauges (TCK-2671)', () => {
     const bloc = screen.getByRole('region', { name: 'Offre Pro' });
     expect(texte(bloc)).toContain('65 000 F CFA');
     expect(texte(bloc)).toContain('Votre consommation n’a pas pu être lue.');
+  });
+
+  it('TCK-3510 — l’abonnement en 500 se dit à sa place, comme sur l’écran « Offre »', async () => {
+    mockAbonnement.mockRejectedValue(new ApiError(500, 'Server Error'));
+    render(withIntl(await Page()));
+    const alerte = screen.getByRole('alert');
+    expect(alerte).toHaveTextContent("Impossible de charger l'abonnement.");
+    expect(alerte).toHaveTextContent('Rechargez la page pour réessayer.');
+    expect(screen.getByTestId('bloc-abonnement')).toBeInTheDocument();
+  });
+
+  it('TCK-3510 — une agence sans abonnement n’est pas une panne : ni bloc ni alerte', async () => {
+    mockAbonnement.mockResolvedValue(null);
+    render(withIntl(await Page()));
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Offre Pro' })).toBeNull();
   });
 
   it("une agence individuelle n'a pas le bloc ; l'abonnement n'est pas lu", async () => {

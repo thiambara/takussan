@@ -11,7 +11,9 @@ use App\Models\User;
 /**
  * TCK-1701 (P82.04) — créer, modifier et supprimer un indicateur du tableau de bord (`KpiConfig`)
  * ou une alerte de seuil (`ThresholdAlert`) : la capacité `agency.update` DANS l'agence visée,
- * sous le profil actif de cette agence. Liée aux deux modèles dans `AppServiceProvider`.
+ * tenue par son PERSONNEL sous le profil actif de cette agence. Liée aux deux modèles dans
+ * `AppServiceProvider`. TCK-3647 (P311.07) — le bailleur qui tient la capacité n'écrit pas ce qu'il ne
+ * lit pas : l'écriture demande le même personnel que la lecture.
  *
  * Avant : `isAgencyAdminAt` seul, recopié dans quatre FormRequests et deux contrôleurs. Un admin
  * dont le rôle personnalisé retirait toutes les capacités configurait les indicateurs ; un agent
@@ -69,7 +71,7 @@ class AgencyIndicatorPolicy
             return true;
         }
 
-        return $user->activeProfile()?->agency_id === $agency->id
+        return $user->staffAgencyId() === (int) $agency->id
             && $user->canActAt(Capability::AgencyUpdate, $agency);
     }
 }

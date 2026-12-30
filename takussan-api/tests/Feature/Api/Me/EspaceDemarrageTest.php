@@ -117,6 +117,7 @@ class EspaceDemarrageTest extends ApiTestCase
         $entete = $this->entete('owner', $profil->id);
 
         $this->apiGet(self::URL, $entete)->assertOk()->assertExactJson(['data' => ['etapes' => [
+            ['code' => 'numero', 'faite' => false],
             ['code' => 'premier_bien', 'faite' => false],
             ['code' => 'piece:cni', 'faite' => false, 'etat' => 'manquante'],
             ['code' => 'piece:rib', 'faite' => false, 'etat' => 'manquante'],
@@ -133,6 +134,7 @@ class EspaceDemarrageTest extends ApiTestCase
         $this->piece($profil, DocumentType::Rib, $bailleur);
 
         $this->apiGet(self::URL, $entete)->assertOk()->assertExactJson(['data' => ['etapes' => [
+            ['code' => 'numero', 'faite' => false],
             ['code' => 'premier_bien', 'faite' => true],
             ['code' => 'piece:cni', 'faite' => true, 'etat' => 'envoyee'],
             ['code' => 'piece:rib', 'faite' => true, 'etat' => 'envoyee'],
@@ -161,6 +163,7 @@ class EspaceDemarrageTest extends ApiTestCase
         $entete = $this->entete('agent', $profil->id);
 
         $this->apiGet(self::URL, $entete)->assertOk()->assertExactJson(['data' => ['etapes' => [
+            ['code' => 'numero', 'faite' => false],
             ['code' => 'piece:license', 'faite' => false, 'etat' => 'manquante'],
             ['code' => 'piece:cni', 'faite' => false, 'etat' => 'manquante'],
             ['code' => 'piece:photo', 'faite' => false, 'etat' => 'manquante'],
@@ -172,6 +175,7 @@ class EspaceDemarrageTest extends ApiTestCase
 
         $this->piece($profil, DocumentType::Photo, $agent, ['is_verified' => true, 'verified_at' => now()]);
         $this->apiGet(self::URL, $entete)->assertOk()->assertExactJson(['data' => ['etapes' => [
+            ['code' => 'numero', 'faite' => false],
             ['code' => 'piece:license', 'faite' => true, 'etat' => 'envoyee'],
             ['code' => 'piece:cni', 'faite' => true, 'etat' => 'envoyee'],
             ['code' => 'piece:photo', 'faite' => true, 'etat' => 'verifiee'],
@@ -188,6 +192,7 @@ class EspaceDemarrageTest extends ApiTestCase
 
         $this->piece($profil, DocumentType::Insurance, $prestataire);
         $this->apiGet(self::URL, $entete)->assertOk()->assertExactJson(['data' => ['etapes' => [
+            ['code' => 'numero', 'faite' => false],
             ['code' => 'piece:cni', 'faite' => false, 'etat' => 'manquante'],
         ]]]);
 
@@ -214,6 +219,33 @@ class EspaceDemarrageTest extends ApiTestCase
 
         $profil->forceFill(['tax_id' => '01234567G2'])->save();
         $this->assertTrue($this->etape($entete, 'piece:ninea'));
+    }
+
+    /**
+     * P305.06 (TCK-3595) — un invité entré par mot de passe a un profil actif et un numéro que rien ne vérifie : l'étape
+     * est en tête, pour les trois rôles invités, et passe à faite dès que le numéro du compte est vérifié.
+     */
+    #[DataProvider('rolesInvites')]
+    public function test_le_numero_non_verifie_est_la_premiere_etape(string $role): void
+    {
+        $compte = $role === 'service_provider'
+            ? User::factory()->withServiceProviderProfile()->create()
+            : $this->apiActingAsRole($role, ['agency' => Agency::factory()->create()]);
+        $this->actingAs($compte, 'sanctum');
+        $classe = ['owner' => OwnerProfile::class, 'agent' => AgentProfile::class, 'service_provider' => ServiceProviderProfile::class][$role];
+        $entete = $this->entete($role, $this->idDuProfil($classe, $compte));
+
+        $compte->forceFill(['phone_verified_at' => null])->save();
+        $this->assertSame(['code' => 'numero', 'faite' => false], $this->apiGet(self::URL, $entete)->assertOk()->json('data.etapes.0'));
+
+        $compte->forceFill(['phone' => '+221771234567', 'phone_verified_at' => now()])->save();
+        $this->assertSame(['code' => 'numero', 'faite' => true], $this->apiGet(self::URL, $entete)->assertOk()->json('data.etapes.0'));
+    }
+
+    /** @return array<string, array{0: string}> */
+    public static function rolesInvites(): array
+    {
+        return ['bailleur' => ['owner'], 'agent' => ['agent'], 'prestataire' => ['service_provider']];
     }
 
     public function test_un_compte_sans_profil_n_a_pas_d_etape(): void
@@ -340,6 +372,7 @@ class EspaceDemarrageTest extends ApiTestCase
         $profil->forceFill(['tax_id' => '01234567G2'])->save();
 
         $this->assertSame([
+            ['code' => 'numero', 'faite' => false],
             ['code' => 'premier_bien', 'faite' => false],
             ['code' => 'piece:cni', 'faite' => true, 'etat' => 'verifiee'],
             ['code' => 'piece:rib', 'faite' => false, 'etat' => 'manquante'],

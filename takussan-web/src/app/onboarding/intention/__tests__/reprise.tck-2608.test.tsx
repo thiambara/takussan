@@ -23,7 +23,8 @@ vi.mock('@/lib/session', () => ({ getToken: async () => 'jeton' }));
 let moi: { first_name: string | null; phone?: string | null; preferences: { entry_intent?: string } } = { first_name: 'Awa', preferences: {} };
 let profils: { agency_id: number | null }[] = [];
 vi.mock('@/app/actions/auth', () => ({ getMeAction: async () => moi }));
-vi.mock('@/app/actions/profiles', () => ({ getMyProfilesAction: async () => ({ ok: true, data: { data: profils } }) }));
+let refus: { ok: false; message: string; status?: number } | null = null;
+vi.mock('@/app/actions/profiles', () => ({ getMyProfilesAction: async () => refus ?? { ok: true, data: { data: profils } } }));
 vi.mock('@/lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api')>()),
   apiFetch: async () => {
@@ -46,6 +47,7 @@ async function rendre(params: { redirect?: string; etape?: string }) {
 beforeEach(() => {
   moi = { first_name: 'Awa', preferences: {} };
   profils = [];
+  refus = null;
 });
 
 describe('TCK-2608 — la page pose la question, ou reprend un écran', () => {
@@ -102,5 +104,34 @@ describe('TCK-2608 — la page pose la question, ou reprend un écran', () => {
   it('une destination explicite l’emporte sur toute étape', async () => {
     moi = { first_name: 'Awa', preferences: { entry_intent: 'professional' } };
     await expect(rendre({ etape: 'pro', redirect: '/publish' })).rejects.toThrow('NEXT_REDIRECT /publish');
+  });
+});
+
+// TCK-3384 (P286.03) — une panne ne dit pas « compte neuf » : un membre d'agence recevait les trois portes, dont celle qui
+// lui ouvre un second espace.
+describe('TCK-3384 — profils illisibles : la question ne se pose pas', () => {
+  it.each([[{}], [{ etape: 'pro' }]])('sans réponse écrite (%j) : la destination', async (params) => {
+    refus = { ok: false, message: 'panne', status: 500 };
+    await expect(rendre(params)).rejects.toThrow('NEXT_REDIRECT /app');
+  });
+
+  it('un parcours déjà commencé (réponse `professional`, `?etape=pro`) garde son écran', async () => {
+    refus = { ok: false, message: 'panne', status: 500 };
+    moi = { first_name: 'Awa', preferences: { entry_intent: 'professional' } };
+    await rendre({ etape: 'pro' });
+    expect(screen.getByText('[orientation : pro]')).toBeInTheDocument();
+  });
+
+  it.each(['pro', 'portes'])('une autre réponse (`search`) et `?etape=%s` : la destination, l’espace existe peut-être déjà', async (etape) => {
+    refus = { ok: false, message: 'panne', status: 500 };
+    moi = { first_name: 'Awa', preferences: { entry_intent: 'search' } };
+    await expect(rendre({ etape })).rejects.toThrow('NEXT_REDIRECT /app');
+  });
+
+  it('l’écran du chercheur, qui n’ouvre aucun espace, se reprend', async () => {
+    refus = { ok: false, message: 'panne', status: 500 };
+    moi = { first_name: 'Awa', preferences: { entry_intent: 'search' } };
+    await rendre({ etape: 'chercheur' });
+    expect(screen.getByText('[orientation : chercheur]')).toBeInTheDocument();
   });
 });

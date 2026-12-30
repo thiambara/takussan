@@ -10,6 +10,7 @@ import { CarteDeLien } from '@/components/lien-public/CarteDeLien';
 import { EnTeteDeLien } from '@/components/lien-public/EnTeteDeLien';
 import { LienMort } from '@/components/lien-public/LienMort';
 import { Button } from '@/components/ui/button';
+import { usePhraseOuDelai } from '@/hooks/usePhraseOuDelai';
 import { ApiError } from '@/lib/api';
 import { lireLienDuResume, unsubscribeDigest } from '@/lib/queries/digest-unsubscribe';
 
@@ -30,8 +31,10 @@ interface DigestUnsubscribeActionProps {
  */
 export function DigestUnsubscribeAction(props: DigestUnsubscribeActionProps) {
   const t = useTranslations('search.alertPages');
+  const phraseOuDelai = usePhraseOuDelai();
   const lien = lireLienDuResume(props);
   const [etat, setEtat] = useState<'idle' | 'working' | 'done' | 'invalid' | 'error'>(lien ? 'idle' : 'invalid');
+  const [refus, setRefus] = useState<unknown>(null);
   const enTete = <EnTeteDeLien />;
 
   if (etat === 'invalid' || !lien) {
@@ -71,6 +74,7 @@ export function DigestUnsubscribeAction(props: DigestUnsubscribeActionProps) {
     } catch (err) {
       // 403 : signature fausse ou expirée ; 404 : le compte n'existe plus. Ce lien ne sert plus.
       const status = err instanceof ApiError ? err.status : 0;
+      setRefus(err);
       setEtat(status === 403 || status === 404 ? 'invalid' : 'error');
     }
   }
@@ -83,7 +87,7 @@ export function DigestUnsubscribeAction(props: DigestUnsubscribeActionProps) {
       </CarteDeLien>
       <div className="h-8" aria-hidden="true" />
       <BasDeLien>
-        {etat === 'error' ? <ErrorState message={t('error')} /> : null}
+        {etat === 'error' ? <ErrorState message={phraseOuDelai(refus, t('error'))} /> : null}
         <Button
           type="button"
           size="lg"

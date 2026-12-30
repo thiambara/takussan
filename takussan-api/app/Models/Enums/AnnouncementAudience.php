@@ -11,7 +11,7 @@ use App\Services\Announcements\AnnouncementAudienceScope;
  */
 enum AnnouncementAudience: string
 {
-    /** Compte titulaire d'un bail en cours (`Lease::ONGOING_STATUSES`). */
+    /** Compte titulaire d'une location en cours (`Lease::scopeLocationsEnCours()`). */
     case Tenants = 'tenants';
 
     /** Compte qui a une réservation ou une visite, sans borne de date. */

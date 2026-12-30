@@ -9,6 +9,8 @@ use App\Models\Property;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Storage;
 use Tests\ApiTestCase;
 use Tests\Support\RemoteDiskFake;
@@ -69,6 +71,24 @@ class DocumentShareLinkDownloadTest extends ApiTestCase
         RemoteDiskFake::install('r2-private');
     }
 
+    /**
+     * TCK-3186 (P264.06) — `HEAD` ne reçoit pas le fichier : il ne prend pas de place. Un client qui sonde avant de
+     * télécharger épuisait un lien à une place. Le plafond atteint, `HEAD` et `GET` rendent le même 410.
+     */
+    public function test_un_head_ne_prend_pas_de_place(): void
+    {
+        $link = $this->link(['max_downloads' => 1]);
+        $url = "/api/share/{$link->token}/download";
+
+        $this->call('HEAD', $url)->assertOk();
+        $this->assertSame(0, $link->refresh()->downloads_count);
+        $this->assertNull($link->last_accessed_at);
+
+        $this->get($url)->assertOk();
+        $this->assertSame(1, $link->refresh()->downloads_count);
+        $this->call('HEAD', $url)->assertStatus(410);
+    }
+
     // ─── Cas nominal ─────────────────────────────────────────────
 
     public function test_a_valid_link_streams_the_file_and_counts_the_download(): void
@@ -120,6 +140,82 @@ class DocumentShareLinkDownloadTest extends ApiTestCase
 
         // Le refus n'a pas compté comme un téléchargement.
         $this->assertSame(2, $link->refresh()->downloads_count);
+    }
+
+    /**
+     * TCK-3154 (P260.09) — un autre téléchargement prend la dernière place APRÈS que celui-ci a lu le lien :
+     * le plafond se juge à l'incrément, pas à la lecture. L'entrelacement est joué par l'événement
+     * `retrieved`, donc entre le SELECT de `validate()` et l'écriture de `recordDownload()`.
+     */
+    public function test_a_download_that_loses_the_last_slot_is_refused_and_not_counted(): void
+    {
+        $link = $this->link(['max_downloads' => 1]);
+        $this->unAutreTelechargementPasseApresLaLecture();
+
+        $this->getJson("/api/share/{$link->token}/download")
+            ->assertStatus(410)
+            ->assertJsonPath('code', 'share_link.download_limit');
+
+        $this->assertSame(1, $link->refresh()->downloads_count);
+    }
+
+    /** Le témoin : sans plafond, ou sous le plafond, deux téléchargements croisés comptent tous les deux. */
+    public function test_crossed_downloads_under_the_ceiling_are_both_served_and_counted(): void
+    {
+        foreach ([null, 2] as $plafond) {
+            $link = $this->link(['max_downloads' => $plafond]);
+            $this->unAutreTelechargementPasseApresLaLecture();
+
+            $this->getJson("/api/share/{$link->token}/download")->assertOk();
+
+            $this->assertSame(2, $link->refresh()->downloads_count);
+        }
+    }
+
+    // ─── Le fichier qui ne se lit pas (TCK-3425, P289.03) ─────────
+
+    /**
+     * La place se prenait avant d'ouvrir le fichier : perdu ou illisible, il rendait 500 et épuisait le lien
+     * d'une seule ouverture. Un fichier perdu se dit désormais par son code, et ne coûte rien.
+     */
+    public function test_a_lost_file_is_named_reported_and_takes_no_slot(): void
+    {
+        Exceptions::fake();
+        $link = $this->link(['max_downloads' => 1]);
+        $media = $link->document->currentFile();
+        $path = $media->getPathRelativeToRoot();
+        $url = "/api/share/{$link->token}/download";
+        $bytes = Storage::disk('r2-private')->get($path);
+        Storage::disk('r2-private')->delete($path);
+
+        $this->getJson($url)->assertNotFound()->assertJsonPath('code', 'document.file_missing');
+        Exceptions::assertReportedCount(1);
+        $this->call('HEAD', $url)->assertNotFound();
+        $this->assertSame(0, $link->refresh()->downloads_count);
+        $this->assertNull($link->last_accessed_at);
+
+        Storage::disk('r2-private')->put($path, $bytes);
+        $this->assertSame('contenu-du-bail', $this->get($url)->assertOk()->streamedContent());
+        $this->assertSame(1, $link->refresh()->downloads_count);
+    }
+
+    /** Une panne n'est pas une absence : l'erreur d'avant, sans place prise, et le lien sert une fois le disque revenu. */
+    public function test_a_disk_outage_takes_no_slot_and_the_link_still_works_afterwards(): void
+    {
+        $link = $this->link(['max_downloads' => 1]);
+        $url = "/api/share/{$link->token}/download";
+
+        foreach ([false, true] as $presenceLisible) {
+            RemoteDiskFake::pendantUnePanne(
+                fn () => $this->getJson($url)->assertStatus(500),
+                presenceLisible: $presenceLisible,
+            );
+            $this->assertSame(0, $link->refresh()->downloads_count);
+        }
+
+        $this->get($url)->assertOk();
+        $this->assertSame(1, $link->refresh()->downloads_count);
+        $this->get($url)->assertStatus(410);
     }
 
     public function test_a_link_already_at_its_ceiling_is_closed(): void
@@ -194,6 +290,18 @@ class DocumentShareLinkDownloadTest extends ApiTestCase
     }
 
     // ─── Helpers ─────────────────────────────────────────────────
+
+    private function unAutreTelechargementPasseApresLaLecture(): void
+    {
+        $passe = false;
+        DocumentShareLink::retrieved(function (DocumentShareLink $lu) use (&$passe): void {
+            if ($passe) {
+                return;
+            }
+            $passe = true;
+            DB::table('document_share_links')->where('id', $lu->id)->increment('downloads_count');
+        });
+    }
 
     /** @param array<string,mixed> $attributes */
     private function link(array $attributes = []): DocumentShareLink

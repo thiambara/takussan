@@ -59,7 +59,7 @@ class ConversationWriter
      * TCK-2980 (ADR-0132 § 0) — `channel` : le canal du pont par lequel le message est arrivé, posé par
      * `App\Services\Pont\PontEntrant` seul ; jamais lu d'une requête.
      *
-     * @param  array{content: string, type: string, metadata?: array<string, mixed>|null, visibility?: string|null, mentions?: list<int>|null, channel?: string}  $attributes
+     * @param  array{content: string, type: string, metadata?: array<string, mixed>|null, visibility?: string|null, mentions?: list<int>|null, last_seen_message_id?: int|null, channel?: string}  $attributes
      * @param  (Closure(Message): void)|null  $joindre  la pièce du message (note vocale, photo, PDF), rangée
      *                                                  dans la transaction, avant le pointeur du fil
      */
@@ -107,11 +107,16 @@ class ConversationWriter
                 ]);
             }
 
-            // L'auteur a lu son propre message, et le fil lui revient s'il l'avait archivé.
+            // Le fil revient à l'auteur s'il l'avait archivé, et il l'a lu : jusqu'au dernier message que son écran
+            // montrait (P252.04, TCK-3106), ou en entier quand l'appelant ne le dit pas.
+            $dernierAffiche = $attributes['last_seen_message_id'] ?? null;
             $conversation->participants()->updateExistingPivot($author->id, [
-                'last_read_at' => now(),
+                ...($dernierAffiche === null ? ['last_read_at' => now()] : []),
                 'archived_at' => null,
             ]);
+            if ($dernierAffiche !== null) {
+                LectureDuFil::avancer($conversation, $author, (int) $dernierAffiche);
+            }
 
             // Un message entrant fait reparaître le fil dans la liste des autres participants.
             // TCK-2965 — une note, chez ceux qui la lisent seulement : un client ne voit pas son fil

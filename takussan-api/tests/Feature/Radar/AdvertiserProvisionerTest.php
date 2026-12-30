@@ -12,6 +12,7 @@ use App\Models\Enums\PlatformAbility;
 use App\Models\Enums\PlatformProfileLevel;
 use App\Models\Enums\UserStatus;
 use App\Models\Profiles\AgencyAdminProfile;
+use App\Models\Profiles\OwnerProfile;
 use App\Models\RadarAdvertiser;
 use App\Models\User;
 use App\Services\Onboarding\HostIndividualOnboardingService;
@@ -181,6 +182,19 @@ class AdvertiserProvisionerTest extends TestCase
         $this->assertSame($premier['user']->id, $second['user']->id);
         $this->assertSame($premier['agency']->id, $second['agency']->id);
         $this->assertSame([$comptes, $espaces], [User::query()->count(), Agency::query()->count()]);
+    }
+
+    /** TCK-3912 (P334.06) — la publication du Radar garde sa règle : le profil de bailleur du compte rattaché se rouvre. */
+    public function test_tck3912_un_second_appel_rouvre_le_profil_de_bailleur(): void
+    {
+        $annonceur = $this->annonceur();
+        $premier = $this->provisionner($annonceur);
+        $profil = OwnerProfile::query()->where('user_id', $premier['user']->id)->where('agency_id', $premier['agency']->id)->sole();
+        $profil->forceFill(['status' => 'inactive'])->save();
+
+        $this->provisionner($annonceur->fresh());
+
+        $this->assertSame('active', $profil->fresh()->status->value);
     }
 
     public function test_un_annonceur_deja_rattache_n_est_pas_refuse_par_son_propre_numero(): void

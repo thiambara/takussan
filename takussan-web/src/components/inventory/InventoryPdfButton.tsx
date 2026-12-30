@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/context/AuthContext';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
-import { origineApi } from '@/lib/config-publique';
+import { appelDirect } from '@/lib/appel-direct';
 
 /**
  * TCK-076 — "Télécharger PDF" button. The PDF route is guarded by session
@@ -39,16 +39,15 @@ export function InventoryPdfButton({
     return null;
   }
 
-  const baseUrl = `${origineApi()}/api/inventories/${inventoryId}/pdf`;
-
   const handleClick = async () => {
     setDownloading(true);
     setErrorMessage(null);
     try {
-      const response = await fetch(baseUrl, {
+      const { url, autorisation } = appelDirect(`/api/inventories/${inventoryId}/pdf`, token);
+      const response = await fetch(url, {
         headers: {
           Accept: 'application/pdf',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...autorisation,
         },
       });
       if (!response.ok) {

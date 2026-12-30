@@ -17,9 +17,11 @@ import {
   fetchAdminAgencyMoney,
   fetchAdminAgencyRecentHistory,
 } from '@/lib/queries/super-admin';
-import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
+import { direLeChiffre, montantsLus } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { gesteDeLaRoute, type Autorisation } from '@/lib/navigation/inventaire-console';
+import { REQUETE_SOUS_MD } from '@/lib/seuils-d-ecran';
 import { DUREE_URL_SIGNEE_KYC_MS, rafraichirAvantExpiration } from '@/lib/url-signee';
 import { cn } from '@/lib/utils';
 import type {
@@ -87,7 +89,7 @@ export function OngletApercu({
   const fmt = useFormatteurs();
   // Fidélité TCK-3084 — au téléphone (`TelApercu`), « Derniers événements » est un libellé en capitales au-dessus
   // d'une carte liste de trois lignes (l'événement, puis sa date) ; « Tout l'historique » est l'onglet Historique.
-  const telephone = useMatchesMaxWidth(767);
+  const telephone = useMatchesMedia(REQUETE_SOUS_MD);
   const derniers = useQuery({
     queryKey: ['super-admin', 'agency', agency.id, 'history', 'recent'],
     queryFn: () => fetchAdminAgencyRecentHistory(agency.id),
@@ -96,7 +98,7 @@ export function OngletApercu({
     { libelle: t('biensActifs'), valeur: health?.active_properties },
     { libelle: t('enModeration'), valeur: health?.properties_in_moderation },
     { libelle: t('transactions30j'), valeur: health?.transactions_30d },
-    { libelle: t('revenu30j'), valeur: health ? fmt.montant(health.revenue_30d) : undefined },
+    { libelle: t('revenu30j'), valeur: health ? direLeChiffre(health.revenue_30d, montantsLus(health, 'revenue_30d'), fmt.montant) : undefined },
     { libelle: t('dernierPaiement'), valeur: fmt.date(health?.last_platform_payment_at) },
     { libelle: t('plaintesOuvertes'), valeur: health?.open_complaints },
   ];
@@ -115,6 +117,7 @@ export function OngletApercu({
             <EtatDeLecture
               chargement={derniers.isLoading}
               erreur={derniers.error}
+              donnee={derniers.data}
               onRetry={() => void derniers.refetch()}
               lignesDeSquelette={3}
               classeDeLigne="mx-3.5 my-2.5 h-10"
@@ -143,6 +146,7 @@ export function OngletApercu({
           <EtatDeLecture
             chargement={derniers.isLoading}
             erreur={derniers.error}
+            donnee={derniers.data}
             onRetry={() => void derniers.refetch()}
             lignesDeSquelette={3}
             classeDeLigne="mx-4 my-2 h-8"
@@ -257,6 +261,7 @@ export function OngletKyc({ agencyId, dossierId }: { readonly agencyId: number; 
     <EtatDeLecture
       chargement={kyc.isLoading}
       erreur={kyc.error}
+      donnee={kyc.data}
       onRetry={() => void kyc.refetch()}
       lignesDeSquelette={1}
       classeDeLigne="h-56 rounded-xl"
@@ -286,6 +291,7 @@ export function OngletEquipe({
   total,
   chargement,
   erreur,
+  donnee,
   onRetry,
 }: {
   readonly agency: AdminAgencyDetail;
@@ -293,6 +299,7 @@ export function OngletEquipe({
   readonly total?: number;
   readonly chargement: boolean;
   readonly erreur: unknown;
+  readonly donnee: unknown;
   readonly onRetry: () => void;
 }) {
   const t = useTranslations('superAdmin.ficheAgence.equipe');
@@ -310,6 +317,7 @@ export function OngletEquipe({
     <EtatDeLecture
       chargement={chargement}
       erreur={erreur}
+      donnee={donnee}
       onRetry={onRetry}
       lignesDeSquelette={4}
       vide={membres.length === 0}
@@ -391,6 +399,9 @@ export function OngletArgent({ agencyId }: { readonly agencyId: number }) {
   const peut = useAutorisation();
   const argent = useQuery({ queryKey: ['super-admin', 'agency', agencyId, 'money'], queryFn: () => fetchAdminAgencyMoney(agencyId) });
   const m = argent.data?.data;
+  // TCK-3246 (P268.09) — dans la devise de l'agence, chaque autre devise à la suite.
+  const montant = <K extends string>(bloc: Readonly<Record<K, string | number>>, cle: K) =>
+    direLeChiffre(Number(bloc[cle]), montantsLus({ ...bloc, currency: m?.currency }, cle), fmt.montant);
   const liens = [
     { href: '/super-admin/payments', libelle: t('liens.paiements') },
     { href: '/super-admin/payouts', libelle: t('liens.reversements') },
@@ -398,12 +409,12 @@ export function OngletArgent({ agencyId }: { readonly agencyId: number }) {
     { href: `/super-admin/integrations?agence=${agencyId}`, libelle: t('liens.integrations') },
   ].filter((l) => lienOuvert(peut, l.href));
   return (
-    <EtatDeLecture chargement={argent.isLoading} erreur={argent.error} onRetry={() => void argent.refetch()} lignesDeSquelette={1} classeDeLigne="h-24 rounded-xl">
+    <EtatDeLecture chargement={argent.isLoading} erreur={argent.error} donnee={argent.data} onRetry={() => void argent.refetch()} lignesDeSquelette={1} classeDeLigne="h-24 rounded-xl">
       {m ? (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
-            <Chiffre libelle={t('paiements30j', { count: m.payments_30d.count })} valeur={fmt.montant(Number(m.payments_30d.amount))} chargement={false} />
-            <Chiffre libelle={t('reversementsEnAttente')} valeur={fmt.montant(Number(m.payouts.pending_amount))} chargement={false} />
+            <Chiffre libelle={t('paiements30j', { count: m.payments_30d.count })} valeur={montant(m.payments_30d, 'amount')} chargement={false} />
+            <Chiffre libelle={t('reversementsEnAttente')} valeur={montant(m.payouts, 'pending_amount')} chargement={false} />
             <Chiffre libelle={t('dernierReversement')} valeur={fmt.date(m.payouts.last_paid_at)} chargement={false} />
             <Chiffre libelle={t('credits')} valeur={fmt.nombre(m.credits_balance)} chargement={false} />
           </div>
@@ -437,6 +448,7 @@ export function OngletHistorique({ agencyId }: { readonly agencyId: number }) {
     <EtatDeLecture
       chargement={frise.isLoading}
       erreur={frise.error}
+      donnee={frise.data}
       onRetry={() => void frise.refetch()}
       lignesDeSquelette={5}
       vide={(frise.data?.data ?? []).length === 0}

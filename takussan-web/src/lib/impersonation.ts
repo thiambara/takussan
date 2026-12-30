@@ -14,6 +14,8 @@
 export const IMPERSONATION_COOKIE = 'impersonation_token';
 export const IMPERSONATION_MARKER_COOKIE = 'impersonation_active';
 export const IMPERSONATION_RELAY = '/api/impersonation/proxy';
+/** TCK-3345 — le détour d'une page demandée avec le témoin mais sans le jeton (`reprise/route.ts`). */
+export const IMPERSONATION_REPRISE = '/api/impersonation/reprise';
 
 /** Ce que le navigateur reçoit au démarrage — sans jeton. */
 export type ImpersonationDemarree = {
@@ -28,6 +30,8 @@ export type ImpersonationCourante = {
   impersonator: { id: number | null; name: string | null };
   target: { id: number | null; name: string | null };
   expires_at: string;
+  /** Secondes restantes au moment de la réponse, comptées par le serveur. */
+  remaining_seconds: number;
   read_only: true;
 };
 
@@ -37,6 +41,17 @@ export function relaisImpersonationActif(): boolean {
   return document.cookie
     .split(';')
     .some((morceau) => morceau.trim().startsWith(`${IMPERSONATION_MARKER_COOKIE}=`));
+}
+
+/**
+ * TCK-3176 (P254.04, ADR-0055, amendement du 2026-12-23) — cet appel du navigateur passe-t-il par le
+ * relais ? Pendant une session, oui, **même quand la page tient un jeton** : un onglet chargé avant la
+ * session garde celui de l'opérateur en mémoire, et lirait ou écrirait en son nom sous la bannière
+ * « lecture seule ». Seule la console (`/super-admin`) garde le jeton de l'opérateur : c'est son espace.
+ */
+export function passeParLeRelais(jeton: string | null | undefined): boolean {
+  if (!relaisImpersonationActif()) return false;
+  return !jeton || !/^\/super-admin(\/|$)/.test(window.location.pathname);
 }
 
 /** Le chemin du relais pour un chemin d'API (`/api/…`), ou `null` s'il n'en est pas un. */
@@ -58,17 +73,33 @@ export function cheminReserveAuxRouteHandlers(path: string): boolean {
 type MagasinDeCookies = { get(name: string): { value: string } | undefined };
 
 /**
+ * TCK-3345 (P277.01) — une session est-elle ouverte, vue du serveur ? Le TÉMOIN suffit : le jeton est en
+ * `SameSite=Strict`, une navigation partie d'un autre site ne le porte pas. Conclure de son absence « pas de session »
+ * servait le compte de l'opérateur sous la bannière au nom de la cible.
+ */
+export function enImpersonation(magasin: MagasinDeCookies): boolean {
+  return Boolean(magasin.get(IMPERSONATION_COOKIE)?.value || magasin.get(IMPERSONATION_MARKER_COOKIE)?.value);
+}
+
+/** TCK-3345 — une session ouverte dont le jeton n'est pas arrivé : ni la cible ni l'opérateur ne peuvent être servis. */
+export function sessionSansJeton(magasin: MagasinDeCookies): boolean {
+  return enImpersonation(magasin) && !magasin.get(IMPERSONATION_COOKIE)?.value;
+}
+
+/**
  * TCK-600 (ADR-0055 §6) — le jeton d'un route handler de l'ESPACE APPLICATIF : celui de la
  * session d'impersonation s'il y en a une, sinon celui de l'utilisateur. Sans cela, un relais de
  * l'espace applicatif lirait — et ÉCRIRAIT — avec le jeton de l'opérateur pendant que la bannière
  * annonce la lecture seule. Les relais de la console lisent `auth_token`, eux, directement.
+ *
+ * TCK-3345 — session ouverte mais jeton absent : `undefined`, jamais le jeton de l'opérateur.
  */
 export function jetonEspaceApplicatif(magasin: MagasinDeCookies): string | undefined {
-  return magasin.get(IMPERSONATION_COOKIE)?.value ?? magasin.get('auth_token')?.value;
+  return magasin.get(enImpersonation(magasin) ? IMPERSONATION_COOKIE : 'auth_token')?.value;
 }
 
 /** Invariant 11 : pendant une session, le profil actif de l'opérateur n'est jamais transmis. */
 export function profilActifEspaceApplicatif(magasin: MagasinDeCookies): string | undefined {
-  if (magasin.get(IMPERSONATION_COOKIE)?.value) return undefined;
+  if (enImpersonation(magasin)) return undefined;
   return magasin.get('active_profile_id')?.value;
 }

@@ -9,17 +9,19 @@
  *
  * Les assertions portent sur ce que l'opérateur VOIT et sur ce qui PART sur le réseau.
  */
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { GardeDePageDeConsole } from '@/components/admin/super/briques';
 import { FileKyc } from '@/components/admin/super/kyc/FileKyc';
 import { KycDecisionPanel, REPLI_SUJET_TESTID } from '@/components/admin/super/kyc-queue';
+import { FournisseurDEnTete, useDeclarationDEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { cleFileKyc, type DossierKyc } from '@/lib/queries/file-kyc';
 import { queueCountQueryOptions } from '@/lib/queries/super-admin-queues';
 import { PLATFORM_ABILITIES, type PlatformAbilities } from '@/lib/platform-abilities';
 import { doublerLApi } from '@/test/api-simulee';
+import { simulerLaFenetre } from '@/test/fenetre-simulee';
 import { navigationDeTest } from '@/test/navigation-url';
 import { ApiError } from '@/lib/api';
 import { rendre } from '@/test/rendu';
@@ -277,6 +279,26 @@ describe('KYC — « Rejeter » déplie le motif (AC2)', () => {
     expect(postes('reject')[0].corps).toEqual({ reason: 'Le NINEA est celui d’une autre agence.' });
   });
 
+  it('P284.04 (TCK-3372) — la file relue en panne garde le motif, et un refus la remplace', async () => {
+    const user = userEvent.setup();
+    const { client } = monter();
+    const relire = () =>
+      act(async () => {
+        await client.refetchQueries({ type: 'active' });
+        await api.auRepos();
+      });
+    await user.click(await within(await screen.findByTestId('kyc-decision-panel')).findByRole('button', { name: 'Rejeter…' }));
+    await user.type(within(panneau()).getByRole('textbox'), 'NINEA illisible');
+
+    api.refuser('GET', '/api/admin/kyc', 503, { message: 'Erreur' });
+    await relire();
+    expect(within(panneau()).getByRole('textbox')).toHaveValue('NINEA illisible');
+
+    api.refuser('GET', '/api/admin/kyc', 403, { code: 'platform.ability_missing', message: 'Erreur' });
+    await relire();
+    expect(screen.queryByTestId('kyc-decision-panel')).toBeNull();
+  });
+
   it('changer de dossier VIDE le motif saisi — il ne part jamais avec la décision d’un autre', async () => {
     const user = userEvent.setup();
     monter();
@@ -379,6 +401,34 @@ describe('KYC — « Expirent sous 30 j » et « Prévenir l’agence » (AC5)',
   });
 });
 
+describe('KYC — « Rouvrir le dossier » (TCK-3714, P314.04)', () => {
+  it('sur un dossier vérifié : la conséquence, un motif obligatoire, puis `reopen` une fois avec le motif', async () => {
+    api.sur('POST', '/api/admin/kyc/50/reopen', { data: { ...THIES, status: 'pending' } });
+    const user = userEvent.setup();
+    monter('file=expirent');
+    await screen.findByTestId('kyc-dossier-50');
+    await user.click(within(panneau()).getByRole('button', { name: 'Rouvrir le dossier…' }));
+    const feuille = await screen.findByRole('dialog', { name: 'Rouvrir le dossier' });
+    expect(feuille).toHaveTextContent('Thiès Properties perdra sa vérification et ses reversements seront bloqués');
+    const envoyer = within(feuille).getByRole('button', { name: 'Retirer la vérification' });
+    expect(envoyer).toBeDisabled();
+
+    await user.type(within(feuille).getByRole('textbox'), 'RCCM d’une autre société');
+    await user.click(envoyer);
+    await waitFor(() => expect(postes('reopen')).toHaveLength(1));
+    expect(postes('reopen')[0]?.corps).toEqual({ reason: 'RCCM d’une autre société' });
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Rouvrir le dossier' })).toBeNull());
+  });
+
+  it('ni sur un dossier soumis, ni sur un dossier rejeté', () => {
+    for (const status of ['submitted', 'rejected', 'pending'] as const) {
+      const { unmount } = rendre(<KycDecisionPanel dossier={dossier({ status })} onDone={() => {}} />, { compte: COMPTE, gestes: SUPER });
+      expect(screen.queryByRole('button', { name: 'Rouvrir le dossier…' })).toBeNull();
+      unmount();
+    }
+  });
+});
+
 describe('KYC — les pièces dans le panneau (AC4, AC8)', () => {
   it('côte à côte : RCCM et pièce du dirigeant, par le relais du front ; aucun lien vers un nouvel onglet', async () => {
     monter();
@@ -399,6 +449,41 @@ describe('KYC — les pièces dans le panneau (AC4, AC8)', () => {
     expect(within(visionneuse).getByTestId('kyc-visionneuse-position')).toHaveTextContent('2 / 3');
     await user.click(within(visionneuse).getByRole('button', { name: 'Fermer la visionneuse' }));
     await waitFor(() => expect(screen.queryByTestId('kyc-visionneuse')).not.toBeInTheDocument());
+  });
+
+  it('P289.07 (TCK-3433) — une image qui ne se charge pas laisse place au texte, partout ; un lien renouvelé la réessaie', async () => {
+    const ILLISIBLE = "Cette pièce ne s'affiche pas.";
+    const user = userEvent.setup();
+    const { client } = monter();
+    const cote = await screen.findByTestId('kyc-cote-a-cote');
+    const vignette = screen.getByTestId('vignette-director_id');
+    const enEchec = (zone: HTMLElement) => {
+      fireEvent.error(zone.querySelector('img')!);
+      expect(zone.querySelector('img')).toBeNull();
+      expect(within(zone).getByText(ILLISIBLE)).toBeInTheDocument();
+    };
+    expect(screen.queryByText(ILLISIBLE)).not.toBeInTheDocument();
+    enEchec(cote);
+    enEchec(vignette);
+
+    // La vignette ouvre toujours la visionneuse, qui a le même repli.
+    await user.click(within(vignette).getByRole('button', { name: 'Agrandir la pièce : Pièce dirigeant' }));
+    const visionneuse = await screen.findByTestId('kyc-visionneuse');
+    expect(visionneuse.querySelector('img')).toHaveAttribute('src', RELAIS(3));
+    enEchec(visionneuse);
+
+    // La file relue rend un lien neuf : l'image est réessayée.
+    api.sur('GET', '/api/admin/kyc', ({ requete }) =>
+      requete.get('per_page') === '1'
+        ? { data: [], meta: { total: 1, current_page: 1, last_page: 1, per_page: 1 } }
+        : page([dossier({ documents: [piece(1, 'rccm'), piece(2, 'ninea'), piece(3, 'director_id', { mime_type: 'image/jpeg', signed_url: SIGNEE(30) })] })]),
+    );
+    await act(async () => {
+      await client.refetchQueries({ type: 'active' });
+      await api.auRepos();
+    });
+    for (const zone of [cote, vignette, visionneuse]) expect(zone.querySelector('img')).toHaveAttribute('src', RELAIS(30));
+    expect(screen.queryByText(ILLISIBLE)).not.toBeInTheDocument();
   });
 
   it('une pièce absente est « Manquante », et le dossier se dit incomplet', async () => {
@@ -428,6 +513,15 @@ describe('KYC — les pièces dans le panneau (AC4, AC8)', () => {
     expect(within(screen.getByTestId('vignette-director_id')).getByText('Sans échéance')).toBeInTheDocument();
   });
 
+  it('TCK-3708 — un dossier décidé dit par qui ; un dossier soumis, non', () => {
+    const reviewer = { id: 5, name: 'Moussa Fall' };
+    const { unmount } = rendre(<KycDecisionPanel dossier={dossier({ status: 'rejected', reviewed_at: ilYa(2), reviewer })} onDone={() => {}} />, { compte: COMPTE, gestes: SUPER });
+    expect(within(panneau()).getByText(/Décidé par Moussa Fall/)).toBeInTheDocument();
+    unmount();
+    rendre(<KycDecisionPanel dossier={dossier({ reviewer })} onDone={() => {}} />, { compte: COMPTE, gestes: SUPER });
+    expect(within(panneau()).queryByText(/Décidé par/)).not.toBeInTheDocument();
+  });
+
   it('un dossier vérifié dit jusqu’à quand (TCK-601)', () => {
     rendre(<KycDecisionPanel dossier={dossier({ status: 'verified', expires_at: `${dansJours(120)}T00:00:00Z` })} onDone={() => {}} />, { compte: COMPTE, gestes: SUPER });
     expect(screen.getByText(/^Vérification valable jusqu'au /)).toBeInTheDocument();
@@ -446,73 +540,95 @@ describe('KYC — les pièces dans le panneau (AC4, AC8)', () => {
   });
 });
 
-/** Lot fidélité 5 — le téléphone (`useMatchesMaxWidth(767)`). */
-function auTelephone() {
-  vi.spyOn(window, 'matchMedia').mockImplementation(
-    (query: string) =>
-      ({
-        matches: query.includes('767px'),
-        media: query,
-        onchange: null,
-        addListener: () => {},
-        removeListener: () => {},
-        addEventListener: () => {},
-        removeEventListener: () => {},
-        dispatchEvent: () => false,
-      }) as unknown as MediaQueryList,
+/** La barre du haut de la coque, lue dans ce que l'écran lui déclare. */
+function BarreDeLaCoque() {
+  const { titre, repli, actions } = useDeclarationDEnTete();
+  return (
+    <div data-testid="barre-de-la-coque">
+      <a href={repli}>{titre}</a>
+      {actions}
+    </div>
   );
 }
 
+describe('P338.01 (TCK-3926) — un dossier ouvert nomme son agence et offre un retour, police agrandie comprise', () => {
+  const ouvrir = async (largeur: number, police: number) => {
+    onTestFinished(simulerLaFenetre(largeur, { police }));
+    rendre(
+      <FournisseurDEnTete>
+        <BarreDeLaCoque />
+        <FileKyc />
+      </FournisseurDEnTete>,
+      { compte: COMPTE, gestes: SUPER, url: 'dossier=41' },
+    );
+    await within(await screen.findByTestId('kyc-decision-panel')).findByRole('button', { name: 'Vérifier…' });
+    return within(screen.getByTestId('barre-de-la-coque'));
+  };
+
+  // Sous `md` du CSS (48 rem), la barre du panneau est masquée : seule celle de la coque peut les porter.
+  it.each([
+    [700, 16],
+    [800, 20],
+    [1000, 24],
+    [1151, 24],
+  ])('%i px, police %i : la barre de la coque porte le nom, le retour et « Ouvrir la fiche »', async (largeur, police) => {
+    const barre = await ouvrir(largeur, police);
+    expect(barre.getByRole('link', { name: 'Keur Immo Mbour' })).toHaveAttribute('href', '/super-admin/kyc?');
+    expect(barre.getByRole('link', { name: 'Ouvrir la fiche' })).toHaveAttribute('href', '/super-admin/agencies/12');
+  });
+
+  it.each([
+    [768, 16],
+    [1152, 24],
+  ])('%i px, police %i : dès `md`, rien n’est déclaré, la barre du panneau suffit', async (largeur, police) => {
+    const barre = await ouvrir(largeur, police);
+    expect(barre.queryByText('Keur Immo Mbour')).toBeNull();
+    expect(within(panneau()).getByRole('button', { name: 'Retour à la file' })).toBeInTheDocument();
+  });
+});
+
 describe('KYC — au téléphone, la décision est une feuille du bas (lot fidélité 5, maquette a-3 et a-4)', () => {
   it('« Vérifier… » ouvre la feuille « Vérifier Keur Immo Mbour ? » ; rien ne part avant le verbe, une fois même cliqué deux fois', async () => {
-    auTelephone();
-    try {
-      api.sur('POST', '/api/admin/kyc/41/verify', { data: { ...KEUR, status: 'verified' } });
-      const user = userEvent.setup();
-      monter('dossier=41');
-      await user.click(await within(await screen.findByTestId('kyc-decision-panel')).findByRole('button', { name: 'Vérifier…' }));
+    onTestFinished(simulerLaFenetre(390));
+    api.sur('POST', '/api/admin/kyc/41/verify', { data: { ...KEUR, status: 'verified' } });
+    const user = userEvent.setup();
+    monter('dossier=41');
+    await user.click(await within(await screen.findByTestId('kyc-decision-panel')).findByRole('button', { name: 'Vérifier…' }));
 
-      const feuille = await screen.findByRole('dialog', { name: 'Vérifier Keur Immo Mbour ?' });
-      await waitFor(() => expect(within(feuille).getByTestId('kyc-recapitulatif')).toHaveTextContent('Keur Immo Mbour deviendra vérifiée'));
-      // La barre reste au repos derrière la feuille : elle ne se déplie pas.
-      expect(within(panneau()).getByRole('button', { name: 'Vérifier…', hidden: true })).toBeInTheDocument();
-      await api.auRepos();
-      expect(postes()).toHaveLength(0);
+    const feuille = await screen.findByRole('dialog', { name: 'Vérifier Keur Immo Mbour ?' });
+    await waitFor(() => expect(within(feuille).getByTestId('kyc-recapitulatif')).toHaveTextContent('Keur Immo Mbour deviendra vérifiée'));
+    // La barre reste au repos derrière la feuille : elle ne se déplie pas.
+    expect(within(panneau()).getByRole('button', { name: 'Vérifier…', hidden: true })).toBeInTheDocument();
+    await api.auRepos();
+    expect(postes()).toHaveLength(0);
 
-      await user.dblClick(within(feuille).getByRole('button', { name: 'Vérifier' }));
-      await api.auRepos();
-      expect(postes('verify')).toHaveLength(1);
-    } finally {
-      vi.restoreAllMocks();
-    }
+    await user.dblClick(within(feuille).getByRole('button', { name: 'Vérifier' }));
+    await api.auRepos();
+    expect(postes('verify')).toHaveLength(1);
   });
 
   it('« Rejeter… » ouvre la feuille « Rejeter le KYC » ; le motif reste obligatoire ; « Annuler » la ferme sans rien envoyer', async () => {
-    auTelephone();
-    try {
-      api.sur('POST', '/api/admin/kyc/41/reject', { data: { ...KEUR, status: 'rejected' } });
-      const user = userEvent.setup();
-      monter('dossier=41');
-      await user.click(await within(await screen.findByTestId('kyc-decision-panel')).findByRole('button', { name: 'Rejeter…' }));
+    onTestFinished(simulerLaFenetre(390));
+    api.sur('POST', '/api/admin/kyc/41/reject', { data: { ...KEUR, status: 'rejected' } });
+    const user = userEvent.setup();
+    monter('dossier=41');
+    await user.click(await within(await screen.findByTestId('kyc-decision-panel')).findByRole('button', { name: 'Rejeter…' }));
 
-      let feuille = await screen.findByRole('dialog', { name: 'Rejeter le KYC' });
-      await user.click(within(feuille).getByRole('button', { name: 'Envoyer le rejet' }));
-      expect(within(feuille).getByRole('alert')).toHaveTextContent('Un rejet demande un motif d’au moins 5 caractères.');
-      await user.click(within(feuille).getByRole('button', { name: 'Annuler' }));
-      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Rejeter le KYC' })).toBeNull());
-      await api.auRepos();
-      expect(postes()).toHaveLength(0);
+    let feuille = await screen.findByRole('dialog', { name: 'Rejeter le KYC' });
+    await user.click(within(feuille).getByRole('button', { name: 'Envoyer le rejet' }));
+    expect(within(feuille).getByRole('alert')).toHaveTextContent('Un rejet demande un motif d’au moins 5 caractères.');
+    await user.click(within(feuille).getByRole('button', { name: 'Annuler' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Rejeter le KYC' })).toBeNull());
+    await api.auRepos();
+    expect(postes()).toHaveLength(0);
 
-      await user.click(within(panneau()).getByRole('button', { name: 'Rejeter…' }));
-      feuille = await screen.findByRole('dialog', { name: 'Rejeter le KYC' });
-      await user.click(within(feuille).getByRole('button', { name: 'NINEA incohérent' }));
-      await user.click(within(feuille).getByRole('button', { name: 'Envoyer le rejet' }));
-      await api.auRepos();
-      expect(postes('reject')).toHaveLength(1);
-      expect(postes('reject')[0].corps).toEqual({ reason: 'NINEA incohérent' });
-    } finally {
-      vi.restoreAllMocks();
-    }
+    await user.click(within(panneau()).getByRole('button', { name: 'Rejeter…' }));
+    feuille = await screen.findByRole('dialog', { name: 'Rejeter le KYC' });
+    await user.click(within(feuille).getByRole('button', { name: 'NINEA incohérent' }));
+    await user.click(within(feuille).getByRole('button', { name: 'Envoyer le rejet' }));
+    await api.auRepos();
+    expect(postes('reject')).toHaveLength(1);
+    expect(postes('reject')[0].corps).toEqual({ reason: 'NINEA incohérent' });
   });
 });
 
@@ -531,6 +647,17 @@ describe('KYC — téléphone et `?dossier=` (AC3, AC7)', () => {
     expect(await screen.findByTestId('kyc-dossier-introuvable')).toHaveTextContent('Ce dossier est introuvable.');
     expect(screen.queryByTestId('kyc-decision-panel')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Vérifier…' })).not.toBeInTheDocument();
+  });
+
+  it('P269.11 (TCK-3285) — `?dossier=<id>` en panne : l’échec et « Réessayer », jamais « introuvable », même file vide', async () => {
+    api.sur('GET', '/api/admin/kyc', page([]));
+    api.refuser('GET', '/api/admin/kyc/99', 500, { message: 'panne' });
+    monter('dossier=99');
+    const reessayer = await screen.findByRole('button', { name: 'Réessayer' });
+    expect(screen.queryByTestId('kyc-dossier-introuvable')).not.toBeInTheDocument();
+    api.sur('GET', '/api/admin/kyc/99', { data: dossier({ id: 99, subject: { id: 20, type: 'Agency', name: 'Saly Location', slug: 'saly' } }) });
+    await userEvent.setup().click(reessayer);
+    await waitFor(() => expect(within(panneau()).getAllByText('Saly Location').length).toBeGreaterThan(0));
   });
 
   it('`?dossier=<id>` en cours de lecture : un squelette, pas le premier dossier de la file', async () => {

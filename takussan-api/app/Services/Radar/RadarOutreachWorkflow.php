@@ -219,7 +219,7 @@ final class RadarOutreachWorkflow
 
     /**
      * TCK-2395 (I-1, I-5, ADR-0081) — tant qu'une réponse reçue par l'API (`provider_message`) de cet annonceur, sur
-     * n'importe lequel de ses messages, n'est pas tranchée (ni confirmée, ni son message pourvu d'une issue) — un « Stop
+     * n'importe lequel de ses messages, n'est pas tranchée ({@see RadarConsent::scopeUnsettled()}) — un « Stop
      * svp », une question —, rien ne part vers lui : ni préparation, ni envoi par l'API, ni « J'ai envoyé ». Une
      * opposition probable vaut pour l'annonceur, pas pour une annonce. Jugée sous le verrou de l'annonceur par les
      * appelants qui écrivent (409 `radar.outreach.reply_pending`) ; le canal manuel pur, sans réponse reçue, reste libre.
@@ -238,8 +238,7 @@ final class RadarOutreachWorkflow
         return RadarConsent::query()
             ->where('radar_advertiser_id', $advertiser->id)
             ->where('proof', RadarConsentProof::ProviderMessage->value)
-            ->whereNull('confirmed_at')
-            ->whereIn('radar_outreach_id', RadarOutreach::query()->where('radar_advertiser_id', $advertiser->id)->whereNull('outcome')->select('id'))
+            ->unsettled()
             ->exists();
     }
 

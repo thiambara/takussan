@@ -141,6 +141,8 @@ class AlertRuleTest extends TestCase
             'super_admin_impersonation_stopped' => 'securite',
             'super_admin_agency_suspended' => 'securite',
             'super_admin_agency_reinstated' => 'securite',
+            'super_admin_agency_reopened' => 'securite',
+            'super_admin_agency_admin_named' => 'securite',
             'super_admin_user_blocked' => 'securite',
             'super_admin_user_reactivated' => 'securite',
             'super_admin_user_erasure_requested' => 'securite',
@@ -174,5 +176,64 @@ class AlertRuleTest extends TestCase
             array_values(array_filter(AlertableEvents::keys(), [AlertableEvents::class, 'isState'])),
         );
         $this->assertFalse(AlertableEvents::has('super_admin_alert_acknowledged'));
+    }
+
+    /** TCK-3448 (P292.05) — une règle sur un événement sorti du catalogue se dit, et son test est refusé ; elle se coupe, se répare et se supprime. */
+    public function test_une_regle_sur_un_evenement_retire_se_dit_et_ne_se_teste_plus(): void
+    {
+        Queue::fake();
+        $this->actingAsRole('super_admin');
+        $attributs = ['channels_json' => ['email'], 'recipients_json' => ['emails' => ['ops@example.test']], 'is_active' => true];
+        $retiree = AlertRule::create(['event' => 'ops_ancien_evenement'] + $attributs);
+        $connue = AlertRule::create(['event' => 'ops_queue_stalled'] + $attributs);
+
+        $regles = collect($this->getJson('/api/admin/alert-rules')->assertOk()->json('data'))->keyBy('id');
+        $this->assertFalse($regles[$retiree->id]['event_known']);
+        $this->assertTrue($regles[$retiree->id]['is_active'], 'aucune règle ne se modifie d\'office');
+        $this->assertTrue($regles[$connue->id]['event_known']);
+
+        $this->postJson("/api/admin/alert-rules/{$retiree->id}/test")
+            ->assertUnprocessable()
+            ->assertJsonPath('code', 'alert_rule.event_unknown')
+            ->assertJsonPath('message', __('errors.alert_rule.event_unknown'));
+        Queue::assertNothingPushed();
+        $this->postJson("/api/admin/alert-rules/{$connue->id}/test")->assertOk();
+        Queue::assertPushed(SendAdminAlert::class, 1);
+
+        $this->patchJson("/api/admin/alert-rules/{$retiree->id}", ['is_active' => false])
+            ->assertOk()->assertJsonPath('data.is_active', false)->assertJsonPath('data.event_known', false);
+        $this->patchJson("/api/admin/alert-rules/{$retiree->id}", ['event' => 'ops_health_degraded'])
+            ->assertOk()->assertJsonPath('data.event_known', true);
+        $this->postJson("/api/admin/alert-rules/{$retiree->id}/test")->assertOk();
+
+        $autre = AlertRule::create(['event' => 'ops_ancien_evenement'] + $attributs);
+        $this->deleteJson("/api/admin/alert-rules/{$autre->id}")->assertNoContent();
+    }
+
+    /** P330.04 — le journal dit combien d'adresses et de webhooks sont entrés et sortis, et n'en écrit aucun. */
+    public function test_le_journal_compte_les_destinataires_changes_sans_les_nommer(): void
+    {
+        Queue::fake();
+        $this->actingAsRole('super_admin');
+        $rule = AlertRule::create([
+            'event' => 'ops_queue_stalled',
+            'channels_json' => ['email', 'slack'],
+            'recipients_json' => ['emails' => ['ops@example.test', 'astreinte@example.test'], 'webhooks' => ['https://hooks.slack.com/services/un']],
+            'is_active' => true,
+        ]);
+
+        $this->patchJson("/api/admin/alert-rules/{$rule->id}", ['recipients' => [
+            'emails' => ['ops@example.test', 'nuit@example.test', 'jour@example.test'],
+            'webhooks' => [],
+        ]])->assertOk();
+
+        $trace = Activity::query()->where('event', 'super_admin_alert_rule_updated')->sole();
+        $this->assertEquals([
+            'event' => 'ops_queue_stalled', 'action' => 'updated',
+            'emails_added' => 2, 'emails_removed' => 1, 'webhooks_added' => 0, 'webhooks_removed' => 1,
+        ], $trace->properties->all());
+        $ligne = (string) json_encode($trace->getAttributes());
+        $this->assertStringNotContainsString('example.test', $ligne);
+        $this->assertStringNotContainsString('hooks.slack.com', $ligne);
     }
 }

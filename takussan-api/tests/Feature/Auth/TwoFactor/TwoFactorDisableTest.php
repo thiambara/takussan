@@ -4,6 +4,7 @@ namespace Tests\Feature\Auth\TwoFactor;
 
 use App\Domain\Alerts\AlertableEvents;
 use App\Models\Agency;
+use App\Models\Profiles\AgentProfile;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
@@ -92,6 +93,46 @@ class TwoFactorDisableTest extends TestCase
             ->where('subject_id', $user->id)
             ->where('causer_id', $user->id)
             ->exists());
+    }
+
+    /**
+     * TCK-3677 (P317.05) — le compte dit d'avance ce que `disable` refusera, par la même règle : l'écran
+     * n'offre plus un geste toujours refusé.
+     *
+     * @return array<string, array{0: string, 1: bool, 2: bool}>
+     */
+    public static function obligations(): array
+    {
+        return [
+            'super-admin' => ['super_admin', false, true],
+            'admin d agence' => ['agency_admin', false, true],
+            'agent d une agence qui l impose' => ['agent', true, true],
+            'agent libre' => ['agent', false, false],
+            'client' => ['customer', false, false],
+        ];
+    }
+
+    #[DataProvider('obligations')]
+    public function test_le_compte_dit_si_la_2fa_lui_est_imposee(string $role, bool $imposeeParLAgence, bool $attendu): void
+    {
+        $contexte = $role === 'agent'
+            ? ['agency' => Agency::factory()->create(['settings' => ['require_team_two_factor' => $imposeeParLAgence]])]
+            : [];
+        $this->actingAsRole($role, $contexte);
+
+        $this->getJson('/api/auth/me')->assertOk()->assertJsonPath('two_factor_mandatory', $attendu);
+    }
+
+    public function test_la_liste_des_membres_ne_dit_pas_l_obligation_d_un_collegue(): void
+    {
+        $agency = Agency::factory()->create();
+        $admin = $this->actingAsRole('agency_admin', ['agency' => $agency]);
+        $collegue = AgentProfile::factory()->create(['agency_id' => $agency->id])->user_id;
+
+        $membres = collect($this->getJson("/api/agencies/{$agency->id}/members")->assertOk()->json('data'))->keyBy('id');
+
+        $this->assertArrayHasKey('two_factor_mandatory', $membres[$admin->id]);
+        $this->assertArrayNotHasKey('two_factor_mandatory', $membres[$collegue]);
     }
 
     public function test_l_evenement_est_alertable(): void

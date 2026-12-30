@@ -12,15 +12,19 @@ import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { buttonVariants } from '@/components/ui/button';
 import { useAuth } from '@/context/AuthContext';
 import { PIPELINE_QUERY_KEY } from '@/hooks/pipelineKeys';
+import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useMinuteCourante } from '@/hooks/useMinuteCourante';
 import { useVueDansLUrl } from '@/hooks/useVueDansLUrl';
 import { ETAPES_VIVANTES, type EtapeVivante, JOURS_DES_SORTIES, type LecteurDuPipeline, type PorteeDuPipeline, lirePipeline, porteeEnUrl, totalDUneEtape } from '@/lib/crm/pipeline';
 import { initiales } from '@/lib/fiche-publique';
+import { marquerUneEcriture } from '@/lib/marque-d-ecriture';
 import { fetchAgencyAgents } from '@/lib/queries/agent-crm';
 import { type CanalDeContactClient, useEnregistrerContactClient } from '@/lib/queries/customer-gestures';
 import { updateTask } from '@/lib/queries/pipeline';
+import { relecturesDUneTache } from '@/lib/queries/relectures-des-taches';
 import { jourADakar } from '@/lib/visites/par-le-temps';
 import { cn } from '@/lib/utils';
+import { estProfilPerdu } from '@/lib/profil-perdu';
 import type { CustomerPipelineStage } from '@/types/customer';
 import type { PipelineCustomerCard } from '@/types/pipeline';
 
@@ -42,7 +46,8 @@ export interface PageDuPipelineProps {
   /** Le nom du lecteur (initiales de « Moi »). */
   readonly moi: string;
   readonly agence: { readonly id: number; readonly nom: string | null } | null;
-  readonly crmTags: readonly CrmTagOption[];
+  /** Les étiquettes de l'agence ; `null` : elles n'ont pas pu être lues (TCK-3392). */
+  readonly crmTags: readonly CrmTagOption[] | null;
 }
 
 /**
@@ -59,6 +64,7 @@ export interface PageDuPipelineProps {
 export function PageDuPipeline({ lecteur, moi, agence, crmTags }: PageDuPipelineProps) {
   const t = useTranslations('crm.pipeline');
   const tPage = useTranslations('dashboard.pages.customers');
+  const messageErreur = useMessageErreurApi();
   const { token } = useAuth();
   const queryClient = useQueryClient();
   const { params, remplacer } = useVueDansLUrl();
@@ -136,7 +142,7 @@ export function PageDuPipeline({ lecteur, moi, agence, crmTags }: PageDuPipeline
 
   const plusTardSur = (x: PipelineCustomerCard) =>
     plusTard.mutate(x, {
-      onError: (err) => dire(err.status === 409 ? t('suggestion.ecartee') : t('errors.moveFailed')),
+      onError: (err) => !estProfilPerdu(err) && dire(err.status === 409 ? t('suggestion.ecartee') : messageErreur(err, t('errors.moveFailed'))),
     });
 
   const etapeSuivante = (x: PipelineCustomerCard) => {
@@ -153,9 +159,10 @@ export function PageDuPipeline({ lecteur, moi, agence, crmTags }: PageDuPipeline
     const demain = new Date(Date.parse(`${jourADakar(maintenant)}T09:00:00Z`) + 86_400_000).toISOString();
     try {
       await updateTask(token, x.next_action.id, { due_at: demain });
-      void queryClient.invalidateQueries({ queryKey: PIPELINE_QUERY_KEY.root() });
-    } catch {
-      dire(t('errors.moveFailed'));
+      marquerUneEcriture();
+      for (const queryKey of [PIPELINE_QUERY_KEY.root(), ...relecturesDUneTache(x.id)]) void queryClient.invalidateQueries({ queryKey });
+    } catch (err) {
+      dire(messageErreur(err, t('errors.moveFailed')));
     }
   };
 

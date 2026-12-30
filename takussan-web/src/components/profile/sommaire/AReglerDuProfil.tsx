@@ -12,6 +12,7 @@ const ICONE: Readonly<Record<IdARegler, LucideIcon>> = {
   'double-authentification': ShieldCheck,
   // TCK-2864 — l'encart des pièces porte le bouclier de la maquette (`ABailleurMobile`).
   pieces: ShieldCheck,
+  'pieces-du-prestataire': ShieldCheck,
   rib: Landmark,
   fiche: BadgeCheck,
 };

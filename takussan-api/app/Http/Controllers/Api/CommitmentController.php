@@ -21,6 +21,7 @@ use App\Models\Message;
 use App\Models\User;
 use App\Policies\CommitmentPolicy;
 use App\Rules\PersonnelDeLAgence;
+use App\Services\Messaging\AvisDEngagement;
 use App\Services\Messaging\ConversationAccess;
 use App\Services\Messaging\EquipeDuFil;
 use App\Services\Messaging\EvenementsDuFil;
@@ -145,7 +146,7 @@ class CommitmentController extends Controller
         return $this->json(['data' => $this->projection($engagement, $request->user(), $request)]);
     }
 
-    public function cancel(CancelCommitmentRequest $request, Commitment $commitment, EvenementsDuFil $evenements): JsonResponse
+    public function cancel(CancelCommitmentRequest $request, Commitment $commitment, EvenementsDuFil $evenements, AvisDEngagement $avis): JsonResponse
     {
         $acteur = $request->user();
 
@@ -166,6 +167,7 @@ class CommitmentController extends Controller
 
             return $engagement;
         });
+        $avis->annule($engagement, $acteur);
 
         return $this->json(['data' => $this->projection($engagement, $acteur, $request)]);
     }
@@ -176,13 +178,14 @@ class CommitmentController extends Controller
      * signal (`Commitment::booted`) ; un report APRÈS l'échéance garde le retard dans l'historique
      * (`overdue_at`, posé s'il est vide). Un titre seul n'écrit aucun événement.
      */
-    public function update(UpdateCommitmentRequest $request, Commitment $commitment, EvenementsDuFil $evenements): JsonResponse
+    public function update(UpdateCommitmentRequest $request, Commitment $commitment, EvenementsDuFil $evenements, AvisDEngagement $avis): JsonResponse
     {
         $donnees = $request->validatedAvecInstants();
         $echeance = $donnees['due_at'] ?? null;
         abort_code_if($echeance !== null && ! $echeance->isFuture(), 422, 'commitment.due_in_past');
 
-        $engagement = DB::transaction(function () use ($commitment, $donnees, $echeance, $evenements): Commitment {
+        $reporte = false;
+        $engagement = DB::transaction(function () use ($commitment, $donnees, $echeance, $evenements, &$reporte): Commitment {
             $engagement = Commitment::query()->whereKey($commitment->id)->lockForUpdate()->firstOrFail();
             abort_code_unless($engagement->status === CommitmentStatus::Open, 422, 'commitment.invalid_state');
 
@@ -206,6 +209,9 @@ class CommitmentController extends Controller
 
             return $engagement;
         });
+        if ($reporte) {
+            $avis->reporte($engagement, $request->user());
+        }
 
         return $this->json(['data' => $this->projection($engagement, $request->user(), $request)]);
     }

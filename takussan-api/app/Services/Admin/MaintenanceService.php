@@ -2,21 +2,78 @@
 
 namespace App\Services\Admin;
 
+use App\Exceptions\ApiError;
+use App\Http\Middleware\MaintenanceMode;
 use App\Http\Resources\Bases\BaseResource;
 use App\Models\MaintenanceWindow;
 use App\Models\User;
+use App\Services\Auth\PhoneLoginService;
+use Carbon\CarbonInterface;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 
 class MaintenanceService
 {
     private const CACHE_KEY = 'maintenance.status';
 
+    /** TCK-218 — la durée des copies du statut, dans le cache comme dans `max-age`. */
+    private const CACHE_SECONDS = 60;
+
     /**
-     * @return array<string,mixed>
+     * TCK-3458 (P294.10) — le cache garde la fenêtre et ses dates ; ce qu'on en dit se calcule à `$now`. Gardé tout
+     * fait, le verdict restait celui d'avant le début ou la fin de la fenêtre pendant une minute.
+     *
+     * @return array{active: bool, show_banner: bool, window: array<string,mixed>|null, generated_at: ?string}
      */
-    public function status(): array
+    public function status(?CarbonInterface $now = null): array
     {
-        return Cache::remember(self::CACHE_KEY, now()->addSeconds(60), fn () => $this->computeStatus());
+        $now ??= now();
+        $window = $this->cachedWindow();
+        if ($window !== null && Carbon::parse($window['ends_at']) <= $now) {
+            $window = null;
+        }
+
+        return [
+            'active' => $window !== null && Carbon::parse($window['starts_at']) <= $now,
+            'show_banner' => $window !== null && $this->bannerFrom($window) <= $now,
+            'window' => $window,
+            'generated_at' => BaseResource::instantOnWire($now),
+        ];
+    }
+
+    /** Les secondes pendant lesquelles un statut lu à `$now` reste juste, {@see self::CACHE_SECONDS} au plus. */
+    public function statusMaxAge(CarbonInterface $now): int
+    {
+        $window = $this->cachedWindow();
+        if ($window === null) {
+            return self::CACHE_SECONDS;
+        }
+
+        $maxAge = self::CACHE_SECONDS;
+        foreach ([$this->bannerFrom($window), Carbon::parse($window['starts_at']), Carbon::parse($window['ends_at'])] as $change) {
+            if ($change > $now) {
+                $maxAge = min($maxAge, (int) $now->diffInSeconds($change));
+            }
+        }
+
+        return $maxAge;
+    }
+
+    /** @return array<string,mixed>|null */
+    private function cachedWindow(): ?array
+    {
+        // Rangée dans un tableau : `Cache::remember` ne garde pas un `null`, et l'absence de fenêtre est le cas courant.
+        return Cache::remember(self::CACHE_KEY, now()->addSeconds(self::CACHE_SECONDS), function (): array {
+            $window = $this->activeOrScheduledWindow();
+
+            return ['window' => $window ? $this->payload($window) : null];
+        })['window'];
+    }
+
+    /** @param  array<string,mixed>  $window */
+    private function bannerFrom(array $window): CarbonInterface
+    {
+        return Carbon::parse($window['starts_at'])->subMinutes($window['banner_lead_minutes']);
     }
 
     /**
@@ -138,16 +195,50 @@ class MaintenanceService
      * P98.09 (TCK-1174) — la connexion et `GET /auth/me` échappent à la fenêtre : l'opérateur qui
      * doit la lever se connecte, et la console, qui lit `/auth/me` avant de se rendre, se charge
      * (TCK-218 : un super-admin garde l'accès en `down`). Le reste d'`api/auth/*` reste bloqué.
+     *
+     * P276.01 (TCK-3312) — le step-up aussi : lever la fenêtre exige un second facteur de moins de 10 minutes. Ce que
+     * la console appelle hors d'`api/admin` est relevé par `console-pendant-une-maintenance.test.ts` (front), qui lit
+     * cette liste.
+     *
+     * P294.07 (TCK-3498) — se déconnecter aussi : refusé, le geste laissait vivre un jeton que la personne croyait
+     * fermé, puisque le front efface son cookie dans tous les cas.
      */
-    private const AUTH_EXEMPT = ['POST api/auth/login', 'GET api/auth/me'];
+    private const AUTH_EXEMPT = ['POST api/auth/login', 'GET api/auth/me', 'POST api/auth/two-factor/step-up', 'POST api/auth/logout'];
 
+    /** P294.07 — fermer une de ses autres sessions (un appareil perdu) : cette route exacte, pas sa famille. */
+    private const SESSION_REVOCATION = '#^DELETE api/auth/sessions/[0-9]{1,18}$#D';
+
+    /**
+     * P294.08 (TCK-3526, ADR-0147, points 5 et 6) — en lecture seule, et seulement là : l'entrée d'un compte existant, par
+     * téléphone et par le second facteur d'un compte social (un numéro sans compte n'en ouvre pas,
+     * {@see PhoneLoginService::authenticate()}), puis les lectures faites en `POST`.
+     */
+    private const READ_ONLY_OPEN = [
+        'POST api/auth/phone/request-code',
+        'POST api/auth/phone/verify-code',
+        'POST api/auth/oauth/2fa',
+        'POST api/broadcasting/auth',
+    ];
+
+    /** P294.08 — ouvrir un document partagé : cette route exacte, pas son téléchargement, qui se compte. */
+    private const SHARED_DOCUMENT = '#^POST api/share/[^/]+$#D';
+
+    /** Les appels des fournisseurs : un paiement confirmé, un message remis. Aucun n'est une écriture d'utilisateur. */
+    private const WEBHOOKS = 'api/webhooks/';
+
+    /**
+     * P276.05 (TCK-3320) — en lecture seule, un webhook se traite comme d'ordinaire : le locataire a payé, refuser la
+     * nouvelle ne ferait que la perdre. En arrêt complet il est refusé, mais après son écriture au journal
+     * ({@see MaintenanceMode}).
+     */
     public function shouldBlock(string $method, string $path): bool
     {
         if ($path === 'api/maintenance/status' || str_starts_with($path, 'api/admin')) {
             return false;
         }
 
-        if (in_array(strtoupper($method).' '.$path, self::AUTH_EXEMPT, true)) {
+        $route = strtoupper($method).' '.$path;
+        if (in_array($route, self::AUTH_EXEMPT, true) || preg_match(self::SESSION_REVOCATION, $route) === 1) {
             return false;
         }
 
@@ -160,29 +251,17 @@ class MaintenanceService
             return true;
         }
 
-        return $window->mode === 'read_only' && in_array($method, ['POST', 'PUT', 'PATCH', 'DELETE'], true);
+        return $window->mode === 'read_only'
+            && in_array($method, ['POST', 'PUT', 'PATCH', 'DELETE'], true)
+            && ! str_starts_with($path, self::WEBHOOKS)
+            && ! in_array($route, self::READ_ONLY_OPEN, true)
+            && preg_match(self::SHARED_DOCUMENT, $route) !== 1;
     }
 
-    /**
-     * @return array<string,mixed>
-     */
-    private function computeStatus(): array
+    /** Le refus d'une fenêtre, le même pour un utilisateur et pour un fournisseur. */
+    public function refusal(): ApiError
     {
-        $window = $this->activeOrScheduledWindow();
-        if (! $window) {
-            return ['active' => false, 'show_banner' => false, 'window' => null, 'generated_at' => BaseResource::instantOnWire(now())];
-        }
-
-        $now = now();
-        $active = $window->starts_at <= $now && $window->ends_at > $now;
-        $showBanner = $active || ($window->starts_at->copy()->subMinutes($window->banner_lead_minutes) <= $now && $window->ends_at > $now);
-
-        return [
-            'active' => $active,
-            'show_banner' => $showBanner,
-            'window' => $this->payload($window),
-            'generated_at' => BaseResource::instantOnWire($now),
-        ];
+        return (new ApiError(503, 'maintenance.in_progress'))->with(['maintenance' => $this->status()]);
     }
 
     private function activeWindow(): ?MaintenanceWindow

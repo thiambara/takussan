@@ -134,6 +134,17 @@ class PrivateMediaAccess
     }
 
     /**
+     * TCK-3270 — l'original est-il sur son disque ? Un disque qui ne répond pas LÈVE : ce n'est pas une
+     * absence.
+     */
+    public function fichierPresent(Media $media): bool
+    {
+        [$disk, $path] = $this->file($media, null);
+
+        return $disk->fileExists($path);
+    }
+
+    /**
      * TCK-2770 — le flux de l'original, pour qui l'écrit ailleurs (l'archive du coffre). Par le disque
      * et le chemin RELATIF, comme les trois formes ci-dessus : jamais `getPath()`. Le flux est à fermer
      * par l'appelant.

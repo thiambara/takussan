@@ -181,8 +181,20 @@ class InventoryOnsiteSignatureTest extends TestCase
         };
 
         $this->sendCode($this->agent)->assertStatus(422)
-            ->assertJsonPath('code', 'inventory_signature.tenant_without_phone');
+            ->assertJsonPath('code', $cas === 'fiche sans compte' ? 'inventory_signature.tenant_without_account' : 'inventory_signature.tenant_without_phone');
         Notification::assertNothingSent();
+    }
+
+    /** P357.03 — sans compte, « il signe depuis son compte » est impossible : le refus dit d'inviter le locataire. */
+    public function test_un_locataire_sans_compte_est_a_inviter(): void
+    {
+        $this->tenant->forceFill(['user_id' => null])->save();
+
+        foreach ([$this->sendCode($this->agent), $this->sign($this->agent, '123456')] as $refus) {
+            $refus->assertStatus(422)
+                ->assertJsonPath('code', 'inventory_signature.tenant_without_account')
+                ->assertJsonPath('message', __('errors.inventory_signature.tenant_without_account'));
+        }
     }
 
     /** @return array<string, array{string}> */
@@ -258,6 +270,47 @@ class InventoryOnsiteSignatureTest extends TestCase
         $this->sign($this->agent, $this->lastCode())->assertOk()->assertJsonPath('data.tenant_signature_method', 'onsite_otp');
     }
 
+    /** TCK-3638 (P308.05) — cinq refus francs ne coûtent rien : le sixième code part. */
+    public function test_des_envois_refuses_par_le_fournisseur_n_epuisent_pas_la_borne_horaire(): void
+    {
+        config()->set('sms.rate_limit.per_user_per_hour', 5);
+        Notification::swap(new ChannelManager($this->app));
+        $this->mock(SmsRouterDriver::class, function ($mock) {
+            $refus = array_fill(0, 5, [self::TENANT_PHONE => SmsResult::failed(self::TENANT_PHONE, 'orange', 'http_400')]);
+            $mock->shouldReceive('send')->times(6)->andReturn(...[...$refus, [self::TENANT_PHONE => SmsResult::sent(self::TENANT_PHONE, 'orange', 'or-6')]]);
+        });
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->sendCode($this->agent)->assertStatus(503)->assertJsonPath('code', 'inventory_signature.sms_not_sent');
+            $this->travel(1)->minutes(); // le limiteur de la route, par minute
+        }
+        $this->sendCode($this->agent)->assertStatus(202);
+    }
+
+    /** TCK-3638 — cinq échecs ambigus comptent : le sixième est refusé avec son délai réel, sans appel au fournisseur. */
+    public function test_la_borne_horaire_atteinte_se_dit_avec_son_delai(): void
+    {
+        $this->freezeSecond(); // le délai rendu se compare à la seconde
+        config()->set('sms.rate_limit.per_user_per_hour', 5);
+        Notification::swap(new ChannelManager($this->app));
+        $this->mock(SmsRouterDriver::class, fn ($mock) => $mock->shouldReceive('send')->times(6)
+            ->andReturn([self::TENANT_PHONE => SmsResult::failed(self::TENANT_PHONE, 'orange', 'timeout', ambiguous: true)]));
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->sendCode($this->agent)->assertStatus(202);
+            $this->travel(2)->minutes();
+        }
+        $this->sendCode($this->agent)->assertStatus(429)
+            ->assertJsonPath('code', 'inventory_signature.sms_limit_reached')
+            ->assertJsonPath('params.minutes', 50)
+            ->assertJsonPath('retry_after', 3000)
+            ->assertHeader('Retry-After', '3000');
+
+        // Le refus n'a posé aucun délai de renvoi : l'heure passée, le code part aussitôt.
+        $this->travel(3001)->seconds();
+        $this->sendCode($this->agent)->assertStatus(202);
+    }
+
     public function test_un_renvoi_avant_soixante_secondes_rend_429(): void
     {
         $this->sendCode($this->agent)->assertStatus(202);
@@ -273,7 +326,7 @@ class InventoryOnsiteSignatureTest extends TestCase
     public function test_ac3_un_collaborateur_du_bien_qui_n_est_pas_du_personnel_recoit_403(string $role): void
     {
         $collaborator = User::factory()->create();
-        $this->property->collaborators()->create(['user_id' => $collaborator->id, 'role' => $role, 'accepted_at' => now()]);
+        $this->property->collaborators()->create(['user_id' => $collaborator->id, 'role' => $role]);
 
         $this->sendCode($collaborator)->assertForbidden();
         Notification::assertNothingSent();

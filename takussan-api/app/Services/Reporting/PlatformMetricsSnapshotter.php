@@ -11,8 +11,10 @@ use App\Models\Lease;
 use App\Models\PlatformMetricDaily;
 use App\Models\Property;
 use App\Models\User;
+use App\Services\Billing\PlatformCommission;
 use App\Services\Billing\PlatformPayoutService;
 use App\Services\Dashboard\CollectedPayments;
+use App\Services\Payments\AmountsByCurrency;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 
@@ -35,9 +37,13 @@ class PlatformMetricsSnapshotter
     public function __construct(private readonly PlatformReportingService $reporting) {}
 
     /**
-     * Encaissé et frais plateforme sur `[from, to]`, en deux requêtes (loyers, réservations).
+     * Encaissé et frais plateforme sur `[from, to]`, loyers, réservations, pénalités réglées et factures
+     * payées en ligne à la plateforme.
      *
-     * @return array{gmv: float, fees: float}
+     * P268.06 — `gmv` et `fees` sont dans la devise de la plateforme ({@see Currency::default()}, celle des
+     * instantanés et des abonnements) ; chaque autre suit dans `other_currencies`, absent sans autre devise.
+     *
+     * @return array{gmv: float, fees: float, other_currencies?: list<array{currency: string, gmv: float, fees: float}>}
      */
     public function flowsBetween(?CarbonInterface $from, CarbonInterface $to): array
     {
@@ -46,18 +52,20 @@ class PlatformMetricsSnapshotter
             ->when($from !== null, fn ($q) => $q->where('lease_payments.paid_at', '>=', $from))
             ->where('lease_payments.paid_at', '<=', $to)
             ->toBase()
-            ->selectRaw("COALESCE(SUM({$leaseNet}), 0) AS gmv, "
-                ."COALESCE(SUM(({$leaseNet}) * COALESCE(lease_payments.platform_fee_pct_at_payment, 0) / 100), 0) AS fees")
-            ->first();
+            ->selectRaw("lease_payments.currency, COALESCE(SUM({$leaseNet}), 0) AS gmv, "
+                .'COALESCE(SUM('.PlatformCommission::capSql("({$leaseNet}) * COALESCE(lease_payments.platform_fee_pct_at_payment, 0) / 100", 'lease_payments').'), 0) AS fees')
+            ->groupBy('lease_payments.currency')
+            ->get();
 
         $net = CollectedPayments::BOOKING_NET_SQL;
         $booking = CollectedPayments::bookingIncome()
             ->when($from !== null, fn ($q) => $q->where('booking_payments.paid_at', '>=', $from))
             ->where('booking_payments.paid_at', '<=', $to)
             ->toBase()
-            ->selectRaw("COALESCE(SUM({$net}), 0) AS gmv, "
-                ."COALESCE(SUM(({$net}) * COALESCE(booking_payments.platform_fee_pct_at_payment, 0) / 100), 0) AS fees")
-            ->first();
+            ->selectRaw("booking_payments.currency, COALESCE(SUM({$net}), 0) AS gmv, "
+                .'COALESCE(SUM('.PlatformCommission::capSql("({$net}) * COALESCE(booking_payments.platform_fee_pct_at_payment, 0) / 100", 'booking_payments').'), 0) AS fees')
+            ->groupBy('booking_payments.currency')
+            ->get();
 
         // P206.02 (ADR-0057, amendement du 2026-10-24, points 1 et 2) — la pénalité réglée, second
         // agrégat daté par `late_fee_paid_at` ; ses frais ne portent que sur la part réglée par le
@@ -66,21 +74,52 @@ class PlatformMetricsSnapshotter
             ->when($from !== null, fn ($q) => $q->where('lease_payments.late_fee_paid_at', '>=', $from))
             ->where('lease_payments.late_fee_paid_at', '<=', $to)
             ->get();
-        $settledByPlatform = app(PlatformPayoutService::class)->platformSettledLateFees($lateFees);
-        $lateFeeGmv = 0.0;
-        $lateFeeFees = 0.0;
+        $feesOnLateFees = app(PlatformPayoutService::class)->platformFeesOnLateFees($lateFees);
+        $flows = AmountsByCurrency::fromRows($lease->concat($booking), ['gmv' => 'gmv', 'fees' => 'fees']);
         foreach ($lateFees as $payment) {
-            $lateFeeGmv += max(0.0, (float) $payment->late_fee_amount - (float) ($payment->late_fee_refund_amount ?? 0));
-            $byPlatform = $settledByPlatform[(int) $payment->id] ?? 0.0;
-            if ($byPlatform > 0) {
-                $lateFeeFees += Currency::roundAmount($byPlatform * (float) ($payment->platform_fee_pct_at_payment ?? 0) / 100, $payment->currency);
-            }
+            $code = $payment->currency instanceof Currency ? $payment->currency->value : (string) $payment->currency;
+            $flows[$code] ??= ['gmv' => 0.0, 'fees' => 0.0];
+            $flows[$code]['gmv'] += max(0.0, (float) $payment->late_fee_amount - (float) ($payment->late_fee_refund_amount ?? 0));
+            $flows[$code]['fees'] += $feesOnLateFees[(int) $payment->id] ?? 0.0;
         }
 
+        // TCK-4099 (ADR-0057, amendement du 2026-12-27) — les factures d'agence payées en ligne à la plateforme.
+        foreach (app(PlatformPayoutService::class)->platformSettledInvoiceFlows($from, $to) as $invoice) {
+            $flows[$invoice['currency']] ??= ['gmv' => 0.0, 'fees' => 0.0];
+            $flows[$invoice['currency']]['gmv'] += $invoice['gmv'];
+            $flows[$invoice['currency']]['fees'] += $invoice['fees'];
+        }
+
+        $platform = Currency::default()->value;
+
         return [
-            'gmv' => round((float) $lease->gmv + (float) $booking->gmv + $lateFeeGmv, 2),
-            'fees' => round((float) $lease->fees + (float) $booking->fees + $lateFeeFees, 2),
+            'gmv' => AmountsByCurrency::of($flows, $platform, 'gmv'),
+            'fees' => AmountsByCurrency::of($flows, $platform, 'fees'),
+            ...AmountsByCurrency::others($flows, $platform, ['gmv', 'fees']),
         ];
+    }
+
+    /**
+     * P268.06 — un des deux flux dans les autres devises, avec sa valeur de la période d'avant, en chaînes
+     * décimales ; à étaler, vide sans autre devise.
+     *
+     * @param  array{other_currencies?: list<array<string, string|float>>}  $flows
+     * @param  array{other_currencies?: list<array<string, string|float>>}  $previous
+     * @return array{}|array{other_currencies: list<array{currency: string, value: string, previous: string}>}
+     */
+    private static function otherFlows(string $key, array $flows, array $previous): array
+    {
+        $others = AmountsByCurrency::merge(
+            ['value', 'previous'],
+            AmountsByCurrency::only($flows, [$key => 'value']),
+            AmountsByCurrency::only($previous, [$key => 'previous']),
+        );
+
+        return $others === [] ? [] : ['other_currencies' => array_map(fn (array $other): array => [
+            'currency' => $other['currency'],
+            'value' => MonthlyFigures::amount($other['value']),
+            'previous' => MonthlyFigures::amount($other['previous']),
+        ], $others['other_currencies'])];
     }
 
     /**
@@ -88,10 +127,14 @@ class PlatformMetricsSnapshotter
      * les flux payés datés jusqu'à maintenant. verif-595 m4 — la tuile comptait aussi les paiements sans
      * `paid_at`, que l'instantané ne compte pas : la tendance affichait un écart sans aucun mouvement
      * (ADR-0057 : une seule règle pour la tuile et sa tendance).
+     *
+     * @return array{collected_total: float, other_currencies?: list<array<string, string|float>>}
      */
-    public function collectedTotal(): float
+    public function collectedTotal(): array
     {
-        return $this->flowsBetween(null, now())['gmv'];
+        $flows = $this->flowsBetween(null, now());
+
+        return ['collected_total' => $flows['gmv'], ...AmountsByCurrency::only($flows, ['gmv' => 'collected_total'])];
     }
 
     /** Frais ÷ GMV, à 4 décimales ; `null` sans GMV (un taux sur zéro n'est pas zéro). */
@@ -124,8 +167,9 @@ class PlatformMetricsSnapshotter
             // de ce ticket : les lignes antérieures comptent `status = published` seul.
             'properties_published' => Property::query()->public()->count(),
             'properties_pending_review' => Property::query()->where('status', PropertyStatus::PendingReview)->count(),
-            // P162.02 (TCK-1714) — préavis compris : la série change à compter de ce ticket.
-            'leases_active' => Lease::query()->whereIn('status', Lease::ONGOING_STATUSES)->count(),
+            // P162.02 (TCK-1714) — préavis compris ; TCK-3788 (P326.10) — les locations seules,
+            // une vente n'est pas un bail actif. La série change à compter de chacun des deux, sans rattrapage.
+            'leases_active' => Lease::query()->locationsEnCours()->count(),
         ];
     }
 
@@ -160,7 +204,7 @@ class PlatformMetricsSnapshotter
         return [
             'period' => $from->format('Y-m'),
             'figures' => [
-                ['key' => 'collected', 'value' => $amount($flows['gmv']), 'previous' => $amount($previousFlows['gmv'])],
+                ['key' => 'collected', 'value' => $amount($flows['gmv']), 'previous' => $amount($previousFlows['gmv']), ...self::otherFlows('gmv', $flows, $previousFlows)],
                 [
                     'key' => 'mrr',
                     'value' => $amount($stocks['mrr_amount']),
@@ -172,6 +216,7 @@ class PlatformMetricsSnapshotter
                     'value' => $amount($flows['fees']),
                     'previous' => $amount($previousFlows['fees']),
                     'take_rate' => self::takeRate($flows['gmv'], $flows['fees']),
+                    ...self::otherFlows('fees', $flows, $previousFlows),
                 ],
                 [
                     'key' => 'agencies',

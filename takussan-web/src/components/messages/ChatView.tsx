@@ -1,12 +1,10 @@
 'use client';
 
+import { AvisDAgenceSuspendue } from '@/components/agency/AvisDAgenceSuspendue';
 import { Fragment, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { QueryClientContext } from '@tanstack/react-query';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useForm, useWatch } from 'react-hook-form';
-import type { ZodType } from 'zod';
-import { useResolveurValidation } from '@/hooks/useApiForm';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { AtSign, BellOff, Building2, CheckCheck, Lock, Settings, Users } from 'lucide-react';
 import {
@@ -21,12 +19,15 @@ import {
 import { sujetDuFil } from '@/lib/queries/conversations-cles';
 import { useIntervalleDeRelecture, usePresenceDuSujet } from '@/lib/temps-reel/hooks';
 import { useEcritureDuSujet } from '@/lib/temps-reel/ecriture';
+import { AccesPerdu, useAccesPerdu } from './AccesPerdu';
 import { useFilEnDirect } from './useFilEnDirect';
 import { messageErreurApi } from '@/lib/api';
 import { isAgencyAdmin, isAgent } from '@/lib/roles';
 import { typeDuProfilActif } from '@/lib/navigation/personas';
-import { useMatchesMaxWidth, useMatchesMedia } from '@/hooks/useMatchesMedia';
-import { ApercuDeLaPiece, BoutonDePieceJointe, usePieceEnAttente } from './composeur/PieceJointeDuComposeur';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
+import { REQUETE_DES_XL, REQUETE_SOUS_LG } from '@/lib/seuils-d-ecran';
+import { apresEnvoi, useBrouillonDuFil, useBrouillonsParFil, type BrouillonsParFil } from './composeur/brouillonsParFil';
+import { ApercuDeLaPiece, BoutonDePieceJointe, useGestesDeLaPiece } from './composeur/PieceJointeDuComposeur';
 import { ReponsesRapides, insererLaReponse } from './composeur/ReponsesRapides';
 // TCK-2968 — la note d'équipe et les @mentions dans le composeur et dans le fil.
 import { LigneDesLecteurs, ListeDesMentions } from './composeur/ComposeurDEquipe';
@@ -48,7 +49,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorState } from '@/components/feedback';
 import { formatDateTime } from '@/lib/format';
-import { sendMessageSchema, type SendMessageFormValues } from '@/lib/schemas/message';
+import { useTraducteurValidation } from '@/hooks/useTraducteurValidation';
+import { sendMessageSchema } from '@/lib/schemas/message';
+import { traduireMessageValidation } from '@/lib/schemas/messages';
 import { cn } from '@/lib/utils';
 import { SystemMessageBubble } from './SystemMessageBubble';
 // TCK-2962 — les cartes, les événements repliés et la carte relue quand son objet bouge.
@@ -71,6 +74,7 @@ import { participantsDuPont } from './pont/pont';
 import { VoiceNoteRecorder } from './VoiceNoteRecorder';
 import { urlDeLaPiece, type RelirePiece } from './PieceJointeDuFil';
 import { LecteurDeNoteVocale } from './NoteVocale';
+import { ancreDuReleve, dernierLuAuServeur } from '@/lib/messages/ancreDuReleve';
 import { groupMessagesByDay } from '@/lib/messages/groupByDay';
 import type { Locale } from '@/i18n/config';
 import type { Message } from '@/types/message';
@@ -80,7 +84,7 @@ import { usePoserDansLeFil } from './poser/PoserDansLeFil';
 // transcription sous la note vocale. Rien n'est monté, et aucune requête ne part, si `copilote` n'est pas vrai.
 import { copiloteDuFil, coupureDeLaFonction, deciderLaSuggestion, demanderUnBrouillon, etatDuCopiloteQueryKey, lireEtatDuCopilote } from '@/lib/queries/copilote';
 // TCK-2978 — le brouillon dans le composeur, les promesses sous les messages.
-import { BrouillonDuComposeur, type AttenteDuBrouillon, type BrouillonRecu } from './copilote/BrouillonDuComposeur';
+import { BrouillonDuComposeur } from './copilote/BrouillonDuComposeur';
 import { DemandeDesPromesses, PromessesDuMessage } from './copilote/PromessesDuMessage';
 import { Sparkles } from 'lucide-react';
 import { CeQueVousAvezManque } from './copilote/CeQueVousAvezManque';
@@ -112,6 +116,11 @@ interface ChatViewProps {
    */
   readonly onBack?: () => void;
   /**
+   * P252.06 (TCK-3108) — quitter un fil auquel on n'a plus accès. Donné par la page au bureau aussi, où `onBack`
+   * n'existe pas (il mettrait un bouton dans l'en-tête) ; à défaut, `onBack`.
+   */
+  readonly onQuitter?: () => void;
+  /**
    * TCK-2632 — la colonne de contexte du bureau (page seulement) : le bouton de l'en-tête qui la
    * replie, et la largeur du fil, plus étroite quand elle est ouverte (maquette : 620 / 760).
    */
@@ -133,6 +142,11 @@ interface ChatViewProps {
     readonly lectureSeule: ReactNode;
     readonly onDossier: () => void;
   };
+  /**
+   * TCK-3795 (P331.01) — les brouillons par conversation, tenus par l'hôte (`useBrouillonsParFil`) : le retour à la
+   * liste démonte ce composant. Sans eux, il tient les siens.
+   */
+  readonly brouillons?: BrouillonsParFil;
 }
 
 /**
@@ -143,6 +157,22 @@ interface ChatViewProps {
 export const RELECTURE_DE_LA_COCHE_MS = 15_000;
 
 /**
+ * P252.06 (TCK-3108) — le fil, ou l'état qui le remplace quand le lecteur n'en est plus participant. Deux
+ * composants : `FilOuvert` est démonté, et avec lui ses requêtes, ses abonnements et sa saisie.
+ */
+export function ChatView({ onQuitter, brouillons, ...props }: ChatViewProps) {
+  const { conversationId, onBack } = props;
+  const lesSiens = useBrouillonsParFil();
+  return useAccesPerdu(conversationId) ? (
+    <AccesPerdu conversationId={conversationId} onQuitter={onQuitter ?? onBack} />
+  ) : (
+    // TCK-3795 — une clé par fil : un envoi en cours garde les suites de SON fil (cache compris), et rien de ce qui
+    // est local (erreur, mention ouverte, note vocale) ne passe au suivant. Ce qui se retrouve vit dans `brouillons`.
+    <FilOuvert key={conversationId} {...props} brouillons={brouillons ?? lesSiens} />
+  );
+}
+
+/**
  * Realtime strategy: `useMessagesInfinite` loads 30 newest messages on mount
  * and pages older history on « Charger les messages précédents » (TCK-2861 — un bouton, plus le
  * défilement infini : on remonte un fil à son rythme); `useNewMessagesPolling`
@@ -150,10 +180,11 @@ export const RELECTURE_DE_LA_COCHE_MS = 15_000;
  * so polling never re-downloads loaded history. Polling pauses while the tab
  * is hidden (visibility listener below). See TCK-045 / pagination plan.
  */
-export function ChatView({ conversationId, variant = 'page', onBack, contexte, onPlusDActions, gestes, salle }: ChatViewProps) {
+function FilOuvert({ conversationId, variant = 'page', onBack, contexte, onPlusDActions, gestes, salle, brouillons }: Omit<ChatViewProps, 'onQuitter' | 'brouillons'> & { readonly brouillons: BrouillonsParFil }) {
   const isWidget = variant === 'widget';
   const t = useTranslations('messaging');
   const tRacine = useTranslations();
+  const tValidation = useTraducteurValidation();
   const tWidget = useTranslations('messaging.widget');
   const locale = useLocale() as Locale;
   const { user, activeProfileId } = useAuth();
@@ -200,8 +231,12 @@ export function ChatView({ conversationId, variant = 'page', onBack, contexte, o
     return max;
   }, [messages]);
 
-  useNewMessagesPolling(conversationId, anchorId, { enabled: isVisible });
-  useMarkConversationRead(conversationId, anchorId, { enabled: isVisible });
+  // P252.01 (TCK-3104) — le relevé a son ancre à lui, qui n'avance que par une lecture du serveur ; `anchorId`, le
+  // plus récent à l'écran, sert à la coche et au défilement.
+  const ancreLue = ancreDuReleve(infiniteData);
+  useNewMessagesPolling(conversationId, ancreLue, { enabled: isVisible });
+  // P252.04 (TCK-3106) — lu jusqu'au dernier message AFFICHÉ, pas jusqu'à mon envoi, qu'un autre peut précéder.
+  useMarkConversationRead(conversationId, dernierLuAuServeur(infiniteData), { enabled: isVisible });
 
   /**
    * TCK-2860 (AC5) — mon dernier message attend-il sa coche « Lu » ? Seulement s'il est le plus
@@ -227,36 +262,22 @@ export function ChatView({ conversationId, variant = 'page', onBack, contexte, o
   }, [cocheEnAttente, isVisible, refetch, intervalleDeLaCoche]);
 
   // TCK-2955 (ADR-0129 § 2) — le fil en direct : ses signaux relisent ce qu'ils disent changé.
-  useFilEnDirect({ conversationId, sansAncre: anchorId == null, cocheEnAttente });
+  useFilEnDirect({ conversationId, sansAncre: ancreLue == null, cocheEnAttente });
   // TCK-2962 — un `event` ou une `card` neuf (signal ou relecture périodique) relit les pages chargées :
   // les cartes plus haut prennent la projection et les gestes neufs de leur objet.
   useCartesEnDirect(conversationId, messages);
 
   const sendMessage = useSendMessage(conversationId);
   const sendAttachment = useSendAttachment(conversationId);
-  const pieceJointe = usePieceEnAttente();
-  const telephone = useMatchesMaxWidth(1023);
+  const [brouillon, ecrireLeBrouillon] = useBrouillonDuFil(brouillons, conversationId);
+  const { piece, preparation, texte: contenu, attente: attenteDuBrouillon, recu: brouillonRecu } = brouillon;
+  const pieceJointe = useGestesDeLaPiece(ecrireLeBrouillon);
+  const telephone = useMatchesMedia(REQUETE_SOUS_LG);
   /**
    * TCK-2748 (AC2) — dès `xl`, un groupe a sa colonne « Infos du groupe » (rendue par la page) : la
    * sous-ligne de l'en-tête la rouvre au lieu d'ouvrir la feuille, qui reste la voie sous `xl`.
    */
-  const colonneDuBureau = useMatchesMedia('(min-width: 80rem)') && contexte !== undefined;
-
-  // Le cast reproduit celui que portait `zodResolver` ici même : `sendMessageSchema` a des
-  // champs à `.default()`, donc son `z.input` diffère de son `z.output` et ne s'unifie pas avec
-  // `SendMessageFormValues`. Il porte sur l'ARGUMENT, jamais sur le paramètre de type — sans quoi le
-  // résolveur retomberait sur `FieldValues` et `useForm` refuserait le branchement.
-  const resolver = useResolveurValidation<SendMessageFormValues>(
-    sendMessageSchema as unknown as ZodType<SendMessageFormValues>,
-  );
-  const form = useForm<SendMessageFormValues>({
-    // `useResolveurValidation`, PAS `zodResolver` nu : les schémas de `src/lib/schemas/` portent
-    // une clé (`validation.…`) et non un libellé. Ce fichier montait `zodResolver` directement et
-    // rendait donc la clé brute à l'utilisateur — l'inventaire du lot J l'avait manqué alors même
-    // qu'il cherchait `zodResolver` (TCK-292, lot L).
-    resolver,
-    defaultValues: { content: '' },
-  });
+  const colonneDuBureau = useMatchesMedia(REQUETE_DES_XL) && contexte !== undefined;
 
   const conversation = conversationData?.data;
   const isGroup = conversation?.type === 'group';
@@ -287,25 +308,23 @@ export function ChatView({ conversationId, variant = 'page', onBack, contexte, o
   const fenetre = copilote && ouverture?.fil === conversationId && ouverture.fenetre.premierNonLuId !== null ? ouverture.fenetre : null;
   const [demanderOuvert, setDemanderOuvert] = useState(false);
   /**
-   * TCK-2978 (ADR-0131 § 5) — le brouillon : la demande en cours et le brouillon reçu, LIÉS au fil. Il est mis dans
+   * TCK-2978 (ADR-0131 § 5) — le brouillon : la demande en cours et le brouillon reçu (`brouillonsParFil`). Il est mis dans
    * le champ, jamais envoyé : seul « Envoyer » publie, puis la suggestion est décidée (`accepted` tel quel,
    * `edited` retouché) ; « Jeter le brouillon » la rejette.
    */
-  const [brouillonDuFil, setBrouillonDuFil] = useState<{ readonly fil: number; readonly attente: AttenteDuBrouillon | null; readonly recu: BrouillonRecu | null }>({
-    fil: conversationId,
-    attente: null,
-    recu: null,
-  });
-  if (brouillonDuFil.fil !== conversationId) setBrouillonDuFil({ fil: conversationId, attente: null, recu: null });
-  const attenteDuBrouillon = brouillonDuFil.fil === conversationId ? brouillonDuFil.attente : null;
-  const brouillonRecu = brouillonDuFil.fil === conversationId ? brouillonDuFil.recu : null;
   const { token: jeton } = useAuth();
   const contexteDAppel = { token: jeton, locale };
   const relireLeCopilote = () => void clientDeRequetes?.invalidateQueries({ queryKey: etatDuCopiloteQueryKey(conversationId, user?.id) });
   function demanderLeBrouillon(ton: 'court' | 'normal') {
     const connu = lireEtatDuCopilote(clientDeRequetes?.getQueryData(etatDuCopiloteQueryKey(conversationId, user?.id)));
-    setBrouillonDuFil((b) => ({ ...b, fil: conversationId, attente: { n: (b.attente?.n ?? 0) + 1, avant: brouillonRecu?.suggestionId ?? connu.brouillon.suggestionId } }));
-    void demanderUnBrouillon(conversationId, ton, contexteDAppel).then(relireLeCopilote, relireLeCopilote);
+    const n = (attenteDuBrouillon?.n ?? 0) + 1;
+    ecrireLeBrouillon({ attente: { n, avant: brouillonRecu?.suggestionId ?? connu.brouillon.suggestionId, repondueA: null } });
+    const repondre = () => {
+      const repondueA = Date.now();
+      ecrireLeBrouillon((b) => (b.attente?.n === n ? { attente: { ...b.attente, repondueA } } : {}));
+      relireLeCopilote();
+    };
+    void demanderUnBrouillon(conversationId, ton, contexteDAppel).then(repondre, repondre);
   }
   const heureDuMessage = (id: number): string | null => {
     const m = messages.find((x) => x.id === id);
@@ -352,19 +371,15 @@ export function ChatView({ conversationId, variant = 'page', onBack, contexte, o
   const duPersonnel = typeActif !== null ? typeActif === 'agent' || typeActif === 'agency_admin' : isAgent(roles) || isAgencyAdmin(roles);
   /**
    * TCK-2968 (ADR-0128 § 6) — la destination du composeur : « Fil » (tous les participants) ou « Équipe » (la
-   * note, que seul le personnel lit). Elle est LIÉE au fil (`fil`) : `ChatView` survit au changement de fil
-   * (cf. plus bas), et la destination « Équipe » ne passe jamais d'un fil à l'autre. Elle revient à « Fil »
+   * note, que seul le personnel lit). Elle vit dans le brouillon du fil : elle ne passe jamais d'un fil à l'autre, et une
+   * note retrouvée reste une note (TCK-3795) ; sans texte, elle revient à « Fil ». Elle y revient aussi
    * après chaque envoi réussi (`onSubmit`) ; un échec la garde, pour que le nouvel essai reste une note.
    * L'interrupteur n'existe que pour qui écrit des notes ici, selon l'API (`can_write_team_note` du contexte,
    * `lecteursDuFil`) : jamais pour un client, jamais dans le widget flottant.
    */
   const { data: contexteData } = useConversationContext(conversationId, { enabled: !isWidget });
   const lecteurs = lecteursDuFil(conversation, contexteData?.data, user?.id);
-  const [destination, setDestination] = useState<{ readonly fil: number; readonly equipe: boolean }>({ fil: conversationId, equipe: false });
-  // Un autre fil : la destination repart de « Fil » (ajustée pendant le rendu, patron « valeur précédente ») —
-  // revenir au fil d'avant ne la rend pas « Équipe ».
-  if (destination.fil !== conversationId) setDestination({ fil: conversationId, equipe: false });
-  const equipe = !isWidget && lecteurs.equipeLit && destination.fil === conversationId && destination.equipe;
+  const equipe = !isWidget && lecteurs.equipeLit && brouillon.equipe;
   const format = useFormatter();
   const invisiblePour = lecteurs.autres.length > 0 ? format.list(lecteurs.autres.map((p) => p.nom.split(' ')[0] ?? p.nom), { type: 'conjunction' }) : null;
   /** TCK-2968 — les noms des participants, par compte : une mention se lit en nom, jamais en identifiant. */
@@ -383,9 +398,6 @@ export function ChatView({ conversationId, variant = 'page', onBack, contexte, o
    */
   const [mention, setMention] = useState<{ readonly debut: number; readonly fragment: string } | null>(null);
   const [mentionActive, setMentionActive] = useState(0);
-  const [choisies, setChoisies] = useState<{ readonly fil: number; readonly liste: readonly Personne[] }>({ fil: conversationId, liste: [] });
-  if (choisies.fil !== conversationId) setChoisies({ fil: conversationId, liste: [] });
-  const choisiesDuFil = choisies.fil === conversationId ? choisies.liste : [];
   const candidats = mention && !isWidget ? filtrerLesMentionnables(mentionnables(lecteurs, equipe), mention.fragment) : [];
   const idListeDesMentions = `mentions-${conversationId}`;
   const champRef = useRef<HTMLTextAreaElement | null>(null);
@@ -395,23 +407,13 @@ export function ChatView({ conversationId, variant = 'page', onBack, contexte, o
   const poser = usePoserDansLeFil({ conversationId, actif: !isWidget && reponsesRapides });
   // TCK-2632 — le micro cède la place à l'envoi dès qu'il y a quelque chose à envoyer (maquette) ;
   // pendant une note vocale, le champ et le trombone s'effacent devant elle.
-  const contenu = useWatch({ control: form.control, name: 'content' }) ?? '';
-  const aEnvoyer = contenu.trim().length > 0 || pieceJointe.piece !== null || pieceJointe.preparation;
+  const aEnvoyer = contenu.trim().length > 0 || piece !== null || preparation;
   const [noteEnCours, setNoteEnCours] = useState(false);
 
-  // Reset the per-conversation scroll bookkeeping whenever the open
-  // conversation changes — otherwise the dashboard's persistent ChatView
-  // would carry the previous conversation's `hasScrolledOnLoadRef = true`
-  // and skip the auto-scroll-to-bottom for every subsequent conversation.
   const hasScrolledOnLoadRef = useRef(false);
   const lastIncomingIdRef = useRef<number | null>(null);
   /** TCK-2632 — la personne est-elle en bas du fil ? (cf. l'observateur de taille plus bas) */
   const colleEnBasRef = useRef(true);
-  useEffect(() => {
-    hasScrolledOnLoadRef.current = false;
-    lastIncomingIdRef.current = null;
-    colleEnBasRef.current = true;
-  }, [conversationId]);
 
   // Auto-scroll when the newest message id changes (incoming via polling or
   // sent locally) — but only if the user is already near the bottom, so we
@@ -431,8 +433,8 @@ export function ChatView({ conversationId, variant = 'page', onBack, contexte, o
 
   // Initial-load scroll: when the first batch of messages is painted, wait
   // for the layout pass (rAF) so `scrollHeight` reflects every bubble
-  // (including images / attachments) before jumping to the bottom. The ref
-  // is reset on `conversationId` change above so this fires per-conversation.
+  // (including images / attachments) before jumping to the bottom. Once per
+  // conversation: `ChatView` keys this component by thread.
   useEffect(() => {
     if (hasScrolledOnLoadRef.current) return;
     if (isLoading || messages.length === 0) return;
@@ -507,32 +509,40 @@ export function ChatView({ conversationId, variant = 'page', onBack, contexte, o
     ? chronologieDeLaSalle(messages, maintenant)
     : replierLesEvenements(groupMessagesByDay(messages));
 
-  async function onSubmit(values: SendMessageFormValues) {
+  async function envoyerLeTexte() {
+    const valide = sendMessageSchema.safeParse({ content: contenu });
+    if (!valide.success) {
+      // Un champ vide n'a rien à envoyer ; un texte trop long le dit au lieu de ne pas partir sans un mot.
+      if (contenu.trim()) ecrireLeBrouillon({ refus: traduireMessageValidation(valide.error.issues[0]?.message, tValidation) ?? null });
+      return;
+    }
+    const { content } = valide.data;
     // TCK-2968 — les mentions encore écrites, et la destination telle que l'interrupteur la montre.
-    const mentions = mentionsDuTexte(values.content, choisiesDuFil);
+    const mentions = mentionsDuTexte(content, brouillon.choisies);
+    ecrireLeBrouillon({ envoiEnCours: true, refus: null });
     try {
       await sendMessage.mutateAsync({
-        content: values.content,
+        content,
         ...(equipe ? { visibility: 'team' as const } : {}),
         ...(mentions.length > 0 ? { mentions } : {}),
       });
       // TCK-2978 — un brouillon envoyé : `accepted` tel quel, `edited` avec le texte envoyé s'il a été retouché.
-      if (brouillonRecu && !equipe) {
-        const tel = values.content === brouillonRecu.texte;
+      const duCopilote = brouillonRecu && !equipe ? brouillonRecu : null;
+      if (duCopilote) {
+        const tel = content === duCopilote.texte;
         void deciderLaSuggestion(
-          tel ? { suggestionId: brouillonRecu.suggestionId, decision: 'accepted' } : { suggestionId: brouillonRecu.suggestionId, decision: 'edited', final: { texte: values.content } },
+          tel ? { suggestionId: duCopilote.suggestionId, decision: 'accepted' } : { suggestionId: duCopilote.suggestionId, decision: 'edited', final: { texte: content } },
           contexteDAppel,
         ).then(relireLeCopilote, relireLeCopilote);
-        setBrouillonDuFil({ fil: conversationId, attente: null, recu: null });
       }
-      form.reset({ content: '' });
-      // TCK-2968 — après CHAQUE envoi, la destination revient à « Fil » : aucune note ne part ensuite à
-      // l'insu de son auteur.
-      setDestination({ fil: conversationId, equipe: false });
-      setChoisies({ fil: conversationId, liste: [] });
+      // TCK-2968 — un envoi qui vide le champ ramène la destination à « Fil » : aucun message ne devient ensuite une
+      // note à l'insu de son auteur. TCK-3918 — ce qui a été tapé pendant l'envoi reste, avec sa destination.
+      const vider = apresEnvoi(content);
+      ecrireLeBrouillon((b) => ({ ...vider(b), ...(duCopilote ? { attente: null, recu: null } : {}) }));
       setMention(null);
-    } catch {
-      // L'échec s'affiche sous le champ (`erreurDEnvoi`) ; la destination ne change pas.
+    } catch (err) {
+      // La saisie et la destination ne changent pas ; l'échec s'affiche au-dessus du champ, dans ce fil seulement.
+      ecrireLeBrouillon({ envoiEnCours: false, refus: messageErreurApi(err, tRacine, t('composer.envoiEchoue')) });
     }
   }
 
@@ -546,11 +556,10 @@ export function ChatView({ conversationId, variant = 'page', onBack, contexte, o
   function choisirLaMention(p: Personne) {
     if (!mention) return;
     const champ = champRef.current;
-    const texte = form.getValues('content') ?? '';
+    const texte = contenu;
     const curseur = champ?.selectionStart ?? texte.length;
     const r = insererLaMention(texte, mention.debut, Math.max(curseur, mention.debut + 1 + mention.fragment.length), p.nom);
-    form.setValue('content', r.texte, { shouldDirty: true });
-    setChoisies({ fil: conversationId, liste: [...choisiesDuFil.filter((x) => x.id !== p.id), p] });
+    ecrireLeBrouillon((b) => ({ texte: r.texte, choisies: [...b.choisies.filter((x) => x.id !== p.id), p] }));
     setMention(null);
     requestAnimationFrame(() => {
       champ?.focus();
@@ -561,12 +570,12 @@ export function ChatView({ conversationId, variant = 'page', onBack, contexte, o
   /** TCK-2968 — le bouton `@` du mode « Équipe » : pose `@` au curseur et ouvre la liste. */
   function ouvrirLesMentions() {
     const champ = champRef.current;
-    const texte = form.getValues('content') ?? '';
+    const texte = contenu;
     const curseur = champ?.selectionStart ?? texte.length;
     const avant = texte.slice(0, curseur);
     const pose = avant.length > 0 && !/\s$/.test(avant) ? ' @' : '@';
     const position = curseur + pose.length;
-    form.setValue('content', avant + pose + texte.slice(curseur), { shouldDirty: true });
+    ecrireLeBrouillon({ texte: avant + pose + texte.slice(curseur) });
     setMention({ debut: position - 1, fragment: '' });
     setMentionActive(0);
     requestAnimationFrame(() => {
@@ -575,37 +584,32 @@ export function ChatView({ conversationId, variant = 'page', onBack, contexte, o
     });
   }
 
-  const erreurDEnvoi = sendMessage.error ? messageErreurApi(sendMessage.error, tRacine, t('composer.envoiEchoue')) : null;
-  const { ref: refDuChamp, ...champDuContenu } = form.register('content', {
-    onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-      // TCK-2968 (ADR-0129 § 2) — écrire une NOTE n'émet pas « en train d'écrire » : le message éphémère
-      // part sur le canal de présence du fil, que les clients écoutent aussi.
-      if (!equipe) ecriture.signalerFrappe();
-      suivreLaMention(e.target);
-    },
-  });
+  function saisir(champ: HTMLTextAreaElement) {
+    // TCK-2968 (ADR-0129 § 2) — écrire une NOTE n'émet pas « en train d'écrire » : le message éphémère
+    // part sur le canal de présence du fil, que les clients écoutent aussi.
+    if (!equipe) ecriture.signalerFrappe();
+    ecrireLeBrouillon({ texte: champ.value });
+    suivreLaMention(champ);
+  }
 
   // TCK-2632 — une pièce choisie part avec le prochain envoi, le texte du champ en légende
   // (facultative : le schéma du texte seul, qui exige un contenu, ne s'applique pas).
   async function envoyerLaPiece() {
-    const piece = pieceJointe.piece;
-    if (!piece || sendAttachment.isPending) return;
+    if (!piece) return;
+    ecrireLeBrouillon({ envoiEnCours: true, refus: null });
     try {
-      await sendAttachment.mutateAsync({ file: piece.fichier, type: piece.nature, content: form.getValues('content') });
-      form.reset({ content: '' });
+      await sendAttachment.mutateAsync({ file: piece.fichier, type: piece.nature, content: contenu });
+      ecrireLeBrouillon(apresEnvoi(contenu));
       pieceJointe.retirer();
     } catch (err) {
-      pieceJointe.setRefus(messageErreurApi(err, tRacine, t('chat.uploadFailed')));
+      ecrireLeBrouillon({ envoiEnCours: false, refus: messageErreurApi(err, tRacine, t('chat.uploadFailed')) });
     }
   }
 
   function envoyer(e?: React.BaseSyntheticEvent) {
-    if (pieceJointe.piece) {
-      e?.preventDefault();
-      void envoyerLaPiece();
-      return;
-    }
-    void form.handleSubmit(onSubmit)(e);
+    e?.preventDefault();
+    if (brouillon.envoiEnCours) return;
+    void (piece ? envoyerLaPiece() : envoyerLeTexte());
   }
 
   return (
@@ -659,7 +663,7 @@ export function ChatView({ conversationId, variant = 'page', onBack, contexte, o
                 )}
               </p>
             )}
-            {!isGroup && conversation?.property && (
+            {!isGroup && conversation?.property && conversation.property.has_public_page !== false && (
               <Link
                 href={`/properties/${conversation.property.slug}`}
                 className="text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
@@ -684,7 +688,7 @@ export function ChatView({ conversationId, variant = 'page', onBack, contexte, o
           conversationId={conversationId}
           conversation={conversation}
           onBack={onBack}
-          sourdine={isMuted}
+          sourdine={conversation ? isMuted : null}
           onInfosDuGroupe={() => {
             if (colonneDuBureau && contexte) {
               if (!contexte.ouvert) contexte.onBasculer();
@@ -720,9 +724,9 @@ export function ChatView({ conversationId, variant = 'page', onBack, contexte, o
             onOuvertChange={setDemanderOuvert}
             onVersLeComposeur={(texte) => {
               // Rien ne s'envoie : le texte va dans le composeur, l'envoi reste le geste de la personne.
-              form.setValue('content', texte, { shouldDirty: true });
+              ecrireLeBrouillon({ texte });
               setDemanderOuvert(false);
-              form.setFocus('content');
+              champRef.current?.focus();
             }}
             heureDe={heureDuMessage}
             onAllerAuMessage={allerAuMessage}
@@ -811,15 +815,15 @@ export function ChatView({ conversationId, variant = 'page', onBack, contexte, o
                 return <SeparateurDeMois key={item.key} date={item.date} maintenant={maintenant} />;
               }
               if (item.kind === 'evenements') {
-                return <EvenementsReplies key={item.key} messages={item.messages} ouvertParDefaut={item.ouvert} jour={item.passe} />;
+                return <EvenementsReplies key={item.key} messages={item.messages} ouvertParDefaut={item.ouvert} jour={item.passe} noms={nomsDuPont} />;
               }
               const m = item.message;
               // TCK-2958 — un `event` est un avis. TCK-2962 — une `card`, et un `event` qui attend un geste
               // de ce lecteur (`action_attendue`), sont des cartes rendues depuis leur objet.
               return natureDuMessage(m) === 'carte' ? (
-                <CarteDuFil key={m.id} message={m} conversationId={conversationId} moi={m.sender_id != null && m.sender_id === user?.id} auteur={isGroup || estSalle} />
+                <CarteDuFil key={m.id} message={m} conversationId={conversationId} moi={m.sender_id != null && m.sender_id === user?.id} auteur={isGroup || estSalle} noms={nomsDuPont} />
               ) : m.type === 'system' || m.type === 'event' ? (
-                <SystemMessageBubble key={m.id} message={m} />
+                <SystemMessageBubble key={m.id} message={m} noms={nomsDuPont} />
               ) : (
                 <MessageBubble
                   key={m.id}
@@ -876,13 +880,10 @@ export function ChatView({ conversationId, variant = 'page', onBack, contexte, o
       {canSend && !isWidget ? <BandeauDeLaFenetre participants={participantsDuPont(contexteData?.data)} noms={nomsDuPont} moi={user?.id} /> : null}
       {canSend ? (
         <ChatComposerShell
-          // TCK-316 — `handleSubmit(onSubmit)` était APPELÉ pendant le rendu pour
-          // produire le gestionnaire ; on diffère l'appel dans l'événement, ce que fait
-          // déjà le bouton plus bas.
           onSubmit={envoyer}
-          sendDisabled={sendMessage.isPending || sendAttachment.isPending || pieceJointe.preparation}
+          sendDisabled={brouillon.envoiEnCours || preparation}
           sendAriaLabel={t('chat.sendAria')}
-          error={pieceJointe.refus ?? erreurDEnvoi}
+          error={brouillon.refus}
           // TCK-683 (P13.03) avait retiré le trombone, qui postait sur `/messages/{m}/attachments`,
           // qu'aucune route ne sert. TCK-2632 le rend, sur la route du texte (TCK-2631) ; le widget
           // flottant n'en a pas : la photo s'envoie depuis la messagerie.
@@ -915,7 +916,7 @@ export function ChatView({ conversationId, variant = 'page', onBack, contexte, o
               ) : null}
               <BoutonDePieceJointe
                 onChoisir={(f) => void pieceJointe.choisir(f)}
-                desactive={sendAttachment.isPending}
+                desactive={brouillon.envoiEnCours}
                 appareilPhoto={telephone}
                 entrees={poser.entrees}
               />
@@ -940,7 +941,7 @@ export function ChatView({ conversationId, variant = 'page', onBack, contexte, o
                   envoi: equipe ? (
                     <Button
                       type="submit"
-                      disabled={sendMessage.isPending}
+                      disabled={brouillon.envoiEnCours}
                       data-testid="bouton-noter"
                       className="h-11 shrink-0 gap-1.5 rounded-full bg-foreground px-4 font-semibold text-background hover:bg-foreground/90"
                     >
@@ -963,8 +964,8 @@ export function ChatView({ conversationId, variant = 'page', onBack, contexte, o
                 {equipe ? null : reponsesRapides ? (
                   <ReponsesRapides
                     onChoisir={(phrase) => {
-                      form.setValue('content', insererLaReponse(form.getValues('content') ?? '', phrase), { shouldDirty: true });
-                      form.setFocus('content');
+                      ecrireLeBrouillon((b) => ({ texte: insererLaReponse(b.texte, phrase) }));
+                      champRef.current?.focus();
                     }}
                   />
                 ) : null}
@@ -975,31 +976,27 @@ export function ChatView({ conversationId, variant = 'page', onBack, contexte, o
                     attente={attenteDuBrouillon}
                     brouillon={brouillonRecu}
                     intact={brouillonRecu !== null && contenu === brouillonRecu.texte}
-                    onArrive={(b) => {
-                      setBrouillonDuFil({ fil: conversationId, attente: null, recu: b });
-                      form.setValue('content', b.texte, { shouldDirty: true });
-                    }}
+                    onArrive={(b) => ecrireLeBrouillon({ attente: null, recu: b, texte: b.texte })}
                     onJeter={() => {
                       if (brouillonRecu) void deciderLaSuggestion({ suggestionId: brouillonRecu.suggestionId, decision: 'rejected' }, contexteDAppel).then(relireLeCopilote, relireLeCopilote);
-                      setBrouillonDuFil({ fil: conversationId, attente: null, recu: null });
-                      form.setValue('content', '', { shouldDirty: true });
+                      ecrireLeBrouillon({ attente: null, recu: null, texte: '' });
                     }}
                     onRedemander={demanderLeBrouillon}
                   />
                 ) : null}
                 {equipe ? null : (
                   <>
-                    <ApercuDeLaPiece piece={pieceJointe.piece} preparation={pieceJointe.preparation} onRetirer={pieceJointe.retirer} />
+                    <ApercuDeLaPiece piece={piece} preparation={preparation} onRetirer={pieceJointe.retirer} />
                     {poser.feuilles}
                   </>
                 )}
                 <LigneDesLecteurs
                   equipeLit={lecteurs.equipeLit}
                   equipe={equipe}
-                  onEquipe={(actif) => setDestination({ fil: conversationId, equipe: actif })}
+                  onEquipe={(actif) => ecrireLeBrouillon({ equipe: actif })}
                   personnel={lecteurs.personnel}
                   autres={lecteurs.autres}
-                  indisponible={pieceJointe.piece !== null || pieceJointe.preparation || noteEnCours}
+                  indisponible={piece !== null || preparation || noteEnCours}
                 />
               </>
             )
@@ -1007,11 +1004,10 @@ export function ChatView({ conversationId, variant = 'page', onBack, contexte, o
         >
           <Textarea
             profil="message"
-            {...champDuContenu}
-            ref={(el) => {
-              refDuChamp(el);
-              champRef.current = el;
-            }}
+            name="content"
+            value={contenu}
+            onChange={(e) => saisir(e.currentTarget)}
+            ref={champRef}
             rows={1}
             placeholder={equipe ? t('composer.equipe.placeholder') : t('chat.placeholder')}
             data-destination={equipe ? 'equipe' : 'fil'}
@@ -1058,10 +1054,14 @@ export function ChatView({ conversationId, variant = 'page', onBack, contexte, o
             }}
           />
         </ChatComposerShell>
+      ) : conversation?.agency_suspension ? (
+        <AvisDAgenceSuspendue suspension={conversation.agency_suspension} className="rounded-none border-t border-border" />
       ) : estSalle && salle ? (
         // TCK-2963 — la salle dit POURQUOI (bail fini, réservation close, fil fermé), en code composé ici.
         salle.lectureSeule
-      ) : (
+      ) : lectureSeuleDesEngagements ? null : (
+        // TCK-3925 — sous impersonation, l'API rend tout droit d'écriture faux : le bandeau de session le dit déjà,
+        // et la fin d'un bail n'y est pour rien.
         <p role="status" className="border-t border-border bg-card p-3 text-sm text-muted-foreground">
           {t('chat.readOnly')}
         </p>

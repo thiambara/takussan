@@ -54,6 +54,8 @@ export type MetaDeLIndice = {
   readonly period?: string | null;
   /** `AAAA-MM` de la première période servie (borne gauche de `temporalCoverage`) ; `null` : rien n'est publié. */
   readonly first_period?: string | null;
+  /** `AAAA-MM` du dernier mois figé, même sans case servie : postérieur à `period`, il n'a rien publié (TCK-3224). */
+  readonly latest_snapshot_period?: string | null;
 };
 
 export type ReponseDeLIndice = { readonly data: readonly CaseDeLIndice[]; readonly meta: MetaDeLIndice };

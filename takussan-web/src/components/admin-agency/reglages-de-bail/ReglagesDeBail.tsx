@@ -9,7 +9,9 @@ import { Check, FileText, Lock, RotateCcw, Settings2 } from 'lucide-react';
 import { DataState } from '@/components/console';
 import { StatusBadge } from '@/components/console/StatusBadge';
 import { ID_DU_BAS_DU_CADRE } from '@/components/admin-agency/fiche/CadreDeLaFiche';
-import { DialogueDeSortie, useGardeDeSortie } from '@/components/admin-agency/fiche/garde-de-sortie';
+import { useLectureSeule } from '@/components/messages/engagements/useLectureSeule';
+import { DialogueDeSortie } from '@/components/forms/DialogueDeSortie';
+import { useGardeDeSortie } from '@/hooks/useGardeDeSortie';
 import { classesDuChamp } from '@/components/admin-agency/fiche/pieces';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { BarreDAction } from '@/components/ui/barre-d-action';
@@ -75,6 +77,8 @@ export function ReglagesDeBail({ retour = null }: { readonly retour?: RetourAuBa
   const reglages = lecture.data?.data.settings ?? [];
   // TCK-2921 — l'état lecture se choisit sur `can_edit` SEUL, jamais sur le rôle.
   const enLecture = lecture.data !== undefined && lecture.data.data.can_edit !== true;
+  // TCK-3925 — sous impersonation, `can_edit` est faux pour tous : la phrase sur l'administration de l'agence serait fausse.
+  const sousImpersonation = useLectureSeule();
   const rienDeRegle = !enLecture && reglages.length > 0 && reglages.every((r) => r.source === 'platform');
 
   const [saisies, setSaisies] = useState<Saisies>({});
@@ -145,7 +149,10 @@ export function ReglagesDeBail({ retour = null }: { readonly retour?: RetourAuBa
     } finally {
       setEnvoi(false);
     }
-    setSaisies(restantes);
+    // P378.05 (TCK-4078) — un réglage retapé pendant l'envoi garde sa nouvelle saisie.
+    setSaisies((courantes) =>
+      Object.fromEntries(Object.entries(courantes).filter(([cle, valeur]) => cle in restantes || valeur !== saisies[cle as keyof Saisies])) as Saisies,
+    );
     setErreurs(rejets);
     if (Object.keys(rejets).length === 0 && Object.keys(restantes).length === 0) {
       setAnnonce(t('enregistre'));
@@ -160,7 +167,11 @@ export function ReglagesDeBail({ retour = null }: { readonly retour?: RetourAuBa
     setEnregistreDepuisLeBail(false);
     try {
       await revenir.mutateAsync({ settingId: r.setting_id });
-      setSaisies(({ [r.key]: _retiree, ...reste }) => reste);
+      const { [r.key]: abandonnee } = saisies;
+      setSaisies((courantes) => {
+        const { [r.key]: courante, ...reste } = courantes;
+        return courante === abandonnee ? reste : courantes;
+      });
       setErreurs(({ [r.key]: _retiree, ...reste }) => reste);
       setAnnonce(t('revenu', { reglage: t(`cles.${LIBELLES[r.key]}.titre`) }));
     } catch (e) {
@@ -190,7 +201,7 @@ export function ReglagesDeBail({ retour = null }: { readonly retour?: RetourAuBa
         skeletonRowClassName="h-44"
       >
         <div className="space-y-4">
-          {enLecture ? (
+          {enLecture && !sousImpersonation ? (
             <Encart icone={<Lock className="size-icone" strokeWidth={1.75} aria-hidden="true" />}>{t('lectureSeule')}</Encart>
           ) : null}
           {!enLecture && retour !== null ? <EncartDuBail retour={retour} enregistre={enregistreDepuisLeBail} /> : null}
@@ -436,7 +447,7 @@ function EncartDuBail({ retour, enregistre }: { readonly retour: RetourAuBail; r
 function VenuDuBailDe({ locataireId }: { readonly locataireId: number }) {
   const t = useTranslations('agency.reglagesDeBail.bail');
   const client = useLeaseCustomer(locataireId).data?.data;
-  const nom = client ? client.full_name || nomAffichable({ id: client.id, first_name: client.first_name, last_name: client.last_name }, '') : '';
+  const nom = client ? nomAffichable({ id: client.id, first_name: client.first_name, last_name: client.last_name }, '') : '';
   if (nom === '') return <>{t('venuSansNom')}</>;
   return <>{t.rich('venu', { locataire: nom, nom: (morceau) => <span className="font-medium text-foreground">{morceau}</span> })}</>;
 }

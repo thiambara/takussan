@@ -59,6 +59,8 @@ class UpdateProfileRequest extends BaseFormRequest
             // TCK-633 (lot C) — une case WhatsApp par numéro.
             'phone_whatsapp' => ['sometimes', 'boolean'],
             'secondary_phone_whatsapp' => ['sometimes', 'boolean'],
+            // TCK-3326 — « Afficher sur mes annonces ».
+            'secondary_phone_on_listings' => ['sometimes', 'boolean'],
         ];
     }
 

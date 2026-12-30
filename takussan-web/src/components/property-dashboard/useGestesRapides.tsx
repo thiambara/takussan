@@ -8,10 +8,10 @@ import { Loader2 } from 'lucide-react';
 import {
   deletePropertyAction,
   duplicatePropertyAction,
-  updatePropertyStatusAction,
   updatePropertyVisibilityAction,
 } from '@/app/actions/dashboard-properties';
 import { usePublicationAvecCoordonnees } from '@/components/contact/PublicationAvecCoordonnees';
+import { RefusDansLaSurface } from '@/components/feedback/RefusDansLaSurface';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -22,8 +22,16 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/toast';
+import { useEcriture } from '@/hooks/useEcriture';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { useEditionModifiee } from '@/lib/biens/edition-en-cours';
+import { espaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import { pendantLeGeste, useGesteEnVol } from '@/lib/biens/gestes-en-vol';
+
+import { DialogueDeLEditionModifiee } from './DialogueDeLEditionModifiee';
+import { DemandesEnAttenteDuBien } from './DemandesEnAttenteDuBien';
+import { PasserLeBienDialog, type StatutQuiRetire } from './PasserLeBienDialog';
+import { SondeDesDemandes } from './SondeDesDemandes';
 
 /** Les gestes qui retirent le bien du site : ils se confirment avant de partir. */
 export type GesteAConfirmer = 'archive' | 'unpublish';
@@ -47,11 +55,13 @@ interface Options {
  *   réseau : `TypeError: Failed to fetch`) n'était rattrapée nulle part : depuis la transition, elle
  *   atteignait la frontière `(dashboard)/error.tsx`, et la PAGE ENTIÈRE passait à l'écran d'erreur
  *   (relevé au navigateur sur « Dupliquer », non-GET bloqués). Le message posé à côté du menu ne se
- *   voyait pas non plus au téléphone. Seule exception : l'échec de la suppression se dit dans SON
- *   dialogue, ouvert au moment de l'échec.
+ *   voyait pas non plus au téléphone. Exception : un geste qui a SON dialogue (supprimer, archiver,
+ *   dépublier — P287.06) y dit son échec, et ne le ferme qu'au succès.
  * - (b) **Archiver et Dépublier se confirment** dans un dialogue qui nomme le bien et l'effet
- *   (« ne sera plus visible sur le site ») ; Dupliquer et les statuts restent en un geste, confirmé
- *   par un toast.
+ *   (« ne sera plus visible sur le site ») ; Dupliquer et les autres statuts restent en un geste,
+ *   confirmé par un toast. TCK-3542, TCK-3775 — « Loué », « Vendu » et « Archiver » se confirment dans
+ *   `PasserLeBienDialog`, qui montre ce qui reste ouvert ; « Indisponible » et « En maintenance » n'y passent que
+ *   s'il y a quelque chose à montrer (`SondeDesDemandes`).
  */
 export function useGestesRapides(
   property: { readonly id: number; readonly title: string; readonly status?: string | null },
@@ -77,33 +87,42 @@ export function useGestesRapides(
   const router = useRouter();
   const toast = useToast();
   const messageErreur = useMessageErreurApi();
+  const ecrire = useEcriture('bien');
   const [pending, startTransition] = useTransition();
   // L'erreur de la suppression : elle se dit DANS son dialogue.
   const [erreurDeSuppression, setErreurDeSuppression] = useState<string | null>(null);
   const [suppressionOuverte, setSuppressionOuverte] = useState(false);
-  // Le geste reste posé pendant que le dialogue se referme : son titre ne bascule pas à la sortie.
-  const [aConfirmer, setAConfirmer] = useState<GesteAConfirmer>('unpublish');
   const [confirmationOuverte, setConfirmationOuverte] = useState(false);
+  const [erreurDeConfirmation, setErreurDeConfirmation] = useState<string | null>(null);
+
+  // TCK-3542 (P300.08) — « Loué » et « Vendu » montrent d'abord les demandes encore ouvertes du bien.
+  const [statutPris, setStatutPris] = useState<StatutQuiRetire>('rented');
+  const [statutPrisOuvert, setStatutPrisOuvert] = useState(false);
+  const [aSonder, setASonder] = useState<StatutQuiRetire | null>(null);
+  const ouvrirLeStatut = (statut: StatutQuiRetire) => {
+    setStatutPris(statut);
+    setStatutPrisOuvert(true);
+  };
 
   const signalerEchec = (message: string) => toast.add({ title: message, type: 'error' });
   const signalerSucces = (message: string) => toast.add({ title: message, type: 'success' });
 
-  const lancer = (fn: () => Promise<ResultatDAction>, succes: string, apres: () => void) => {
+  /** Dépublier, depuis son dialogue : il se ferme au succès, et dit l'échec sur place (P287.06). */
+  const lancer = (fn: () => Promise<ResultatDAction>, succes: string) => {
+    setErreurDeConfirmation(null);
     startTransition(async () => {
       try {
         const result = await pendantLeGeste(property.id, fn);
         if (!result.ok) {
-          signalerEchec(result.message ?? t('error'));
+          setErreurDeConfirmation(result.message ?? t('error'));
           return;
         }
+        setConfirmationOuverte(false);
         // TCK-597 (§8) — une mise en ligne qui revient `pending_review` n'est PAS publiée : l'agence
         // modère, et l'écran le dit au lieu d'annoncer un succès qui n'a pas eu lieu.
-        signalerSucces(result.data?.status === 'pending_review' ? t('sentForReview') : succes);
-        router.refresh();
+        signalerSucces(result.data?.status === 'pending_review' ? t('sentForReviewStatus') : succes);
       } catch (erreur) {
-        signalerEchec(messageErreur(erreur, t('error')));
-      } finally {
-        apres();
+        setErreurDeConfirmation(messageErreur(erreur, t('error')));
       }
     });
   };
@@ -113,36 +132,33 @@ export function useGestesRapides(
   // statut affichable REMET EN LIGNE un bien public retiré par son statut (correction du lot C,
   // tour 2) : son refus ouvre la même boîte, qui rejoue ce statut avec `accept_terms`.
   const publication = usePublicationAvecCoordonnees(property.id, {
-    onPublie: (statut, geste) => {
+    onPublie: (statut, geste, enLigne) => {
       signalerSucces(
         statut === 'pending_review'
-          ? t('sentForReview')
+          ? // TCK-3357 (P279.01) — un statut ne rend ni public ni publié : seul « Publier » promet la mise en ligne.
+            t(geste.type === 'publier' ? 'sentForReview' : 'sentForReviewStatus')
           : geste.type === 'statut'
-            ? t('statusUpdated')
+            ? // TCK-4063 (P363.02) — sorti d'archive, le bien est « Disponible » mais privé : l'écran le dit.
+              t(statut === 'available' && enLigne === false ? 'statusUpdatedOffline' : 'statusUpdated')
             : t('published'),
       );
-      router.refresh();
     },
     onEchec: (message) => signalerEchec(message || t('error')),
   });
   // Contre-vérification de f02583f76 — le registre par bien survit au démontage du menu (la feuille
   // « ⋯ » de la fiche au téléphone) : la fiche remontée retrouve le geste en vol.
   const enVolAilleurs = useGesteEnVol(property.id);
-  const enVol = pending || publication.enCours || enVolAilleurs;
+  const enVol = pending || publication.enCours || enVolAilleurs || aSonder !== null;
 
-  const confirmer = () => {
-    const fermer = () => setConfirmationOuverte(false);
-    if (aConfirmer === 'unpublish') {
-      lancer(() => updatePropertyVisibilityAction(property.id, 'private'), t('unpublished'), fermer);
-    } else {
-      lancer(() => updatePropertyStatusAction(property.id, 'archived'), t('archived'), fermer);
-    }
-  };
+  const confirmer = () => lancer(() => ecrire(() => updatePropertyVisibilityAction(property.id, 'private', espaceDeLOnglet()), { ids: [property.id] }), t('unpublished'));
 
   const dupliquer = () => {
     startTransition(async () => {
       try {
-        const result = await pendantLeGeste(property.id, () => duplicatePropertyAction(property.id));
+        const result = await pendantLeGeste(property.id, () =>
+          // La page se relit après la navigation vers la copie.
+          ecrire(() => duplicatePropertyAction(property.id, espaceDeLOnglet()), { relirePage: false }),
+        );
         if (!result.ok) {
           signalerEchec(result.message ?? t('duplicateFailed'));
           return;
@@ -160,11 +176,33 @@ export function useGestesRapides(
     });
   };
 
+  // TCK-3801 (P331.05, ADR-0154 § 3) — « Publier » et « Dupliquer » partent du bien enregistré : une correction en cours
+  // dans la fiche se propose d'abord. Dans la liste, aucune édition ne se déclare : les gestes partent comme avant.
+  const edition = useEditionModifiee(property.id);
+  const [aDecider, setADecider] = useState<{ readonly geste: 'publier' | 'dupliquer'; readonly ouvert: boolean }>({ geste: 'publier', ouvert: false });
+  const cesserDeDemander = () => setADecider((d) => ({ ...d, ouvert: false }));
+  const enregistrerPuisPublier = () => {
+    if (!edition) return;
+    startTransition(async () => {
+      const enregistre = await pendantLeGeste(property.id, edition.enregistrer);
+      cesserDeDemander();
+      if (enregistre) {
+        publication.publier();
+        return;
+      }
+      edition.montrer();
+      signalerEchec(t('editionModifiee.nonPublie'));
+    });
+  };
+
   const supprimer = () => {
     setErreurDeSuppression(null);
     startTransition(async () => {
       try {
-        const result = await pendantLeGeste(property.id, () => deletePropertyAction(property.id));
+        const result = await pendantLeGeste(property.id, () =>
+          // `apresSuppression` quitte la fiche, ou relit la liste.
+          ecrire(() => deletePropertyAction(property.id, espaceDeLOnglet()), { relirePage: false }),
+        );
         if (!result.ok) {
           setErreurDeSuppression(result.message ?? t('deleteFailed'));
           return;
@@ -177,27 +215,58 @@ export function useGestesRapides(
     });
   };
 
+  // Fermé pendant l'envoi, le dialogue emporterait l'échec : « Annuler » y est déjà inerte.
+  const changerLaConfirmation = (ouverte: boolean) => {
+    if (pending) return;
+    setErreurDeConfirmation(null);
+    setConfirmationOuverte(ouverte);
+  };
+
   const dialogues = (
     <>
       {publication.dialogue}
-      <Dialog open={confirmationOuverte} onOpenChange={setConfirmationOuverte}>
+      <DialogueDeLEditionModifiee
+        ouvert={aDecider.ouvert}
+        geste={aDecider.geste}
+        enCours={enVol}
+        onRester={cesserDeDemander}
+        onEnregistrer={enregistrerPuisPublier}
+        onSansLaCorrection={() => {
+          cesserDeDemander();
+          if (aDecider.geste === 'publier') publication.publier();
+          else dupliquer();
+        }}
+      />
+      <PasserLeBienDialog propertyId={property.id} title={property.title} statut={statutPris} open={statutPrisOuvert} onOpenChange={setStatutPrisOuvert} />
+      {aSonder === null ? null : (
+        <SondeDesDemandes
+          propertyId={property.id}
+          onLu={(aMontrer) => {
+            setASonder(null);
+            if (aMontrer) ouvrirLeStatut(aSonder);
+            else publication.changerStatut(aSonder);
+          }}
+        />
+      )}
+      <Dialog open={confirmationOuverte} onOpenChange={changerLaConfirmation}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{aConfirmer === 'archive' ? t('archiveTitle') : t('unpublishTitle')}</DialogTitle>
+            <DialogTitle>{t('unpublishTitle')}</DialogTitle>
             <DialogDescription>
-              {t.rich(aConfirmer === 'archive' ? 'archiveBody' : 'unpublishBody', {
+              {t.rich('unpublishBody', {
                 title: property.title,
                 b: (chunks) => <strong>{chunks}</strong>,
               })}
             </DialogDescription>
           </DialogHeader>
+          <RefusDansLaSurface raisons={erreurDeConfirmation === null ? [] : [erreurDeConfirmation]} />
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setConfirmationOuverte(false)} disabled={enVol}>
+            <Button variant="ghost" onClick={() => changerLaConfirmation(false)} disabled={enVol}>
               {t('cancel')}
             </Button>
-            <Button onClick={confirmer} disabled={enVol}>
+            <Button onClick={confirmer} enAttente={enVol}>
               {enVol ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
-              {aConfirmer === 'archive' ? t('archive') : t('unpublish')}
+              {t('unpublish')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -213,6 +282,7 @@ export function useGestesRapides(
               })}
             </DialogDescription>
           </DialogHeader>
+          <DemandesEnAttenteDuBien propertyId={property.id} />
           {erreurDeSuppression ? (
             <p role="alert" className="text-sm text-destructive">
               {erreurDeSuppression}
@@ -222,7 +292,7 @@ export function useGestesRapides(
             <Button variant="ghost" onClick={() => setSuppressionOuverte(false)} disabled={enVol}>
               {t('cancel')}
             </Button>
-            <Button variant="destructive" onClick={supprimer} disabled={enVol}>
+            <Button variant="destructive" onClick={supprimer} enAttente={enVol}>
               {enVol ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
               {t('delete')}
             </Button>
@@ -234,15 +304,23 @@ export function useGestesRapides(
 
   return {
     enVol,
-    publier: publication.publier,
+    publier: () => (edition ? setADecider({ geste: 'publier', ouvert: true }) : publication.publier()),
     changerStatut: (status) => {
       if (status === property.status) return;
+      if (status === 'rented' || status === 'sold') {
+        ouvrirLeStatut(status);
+        return;
+      }
+      if (status === 'unavailable' || status === 'under_maintenance') {
+        setASonder(status);
+        return;
+      }
       publication.changerStatut(status);
     },
-    dupliquer,
+    dupliquer: () => (edition ? setADecider({ geste: 'dupliquer', ouvert: true }) : dupliquer()),
     demanderConfirmation: (geste) => {
-      setAConfirmer(geste);
-      setConfirmationOuverte(true);
+      if (geste === 'archive') ouvrirLeStatut('archived');
+      else setConfirmationOuverte(true);
     },
     demanderSuppression: () => {
       setErreurDeSuppression(null);

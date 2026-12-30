@@ -21,7 +21,8 @@ use Tests\Concerns\CreatesAgencyMembers;
  * ouvre filtrait par `date_from`/`date_to`, qui retiennent `paid_at` OU `period_start` : un loyer
  * d'octobre payé en novembre comptait dans les deux mois, et un loyer jamais payé dans le registre des
  * « payés » d'octobre par sa période. `filter[paid_from]`/`filter[paid_to]` bornent l'ENCAISSÉ, sur
- * `paid_at` seul — le sens de la tuile. `date_from`/`date_to` gardent le leur pour les autres écrans.
+ * `paid_at` seul — le sens de la tuile. `date_from`/`date_to` bornent l'encaissé par son paiement et le
+ * reste par son échéance (TCK-3194, P258.06).
  */
 class PaymentHistoryPaidRangeTest extends ApiTestCase
 {
@@ -137,15 +138,64 @@ class PaymentHistoryPaidRangeTest extends ApiTestCase
         $this->assertContains($acompte->id, $this->lignes('filter[paid_from]=2026-11-01&filter[paid_to]=2026-11-30'));
     }
 
-    public function test_date_from_et_date_to_gardent_leur_sens(): void
+    /** TCK-3194 (P258.06) — `date_from`/`date_to` : A est encaissé en novembre, B en octobre ; C, jamais payé, est dû en octobre. */
+    public function test_du_au_borne_l_encaisse_par_son_paiement_et_le_du_par_son_echeance(): void
     {
         $this->actingAsApi($this->agencyAdmin($this->agency));
 
-        // A et C par leur période d'octobre, B par son paiement d'octobre.
         $this->assertSame(
-            collect([$this->a->id, $this->b->id, $this->c->id])->sort()->values()->all(),
+            collect([$this->b->id, $this->c->id])->sort()->values()->all(),
             $this->lignes('filter[date_from]=2026-10-01&filter[date_to]=2026-10-31'),
         );
+        $this->assertSame([$this->a->id], $this->lignes('filter[date_from]=2026-11-01&filter[date_to]=2026-11-30'));
+    }
+
+    /** Les deux bornes portent sur la même date : le loyer de septembre payé en décembre n'est pas de novembre. */
+    public function test_le_loyer_de_septembre_paye_en_decembre_reste_hors_de_novembre(): void
+    {
+        $paye = $this->echeance(10_000, PaymentStatus::Paid, '2026-12-10 09:00:00', '2026-09');
+        $enPartie = $this->echeance(20_000, PaymentStatus::PartiallyPaid, '2026-12-10 09:00:00', '2026-09');
+        $this->actingAsApi($this->agencyAdmin($this->agency));
+
+        $novembre = $this->lignes('filter[date_from]=2026-11-01&filter[date_to]=2026-11-30');
+        $this->assertNotContains($paye->id, $novembre);
+        $this->assertNotContains($enPartie->id, $novembre);
+        $this->assertSame([$paye->id, $enPartie->id], $this->lignes('filter[date_from]=2026-12-01&filter[date_to]=2026-12-31'));
+    }
+
+    /** En attente ou en échec : l'échéance (`due_date`), pas le début de période ; sans échéance, la période. */
+    public function test_un_statut_non_paye_se_borne_par_son_echeance(): void
+    {
+        $dueEnNovembre = $this->echeance(10_000, PaymentStatus::Pending, null, '2026-10');
+        $dueEnNovembre->update(['due_date' => '2026-11-05']);
+        $dueEnDecembre = $this->echeance(20_000, PaymentStatus::Failed, null, '2026-11');
+        $dueEnDecembre->update(['due_date' => '2026-12-05']);
+        $sansEcheance = $this->echeance(30_000, PaymentStatus::Pending, null, '2026-11');
+        $sansEcheance->update(['due_date' => null]);
+        $this->actingAsApi($this->agencyAdmin($this->agency));
+
+        $this->assertSame(
+            [$dueEnNovembre->id, $sansEcheance->id],
+            $this->lignes('filter[status]=pending,failed&filter[date_from]=2026-11-01&filter[date_to]=2026-11-30'),
+        );
+    }
+
+    /** Une réservation n'a pas d'échéance : payée, par son paiement ; en attente, par sa création. */
+    public function test_un_acompte_se_borne_de_meme(): void
+    {
+        $booking = Booking::factory()->create([
+            'property_id' => Property::factory()->create(['agency_id' => $this->agency->id])->id, 'agency_id' => $this->agency->id,
+        ]);
+        $acompte = fn (PaymentStatus $statut, ?string $payeLe, string $creeLe): int => BookingPayment::factory()->create([
+            'booking_id' => $booking->id, 'status' => $statut, 'amount' => 40_000, 'created_at' => $creeLe, 'paid_at' => $payeLe,
+        ])->id;
+        $payeEnDecembre = $acompte(PaymentStatus::Paid, '2026-12-02 09:00:00', '2026-09-20 09:00:00');
+        $attendu = $acompte(PaymentStatus::Pending, null, '2026-11-20 09:00:00');
+        $this->actingAsApi($this->agencyAdmin($this->agency));
+
+        $novembre = $this->lignes('filter[entity_type]=booking&filter[entity_id]='.$booking->id.'&filter[date_from]=2026-11-01&filter[date_to]=2026-11-30');
+        $this->assertSame([$attendu], $novembre);
+        $this->assertContains($payeEnDecembre, $this->lignes('filter[date_from]=2026-12-01&filter[date_to]=2026-12-31'));
     }
 
     /**

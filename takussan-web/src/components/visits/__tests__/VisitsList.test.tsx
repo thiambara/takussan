@@ -76,6 +76,12 @@ describe('<VisitsList>', () => {
     expect(screen.getAllByText(/confirmée/i).length).toBeGreaterThan(0);
   });
 
+  it.each([[null, /· 30 min$/], [45, /· 45 min$/]])('durée %s : la ligne dit la durée appliquée (TCK-3869)', (duration_minutes, texte) => {
+    upcomingResult.data = { data: [mockVisit({ duration_minutes })] };
+    render(wrap(<VisitsList />));
+    expect(screen.getByText(texte)).toBeInTheDocument();
+  });
+
   it('switches to the past tab when clicked', async () => {
     const user = userEvent.setup();
     render(wrap(<VisitsList />));

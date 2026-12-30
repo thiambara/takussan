@@ -5,6 +5,7 @@ import { Check, ChevronDown, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { DebouncedSearchInput } from '@/components/console/DebouncedSearchInput';
+import { EchecDuRendu } from '@/components/feedback';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useVueDansLUrl } from '@/hooks/useVueDansLUrl';
 import { customerStatusValues, pipelineStageValues } from '@/lib/enums/customer';
@@ -29,7 +30,8 @@ import type { Tag as TagType } from '@/types/tag';
 export type CrmTagOption = Pick<TagType, 'id' | 'name' | 'color'> & { slug?: string | null };
 
 interface Props {
-  readonly crmTags?: readonly CrmTagOption[];
+  /** Les étiquettes de l'agence ; `null` : elles n'ont pas pu être lues (TCK-3392). */
+  readonly crmTags?: readonly CrmTagOption[] | null;
   readonly disposition?: 'barre' | 'feuille';
 }
 
@@ -135,43 +137,51 @@ export function CustomerListFilters({ crmTags = [], disposition = 'barre' }: Pro
   // TCK-922 — l'option affiche l'étiquette traduite ; sa valeur reste le nom en base.
   // TCK-2890 (AC8) — le filtre est là même quand l'agence n'a aucune étiquette : il le dit, et dit
   // où en créer une (« + Étiquette » de la fiche), au lieu de disparaître de la barre.
-  const etiquettes =
-    crmTags.length === 0 ? (
-      <Filtre libelle={t('tags')} valeur={null} actif={false} pleine={feuille}>
-        {() => (
-          <div data-slot="aucune-etiquette" className="px-2.5 py-2">
-            <p className="text-sm font-medium">{t('aucuneEtiquette')}</p>
-            <p className="mt-0.5 text-xs text-muted-foreground">{t('creerEtiquetteDepuisLaFiche')}</p>
-          </div>
-        )}
-      </Filtre>
-    ) : (
-      <Filtre libelle={t('tags')} valeur={f.tags.length > 0 ? String(f.tags.length) : null} actif={f.tags.length > 0} pleine={feuille}>
-        {(fermer) => (
-          <>
+  // TCK-3392 (P286.07) — `null` : les étiquettes n'ont pas pu être lues, ce que « Aucune étiquette » ne dit pas. Lues ou
+  // non, une étiquette posée dans l'URL filtre la liste : elle se voit, se décoche et s'efface, même inconnue ici.
+  const connues = crmTags ?? [];
+  const poseesInconnues = f.tags.filter((nom) => !connues.some((tag) => tag.name === nom));
+  const etiquettes = (
+    <Filtre libelle={t('tags')} valeur={f.tags.length > 0 ? String(f.tags.length) : null} actif={f.tags.length > 0} pleine={feuille}>
+      {(fermer) => (
+        <>
+          {crmTags === null ? <EchecDuRendu className="m-1" /> : null}
+          {crmTags?.length === 0 ? (
+            <div data-slot="aucune-etiquette" className="px-2.5 py-2">
+              <p className="text-sm font-medium">{t('aucuneEtiquette')}</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">{t('creerEtiquetteDepuisLaFiche')}</p>
+            </div>
+          ) : null}
+          {connues.length + poseesInconnues.length > 0 ? (
             <p className="px-2.5 pt-1.5 pb-1 text-xs font-semibold text-muted-foreground">{t('customerTags')}</p>
-            {crmTags.map((tag) => (
-              <OptionDeFiltre key={tag.id} choisie={f.tags.includes(tag.name)} onClick={() => f.basculerEtiquette(tag.name)} caseACocher>
-                {libelleEquipement(tag, tEtiquette)}
-              </OptionDeFiltre>
-            ))}
-            {f.tags.length > 0 ? (
-              <>
-                <div className="my-1 h-px bg-border" />
-                <button
-                  type="button"
-                  onClick={() => (f.poser('tags', null), fermer())}
-                  className="flex min-h-9 w-full items-center gap-2 rounded-md px-2.5 text-left text-sm text-destructive outline-none hover:bg-destructive/10 focus-visible:bg-destructive/10"
-                >
-                  <X className="size-3.5" aria-hidden="true" />
-                  {t('clearAll')}
-                </button>
-              </>
-            ) : null}
-          </>
-        )}
-      </Filtre>
-    );
+          ) : null}
+          {connues.map((tag) => (
+            <OptionDeFiltre key={tag.id} choisie={f.tags.includes(tag.name)} onClick={() => f.basculerEtiquette(tag.name)} caseACocher>
+              {libelleEquipement(tag, tEtiquette)}
+            </OptionDeFiltre>
+          ))}
+          {poseesInconnues.map((nom) => (
+            <OptionDeFiltre key={nom} choisie onClick={() => f.basculerEtiquette(nom)} caseACocher>
+              {nom}
+            </OptionDeFiltre>
+          ))}
+          {f.tags.length > 0 ? (
+            <>
+              <div className="my-1 h-px bg-border" />
+              <button
+                type="button"
+                onClick={() => (f.poser('tags', null), fermer())}
+                className="flex min-h-9 w-full items-center gap-2 rounded-md px-2.5 text-left text-sm text-destructive outline-none hover:bg-destructive/10 focus-visible:bg-destructive/10"
+              >
+                <X className="size-3.5" aria-hidden="true" />
+                {t('clearAll')}
+              </button>
+            </>
+          ) : null}
+        </>
+      )}
+    </Filtre>
+  );
 
   if (feuille) {
     return (

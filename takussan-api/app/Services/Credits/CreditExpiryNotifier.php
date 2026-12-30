@@ -4,16 +4,26 @@ namespace App\Services\Credits;
 
 use App\Models\Agency;
 use App\Models\CreditLot;
+use App\Models\Enums\Capability;
+use App\Models\User;
 use App\Notifications\Credits\CreditsExpiringNotification;
 use App\Services\Boost\BoostSettings;
-use App\Services\Lead\ContactLeadService;
+use App\Services\Membership\AdminsDeLAgence;
+use App\Services\Payout\PayoutApprovers;
+use App\Services\Property\PrimaryPropertyContact;
+use Illuminate\Support\Collection;
 
-/** TCK-633 lot F (ADR-0061 §9) — un préavis par lot, réclamé atomiquement : deux ticks n'en envoient qu'un. */
+/**
+ * TCK-633 lot F (ADR-0061 §9) — un préavis par lot, réclamé atomiquement : deux ticks n'en envoient qu'un.
+ *
+ * TCK-3441 (P291.06) — il part à qui peut dépenser les crédits (`boost.spend`, la règle de
+ * `CreditLotPolicy`), et aux administrateurs si personne de joignable ne la tient.
+ */
 final class CreditExpiryNotifier
 {
     public function __construct(
         private readonly BoostSettings $settings,
-        private readonly ContactLeadService $contacts,
+        private readonly PayoutApprovers $members,
     ) {}
 
     public function sendNotices(): int
@@ -38,12 +48,24 @@ final class CreditExpiryNotifier
                 continue;
             }
             $agency = Agency::withTrashed()->find($lot->agency_id);
-            foreach ($this->contacts->agencyAdmins($lot->agency_id) as $admin) {
-                $admin->notify(new CreditsExpiringNotification($lot->remaining_amount, $lot->expires_at->toDateString(), (string) $agency?->name, (int) $lot->agency_id));
+            foreach ($this->recipients($agency, (int) $lot->agency_id) as $member) {
+                $member->notify(new CreditsExpiringNotification($lot->remaining_amount, $lot->expires_at->toDateString(), (string) $agency?->name, (int) $lot->agency_id));
             }
             $count++;
         }
 
         return $count;
+    }
+
+    /** @return Collection<int, User> */
+    private function recipients(?Agency $agency, int $agencyId): Collection
+    {
+        $spenders = $agency === null
+            ? collect()
+            : $this->members->holders($agency, Capability::BoostSpend)
+                ->filter(static fn (User $user): bool => PrimaryPropertyContact::joignable($user))
+                ->values();
+
+        return $spenders->isNotEmpty() ? $spenders : AdminsDeLAgence::destinataires($agencyId);
     }
 }

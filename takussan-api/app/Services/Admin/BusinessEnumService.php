@@ -3,21 +3,24 @@
 namespace App\Services\Admin;
 
 use App\Domain\Settings\EditableBusinessEnums;
-use App\Models\Enums\SettingScope;
-use App\Models\Setting;
+use BackedEnum;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * Les listes métier que la console montre, en lecture seule : leurs valeurs sont les cas de l'enum PHP (ADR-0007), jamais
+ * une ligne `enum.<clé>.values` de `settings`. Celles qu'écrivait l'ancienne console restent en base, inertes (TCK-3444).
+ */
 class BusinessEnumService
 {
     /**
      * @return array<int,array<string,mixed>>
      */
-    public function all(bool $activeOnly = false): array
+    public function all(): array
     {
         return collect(array_keys(EditableBusinessEnums::all()))
-            ->map(fn (string $key) => $this->get($key, $activeOnly))
+            ->map(fn (string $key) => $this->get($key))
             ->values()
             ->all();
     }
@@ -28,15 +31,11 @@ class BusinessEnumService
      *                           (P28.02, TCK-844). La console super-admin le garde.
      * @return array<string,mixed>
      */
-    public function get(string $key, bool $activeOnly = false, bool $withUsage = true): array
+    public function get(string $key, bool $withUsage = true): array
     {
         $this->ensureEditable($key);
         $definition = EditableBusinessEnums::get($key);
-        $values = collect($this->storedValues($key));
-
-        if ($activeOnly) {
-            $values = $values->where('is_active', true);
-        }
+        $values = collect($this->values($key));
 
         if ($withUsage) {
             // Single grouped COUNT for the whole enum instead of one query per
@@ -66,53 +65,18 @@ class BusinessEnumService
     /**
      * @return array<int,array{value:string,labels:array{fr:string,en:string,wo:string},is_active:bool,is_custom:bool}>
      */
-    private function storedValues(string $key): array
+    private function values(string $key): array
     {
-        $stored = Setting::query()
-            ->where('key', "enum.{$key}.values")
-            ->where('scope', SettingScope::Global)
-            ->whereNull('scope_id')
-            ->first();
+        return array_map(static function (BackedEnum $case): array {
+            $label = Str::headline(str_replace('_', ' ', $case->value));
 
-        if ($stored) {
-            return collect($stored->value['values'] ?? [])
-                ->map(fn (array $row) => $this->normaliseValue($row))
-                ->values()
-                ->all();
-        }
-
-        $source = EditableBusinessEnums::get($key)['source'];
-
-        return collect($source::cases())
-            ->map(fn ($case) => $this->normaliseValue([
+            return [
                 'value' => $case->value,
-                'labels' => ['fr' => Str::headline(str_replace('_', ' ', $case->value))],
+                'labels' => ['fr' => $label, 'en' => $label, 'wo' => $label],
                 'is_active' => true,
                 'is_custom' => false,
-            ]))
-            ->values()
-            ->all();
-    }
-
-    /**
-     * @param  array<string,mixed>  $row
-     * @return array{value:string,labels:array{fr:string,en:string,wo:string},is_active:bool,is_custom:bool}
-     */
-    private function normaliseValue(array $row): array
-    {
-        $labels = $row['labels'] ?? [];
-        $fr = trim((string) ($labels['fr'] ?? ''));
-
-        return [
-            'value' => (string) $row['value'],
-            'labels' => [
-                'fr' => $fr,
-                'en' => trim((string) ($labels['en'] ?? '')) ?: $fr,
-                'wo' => trim((string) ($labels['wo'] ?? '')) ?: $fr,
-            ],
-            'is_active' => (bool) ($row['is_active'] ?? true),
-            'is_custom' => (bool) ($row['is_custom'] ?? false),
-        ];
+            ];
+        }, EditableBusinessEnums::get($key)['source']::cases());
     }
 
     /**

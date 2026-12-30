@@ -3,6 +3,7 @@
 import { useApiMutation, useApiQuery } from '@/hooks/useApiQuery';
 import { cheminApi } from '@/lib/chemin-api';
 import { CONTACT_LEAD_FIELDS, filtreSpatieDesDemandes, type ContactLead } from '@/lib/queries/contact-leads';
+import { relecturesDUneTache } from '@/lib/queries/relectures-des-taches';
 import type { AgentTask } from '@/types/agent-crm';
 import type { PaginatedResponse } from '@/types/api';
 import type { PropertyVisit } from '@/types/visit';
@@ -109,7 +110,7 @@ export function useProspectsACompter() {
   });
 }
 
-const INVALIDER = { invalidate: [['agent-crm', 'tasks'], ['calendar']] };
+const INVALIDER = { invalidate: relecturesDUneTache() };
 
 /** Cocher ou décocher une tâche (`PATCH /api/tasks/{id}`). */
 export function useCocherTache() {

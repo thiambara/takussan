@@ -10,6 +10,8 @@ use App\Models\Enums\CollaboratorRole;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Enums\TaskPriority;
 use App\Models\Enums\TaskStatus;
+use App\Models\Profiles\AgentProfile;
+use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
 use App\Models\PropertyCollaborator;
 use App\Models\Task;
@@ -21,6 +23,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\BuildsBookingStakeholders;
+use Tests\Concerns\DesignatesPropertyCollaborators;
 use Tests\TestCase;
 
 /**
@@ -30,7 +33,7 @@ use Tests\TestCase;
  */
 class BookingRefundTaskTest extends TestCase
 {
-    use BuildsBookingStakeholders, RefreshDatabase;
+    use BuildsBookingStakeholders, DesignatesPropertyCollaborators, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -130,7 +133,7 @@ class BookingRefundTaskTest extends TestCase
         $this->paidDeposit($booking);
         Sanctum::actingAs($this->landlord);
 
-        $this->postJson("/api/bookings/{$booking->id}/reject")->assertOk();
+        $this->postJson("/api/bookings/{$booking->id}/reject", ['reason_code' => 'property_unavailable'])->assertOk();
 
         $this->assertOneOpenTask($booking, $this->agent);
     }
@@ -208,10 +211,10 @@ class BookingRefundTaskTest extends TestCase
         $this->assertSame('paid', collect($detail->json('data.booking_payments'))->firstWhere('id', $first->id)['status'] ?? null);
 
         Sanctum::actingAs($this->landlord);
-        $this->postJson("/api/booking-payments/{$first->id}/refund", ['refund_amount' => 6_000])->assertOk();
+        $this->postJson("/api/booking-payments/{$first->id}/refund", ['refund_amount' => 6_000, 'returned_by' => 'agency'])->assertOk();
         $this->assertSame(TaskStatus::Open, $this->refundTasks($booking)->first()->status);
 
-        $this->postJson("/api/booking-payments/{$second->id}/refund", ['refund_amount' => 4_000])->assertOk();
+        $this->postJson("/api/booking-payments/{$second->id}/refund", ['refund_amount' => 4_000, 'returned_by' => 'agency'])->assertOk();
         $task = $this->refundTasks($booking)->first();
         $this->assertSame(TaskStatus::Done, $task->status);
         $this->assertNotNull($task->completed_at);
@@ -246,20 +249,45 @@ class BookingRefundTaskTest extends TestCase
         $this->assertSame($admin->id, $service->assigneeFor($this->bookingOfClient())->id);
 
         $host = User::factory()->create();
-        $this->property = Property::factory()->published()->create(['user_id' => $host->id, 'agency_id' => null]);
+        $this->property = Property::factory()->published()->create(['user_id' => $host->id]);
         $this->assertSame($host->id, $service->assigneeFor($this->bookingOfClient(['agency_id' => null]))->id);
     }
 
     /**
+     * TCK-4033 (P341.07, décision du porteur) — la tâche revient à l'agent désigné par la route avant l'administrateur ;
+     * parti ou suspendu, ou simple `viewer` ou `co_owner`, il ne la reçoit pas.
+     */
+    public function test_the_refund_task_goes_to_the_agent_designated_through_the_route(): void
+    {
+        $this->property->collaborators()->delete();
+        $admin = $this->agencyAdmin($this->agency);
+        $aQui = fn (): int => app(BookingRefundTaskService::class)->assigneeFor($this->bookingOfClient())->id;
+        $coOwner = User::factory()->create();
+        OwnerProfile::factory()->create(['user_id' => $coOwner->id, 'agency_id' => $this->agency->id]);
+        $this->parLaRoute($this->property, $coOwner, CollaboratorRole::CoOwner);
+        $this->parLaRoute($this->property, $this->agencyAgent($this->agency), CollaboratorRole::Viewer);
+        $this->assertSame($admin->id, $aQui());
+
+        $designe = $this->agencyAgent($this->agency);
+        $this->parLaRoute($this->property, $designe);
+        $this->assertSame($designe->id, $aQui());
+
+        AgentProfile::query()->where('user_id', $designe->id)->update(['status' => 'suspended']);
+        $this->assertSame($admin->id, $aQui());
+        AgentProfile::query()->where('user_id', $designe->id)->delete();
+        $this->assertSame($admin->id, $aQui());
+    }
+
+    /**
      * TCK-3006 — la tâche est interne (acomptes et reversements du bailleur) : le client qui annule
-     * une réservation hors agence n'en est pas le créateur, donc ne la lit ni ne la coche, en fiche
+     * une réservation chez un particulier n'en est pas le créateur, donc ne la lit ni ne la coche, en fiche
      * comme en liste. L'hôte, assigné, la garde.
      */
     public function test_the_client_who_closes_is_not_the_creator_and_cannot_read_nor_patch_the_task(): void
     {
-        $hote = User::factory()->create();
-        $bien = Property::factory()->create(['agency_id' => null, 'user_id' => $hote->id]);
-        $booking = $this->bookingOfClient(['property_id' => $bien->id, 'agency_id' => null]);
+        $hote = User::factory()->hoteIndividuel()->create();
+        $bien = Property::factory()->deLHote($hote)->create();
+        $booking = $this->bookingOfClient(['property_id' => $bien->id, 'agency_id' => $bien->agency_id]);
         $this->paidDeposit($booking);
 
         $task = app(BookingRefundTaskService::class)->openFor($booking, $this->client->id);

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Invitation;
 
+use App\Models\Agency;
 use App\Models\Enums\InvitationStatus;
 use App\Models\Invitation;
 use App\Services\Invitation\InvitationService;
@@ -11,6 +12,7 @@ use Illuminate\Support\Facades\Mail;
 use Symfony\Component\Mailer\Exception\TransportException;
 use Symfony\Component\Mailer\SentMessage;
 use Symfony\Component\Mailer\Transport\AbstractTransport;
+use Tests\Concerns\CreatesAgencyMembers;
 use Tests\TestCase;
 
 /**
@@ -22,6 +24,7 @@ use Tests\TestCase;
  */
 class InvitationTachesEnPanneTest extends TestCase
 {
+    use CreatesAgencyMembers;
     use RefreshDatabase;
 
     /** Les envois tentés : chacun lève. */
@@ -56,7 +59,9 @@ class InvitationTachesEnPanneTest extends TestCase
 
     public function test_expire_traite_toutes_les_invitations_echues_malgre_la_panne(): void
     {
-        $echues = Invitation::factory()->count(3)->create(['expires_at' => now()->subHour()]);
+        $agence = Agency::factory()->create();
+        $echues = Invitation::factory()->count(3)->sequence(fn () => ['invited_by' => $this->agencyAdmin($agence)->id])
+            ->create(['agency_id' => $agence->id, 'expires_at' => now()->subHour()]);
 
         app(InvitationService::class)->expire();
 

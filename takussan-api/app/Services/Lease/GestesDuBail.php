@@ -5,16 +5,22 @@ namespace App\Services\Lease;
 use App\Models\Enums\InvoiceStatus;
 use App\Models\Enums\LeasePaymentType;
 use App\Models\Enums\LeaseStatus;
+use App\Models\Enums\LeaseType;
 use App\Models\Enums\PaymentStatus;
+use App\Models\Enums\PropertyStatus;
 use App\Models\Inventory;
 use App\Models\Invoice;
 use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\LeaseSignature;
+use App\Models\Property;
 use App\Models\User;
 use App\Policies\LeasePolicy;
 use App\Services\Model\LeasePaymentService;
 use App\Services\Model\LeaseService;
+use App\Services\Payments\EncaissementSaisi;
+use App\Services\Property\BailleurDuBien;
+use App\Services\Property\LoueEncoreEnLigne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -48,8 +54,11 @@ final class GestesDuBail
         'renew', 'review_rent', 'record_payment', 'add_payment', 'generate_schedule', 'refund_deposit',
         'request_early_termination', 'cancel_early_termination', 'update', 'attach_guarantor', 'abandon',
         'request_signature', 'sign', 'add_document', 'download_contract', 'leave_review', 'give_notice',
-        'rent_review_force',
+        'rent_review_force', 'mark_property_rented', 'mark_property_sold', 'edit_terms',
+        'issue_missing_rents', 'complete_commission', 'waive_exit_penalty', 'relist_property', 'record_sale_payment',
     ];
+
+    public const BIEN_FERME = 'lease.property_closed';
 
     public function __construct(private readonly LeasePolicy $policy) {}
 
@@ -79,6 +88,16 @@ final class GestesDuBail
             'leave_review' => $this->policy->leaveReview($lecteur, $bail),
             'give_notice' => $this->policy->giveNotice($lecteur, $bail),
             'rent_review_force' => $this->peutPasserOutreAuPlafond($lecteur, $bail),
+            'mark_property_rented' => $this->peutPasserLeBienLoue($lecteur, $bail),
+            'mark_property_sold' => $this->peutPasserLeBienVendu($lecteur, $bail),
+            'edit_terms' => $this->peutModifierLesTermes($lecteur, $bail),
+            'issue_missing_rents' => $lecteur->can('recordPayment', $bail) && LoyersManquants::mois($bail) !== [],
+            // P351.07 (ADR-0049, amendement du 2026-12-26)
+            'complete_commission' => LeaseService::peutCompleterLaCommission($lecteur, $bail),
+            'waive_exit_penalty' => $this->peutRenoncerALIndemnite($lecteur, $bail),
+            'relist_property' => $this->peutRemettreLeBienEnVente($lecteur, $bail),
+            // TCK-4062 (ADR-0174) — saisir une part du prix d'une vente signée.
+            'record_sale_payment' => $bail->type === LeaseType::Sale && $lecteur->can('recordPayment', $bail) && PrixDeVente::recevable($bail),
         ];
     }
 
@@ -107,7 +126,7 @@ final class GestesDuBail
     /** Générer l'échéancier (`LeaseService::generateSchedule`) : un bail actif dont aucun loyer n'est émis. */
     public function peutGenererLEcheancier(User $lecteur, Lease $bail): bool
     {
-        return self::echeancierGenerable($bail) && $lecteur->can('recordPayment', $bail) && ! self::echeancierEmis($bail);
+        return self::echeancierGenerable($bail) && $lecteur->can('recordPayment', $bail) && ! self::echeancierEmis($bail) && ! RepriseDuBail::toutRegle($bail);
     }
 
     /**
@@ -117,10 +136,12 @@ final class GestesDuBail
     public function peutRestituerLaCaution(User $lecteur, Lease $bail): bool
     {
         return self::enFinDeBail($bail)
-            && (float) ($bail->deposit_amount ?? 0) > 0
+            && ($bail->type === LeaseType::Sale || (float) ($bail->deposit_amount ?? 0) > 0)
             && $lecteur->can('refundDeposit', $bail)
             && $bail->collectedDeposit() > 0
-            && $bail->deposit_remaining > 0;
+            && $bail->deposit_remaining > 0
+            // P351.02 (ADR-0159, point 4) — chez le bailleur, lui seul la rend.
+            && (! $bail->cautionChezLeBailleur() || BailleurDuBien::est($lecteur, $bail->landlord_id, $bail->agency_id, $bail));
     }
 
     /**
@@ -135,11 +156,13 @@ final class GestesDuBail
 
     /**
      * Annuler le préavis (`EarlyTerminationService::cancel`) : en préavis, avant sa date d'effet, et tant
-     * que l'indemnité n'est pas payée (`lease_early_termination_penalty_paid`).
+     * que l'indemnité n'est pas payée (`lease_early_termination_penalty_paid`), ni qu'un autre contrat a pris la place
+     * ({@see BauxEnCours::refuserLeRetour()}, TCK-3774).
      */
     public function peutAnnulerLePreavis(User $lecteur, Lease $bail): bool
     {
-        if (! self::preavisEnCours($bail) || ! self::annulationDuPreavisOuverte($bail) || ! $lecteur->can('cancelEarlyTermination', $bail)) {
+        if (! self::preavisEnCours($bail) || ! self::annulationDuPreavisOuverte($bail) || ! $lecteur->can('cancelEarlyTermination', $bail)
+            || BauxEnCours::placePrise($bail)) {
             return false;
         }
 
@@ -147,6 +170,20 @@ final class GestesDuBail
         // jamais l'annulation (vérification adverse de TCK-3011, D3).
         return $bail->early_termination_invoice_id === null
             || Invoice::query()->whereKey($bail->early_termination_invoice_id)->first(['id', 'status'])?->status !== InvoiceStatus::Paid;
+    }
+
+    /** P355.02 — « Renoncer à l'indemnité » : en préavis, tant qu'elle n'est ni réglée ni déjà abandonnée. */
+    public function peutRenoncerALIndemnite(User $lecteur, Lease $bail): bool
+    {
+        return self::indemniteEnCours($bail) && $lecteur->can('waiveExitPenalty', $bail)
+            && Invoice::query()->whereKey($bail->early_termination_invoice_id)->first(['id', 'status'])?->status !== InvoiceStatus::Paid;
+    }
+
+    /** `EarlyTerminationService::waivePenalty` — `lease.exit_penalty_not_due`. */
+    public static function indemniteEnCours(Lease $bail): bool
+    {
+        return self::preavisEnCours($bail) && (float) $bail->early_termination_penalty_amount > 0
+            && $bail->early_termination_penalty_waived_at === null;
     }
 
     /**
@@ -171,10 +208,20 @@ final class GestesDuBail
             && ! self::etatDesLieuxEngage($bail->inventories()->get());
     }
 
+    /**
+     * TCK-3578 (P304.03) — modifier les termes d'un bail en brouillon, vente comprise depuis TCK-3624 (caution, jour
+     * de paiement, fin). Plus étroit que le `PATCH`, qui accepte encore la plupart pendant la signature en défigeant le
+     * contrat : l'écran ne propose pas de reprendre un contrat envoyé.
+     */
+    public function peutModifierLesTermes(User $lecteur, Lease $bail): bool
+    {
+        return self::brouillon($bail) && $lecteur->can('update', $bail);
+    }
+
     /** Envoyer (ou renvoyer) en signature (`LeaseSignatureService::request`) : un brouillon ou un bail qui l'attend. */
     public function peutDemanderLaSignature(User $lecteur, Lease $bail): bool
     {
-        return self::signatureDemandable($bail) && $lecteur->can('requestSignature', $bail);
+        return self::signatureDemandable($bail) && self::bienEnPlace($bail) && self::refusDeConclure($bail) === null && $lecteur->can('requestSignature', $bail);
     }
 
     /**
@@ -203,12 +250,54 @@ final class GestesDuBail
             && ($bail->agency_id !== null ? $lecteur->can('leases.rent_review_force', $bail) : $lecteur->agitEnConsole());
     }
 
+    /**
+     * TCK-3536 (P300.01) — « Passer le bien en « Loué » », proposé à l'activation d'une location : ni une vente, ni un
+     * renouvellement (le bien n'est pas reloué), tant que l'annonce est en ligne. Le geste est celui du bien
+     * (`PUT /api/properties/{id}/status`, `PropertyPolicy::update`) ; rien ne change sans lui.
+     */
+    public function peutPasserLeBienLoue(User $lecteur, Lease $bail): bool
+    {
+        if (! in_array($bail->status?->value, Lease::ONGOING_STATUSES, true) || $bail->type === LeaseType::Sale
+            || $bail->renewed_from_lease_id !== null || LoueEncoreEnLigne::parmi([(int) $bail->property_id]) === []) {
+            return false;
+        }
+
+        return $bail->property !== null && $lecteur->can('update', $bail->property);
+    }
+
+    /**
+     * TCK-3610 (P300.09, ADR-0148) — « Passer le bien en « Vendu » », proposé dès que la vente est signée et tant que le bien
+     * ne l'est pas, en ligne ou non : le statut ferme aussi les offres déjà reçues. Même droit que « Loué », même geste.
+     */
+    public function peutPasserLeBienVendu(User $lecteur, Lease $bail): bool
+    {
+        return $bail->type === LeaseType::Sale && $bail->status === LeaseStatus::Active
+            && $bail->property !== null
+            && ! in_array($bail->property->status, [PropertyStatus::Sold, PropertyStatus::Archived], true)
+            && $lecteur->can('update', $bail->property);
+    }
+
+    /**
+     * TCK-4061 (P361.02) — la vente est annulée et son bien toujours « Vendu » : la fiche le signale et mène au bien, qui se remet
+     * en vente par son propre geste. Pas quand une autre vente l'a repris.
+     */
+    public function peutRemettreLeBienEnVente(User $lecteur, Lease $bail): bool
+    {
+        return $bail->type === LeaseType::Sale && $bail->status === LeaseStatus::Terminated
+            && $bail->property?->status === PropertyStatus::Sold
+            && $lecteur->can('update', $bail->property)
+            && ! BauxEnCours::ventesActives((int) $bail->property_id)->exists();
+    }
+
     /* ─────────────── Les prédicats d'état, relus par les services sous leur verrou ─────────────── */
 
-    /** `LeaseRenewalService::guardParentStatus` — `lease_renewal_status_not_renewable`. */
+    /**
+     * `LeaseRenewalService::guardParentStatus` — `lease_renewal_status_not_renewable`. TCK-3778 (P326.05, ADR-0151) — une vente
+     * ne se renouvelle pas (`lease.sale_not_renewable`) : pour la corriger, elle s'annule et se refait.
+     */
     public static function renouvelable(Lease $bail): bool
     {
-        return in_array($bail->status, LeaseRenewalService::RENEWABLE_PARENT_STATUSES, true);
+        return $bail->type !== LeaseType::Sale && in_array($bail->status, LeaseRenewalService::RENEWABLE_PARENT_STATUSES, true);
     }
 
     /**
@@ -243,11 +332,12 @@ final class GestesDuBail
 
     /**
      * `EarlyTerminationService::request` — `after_end_date` : la première date d'effet possible
-     * ({@see EarlyTerminationService::premiereDateDEffet()}) tombe avant la fin du bail, ou il n'en a pas.
+     * ({@see EarlyTerminationService::premiereDateDEffet()}) tombe avant la fin du bail, ou il n'en a pas. Une vente
+     * n'en a jamais (ADR-0151 § 2).
      */
     public static function preavisTientAvantLaFin(Lease $bail): bool
     {
-        return $bail->end_date === null
+        return $bail->end_date === null || $bail->type === LeaseType::Sale
             || app(EarlyTerminationService::class)->premiereDateDEffet($bail)->lt(Carbon::parse($bail->end_date)->startOfDay());
     }
 
@@ -297,16 +387,60 @@ final class GestesDuBail
             && in_array($echeance->status, [PaymentStatus::Pending, PaymentStatus::Late, PaymentStatus::PartiallyPaid], true);
     }
 
-    /** `LeaseService::generateSchedule` — `lease.not_active_schedule` : l'échéancier d'un bail actif. */
+    /**
+     * P345.04 — une échéance s'abandonne ({@see AbandonDEcheance}) si c'est un loyer ou ses charges, encore dus, dont rien
+     * n'a été encaissé, pénalité comprise. Payée en partie, non : cette part attend sa règle.
+     */
+    public static function echeanceAbandonnable(LeasePayment $echeance): bool
+    {
+        return in_array($echeance->payment_type?->value, LeaseService::SCHEDULED_PERIOD_TYPES, true)
+            && in_array($echeance->status, [PaymentStatus::Pending, PaymentStatus::Late], true)
+            && (float) $echeance->paid_amount <= 0
+            && $echeance->late_fee_paid_at === null;
+    }
+
+    /**
+     * `LeaseService::generateSchedule` — `lease.not_active_schedule` : l'échéancier d'un bail actif. TCK-3770 (P326.01,
+     * ADR-0151 § 1) — une vente n'a pas de loyer : son échéancier est l'échéance de son acompte, tant qu'elle manque.
+     */
     public static function echeancierGenerable(Lease $bail): bool
     {
-        return $bail->status === LeaseStatus::Active;
+        return $bail->status === LeaseStatus::Active
+            && ($bail->type !== LeaseType::Sale || self::cautionAEmettre($bail));
+    }
+
+    /** L'échéance `deposit` manque : caution (ou acompte) prévue, hors renouvellement, non déclarée versée avant Takussan (ADR-0152), sans échéance non annulée. */
+    public static function cautionAEmettre(Lease $bail): bool
+    {
+        return (float) ($bail->deposit_amount ?? 0) > 0
+            && $bail->renewed_from_lease_id === null
+            && ! $bail->deposit_settled
+            && ! $bail->payments()
+                ->where('payment_type', LeasePaymentType::Deposit->value)
+                ->where('status', '!=', PaymentStatus::Cancelled->value)
+                ->exists();
     }
 
     /** `LeaseService::abandonDraft` — `lease.not_draft_abandon`. */
     public static function brouillon(Lease $bail): bool
     {
         return $bail->status === LeaseStatus::Draft;
+    }
+
+    /** P349.01 (ADR-0158, point 2) — seul un encaissement saisi à la main s'annule ; ni une restitution de caution. */
+    public static function encaissementAnnulable(LeasePayment $echeance): bool
+    {
+        return $echeance->status === PaymentStatus::Paid
+            && $echeance->payment_type !== LeasePaymentType::DepositRefund
+            && EncaissementSaisi::aLaMain($echeance);
+    }
+
+    /** P349.04 — de même pour la pénalité ; la ligne annulée qui en garde une déjà versée n'offre rien. */
+    public static function penaliteAnnulable(LeasePayment $echeance): bool
+    {
+        return $echeance->status !== PaymentStatus::Cancelled
+            && $echeance->late_fee_paid_at !== null
+            && EncaissementSaisi::penaliteALaMain($echeance);
     }
 
     /** `LeaseService::abandonDraft` — `lease.abandon_has_payments` : une échéance non annulée, de tout type. */
@@ -359,6 +493,52 @@ final class GestesDuBail
     public static function signatureDemandable(Lease $bail): bool
     {
         return in_array($bail->status, [LeaseStatus::Draft, LeaseStatus::PendingSignature], true);
+    }
+
+    /**
+     * TCK-3255 (P267.05) — `lease_signature.property_deleted` : on n'engage pas un bail sur un bien supprimé. Il ne
+     * s'envoie pas en signature, ne se renvoie pas et ne se signe pas par code.
+     */
+    public static function bienEnPlace(Lease $bail): bool
+    {
+        return $bail->property !== null;
+    }
+
+    /**
+     * TCK-4059 (P359.03) — `lease_signature.term_over` : signé, ce bail serait dit échu la nuit suivante. Le contrat déjà
+     * signé d'un bail repris s'enregistre sur papier (ADR-0152) ; une vente n'a pas de terme.
+     */
+    public static function termePasse(Lease $bail): bool
+    {
+        return $bail->type !== LeaseType::Sale && $bail->end_date !== null && $bail->end_date->toDateString() < now()->toDateString();
+    }
+
+    /**
+     * TCK-3255 — `LeaseSignatureService::signOnPaper` : un brouillon dont le bien est supprimé ne se signe pas sur
+     * papier. Un contrat déjà envoyé, si : les parties l'ont peut-être déjà signé.
+     */
+    public static function signableSurPapier(Lease $bail): bool
+    {
+        return ! self::brouillon($bail) || self::bienEnPlace($bail);
+    }
+
+    /**
+     * TCK-3783 (P327.09) — un bien archivé ne reçoit plus de contrat, un bien vendu plus de location ; la vente, que « Vendu »
+     * peut précéder, passe. Jugé à la création (`LeaseService`), puis sur le brouillon ({@see self::refusDeConclure()}).
+     */
+    public static function bienFerme(Property $bien, ?LeaseType $type): bool
+    {
+        return $bien->status === PropertyStatus::Archived || ($bien->status === PropertyStatus::Sold && $type !== LeaseType::Sale);
+    }
+
+    /**
+     * TCK-3783 — le code qui refuse d'envoyer, de signer sur papier ou d'activer ce brouillon, ou `null`. Un contrat déjà en
+     * signature va à son terme, un renouvellement passe ; un bien supprimé a son propre refus ({@see self::bienEnPlace()}).
+     */
+    public static function refusDeConclure(Lease $bail): ?string
+    {
+        return self::brouillon($bail) && $bail->renewed_from_lease_id === null
+            && $bail->property !== null && self::bienFerme($bail->property, $bail->type) ? self::BIEN_FERME : null;
     }
 
     /** TCK-607 — le compte des garants : la relation chargée, le `withCount`, sinon une requête. */

@@ -8,6 +8,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import fr from '@/messages/fr.json';
 import { withIntl } from '@/test/intl';
+import { styleCompile } from '@/test/__tests__/style-compile';
 import { navigationDeTest } from '@/test/navigation-url';
 import { AuditTrail } from '../AuditTrail';
 import type { ActivityLogEntry } from '@/lib/queries/audit-logs';
@@ -453,6 +454,17 @@ describe('<AuditTrail> — membre et acteur système (TCK-601 · AC18b)', () => 
     expect(within(lignes[3]).getByTitle('evenement_sans_description')).toBeInTheDocument();
   });
 
+  it('TCK-3301 — les bailleurs passés au repreneur se lisent par leur libellé', async () => {
+    mockFetchLogs.mockResolvedValue(reponse([
+      makeLog({ event: 'owner_referents', description: 'agent_handover.owner_referents', subject_type: 'App\\Models\\User', subject_id: 7 }),
+    ]));
+    apiRequestMock.mockResolvedValue(MEMBRES);
+    render(wrap(<AuditTrail />));
+
+    const lignes = await screen.findAllByRole('row');
+    expect(within(lignes[1]).getAllByRole('cell')[2]).toHaveTextContent(/^Bailleurs transmis à un autre agent$/);
+  });
+
   it('P06.09 — la description brute quitte l’écran : plus de colonne « Description »', async () => {
     mockFetchLogs.mockResolvedValue(reponse([
       makeLog({ id: 1, event: 'exported', description: 'Exported audit trail' }),
@@ -586,5 +598,30 @@ describe('<AuditTrail> — membre et acteur système (TCK-601 · AC18b)', () => 
       .filter((e) => !/^(super_admin_|radar_|ops_|search_alias_)/.test(e))
       .filter((e) => !libelles[e.replace(/\./g, '_')]);
     expect(sansLibelle).toEqual([]);
+  });
+});
+
+/** TCK-3426 (P288.08) — collé à toute taille, le bloc de filtres prenait 522 px sur 844 au téléphone debout. */
+describe('<AuditTrail> — le bloc de filtres ne colle que s’il reste de quoi lire', () => {
+  const styleDuBloc = async () => {
+    navigationDeTest.reinitialiser();
+    mockFetchLogs.mockResolvedValue(reponse());
+    apiRequestMock.mockResolvedValue(MEMBRES);
+    render(wrap(<AuditTrail />));
+    const recherche = await screen.findByRole('searchbox', { name: 'Rechercher dans le journal' });
+    const bloc = recherche.closest<HTMLElement>('.rounded-xl.shadow-sm')!;
+    return styleCompile(bloc.className);
+  };
+
+  it.each([
+    ['téléphone debout', 390, 844, undefined],
+    ['juste sous `md`', 767, 1024, undefined],
+    ['téléphone couché', 844, 390, undefined],
+    ['30 rem de haut', 1440, 480, undefined],
+    ['juste au-dessus', 768, 481, 'sticky'],
+    ['tablette', 820, 1180, 'sticky'],
+    ['bureau', 1440, 900, 'sticky'],
+  ])('%s (%i × %i)', async (_cas, largeur, hauteur, position) => {
+    expect((await styleDuBloc())({ largeur, hauteur }).position).toBe(position);
   });
 });

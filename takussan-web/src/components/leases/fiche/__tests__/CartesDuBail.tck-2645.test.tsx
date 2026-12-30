@@ -19,6 +19,9 @@ import type { LeaseWithRelations } from '@/lib/queries/leases';
 import type { LeasePayment } from '@/types/lease';
 import { CarteCaution, CarteLoyer } from '../CartesDuBail';
 
+const AUTH = vi.hoisted(() => ({ token: null, user: null as { id: number } | null }));
+vi.mock('@/context/AuthContext', () => ({ useAuth: () => AUTH }));
+
 /** Espaces fines insécables du formatage des montants, ramenées à l'espace simple. */
 const texte = (s: string | null | undefined) => (s ?? '').replace(/[  ]/g, ' ').replace(/\s+/g, ' ').trim();
 
@@ -66,6 +69,21 @@ afterEach(() => {
 });
 
 describe('AC5 — la caution dans sa carte (TCK-2645)', () => {
+  it('P351.02 — reçue par le bailleur : dit à lui et à l’agence, jamais au locataire', () => {
+    const recue = [caution({ received_by_landlord: true })];
+    const lecteur = (give_notice: boolean) => bail({ landlord_id: 9, abilities: { give_notice } as LeaseWithRelations['abilities'] });
+    const { unmount } = rendre(lecteur(false), recue);
+    expect(within(carte()).getByText('Reçue le 1 juil. · détenue par le bailleur')).toBeInTheDocument();
+    unmount();
+    const duLocataire = rendre(lecteur(true), recue);
+    expect(within(carte()).getByText('Encaissée le 1 juil.')).toBeInTheDocument();
+    duLocataire.unmount();
+    AUTH.user = { id: 9 };
+    rendre(lecteur(false), recue);
+    expect(within(carte()).getByText('Reçue le 1 juil. · vous la détenez')).toBeInTheDocument();
+    AUTH.user = null;
+  });
+
   it('« Caution · 2 mois », 2 710 000 F, « Encaissée le 1 juil. » en `--success`', () => {
     rendre(bail(), [caution()]);
     expect(within(carte()).getByText('Caution · 2 mois')).toBeInTheDocument();
@@ -134,5 +152,33 @@ describe('la carte Loyer dit le compte des retards dès `xl` (TCK-2645, décisio
     const nonEchue = { ...retard(4, '12'), status: 'pending', is_overdue: false } as LeasePayment;
     loyer([retard(1, '11'), caution, nonEchue]);
     expect(screen.queryByTestId('retards-du-loyer')).toBeNull();
+  });
+});
+
+describe('la pénalité de retard dans la carte Loyer (TCK-3578, P304.03)', () => {
+  const ligne = (partiel: Partial<LeaseWithRelations>) => {
+    const { unmount } = render(withIntl(<CarteLoyer lease={bail(partiel)} paiements={[]} />));
+    const lue = texte(screen.queryByTestId('penalite-du-bail')?.textContent);
+    unmount();
+    return lue;
+  };
+
+  it('dit « Aucune » sans pénalité, sinon le taux et le délai ; se tait sur une vente et sans la donnée', () => {
+    expect(ligne({ late_fee_percent: null })).toBe('Pénalité de retard · Aucune');
+    expect(ligne({ late_fee_percent: 0, late_fee_grace_days: 5 })).toBe('Pénalité de retard · Aucune');
+    expect(ligne({ late_fee_percent: 2.5, late_fee_grace_days: 5 })).toBe('Pénalité de retard · 2,5 % après 5 jours');
+    expect(ligne({ late_fee_percent: 5, late_fee_grace_days: null })).toBe('Pénalité de retard · 5 % sans délai de grâce');
+    expect(ligne({ type: 'sale', late_fee_percent: null })).toBe('');
+    expect(ligne({})).toBe('');
+  });
+});
+
+describe('un bail repris (ADR-0152, TCK-3756)', () => {
+  const settlement = { rent_settled_until: '2026-11-01', deposit_settled: true, arrears_rent: null, declared_at: '2026-12-10T10:00:00Z' };
+
+  it('la caution déclarée versée se dit détenue, et les loyers réglés avant Takussan se disent', () => {
+    render(withIntl(<><CarteCaution lease={bail({ settlement, signed_at: '2026-12-10T10:00:00Z' })} paiements={[]} /><CarteLoyer lease={bail({ settlement })} paiements={[]} /></>));
+    expect(screen.getByText('Versée avant Takussan')).toBeInTheDocument();
+    expect(screen.getByText('Loyers réglés avant Takussan jusqu’à novembre 2026')).toBeInTheDocument();
   });
 });

@@ -68,6 +68,8 @@ export interface RoleDelegation {
    */
   readonly role: string;
   readonly status: RoleDelegationStatus;
+  /** P275.03 (TCK-3337) — en cours, mais sans effet : son auteur est suspendu dans l'agence. */
+  readonly author_suspended?: boolean;
   readonly starts_at: string | null;
   readonly ends_at: string | null;
   readonly reason: string | null;

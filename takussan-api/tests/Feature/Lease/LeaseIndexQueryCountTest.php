@@ -90,13 +90,18 @@ class LeaseIndexQueryCountTest extends ApiTestCase
 
         $this->actingAsApi($this->agencyAdmin($this->agency));
         $data = $this->getJson("/api/leases/{$lease->id}?include=due_summary")->assertOk()->json('data');
-        $this->assertSame(['due_date' => '2026-11-15', 'amount' => 300000, 'status' => 'pending'], array_map(fn ($v) => is_float($v) ? (int) $v : $v, $data['next_due']));
+        $this->assertSame(['due_date' => '2026-11-15', 'amount' => 300000, 'status' => 'pending', 'payment_type' => 'rent'], array_map(fn ($v) => is_float($v) ? (int) $v : $v, $data['next_due']));
         $this->assertSame(2, $data['overdue_count']);
         $this->assertEquals(500_000, $data['overdue_amount'], 'au reste dû : 300 000 + 200 000');
+
+        $this->assertEquals(0, $data['late_fees_outstanding_amount']);
+        // TCK-4073 — une pénalité due sur un loyer PAYÉ, que la page « Paiements » réclame, sans échéance en retard.
+        $this->loyer($bare, '2026-10-05', PaymentStatus::Paid, ['late_fee_amount' => 15_000, 'late_fee_applied_at' => '2026-10-12']);
 
         $none = $this->getJson("/api/leases/{$bare->id}?include=due_summary")->assertOk()->json('data');
         $this->assertNull($none['next_due']);
         $this->assertSame(0, $none['overdue_count']);
+        $this->assertEquals(15_000, $none['late_fees_outstanding_amount']);
         $this->assertArrayNotHasKey('next_due', $this->getJson("/api/leases/{$lease->id}")->json('data'));
     }
 

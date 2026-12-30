@@ -5,7 +5,9 @@ namespace App\Services\Maintenance;
 use App\Console\Commands\AutoCloseMaintenanceRequests;
 use App\Models\Enums\MaintenanceStatus;
 use App\Models\MaintenanceRequest;
+use App\Models\Property;
 use App\Models\User;
+use App\Services\Agency\TempsDeSuspension;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -115,7 +117,29 @@ final class MaintenanceQueue
     }
 
     /**
-     * Les champs de file d'une ligne, sans requête. `null` partout quand une colonne de la table n'a
+     * Quand une demande `completed` sans réponse se clôt d'office : la fin des travaux, `$jours`, et le temps qu'une
+     * suspension de l'agence a pris (TCK-3611, P295.03 ; ADR-0048). `null` : jamais, tant que l'agence est suspendue, ou
+     * hors de `completed`. Lue par la tâche {@see AutoCloseMaintenanceRequests} et par `auto_close_at` : l'écran
+     * n'annonce que ce qui viendra.
+     */
+    public static function clotureDOffice(MaintenanceRequest $mr, int $jours = AutoCloseMaintenanceRequests::DEFAULT_DAYS): ?CarbonImmutable
+    {
+        if ($mr->status !== MaintenanceStatus::Completed || $mr->completed_at === null) {
+            return null;
+        }
+        $agence = $mr->relationLoaded('property') && array_key_exists('agency_id', $mr->property?->getAttributes() ?? [])
+            ? $mr->property->agency_id
+            : Property::withTrashed()->whereIn('id', MaintenanceRequest::query()->whereKey($mr->getKey())->select('property_id'))->value('agency_id');
+        $agence = $agence === null ? null : (int) $agence;
+        $suspension = app(TempsDeSuspension::class);
+
+        return $suspension->estSuspendue($agence)
+            ? null
+            : $suspension->echeanceRendue($agence, $mr->completed_at, CarbonImmutable::instance($mr->completed_at)->addDays($jours));
+    }
+
+    /**
+     * Les champs de file d'une ligne, sans requête, sauf pour une demande `completed` ({@see self::clotureDOffice()}). `null` partout quand une colonne de la table n'a
      * pas été lue (sparse fieldset sans `status`, `assigned_to` ou `scheduled_at`) : une file déduite
      * d'une colonne absente serait fausse, pas vide.
      *
@@ -141,16 +165,12 @@ final class MaintenanceQueue
             $overdueDays = (int) $slotDay->diffInDays($today);
         }
 
-        $autoCloseAt = $status === MaintenanceStatus::Completed && $mr->completed_at !== null
-            ? CarbonImmutable::instance($mr->completed_at)->addDays(AutoCloseMaintenanceRequests::DEFAULT_DAYS)
-            : null;
-
         return [
             'file' => $file,
             'waiting_on' => $waitingOn,
             'waiting_since' => $mr->queue_entered_at ?? $mr->created_at,
             'slot_overdue_days' => $overdueDays,
-            'auto_close_at' => $autoCloseAt,
+            'auto_close_at' => self::clotureDOffice($mr),
         ];
     }
 

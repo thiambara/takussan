@@ -57,11 +57,9 @@ export function UserLifecycleActions({
     // TCK-1203 — bloquer, réactiver, effacer exigent un step-up : la garde, puis le rejeu.
     mutationFn: ({ action: geste, reason }: { action: UserLifecycleAction; reason: string }) =>
       avecGardeDoubleFacteur(() => postUserLifecycleAction(userId, geste, reason), garde),
-    onSuccess: async (reponse, { action: geste }) => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['super-admin', 'user', userId] }),
-        queryClient.invalidateQueries({ queryKey: ['super-admin', 'users'] }),
-      ]);
+    onSuccess: (reponse, { action: geste }) => {
+      void queryClient.invalidateQueries({ queryKey: ['super-admin', 'user', userId] });
+      void queryClient.invalidateQueries({ queryKey: ['super-admin', 'users'] });
       const planifie = geste === 'erase' ? (reponse.data as { scheduled_for?: string | null }).scheduled_for : null;
       toast.add({
         title: planifie ? t('toastErasureScheduled', { date: fmt.date(planifie) }) : t('toastDone'),

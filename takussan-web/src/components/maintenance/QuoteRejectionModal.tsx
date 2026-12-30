@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { neufAChaqueOuverture } from '@/components/ui/neuf-a-chaque-ouverture';
 import { FormTextarea, FormGlobalError } from '@/components/forms';
 import { useApiForm } from '@/hooks/useApiForm';
 import { useRejectMaintenanceQuote } from '@/lib/queries/maintenance';
@@ -28,17 +29,25 @@ function construireSchema(t: (cle: string) => string) {
 
 type FormValues = z.infer<ReturnType<typeof construireSchema>>;
 
-export function QuoteRejectionModal({ 
+export const QuoteRejectionModal = neufAChaqueOuverture(QuoteRejectionModalContenu);
+
+function QuoteRejectionModalContenu({ 
   id, 
   open, 
   onClose,
   onRejected,
+  montant,
+  version,
 }: { 
   readonly id: number;
   readonly open: boolean;
   readonly onClose: () => void;
   /** TCK-2654 — le refus est envoyé (et non la boîte fermée sans rien envoyer). */
   readonly onRejected?: () => void;
+  /** TCK-3712 — le montant du devis refusé, redit avant l'envoi. */
+  readonly montant?: string;
+  /** P367.02 — le devis lu (`quote_version`). */
+  readonly version?: string | null;
 }) {
   const t = useTranslations('maintenance.quote.reject');
   const tCommon = useTranslations('common');
@@ -51,7 +60,7 @@ export function QuoteRejectionModal({
       reason: '',
     },
     onSubmit: async (values) => {
-      return mutation.mutateAsync({ reason: values.reason });
+      return mutation.mutateAsync({ reason: values.reason, expected_version: version ?? undefined });
     },
     onSuccess: () => {
       onRejected?.();
@@ -60,11 +69,13 @@ export function QuoteRejectionModal({
   });
 
   return (
-    <Dialog open={open} onOpenChange={(val) => !val && onClose()}>
+    // P287.09 — fermé pendant l'envoi, le dialogue emporterait le refus : « Annuler » y est déjà inerte.
+    <Dialog open={open} onOpenChange={(val) => !val && !isSubmitting && onClose()}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('title')}</DialogTitle>
         </DialogHeader>
+        {montant ? <p className="text-sm text-muted-foreground">{t('amount', { montant })}</p> : null}
 
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           <FormGlobalError>{globalError}</FormGlobalError>

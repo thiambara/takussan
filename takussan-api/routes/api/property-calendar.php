@@ -28,6 +28,10 @@ Route::middleware('auth:sanctum')->group(function () {
         ->whereNumber('feed')
         ->name('property-calendar-feeds.destroy');
 
+    Route::get('properties/{property}/ical-token', [PropertyIcalTokenController::class, 'show'])
+        ->name('properties.ical-token.show');
     Route::post('properties/{property}/ical-token', [PropertyIcalTokenController::class, 'store'])
         ->name('properties.ical-token.store');
+    Route::delete('properties/{property}/ical-token', [PropertyIcalTokenController::class, 'destroy'])
+        ->name('properties.ical-token.destroy');
 });

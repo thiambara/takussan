@@ -38,13 +38,6 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  */
 trait HasProfiles
 {
-    /**
-     * TCK-492 — les statuts d'un bail EN COURS pour le rôle dérivé `tenant` (voir
-     * {@see self::hasActiveTenantLease()}). Constante pour que le préchargement de
-     * `tenantLeases` (TCK-653, liste des membres) filtre exactement comme la requête.
-     */
-    public const ACTIVE_TENANT_LEASE_STATUSES = Lease::ONGOING_STATUSES;
-
     public function ownerProfiles(): HasMany
     {
         return $this->hasMany(OwnerProfile::class);
@@ -89,7 +82,8 @@ trait HasProfiles
      * TCK-495 a retiré le courtier de cette liste (ADR-0027), et ADR-0030 l'a
      * retiré du code et de la base : les profils polymorphes sont cinq.
      *
-     * ⚠ L'ORDRE est un contrat (TCK-2479) : bailleurs, agents, admins, prestataire.
+     * ⚠ L'ORDRE est un contrat (TCK-2479) : agents, admins, bailleurs, prestataire — le personnel
+     * d'abord depuis TCK-3692 (ADR-0031, amendement du 2026-12-25, point 3).
      * L'auto-bascule de `ResolveActiveProfile` lie le PREMIER profil actif, et le menu
      * de `/app` retient le même type sans profil actif lisible —
      * `takussan-web/src/lib/navigation/personas.ts`, `TYPE_DOMINANT`. Changer l'un
@@ -115,7 +109,7 @@ trait HasProfiles
         // keyed by primary key would otherwise drop sibling profiles that
         // share an id across different concrete classes.
         $collection = new Collection;
-        $collection = $collection->concat($owners)->concat($agents)->concat($admins);
+        $collection = $collection->concat($agents)->concat($admins)->concat($owners);
         if ($sp) {
             $collection->push($sp);
         }
@@ -448,22 +442,18 @@ trait HasProfiles
     public function hasActiveTenantLease(): bool
     {
         // TCK-653 — préchargée (liste des membres), la relation se filtre en mémoire, sur les
-        // mêmes statuts : le préchargement peut l'avoir déjà restreinte, ou non.
+        // même règle : le préchargement peut l'avoir déjà restreinte, ou non.
         if ($this->relationLoaded('tenantLeases')) {
-            return $this->tenantLeases->contains(
-                fn ($lease) => in_array($lease->status?->value, self::ACTIVE_TENANT_LEASE_STATUSES, true),
-            );
+            return $this->tenantLeases->contains(fn (Lease $lease) => $lease->estUneLocationEnCours());
         }
 
-        // ⚠ `leases.status` QUALIFIÉ, jamais `status` nu : `tenantLeases()` est
+        // ⚠ La portée QUALIFIE ses colonnes (`leases.status`), jamais `status` nu : `tenantLeases()` est
         // un `hasManyThrough` qui joint `customers`, et cette table porte elle
         // aussi une colonne `status`. PostgreSQL REFUSE l'ambiguïté au lieu de
         // l'arbitrer en silence comme le faisaient MySQL et SQLite (piège n° 7
         // de CLAUDE.md) — ici la requête aurait filtré sur le statut du dossier
         // client, ou n'aurait pas tourné du tout.
-        return $this->tenantLeases()
-            ->whereIn('leases.status', self::ACTIVE_TENANT_LEASE_STATUSES)
-            ->exists();
+        return $this->tenantLeases()->locationsEnCours()->exists();
     }
 
     /**
@@ -514,15 +504,6 @@ trait HasProfiles
     }
 
     /**
-     * TCK-711 — un profil plateforme, ACTIF OU NON (ce que lisaient les `platformProfile()->exists()`
-     * de la 2FA). Relit la relation quand `ResolveActiveProfile` l'a chargée pour la requête.
-     */
-    public function holdsPlatformProfile(): bool
-    {
-        return $this->profileRelationExists('platformProfile');
-    }
-
-    /**
      * TCK-600 — le niveau du profil plateforme ACTIF, ou `null`.
      *
      * TCK-2739 — dans une amorce ({@see MembershipCapabilityResolver::primed()}), le niveau de tous ses
@@ -559,6 +540,15 @@ trait HasProfiles
     public function canActAt(Capability $capability, ?Agency $agency = null): bool
     {
         return app(MembershipCapabilityResolver::class)->allows($this, $capability, $agency);
+    }
+
+    /**
+     * TCK-3503 (ADR-0048, amendement du 2026-12-24) — la capacité demandée EN LECTURE : la suspension de l'agence ne la
+     * ferme pas. Pour les seules lectures que l'ADR nomme ; un geste se juge par {@see self::canActAt()}.
+     */
+    public function canReadAt(Capability $capability, ?Agency $agency = null): bool
+    {
+        return app(MembershipCapabilityResolver::class)->allowsReading($this, $capability, $agency);
     }
 
     /**

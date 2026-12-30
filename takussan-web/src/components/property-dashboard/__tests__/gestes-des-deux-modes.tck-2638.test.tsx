@@ -16,7 +16,9 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PropertyList } from '@/components/property-dashboard/PropertyList';
+import { TOUS_LES_GESTES_DU_BIEN } from '@/test/gestes-du-bien';
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 import type { PaginatedResponse } from '@/types/api';
 import type { OccupationDuBien, PropertyListItem } from '@/types/property';
 
@@ -35,6 +37,17 @@ const m = vi.hoisted(() => ({
   bulkAssign: vi.fn(),
 }));
 
+// TCK-3245 — les demandes en attente se lisent à l'ouverture du dialogue : leur propre fichier les éprouve.
+// TCK-3775 — ce qui reste ouvert sur le bien : rien ici ; `LoueEncoreEnLigne.test` éprouve la liste.
+vi.mock('@/lib/queries/demandes-ouvertes', () => ({
+  useDemandesOuvertesDuBien: () => ({ data: { data: { bookings: [], visits: [] } }, isLoading: false, isFetching: false, isError: false }),
+  useCloreUneDemande: () => ({ mutateAsync: vi.fn() }),
+}));
+vi.mock('../DemandesEnAttenteDuBien', () => ({ DemandesEnAttenteDuBien: () => null }));
+// TCK-3542 — le dialogue « Loué / Vendu » lit les demandes ouvertes du bien : `LoueEncoreEnLigne.test` l'éprouve.
+vi.mock('../PasserLeBienDialog', () => ({
+  PasserLeBienDialog: (p: { propertyId: number; statut?: string; open: boolean }) => (p.open ? <p>{`dialogue ${p.propertyId} ${p.statut}`}</p> : null),
+}));
 vi.mock('@/components/ui/toast', async (original) => ({
   ...(await original<typeof import('@/components/ui/toast')>()),
   useToast: () => ({ add: vi.fn() }),
@@ -85,6 +98,7 @@ function bien(id: number, plus: Partial<PropertyListItem> = {}): PropertyListIte
     rent_period: 'monthly',
     status: 'published',
     visibility: 'public',
+    abilities: TOUS_LES_GESTES_DU_BIEN,
     views_count: 4,
     favorites_count: 1,
     location: { quarter: 'Mermoz', city: 'Dakar', region: null, country: 'SN', latitude: null, longitude: null },
@@ -125,9 +139,9 @@ const DISPOSITIONS: ReadonlyArray<{ nom: string; mode: Mode; portee: () => HTMLE
 const rendre = (mode: Mode, biens: readonly PropertyListItem[] = [bien(1), bien(6)]) => {
   m.params = `mode=${mode}`;
   return render(
-    withIntl(
+    avecRequetes(withIntl(
       <PropertyList page={page(biens)} currentUserId={1} agentOptions={[{ id: 9, name: 'Sokhna Sène' }]} presentation={mode} />,
-    ),
+    )),
   );
 };
 
@@ -160,26 +174,46 @@ describe.each(DISPOSITIONS)('AC5 — $nom : le menu « ⋯ » d’une ligne', ({
     expect(menu.getByRole('menuitem', { name: 'Vendu' })).toBeInTheDocument();
   });
 
+  // TCK-3371 (P279.09) — l'achat est refusé hors ligne (`boost.property_not_public`), visibilité publique ou non.
+  it.each([
+    ['public mais en file', { status: 'pending_review', visibility: 'public', is_online: false }],
+    ['dont l’API ne dit pas s’il est en ligne', { is_online: undefined }],
+  ])('un bien %s : pas de « Booster »', async (_cas, extra) => {
+    rendre(mode, [bien(1, extra), bien(6)]);
+    const menu = await ouvrirLeMenu(portee());
+    expect(menu.getByRole('menuitem', { name: 'Modifier' })).toBeInTheDocument();
+    expect(menu.queryByRole('menuitem', { name: /Booster/ })).toBeNull();
+  });
+
   it('un bien privé : « Publier » remplace « Dépublier », et part en un geste', async () => {
     rendre(mode, [bien(1, { visibility: 'private', is_online: false }), bien(6)]);
     const menu = await ouvrirLeMenu(portee());
     expect(menu.queryByRole('menuitem', { name: 'Dépublier' })).toBeNull();
     await userEvent.click(menu.getByRole('menuitem', { name: 'Publier' }));
-    await waitFor(() => expect(m.publier).toHaveBeenCalledWith(1, { acceptTerms: false }));
+    await waitFor(() => expect(m.publier).toHaveBeenCalledWith(1, { acceptTerms: false }, null));
   });
 
   it('Dupliquer part en un geste', async () => {
     rendre(mode);
     const menu = await ouvrirLeMenu(portee());
     await userEvent.click(menu.getByRole('menuitem', { name: /Dupliquer/ }));
-    await waitFor(() => expect(m.dupliquer).toHaveBeenCalledWith(1));
+    await waitFor(() => expect(m.dupliquer).toHaveBeenCalledWith(1, null));
   });
 
   it('changer le statut part en un geste', async () => {
     rendre(mode);
     const menu = await ouvrirLeMenu(portee());
+    await userEvent.click(menu.getByRole('menuitem', { name: 'Indisponible' }));
+    await waitFor(() => expect(m.changerStatut).toHaveBeenCalledWith(1, 'unavailable', { acceptTerms: false }, null));
+  });
+
+  it('TCK-3542 — « Vendu » ouvre d’abord le dialogue des demandes ouvertes ; rien ne part', async () => {
+    rendre(mode);
+    const menu = await ouvrirLeMenu(portee());
     await userEvent.click(menu.getByRole('menuitem', { name: 'Vendu' }));
-    await waitFor(() => expect(m.changerStatut).toHaveBeenCalledWith(1, 'sold', { acceptTerms: false }));
+    expect(await screen.findByText('dialogue 1 sold')).toBeInTheDocument();
+    expect(m.changerStatut).not.toHaveBeenCalled();
+    expect(m.statut).not.toHaveBeenCalled();
   });
 
   it('Dépublier se confirme, puis rend le bien privé', async () => {
@@ -189,17 +223,15 @@ describe.each(DISPOSITIONS)('AC5 — $nom : le menu « ⋯ » d’une ligne', ({
     const dialogue = within(await screen.findByRole('dialog'));
     expect(m.visibilite).not.toHaveBeenCalled();
     await userEvent.click(dialogue.getByRole('button', { name: 'Dépublier' }));
-    await waitFor(() => expect(m.visibilite).toHaveBeenCalledWith(1, 'private'));
+    await waitFor(() => expect(m.visibilite).toHaveBeenCalledWith(1, 'private', null));
   });
 
-  it('Archiver se confirme, puis archive', async () => {
+  it('Archiver ouvre le dialogue des demandes ouvertes ; rien ne part (TCK-3775)', async () => {
     rendre(mode);
     const menu = await ouvrirLeMenu(portee());
     await userEvent.click(menu.getByRole('menuitem', { name: /Archiver/ }));
-    const dialogue = within(await screen.findByRole('dialog'));
+    expect(await screen.findByText('dialogue 1 archived')).toBeInTheDocument();
     expect(m.statut).not.toHaveBeenCalled();
-    await userEvent.click(dialogue.getByRole('button', { name: 'Archiver' }));
-    await waitFor(() => expect(m.statut).toHaveBeenCalledWith(1, 'archived'));
   });
 
   it('Supprimer se confirme, en disant que c’est irréversible', async () => {
@@ -210,7 +242,7 @@ describe.each(DISPOSITIONS)('AC5 — $nom : le menu « ⋯ » d’une ligne', ({
     expect(dialogue.getByText(/irréversible/)).toBeInTheDocument();
     expect(m.supprimer).not.toHaveBeenCalled();
     await userEvent.click(dialogue.getByRole('button', { name: 'Supprimer' }));
-    await waitFor(() => expect(m.supprimer).toHaveBeenCalledWith(1));
+    await waitFor(() => expect(m.supprimer).toHaveBeenCalledWith(1, null));
   });
 });
 
@@ -232,7 +264,8 @@ describe.each(DISPOSITIONS)('AC5 — $nom : les actions groupées sur deux biens
     rendre(mode);
     const barre = await selectionnerDeux();
     await userEvent.click(barre.getByRole('button', { name: 'Archiver' }));
-    await waitFor(() => expect(m.bulkArchive).toHaveBeenCalledWith([1, 6]));
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Archiver' }));
+    await waitFor(() => expect(m.bulkArchive).toHaveBeenCalledWith([1, 6], null));
     const bilan = await screen.findByTestId('bulk-failures');
     expect(within(bilan).getByText(/Appartement 6/)).toBeInTheDocument();
   });
@@ -242,7 +275,8 @@ describe.each(DISPOSITIONS)('AC5 — $nom : les actions groupées sur deux biens
     rendre(mode);
     const barre = await selectionnerDeux();
     await userEvent.click(barre.getByRole('button', { name: 'Dépublier' }));
-    await waitFor(() => expect(m.bulkUnpublish).toHaveBeenCalledWith([1, 6]));
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Dépublier' }));
+    await waitFor(() => expect(m.bulkUnpublish).toHaveBeenCalledWith([1, 6], null));
   });
 
   it('Changer l’agent responsable part sur les deux, vers l’agent choisi', async () => {
@@ -253,7 +287,7 @@ describe.each(DISPOSITIONS)('AC5 — $nom : les actions groupées sur deux biens
     await userEvent.click(barre.getByRole('combobox', { name: 'Agent responsable…' }));
     await userEvent.click(await screen.findByRole('option', { name: /Sokhna Sène/ }));
     await userEvent.click(barre.getByRole('button', { name: 'Changer l\'agent responsable' }));
-    await waitFor(() => expect(m.bulkAssign).toHaveBeenCalledWith([1, 6], 9));
+    await waitFor(() => expect(m.bulkAssign).toHaveBeenCalledWith([1, 6], 9, null));
   });
 
   it('Tout désélectionner referme la barre', async () => {
@@ -272,7 +306,7 @@ describe.each(['gestion', 'annonces'] as const)('AC5 — %s : les deux états vi
 
     m.params = `mode=${mode}&search=Mermoz`;
     render(
-      withIntl(<PropertyList page={page([])} currentUserId={1} agentOptions={[]} presentation={mode} />),
+      avecRequetes(withIntl(<PropertyList page={page([])} currentUserId={1} agentOptions={[]} presentation={mode} />)),
     );
     await userEvent.click(screen.getByRole('button', { name: /réinitialiser/i }));
     expect(m.replace).toHaveBeenCalledWith(`?mode=${mode}`);

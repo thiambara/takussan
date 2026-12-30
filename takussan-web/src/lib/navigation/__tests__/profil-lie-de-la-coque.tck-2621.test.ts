@@ -23,11 +23,11 @@ describe('profilLieDeLaCoque', () => {
     expect(profilLieDeLaCoque(undefined, {})).toBeNull();
   });
 
-  it('un admin d’agence, aussi bailleur, retrouvé dans son espace d’admin a le menu de l’admin, pas celui du bailleur', () => {
+  it('un admin d’agence, aussi bailleur, retrouvé dans son espace de bailleur a le menu du bailleur, pas celui de l’admin', () => {
     const roles: UserRole[] = ['customer', 'agency_admin', 'owner'];
-    expect(persona(undefined, 'agency_admin:3', roles)).toBe('admin-agence');
-    // Ce que donnait l'ordre figé (`TYPE_DOMINANT`, bailleur d'abord) sans le relais :
-    expect(persona(undefined, null, roles)).toBe('bailleur');
+    expect(persona(undefined, 'owner:3', roles)).toBe('bailleur');
+    // Ce que donne l'ordre figé (`TYPE_DOMINANT`, le personnel d'abord : TCK-3692) sans le relais :
+    expect(persona(undefined, null, roles)).toBe('admin-agence');
   });
 
   it('le compte de deux agences retrouvé dans son espace de bailleur a le menu du bailleur', () => {
