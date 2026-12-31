@@ -3799,7 +3799,7 @@ agences existantes par `2026_08_16_120300`, puis à chaque création d'agence pa
 | subject | string | oui | null | Objet — nul pour les canaux qui n'en ont pas |
 | body | text | | | Corps du gabarit |
 | meta_template_name | string | oui | null | Nom du template tel qu'enregistré chez Meta (`2026_06_17_110000`) |
-| meta_category | string | oui | null | `authentication` (OTP) / `utility` (transactionnel, rappels, relances) — **jamais `marketing`** |
+| meta_category | string | oui | null | `authentication` (OTP) / `utility` (transactionnel, rappels, relances) / `marketing` pour le seul `pont_invitation`, reclassé par Meta et gardé ainsi (TCK-4101) — **aucun autre gabarit en `marketing`** |
 | meta_status | string | oui | null | `pending` / `approved` / `rejected` (statut d'approbation Meta) |
 | meta_variables | jsonb | oui | null | Mapping **ordonné** des variables du template (défaut `[]` côté model, **pas de DEFAULT JSON en migration**) |
 | is_active | boolean | | true | Gabarit actif |
