@@ -4,7 +4,7 @@ title: "Le gabarit pont_invitation reste en MARKETING, comme Meta l'a reclassé"
 status: done
 phase: P2
 family: technique
-estimate: XS
+estimate: S
 wave: null
 created: 2026-12-31
 updated: 2026-12-31
