@@ -423,3 +423,16 @@ Un compte qui n'a plus de droit sur l'objet (bien transféré ou supprimé, inte
 La règle du § 3 (« aux espaces, à la casse et à la ponctuation finale près ») ignore aussi les caractères de contrôle, les marques
 invisibles et les sélecteurs de variante, dans une seule fonction pour le pont et le Radar. Un émoji visible (« STOP 🛑 ») reste un
 message ordinaire.
+
+## Amendement du 2026-12-31 — `pont_invitation` reste en MARKETING (§ 7)
+
+*Décision du porteur du 2026-12-31 (« Keep it as Marketing »), TCK-4101.*
+
+Meta a reclassé `pont_invitation` (fr, en) de UTILITY en MARKETING le 2026-11-19, sans motif. Le gabarit garde cette
+catégorie : le corps n'est pas réécrit et aucun examen n'est demandé. Ses règles de catégorisation veulent qu'un message
+qui fait passer une conversation sur WhatsApp suive une demande de la personne ; ici, c'est le personnel qui joint, et un
+corps réécrit risquait d'être reclassé encore, au prix d'une restriction des nouveaux gabarits utilitaires. L'écart de tarif
+reste faible : l'invitation part une fois par numéro (§ 3). Ce qu'on accepte : le tarif marketing, et la limite de Meta par
+destinataire sur les gabarits marketing (erreur `131049`), qui peut retenir une invitation. Le registre dit
+`meta_category = marketing` pour ce seul gabarit ; les trois autres restent en UTILITY.
+

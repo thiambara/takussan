@@ -11,10 +11,13 @@ class NotificationTemplate extends AbstractModel
     use HasFactory;
 
     // TCK-283 — `authentication` (OTP) / `utility` (transactional, reminders,
-    // dunning). Never `marketing`.
+    // dunning). `marketing` for `pont_invitation` alone (TCK-4101): Meta
+    // reclassified it, and the porteur kept the category. No other template.
     public const META_CATEGORY_AUTHENTICATION = 'authentication';
 
     public const META_CATEGORY_UTILITY = 'utility';
+
+    public const META_CATEGORY_MARKETING = 'marketing';
 
     public const META_STATUS_PENDING = 'pending';
 
