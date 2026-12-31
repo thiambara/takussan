@@ -171,6 +171,9 @@ class AmbiguousSmsFailureTest extends TestCase
      */
     public function test_the_hourly_bound_gives_a_plain_refusal_back_and_keeps_an_ambiguous_failure(): void
     {
+        // L'attente se lit à la seconde près : sans horloge figée, la seconde peut tourner entre l'envoi et la lecture
+        // (3599 au lieu de 3600, vu en CI sur la PR 2392).
+        $this->freezeSecond();
         config()->set('sms.rate_limit.per_user_per_hour', 1);
         config()->set('sms.fallback_chains.orange', ['orange', 'lafricamobile']);
         config()->set('sms.fallback_chains.default', ['orange', 'lafricamobile']);
