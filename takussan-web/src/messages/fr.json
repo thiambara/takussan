@@ -6331,6 +6331,15 @@
         "cible": "les réglages de l’agence",
         "brouillonEchec": "Votre saisie n’a pas pu être gardée en brouillon : restez sur ce bail et réessayez dans un instant."
       },
+      "moisDEntree": {
+        "titre": "Mois d’entrée",
+        "choix": {
+          "prorated": "Jours habités",
+          "full": "Mois entier",
+          "free": "Offert"
+        },
+        "jours": "{jours, plural, one {# jour facturé} other {# jours facturés}} sur {sur}"
+      },
       "echeance": "Échéance",
       "echeanceAide": "Jour du mois, de 1 à 28",
       "penalite": {

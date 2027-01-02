@@ -183,6 +183,27 @@ describe('CreateLeaseForm — préremplissage depuis le bien (TCK-2643)', () => 
     expect(screen.queryByText(/Créer ce bail clôturera/)).not.toBeInTheDocument();
   });
 
+  it('ADR-0176 — le mois d’entrée : aux jours habités d’emblée, le total et l’envoi suivent le choix', async () => {
+    const user = userEvent.setup();
+    render(avecRequetes(withIntl(<CreateLeaseForm propertyId={11} customerId={7} />)));
+    const total = await screen.findByText((_, el) => el?.getAttribute('data-slot') === 'total-a-l-entree');
+    await waitFor(() => expect(espaces(total.textContent)).toContain('2 035 000'));
+
+    await user.type(screen.getByLabelText('Début'), '2098-12-20');
+    expect(await screen.findByText('12 jours facturés sur 31')).toBeInTheDocument();
+    // 670 000 et 25 000 × 12 ÷ 31, plus 1 340 000 de caution.
+    await waitFor(() => expect(espaces(total.textContent)).toContain('1 609 032'));
+
+    await user.click(screen.getByLabelText('Mois d’entrée'));
+    await user.click(await screen.findByRole('option', { name: 'Offert' }));
+    await waitFor(() => expect(espaces(total.textContent)).toContain('1 340 000'));
+
+    await sansCommission(user);
+    await user.click(screen.getByRole('button', { name: 'Créer le brouillon' }));
+    await waitFor(() => expect(CREATION.mutateAsync).toHaveBeenCalledTimes(1));
+    expect(CREATION.mutateAsync.mock.calls[0]![0]).toMatchObject({ entry_month_billing: 'free' });
+  });
+
   it('une valeur saisie avant le choix du bien n’est pas réécrite ; les autres se préremplissent', async () => {
     const user = userEvent.setup();
     render(avecRequetes(withIntl(<CreateLeaseForm />)));

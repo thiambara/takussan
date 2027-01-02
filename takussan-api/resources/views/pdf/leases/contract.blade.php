@@ -140,6 +140,12 @@
             <th>Jour de paiement</th>
             <td>{{ $paymentDay ?? '—' }}</td>
         </tr>
+@if ($lease->entry_month_billing !== null)
+        <tr>
+            <th>Mois d'entrée</th>
+            <td>{{ $lease->entry_month_billing->label() }}</td>
+        </tr>
+@endif
         <tr>
             <th>Pénalité de retard</th>
             <td>

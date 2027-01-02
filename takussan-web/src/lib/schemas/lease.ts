@@ -24,6 +24,10 @@ export const leaseTypeSchema = z.enum([
 
 export const paymentFrequencySchema = z.enum(['monthly', 'quarterly', 'yearly']);
 
+/** ADR-0176 — ce qui est dû du mois d'entrée, dans l'ordre des choix à l'écran. */
+export const MOIS_D_ENTREE = ['prorated', 'full', 'free'] as const;
+export const entryMonthBillingSchema = z.enum(MOIS_D_ENTREE);
+
 export const createLeaseSchema = z
   .object({
     property_id: z
@@ -61,6 +65,7 @@ export const createLeaseSchema = z
       .min(1, msgValidation('lease.paymentDayInvalid'))
       .max(28, msgValidation('lease.paymentDayInvalid'))
       .optional(),
+    entry_month_billing: entryMonthBillingSchema.optional(),
     terms: z.string().trim().max(5000).optional(),
     special_conditions: z.string().trim().max(5000).optional(),
     // TCK-2679 — les charges mensuelles, terme du bail. TCK-2643 — la pénalité de retard et
@@ -156,13 +161,18 @@ export const TERMES_MODIFIABLES = [
   // TCK-3624 (P304.09, décision 184) — ces trois-là se figent dès l'envoi en signature.
   'deposit_amount',
   'payment_day',
+  'entry_month_billing',
   'end_date',
   // TCK-3626 (P304.04) — le personnel seul, et jamais imprimée : la commission lie l'agence et le bailleur.
   'commission_amount',
 ] as const;
 
 type TermeModifiable = (typeof TERMES_MODIFIABLES)[number];
-export type TermesDuBail = Record<Exclude<TermeModifiable, 'end_date'>, number | null> & { end_date: string | null };
+type TermeNombre = Exclude<TermeModifiable, 'end_date' | 'entry_month_billing'>;
+export type TermesDuBail = Record<TermeNombre, number | null> & {
+  end_date: string | null;
+  entry_month_billing: z.infer<typeof entryMonthBillingSchema> | null;
+};
 
 /**
  * Aux bornes d'`UpdateLeaseRequest`. Un champ vide n'est admis que s'il l'était au départ : `null` rendrait la main
@@ -170,7 +180,7 @@ export type TermesDuBail = Record<Exclude<TermeModifiable, 'end_date'>, number |
  * vide : un bail sans terme est un bail. Elle suit le `debut` du bail, que cette feuille ne change pas.
  */
 export function schemaDesTermes(depart: TermesDuBail, debut: string): z.ZodType<TermesDuBail> {
-  const terme = (cle: Exclude<TermeModifiable, 'end_date'>, message: string, max: number, { min = 0, entier = true } = {}) => {
+  const terme = (cle: TermeNombre, message: string, max: number, { min = 0, entier = true } = {}) => {
     const borne = z.number({ error: message }).min(min, message).max(max, message);
     const nombre = entier ? borne.int(message) : borne;
     return z.preprocess((v) => (v === '' || v === undefined ? null : v), depart[cle] === null ? nombre.nullable() : nombre);
@@ -184,6 +194,8 @@ export function schemaDesTermes(depart: TermesDuBail, debut: string): z.ZodType<
     rent_review_max_pct: terme('rent_review_max_pct', msgValidation('lease.rentReviewCapInvalid'), 100, { entier: false }),
     deposit_amount: terme('deposit_amount', msgValidation('lease.depositNonNegative'), Number.MAX_SAFE_INTEGER, { entier: false }),
     payment_day: terme('payment_day', msgValidation('lease.paymentDayInvalid'), 28, { min: 1 }),
+    // Nul : un brouillon d'avant l'ADR-0176, tant que personne ne choisit.
+    entry_month_billing: z.preprocess((v) => (v === '' || v === undefined ? null : v), entryMonthBillingSchema.nullable()),
     commission_amount: terme('commission_amount', msgValidation('lease.commissionNonNegative'), Number.MAX_SAFE_INTEGER, { entier: false }),
     end_date: z.preprocess(
       (v) => (v === '' || v === undefined ? null : v),

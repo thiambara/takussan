@@ -1840,6 +1840,7 @@ par `audit:prune-activity-log` (chaque jour, 04:10 Dakar) — **12 mois** par d�
 | commission_rate | decimal(5,2) | oui | null | Taux de commission (%) |
 | payment_frequency | PaymentFrequency | | 'monthly' | Fréquence de paiement (monthly, quarterly, yearly) |
 | payment_day | unsigned tinyint | oui | null | Jour du mois pour le paiement (1-28) |
+| entry_month_billing | EntryMonthBilling | oui | null | ➕ Ce qui est dû du mois d'entrée : `prorated` (jours habités, défaut d'un bail neuf), `full`, `free` ; nul sur un bail antérieur ou un renouvellement (`2027_01_02_100000`, TCK-4103, [ADR-0176](adr/0176-le-mois-d-entree-d-un-bail-se-facture-aux-jours-habites.md)) |
 | late_fee_percent | decimal(5,2) | oui | null | Taux de pénalité de retard, appliqué au **restant dû** de l'échéance ; nul ou 0 : aucune pénalité (`LateFeeCalculator`, TCK-087, `2026_04_25_120000`) |
 | late_fee_grace_days | unsigned smallint | oui | null | Jours de grâce avant pénalité ; nul : 0 jour |
 | terms | text | oui | null | Conditions générales du contrat |

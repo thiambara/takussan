@@ -24,6 +24,7 @@ export function reglagesDeBailLus(bien: number | null | undefined): { readonly d
         advance_months: null,
         agency_fee_months: null,
         payment_day: { value: 1, source: 'platform' },
+        entry_month_billing: { value: 'prorated', source: 'platform' },
         late_fee_percent: { value: 0, source: 'platform' },
         late_fee_grace_days: { value: 5, source: 'platform' },
         early_termination_penalty_months: { value: 0, source: 'platform' },

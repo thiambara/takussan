@@ -4,6 +4,8 @@ namespace App\Services\Lease;
 
 use App\Domain\Settings\EditablePlatformSettings;
 use App\Events\Lease\LeaseRentReviewed;
+use App\Models\Enums\Currency;
+use App\Models\Enums\EntryMonthBilling;
 use App\Models\Enums\LeasePaymentType;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\PaymentStatus;
@@ -192,8 +194,20 @@ class RentReviewService
                 continue;
             }
 
-            $payment->forceFill(['amount' => round($newRent * $this->monthsOf($payment), 2)])->save();
+            $payment->forceFill(['amount' => $this->montantRevise($lease, $payment, $newRent)])->save();
         }
+    }
+
+    /** ADR-0176 — le mois d'entrée aux jours habités garde sa part ; toute autre échéance vaut ses mois. */
+    private function montantRevise(Lease $lease, LeasePayment $payment, float $newRent): float
+    {
+        $entree = $lease->entry_month_billing === EntryMonthBilling::Prorated
+            && $lease->start_date !== null && $lease->start_date->day > 1
+            && $payment->period_start?->toDateString() === $lease->start_date->toDateString();
+
+        return $entree
+            ? (float) Currency::roundAmount($newRent * EcheanceDuMois::partDuMoisDEntree($lease), $lease->currency ?? Currency::XOF)
+            : round($newRent * $this->monthsOf($payment), 2);
     }
 
     /**

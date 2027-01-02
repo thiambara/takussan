@@ -124,6 +124,7 @@ class LeaseResource extends BaseResource
             // TCK-3568 (P304.06) — sur le détail, le jour et le préavis que le bail EXÉCUTE, colonnes vides
             // comprises ; une liste rend les colonnes : ses champs choisis peuvent ne pas les avoir lues.
             'payment_day' => $this->ditCeQuIlExecute() ? LeaseDefaults::jourDePaiement($this->resource) : $this->payment_day,
+            'entry_month_billing' => $this->entry_month_billing?->value,
             // P133.04 (TCK-1381) — la pénalité de retard et son délai de grâce, que le renouvellement
             // reprend du bail d'origine : le dialogue de renouvellement les pré-remplit et les montre.
             'late_fee_percent' => $this->late_fee_percent !== null ? (float) $this->late_fee_percent : null,

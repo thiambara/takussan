@@ -29,6 +29,7 @@ export function termesDuBail(lease: LeaseWithRelations): TermesDuBail {
     rent_review_max_pct: lease.rent_review_cap_pct ?? null,
     deposit_amount: lease.deposit_amount ?? null,
     payment_day: lease.payment_day ?? null,
+    entry_month_billing: lease.entry_month_billing ?? null,
     end_date: lease.end_date ?? null,
     commission_amount: lease.commission_amount ?? null,
   };

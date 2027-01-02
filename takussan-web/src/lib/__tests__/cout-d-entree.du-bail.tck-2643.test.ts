@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { coutDEntreeTotal, moisDeLaPremiereEcheance, totalALEntreeDuBail } from '../cout-d-entree';
+import { coutDEntreeTotal, moisDeLaPremiereEcheance, partDuMoisDEntree, totalALEntreeDuBail } from '../cout-d-entree';
 
 /**
  * TCK-2643 — le total à l'entrée d'un bail en saisie suit la formule de `CoutDEntree` (une seule
@@ -36,6 +36,26 @@ describe('totalALEntreeDuBail (TCK-2643)', () => {
     expect(totalALEntreeDuBail({ ...base, moisDAvance: 4, moisParEcheance: 3 })).toMatchObject({ loyer: 1_200_000 });
     expect(moisDeLaPremiereEcheance('yearly', '2026-11-15', '2027-03-14')).toBe(5);
     expect(moisDeLaPremiereEcheance('monthly', '2026-11-15', '2027-03-14')).toBe(1);
+  });
+
+  it('ADR-0176 — la part du mois d’entrée est celle de l’échéancier', () => {
+    expect(partDuMoisDEntree('prorated', '2026-01-20')).toEqual({ jours: 12, sur: 31 });
+    expect(partDuMoisDEntree('prorated', '2028-02-29')).toEqual({ jours: 1, sur: 29 });
+    expect(partDuMoisDEntree('prorated', '2026-01-20', '2026-01-25')).toEqual({ jours: 6, sur: 31 });
+    expect(partDuMoisDEntree('prorated', '2026-01-01')).toBeNull();
+    expect(partDuMoisDEntree('prorated', '')).toBeNull();
+    expect(partDuMoisDEntree('full', '2026-01-20')).toBeNull();
+    expect(partDuMoisDEntree('free', '2026-01-20')).toEqual({ jours: 0, sur: 1 });
+  });
+
+  it('ADR-0176 — le total compte le mois d’entrée tel qu’il sera facturé', () => {
+    const base = { loyer: 300_000, charges: 31_000, caution: 600_000, moisDAvance: 1, moisDeFrais: null, devise: 'XOF' };
+    const partDEntree = { jours: 12, sur: 31 };
+    expect(totalALEntreeDuBail({ ...base, partDEntree })).toMatchObject({ loyer: 116_129, charges: 12_000, total: 728_129 });
+    expect(totalALEntreeDuBail({ ...base, moisDAvance: 2, partDEntree })).toMatchObject({ loyer: 416_129 });
+    // Au trimestre, le mois d'entrée a sa propre échéance : les trois mois suivants ne sont pas dus à l'entrée.
+    expect(totalALEntreeDuBail({ ...base, moisParEcheance: 3, partDEntree })).toMatchObject({ loyer: 116_129 });
+    expect(totalALEntreeDuBail({ ...base, partDEntree: { jours: 0, sur: 1 } })).toMatchObject({ loyer: 0, charges: 0, total: 600_000 });
   });
 
   it('ne rend rien sans loyer (une vente)', () => {

@@ -80,6 +80,8 @@ export type Lease = {
   commission_rate: number | null;
   payment_frequency: PaymentFrequency;
   payment_day: number | null;
+  /** ADR-0176 — ce qui est dû du mois d'entrée ; `null` : bail antérieur ou renouvellement. */
+  entry_month_billing?: EntryMonthBilling | null;
   /**
    * P133.04 (TCK-1381) — pénalité de retard (%) et délai de grâce (jours) ; le renouvellement
    * les reprend du bail d'origine. Optionnels : une liste en champs choisis ne les rend pas.
@@ -398,6 +400,9 @@ export type Guarantor = {
  * TCK-2643 — d'où vient une valeur préremplie : l'annonce du bien, un réglage de l'agence du bien, ou
  * le catalogue de la plateforme (qui porte le défaut). L'écran le dit à côté du champ.
  */
+/** ADR-0176 — jours habités, mois entier, ou offert. */
+export type EntryMonthBilling = 'prorated' | 'full' | 'free';
+
 export type SourceDuDefaut = 'property' | 'agency' | 'platform';
 
 export type DefautDuBail<T = number> = { readonly value: T; readonly source: SourceDuDefaut };
@@ -428,6 +433,7 @@ export type LeaseDefaults = {
   readonly advance_months: DefautDuBail | null;
   readonly agency_fee_months: DefautDuBail | null;
   readonly payment_day: DefautDuBail;
+  readonly entry_month_billing?: DefautDuBail<EntryMonthBilling>;
   readonly late_fee_percent: DefautDuBail;
   readonly late_fee_grace_days: DefautDuBail;
   readonly early_termination_penalty_months: DefautDuBail;

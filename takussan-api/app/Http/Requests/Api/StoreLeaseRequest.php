@@ -5,6 +5,7 @@ namespace App\Http\Requests\Api;
 use App\Domain\Settings\EditablePlatformSettings;
 use App\Http\Requests\BaseFormRequest;
 use App\Models\Enums\Currency;
+use App\Models\Enums\EntryMonthBilling;
 use App\Models\Enums\LeaseType;
 use App\Models\Enums\PaymentFrequency;
 use App\Models\Lease;
@@ -99,6 +100,8 @@ class StoreLeaseRequest extends BaseFormRequest
             'agent_id' => ['nullable', 'integer', new PersonnelDeLAgence($this->propertyAgencyId())],
             'payment_frequency' => ['nullable', Rule::enum(PaymentFrequency::class)],
             'payment_day' => ['nullable', 'integer', 'between:1,28'],
+            // ADR-0176 — jamais `null` : la règle d'avant ne se choisit pas.
+            'entry_month_billing' => ['sometimes', Rule::enum(EntryMonthBilling::class)],
             'currency' => ['nullable', Rule::enum(Currency::class)],
             'terms' => ['nullable', 'string'],
             // TCK-1240 (P114.01) — le formulaire de création l'envoie ; absente des règles, `validated()`

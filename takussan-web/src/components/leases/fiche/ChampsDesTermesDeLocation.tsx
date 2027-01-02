@@ -6,7 +6,8 @@ import { useTranslations } from 'next-intl';
 
 import { FormAmountInput } from '@/components/forms/FormAmountInput';
 import { FormInput } from '@/components/forms/FormInput';
-import type { TermesDuBail } from '@/lib/schemas/lease';
+import { FormSelect } from '@/components/forms/FormSelect';
+import { MOIS_D_ENTREE, type TermesDuBail } from '@/lib/schemas/lease';
 
 interface ChampsDesTermesDeLocationProps {
   readonly control: Control<TermesDuBail>;
@@ -58,6 +59,7 @@ export function ChampsDesTermesDeLocation({ control, devise, children }: ChampsD
         />
         {children}
       </div>
+      <FormSelect<TermesDuBail> control={control} name="entry_month_billing" label={tForm('moisDEntree.titre')} options={MOIS_D_ENTREE.map((value) => ({ value, label: tForm(`moisDEntree.choix.${value}`) }))} />
     </>
   );
 }
