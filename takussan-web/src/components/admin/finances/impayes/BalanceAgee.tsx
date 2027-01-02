@@ -9,6 +9,7 @@ import { AGING_BUCKETS, useAgingBalance } from '@/lib/queries/agency-reporting';
 import { cn } from '@/lib/utils';
 
 import { TRANCHE_DU_BUCKET, type CleDeTranche } from './tranches';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 
 /** Du plus clair au plus soutenu : l'ancienneté se lit à l'intensité (maquette `TRANCHES.fond`). */
 const FOND: Record<(typeof AGING_BUCKETS)[number], string> = {
@@ -38,7 +39,9 @@ export function BalanceAgee({
 }) {
   const t = useTranslations('admin.finances.impayes');
   const f = useFormatteurs();
+  useLecturesDuServeur();
   const aging = useAgingBalance(agencyId, 'tenant');
+  useAttendreLesLectures();
   const data = aging.data?.data;
 
   if (!data) {

@@ -1,3 +1,4 @@
+import { headers } from 'next/headers';
 import { getMeAction } from '@/app/actions/auth';
 import { AppShell } from '@/components/layout/AppShell';
 import { EspaceAccessible } from '@/components/layout/EspaceAccessible';
@@ -14,6 +15,8 @@ import { messagesPour } from '@/i18n/messages';
 import { isAgent, isOwner } from '@/lib/roles';
 import { accesAdmin, capacitesAmorcees } from '@/lib/access/pages-admin-server';
 import { AmorceCapacites } from '@/components/providers/AmorceCapacites';
+import { EcranPresume } from '@/components/providers/EcranPresume';
+import { largeurSelonLAgent } from '@/lib/largeur-selon-l-agent';
 import { AmorceLectures } from '@/components/providers/AmorceLectures';
 import { AccesAdminProvider } from '@/lib/access/acces-admin-contexte';
 import { espaceDesRecents } from '@/lib/navigation/pages-recentes';
@@ -147,37 +150,40 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const modeIcones = await getModeIconesDuMenu();
 
   const instant = instantDuRendu();
+  const largeur = largeurSelonLAgent((await headers()).get('user-agent'));
 
   return (
     <IntlProvider messages={await messagesPour('(dashboard)/app')}>
-      <AccesAdminProvider acces={acces}>
-        <AmorceCapacites lecture={capacites}>
-          {/* TCK-2954 (ADR-0129 § 4) — la seule connexion temps réel de l'onglet : la coque de `/app`. */}
-          <AmorceLectures lectures={espacesLus}>
-            <LecturesDuServeur actif={!enImpersonation} instant={instant}>
-              <TempsReelProvider impersonation={enImpersonation}>
-                {/* TCK-3210 — l'espace perdu en cours de route remplace la coque entière. */}
-                <EspaceAccessible>
-                  <AppShell
-                    user={user}
-                    agencyIsStandard={agencyIsStandard}
-                    hasPendingUpgrade={hasPendingUpgrade}
-                    agencySuspended={agencySuspended}
-                    agencyStandardWelcome={agencyStandardWelcome}
-                    typeProfilActif={typeProfilActif}
-                    modeIcones={modeIcones}
-                    modulesMasques={modulesMasques}
-                    espaceActif={espaceDesRecents(espaceActif)}
-                    accesConsole={accesConsole}
-                  >
-                    {children}
-                  </AppShell>
-                </EspaceAccessible>
-              </TempsReelProvider>
-            </LecturesDuServeur>
-          </AmorceLectures>
-        </AmorceCapacites>
-      </AccesAdminProvider>
+      <EcranPresume largeur={largeur}>
+        <AccesAdminProvider acces={acces}>
+          <AmorceCapacites lecture={capacites}>
+            {/* TCK-2954 (ADR-0129 § 4) — la seule connexion temps réel de l'onglet : la coque de `/app`. */}
+            <AmorceLectures lectures={espacesLus}>
+              <LecturesDuServeur actif={!enImpersonation} instant={instant}>
+                <TempsReelProvider impersonation={enImpersonation}>
+                  {/* TCK-3210 — l'espace perdu en cours de route remplace la coque entière. */}
+                  <EspaceAccessible>
+                    <AppShell
+                      user={user}
+                      agencyIsStandard={agencyIsStandard}
+                      hasPendingUpgrade={hasPendingUpgrade}
+                      agencySuspended={agencySuspended}
+                      agencyStandardWelcome={agencyStandardWelcome}
+                      typeProfilActif={typeProfilActif}
+                      modeIcones={modeIcones}
+                      modulesMasques={modulesMasques}
+                      espaceActif={espaceDesRecents(espaceActif)}
+                      accesConsole={accesConsole}
+                    >
+                      {children}
+                    </AppShell>
+                  </EspaceAccessible>
+                </TempsReelProvider>
+              </LecturesDuServeur>
+            </AmorceLectures>
+          </AmorceCapacites>
+        </AccesAdminProvider>
+      </EcranPresume>
     </IntlProvider>
   );
 }

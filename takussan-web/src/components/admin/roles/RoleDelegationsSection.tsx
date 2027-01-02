@@ -32,6 +32,7 @@ import {
   type RoleDelegation,
   type RoleDelegationStatus,
 } from '@/types/role-delegation';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 
 /**
  * Référence figée hors composant : `useCanAll` mémoïse sur la RÉFÉRENCE du
@@ -183,8 +184,10 @@ export function RoleDelegationsSection({ agencyId }: RoleDelegationsSectionProps
   const formatDate = useFormatDate();
   const messageErreur = useMessageErreurApi();
 
+  useLecturesDuServeur();
   const delegationsQuery = useRoleDelegations(agencyId);
   const { can: canDelegate } = useCanAll(CAP_DELEGATE, { agencyId });
+  useAttendreLesLectures();
 
   const [createOpen, setCreateOpen] = useState(false);
   const [pendingRevoke, setPendingRevoke] = useState<RoleDelegation | null>(null);

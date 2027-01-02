@@ -70,11 +70,13 @@ fieldsets tenable.
 ### Un écran de `/app` arrive rempli (ADR-0178)
 
 Encadrer les hooks de lecture d'un composant par `useLecturesDuServeur()` et `useAttendreLesLectures()` (`@/lib/lectures-du-serveur`) : le
-serveur les lit ensemble et le HTML part avec les données (1,2 s au plus, sinon le squelette). Trois règles :
+serveur les lit ensemble et le HTML part avec les données (2 s au plus, sinon le squelette). Trois règles :
 
 - une clé lue par deux composants du même écran est attendue par **les deux ou aucun** (`next dev` le dit dans la console du serveur) ;
 - une borne « maintenant » dans une clé ou un âge affiché : `useInstantDArrivee()` ou `useMinuteCourante()`, jamais `new Date()` ;
 - inutile dans un dialogue, un panneau ou un onglet fermé au chargement.
+
+Sous `/app`, `useMatchesMedia` répond dès le serveur, d'après l'agent : un écran de téléphone qui a ses propres lectures les encadre aussi.
 
 ## Route handlers BFF
 

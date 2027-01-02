@@ -45,6 +45,7 @@ import { BalanceAgee } from './BalanceAgee';
 import { useOuvrirLaRelanceDemandee, type DemandeDeRelance } from './relance-de-l-adresse';
 import { JamaisRelanceEnAlerte } from './ton-de-la-relance';
 import { useRelanceDUnImpaye, type RelanceDePenalite } from './useRelanceDUnImpaye';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 
 /** `md` n'est pas le bureau : le tableau et le panneau commencent à `lg` (ticket, Direction UX). */
 const REQUETE_DU_BUREAU = '(width >= 64rem)';
@@ -191,9 +192,11 @@ export function Impayes({
     setPagesTelephone(1);
   };
 
+  useLecturesDuServeur();
   const premiere = usePaymentsHistory(parametres(agencyId, actifs, bureau ? pageBureau : 1));
   // Les comptes ne dépendent pas de l'ordre : un changement de tri ne les relit pas.
   const comptes = useComptesDesTranches(agencyId, { ...actifs, tri: '-days_late' }, jeu);
+  useAttendreLesLectures();
 
   // Les échéances affichées : la page du tableau, ou les pages 1 à n des cartes.
   const pagesAffichees = vue !== 'locataire' ? [] : bureau ? [pageBureau] : Array.from({ length: pagesTelephone }, (_, i) => i + 1);
@@ -452,7 +455,9 @@ export function useResumeDesImpayes(
 }
 
 function ResumeDesImpayes({ agencyId, className }: { readonly agencyId: number | undefined; readonly className?: string }) {
+  useLecturesDuServeur();
   const resume = useResumeDesImpayes(agencyId);
+  useAttendreLesLectures();
   return (
     <div data-slot="resume-impayes" className={cn('pt-2', className)}>
       {resume ? (
@@ -556,7 +561,9 @@ function BarreDuRapport({
   const t = useTranslations('admin.finances.impayes');
   const items = TRIS.map((v) => ({ value: v, label: t(`tri.${v === '-remaining_amount' ? 'montant' : 'retard'}`) }));
   // Les bailleurs qui ont des impayés : la balance âgée par bailleur (lue aussi par l'onglet « Par bailleur »).
+  useLecturesDuServeur();
   const parBailleur = useAgingBalance(agencyId, 'landlord');
+  useAttendreLesLectures();
   const bailleurs = (parBailleur.data?.data.rows ?? []).flatMap((r) => (r.id !== null ? [{ id: r.id, nom: r.name ?? t('bailleur.sansNom') }] : []));
   const itemsBailleurs = [{ value: 'tous', label: t('bailleur.tous') }, ...bailleurs.map((b) => ({ value: String(b.id), label: b.nom }))];
   const bailleurId = bailleur?.id ?? null;

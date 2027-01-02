@@ -230,7 +230,9 @@ function CorpsDeLaListe({ nature, statut, filtres, comptes }: CorpsProps) {
   const tCommon = useTranslations('common');
   const { remplacer } = useVueDansLUrl();
   const [page, setPage] = useState(1);
+  useLecturesDuServeur();
   const lecture = useBookings({ kind: nature, status: statut, per_page: 30, page, ...filtres, avecClient: true });
+  useAttendreLesLectures();
   const reservations = lecture.data?.data ?? [];
   const total = lecture.data?.meta?.total ?? reservations.length;
   const filtre = Boolean(filtres.search || filtres.propertyId || filtres.customerId);

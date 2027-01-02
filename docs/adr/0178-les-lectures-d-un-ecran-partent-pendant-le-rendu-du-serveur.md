@@ -32,7 +32,7 @@ useAttendreLesLectures();
 
 1. Sur le serveur, les lectures inscrites entre les deux partent ensemble, et le composant reprend avec leurs données. Une seconde vague
    (une lecture qui dépend de la première) est attendue de même. Dans le navigateur, les deux appels ne font rien.
-2. **1,2 s au plus** pour toute la page (`DELAI_DES_LECTURES_MS`). Au-delà, ou sur un échec, le squelette part et le navigateur lit, comme
+2. **2 s au plus** pour toute la page (`DELAI_DES_LECTURES_MS`). Au-delà, ou sur un échec, le squelette part et le navigateur lit, comme
    avant : une API lente ne retient pas l'écran, et un échec n'est jamais servi dans le HTML.
 3. Le premier rendu du navigateur redit le HTML reçu. Une lecture **attendue** entre dans le cache avant l'hydratation ; toute autre lecture
    de la page, faite elle aussi par le serveur, n'y entre qu'**au montage de son lecteur**, avant qu'il ne la demande.
@@ -54,11 +54,22 @@ Trois décisions de la même passe :
   `components/calendrier-a-la-demande.tsx`) : react-hook-form et zod pesaient 90 à 125 Ko gzip sur des fiches qui n'en montrent que le
   bouton. Un écran importe le dialogue de là, pas de son fichier.
 
+### La largeur d'écran que le serveur suppose
+
+Le serveur ne connaît pas l'écran : `useMatchesMedia` y rendait `false`, il préparait donc la version de bureau (et ses lectures)
+pour un téléphone, qui la refaisait après l'hydratation. Le layout de `/app` lit l'agent (`largeurSelonLAgent`) : 390 px pour un
+téléphone, 1 440 px pour un ordinateur, rien pour une tablette ; `useMatchesMedia` répond d'après cette largeur, le navigateur
+mesure la vraie aussitôt après. Une supposition fausse coûte ce que coûtait l'absence de supposition. Seules les requêtes de
+largeur seule en `rem` sont jugées ; le reste rend `false`.
+
+Une clé que la coque lit sans l'attendre (un compte du menu) et qu'un écran affiche aussi : l'écran ne la montre qu'une fois hydraté
+(`useInstantDuServeur() !== null` : il ne l'est pas encore), sinon React rejette le HTML (`ModerationWorkspace`).
+
 ## Conséquences
 
 - Le serveur du front fait les requêtes que le navigateur faisait. Leur nombre par écran ne monte pas ; elles partent du même réseau que
   l'API, avec l'identité réseau du visiteur, donc dans son seau de limitation.
-- Le premier octet d'un écran de `/app` attend sa coque, pas ses lectures, quand la page a un `loading.tsx` ; sinon il les attend, 1,2 s
+- Le premier octet d'un écran de `/app` attend sa coque, pas ses lectures, quand la page a un `loading.tsx` ; sinon il les attend, 2 s
   au plus.
 - Le HTML d'un écran porte ses données une fois en texte, une fois en JSON. Le dictionnaire, sorti du document, pesait bien plus.
 - Un écran neuf qui oublie les deux appels marche : il se remplit plus tard. Rien ne casse, rien ne le signale non plus.

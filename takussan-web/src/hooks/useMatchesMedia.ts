@@ -1,13 +1,14 @@
 'use client';
 
-import { useCallback, useSyncExternalStore } from 'react';
+import { useCallback, use, useSyncExternalStore } from 'react';
+import { LargeurPresumee, reponseDuServeur } from '@/lib/largeur-presumee';
 
 /**
  * Subscribes to a CSS media-query via `useSyncExternalStore` so we don't
  * trigger cascading renders from a `setState` inside `useEffect`. The SSR
- * snapshot returns `false` (conservative "no match" assumption), which means
- * viewport-gated logic only flips on after hydration once we've actually
- * measured the client. Use this for any component that needs to mirror a
+ * snapshot answers from the width the server assumes (`EcranPresume`, ADR-0178)
+ * and returns `false` where it assumes none; the real width is measured right
+ * after hydration and always wins. Use this for any component that needs to mirror a
  * Tailwind responsive class (e.g. `md:hidden`) in JS.
  *
  * Write the threshold in `rem`, as Tailwind does (`@/lib/seuils-d-ecran`): in a
@@ -16,6 +17,7 @@ import { useCallback, useSyncExternalStore } from 'react';
  * `__tests__/seuils-en-rem.test.ts` refuses it.
  */
 export function useMatchesMedia(query: string): boolean {
+  const largeur = use(LargeurPresumee);
   const subscribe = useCallback(
     (onChange: () => void) => {
       const mql = window.matchMedia(query);
@@ -25,5 +27,5 @@ export function useMatchesMedia(query: string): boolean {
     [query],
   );
   const getSnapshot = useCallback(() => window.matchMedia(query).matches, [query]);
-  return useSyncExternalStore(subscribe, getSnapshot, () => false);
+  return useSyncExternalStore(subscribe, getSnapshot, () => reponseDuServeur(query, largeur));
 }

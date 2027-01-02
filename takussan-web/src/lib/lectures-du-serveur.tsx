@@ -37,7 +37,7 @@ import { Suspense, createContext, use, useState, useSyncExternalStore, type Reac
  * serait perdu : sous un `loading.tsx` rien n'attend, et le navigateur ne lirait qu'après son JavaScript (0,7 s sur une
  * bonne machine, 3 s et plus sur un téléphone lent).
  */
-export const DELAI_DES_LECTURES_MS = 1200;
+export const DELAI_DES_LECTURES_MS = 2000;
 
 /** La file que les scripts en ligne remplissent. */
 const FILE = '__lectures';

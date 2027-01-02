@@ -43,6 +43,7 @@ import { cn } from '@/lib/utils';
 import { ModerationDetail } from './ModerationDetail';
 import { CarteDAvis, FILE_DES_AVIS } from './moderation/CarteDAvis';
 import { P_STATUT, statutDeLaFile } from './statut-de-la-file';
+import { useAttendreLesLectures, useInstantDuServeur, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 
 /**
  * TCK-292 — la DONNÉE porte la clé : les options transportent la valeur d'API (le statut, ou le FQCN
@@ -153,8 +154,11 @@ export function ModerationWorkspace({ agencyName = null }: ModerationWorkspacePr
       derniere.meta.current_page < derniere.meta.last_page ? derniere.meta.current_page + 1 : undefined,
     enabled: Boolean(token),
   });
+  const enHydratation = useInstantDuServeur() !== null;
+  useLecturesDuServeur();
   const aRisque = useInfiniteQuery(lecture('high'));
   const sansRisque = useInfiniteQuery(lecture('low'));
+  useAttendreLesLectures();
   const demanderLeFocus = useFocusDemande();
   const biens = useQuery(propertyModerationCountQueryOptions(token, true));
 
@@ -274,7 +278,8 @@ export function ModerationWorkspace({ agencyName = null }: ModerationWorkspacePr
 
   const chargement = aRisque.isLoading || sansRisque.isLoading;
   const erreur = aRisque.isError ? aRisque.error : sansRisque.isError ? sansRisque.error : null;
-  const nbBiens = biens.data ?? null;
+  // TCK-4105 — le menu lit la même clé sans l'attendre : le compte ne s'affiche qu'une fois l'écran hydraté (ADR-0178).
+  const nbBiens = enHydratation ? null : (biens.data ?? null);
 
   /* ── Les pièces ─────────────────────────────────────────────────────────────────────────── */
 
