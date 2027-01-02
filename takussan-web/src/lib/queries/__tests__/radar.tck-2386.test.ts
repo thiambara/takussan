@@ -18,6 +18,7 @@ import { fetchRadarListings, postRadarListings } from '../radar';
 function repondre(body: unknown, status = 201) {
   const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status }));
   vi.stubGlobal('fetch', fetchMock);
+  vi.stubGlobal('window', {}); // TCK-4105 — appelé du navigateur : sur le serveur, `appelBff` passe par la requête en cours.
   return fetchMock;
 }
 

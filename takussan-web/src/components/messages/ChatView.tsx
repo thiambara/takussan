@@ -50,7 +50,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorState } from '@/components/feedback';
 import { formatDateTime } from '@/lib/format';
 import { useTraducteurValidation } from '@/hooks/useTraducteurValidation';
-import { contenuAEnvoyer } from '@/lib/messages/contenu';
+import { contenuAEnvoyer } from '@/lib/schemas/contenu-du-message';
 import { traduireMessageValidation } from '@/lib/schemas/messages';
 import { cn } from '@/lib/utils';
 import { SystemMessageBubble } from './SystemMessageBubble';

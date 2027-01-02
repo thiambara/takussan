@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { bookingRequestSchema } from '../schemas/booking';
 import { createLeaseSchema, guarantorSchema, leasePaymentSchema } from '../schemas/lease';
-import { contenuAEnvoyer } from '../messages/contenu';
+import { contenuAEnvoyer } from '../schemas/contenu-du-message';
 import { isAllowedAttachment, sendMessageSchema } from '../schemas/message';
 
 describe('bookingRequestSchema', () => {

@@ -26,6 +26,7 @@ function appel(n: number): { chemin: string; params: Record<string, string>; ini
 beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal('fetch', fetchMock);
+  vi.stubGlobal('window', {}); // TCK-4105 — appelé du navigateur : sur le serveur, `appelBff` passe par la requête en cours.
 });
 afterEach(() => vi.unstubAllGlobals());
 

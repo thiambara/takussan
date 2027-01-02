@@ -17,6 +17,7 @@ function mockFetch(response: unknown, ok = true, status = 200) {
     async (..._args: Parameters<typeof fetch>): Promise<unknown> => fakeResponse,
   );
   vi.stubGlobal('fetch', spy);
+  vi.stubGlobal('window', {}); // TCK-4105 — appelé du navigateur : sur le serveur, `appelBff` passe par la requête en cours.
   return spy;
 }
 

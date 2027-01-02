@@ -1,4 +1,4 @@
-import { msgValidation } from '@/lib/schemas/messages';
+import { msgValidation } from './messages';
 
 /** La longueur d'un message (`docs/models-spec.md#20-message-`). */
 export const CONTENU_MAX = 4000;

@@ -165,7 +165,8 @@ export function PointDuMoisTelephone(ctx: ContexteDuPoint) {
   const { synthese, gestes, periodeDansLUrl: periode } = ctx;
   const variation = useVariation(synthese, ctx.mois, 0);
   const { du, au } = bornesDuMois(ctx.mois);
-  const derniers = usePaymentsHistory({ agency_id: ctx.agencyId, status: 'paid', paid_from: du, paid_to: au, per_page: 4, include: ['payer', 'property'] });
+  // TCK-4105 — la lecture du bureau, à la ligne près : le serveur l'a déjà faite, le téléphone n'en montre que quatre.
+  const derniers = usePaymentsHistory({ agency_id: ctx.agencyId, status: 'paid', paid_from: du, paid_to: au, per_page: 8, include: ['payer', 'property'] });
   const montant = (de: CompteEtMontant) => direLesMontants(montantsDe(de, 'amount', synthese?.currency), f.montantCourt);
 
   const lignesAFaire = synthese
@@ -274,7 +275,7 @@ export function PointDuMoisTelephone(ctx: ContexteDuPoint) {
           {enErreur(derniers) ? (
             <ListeIllisible lecture={derniers} message={t('encaissements.erreur')} />
           ) : (
-            <ListeDesDerniers rows={derniers.data?.data} chargement={derniers.isLoading} />
+            <ListeDesDerniers rows={derniers.data?.data.slice(0, 4)} chargement={derniers.isLoading} />
           )}
         </section>
 

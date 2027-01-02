@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CONTENU_MAX } from '@/lib/messages/contenu';
+import { CONTENU_MAX } from './contenu-du-message';
 import { msgValidation } from './messages';
 
 /**

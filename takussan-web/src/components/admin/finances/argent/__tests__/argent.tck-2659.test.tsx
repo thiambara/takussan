@@ -576,8 +576,8 @@ describe('vérification adverse de TCK-2659', () => {
     ecran.telephone = true;
     rendre('period=2026-10');
 
-    await waitFor(() => expect(appels.some((u) => u.pathname === '/api/payments/history' && u.searchParams.get('filter[status]') === 'paid' && u.searchParams.get('per_page') === '4')).toBe(true));
-    for (const u of appels.filter((x) => x.pathname === '/api/payments/history' && x.searchParams.get('per_page') === '4')) {
+    await waitFor(() => expect(appels.some((u) => u.pathname === '/api/payments/history' && u.searchParams.get('filter[status]') === 'paid' && u.searchParams.get('per_page') === '8')).toBe(true));
+    for (const u of appels.filter((x) => x.pathname === '/api/payments/history' && x.searchParams.get('per_page') === '8')) {
       expect(u.searchParams.get('filter[paid_from]')).toBe('2026-10-01');
       expect(u.searchParams.get('filter[paid_to]')).toBe('2026-10-31');
       expect(u.searchParams.has('filter[date_from]')).toBe(false);
