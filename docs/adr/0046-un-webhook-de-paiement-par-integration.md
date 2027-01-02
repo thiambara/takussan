@@ -203,6 +203,14 @@ La « Limite connue » du §6 devient la règle, et Lemon Squeezy d'agence solde
    avec une borne par IP plus large qui freine l'essai de jetons ; `payment-webhook-gone` (410) a
    son seau. Aucun jeton n'apparaît en clair dans une clé de cache.
 
+## Amendement du 2027-01-02 (TCK-4102)
+
+Le point 3.2 vérifiait une signature Wave que Wave n'émet pas. Selon [docs.wave.com/webhook](https://docs.wave.com/webhook),
+`Wave-Signature: t=<unix>,v1=<hex>[,v1=<hex>…]` porte `hmac_sha256(secret, horodatage suivi du corps brut)`, **sans
+séparateur** ; le pilote intercalait un point, et aurait donc refusé chaque notification réelle. Il y a un `v1` par secret
+vivant : pendant une rotation, **un seul** `v1` valide suffit. L'ancienne forme n'est pas gardée en repli. Aucune
+notification réelle n'a encore été reçue : le contrôle est dans `docs/deploiement/actions/2026-11-19-webhooks-de-paiement-des-agences.md`.
+
 ## Application
 
 - Route : `routes/api/payments.php` ; contrôleur `Api\Webhooks\PaymentWebhookController`

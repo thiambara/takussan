@@ -1,7 +1,7 @@
 ---
 titre: "Faire recoller par chaque agence sa nouvelle URL de webhook Wave et Orange Money dans son portail"
 type: externe
-tickets: [TCK-293]
+tickets: [TCK-293, TCK-4102]
 cles: []
 creee: 2026-11-19
 preview: sans-objet
@@ -16,6 +16,9 @@ qui encaisse en ligne colle la sienne dans son portail Wave ou Orange Money, lue
 ## Comment vérifier
 
 Un paiement réel d'une agence met sa facture à jour.
+
+Pour Wave, envoyer d'abord l'événement de test depuis le portail Wave Business : il doit être accepté, pas refusé en 401.
+Le calcul de la signature a été corrigé d'après la documentation de Wave (TCK-4102), sans événement réel pour le confirmer.
 
 ## Historique
 

@@ -122,6 +122,8 @@ const REFUSEE: AgencyUpgradeRequest = {
 };
 
 describe('<UpgradeRequestForm> — préremplissage et reprise (TCK-2671)', () => {
+  afterEach(() => void vi.useRealTimers());
+
   beforeEach(() => {
     // TCK-4102 — l'écran tait l'année quand c'est la nôtre : sans date figée, ce test rougissait au 1er janvier.
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-10T10:00:00Z') });
