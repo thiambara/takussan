@@ -225,6 +225,7 @@ class AgencyModerationController extends Controller
     private function lignes(Collection $agencies, Request $request, bool $litKyc, bool $superAdmin): array
     {
         $ids = $agencies->pluck('id')->all();
+        $agencies->loadMissing('media');
         $abonnements = AgencyAttention::currentSubscriptions($ids);
         // P268.06 — le revenu des autres devises, en une requête pour la page.
         $autresDevises = AgencyRevenue::otherCurrencies($ids, now()->subDays(30), 'revenue_30d');

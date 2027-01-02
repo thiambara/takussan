@@ -14,7 +14,6 @@ use App\Models\MaintenanceRequest;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\Profiles\ServiceProviderProfile;
 use App\Models\Property;
-use App\Models\PropertyCollaborator;
 use App\Models\PropertyVisit;
 use App\Models\Review;
 use App\Models\User;
@@ -102,43 +101,74 @@ class ReviewEligibility
      */
     private function agentSubjectIds(Lease|Booking $proof): array
     {
-        $property = Property::withTrashed()->whereKey($proof->property_id)->first(['id', 'user_id', 'agency_id']);
+        return $this->agentSubjectIdsParPreuve([$proof])[0];
+    }
+
+    /**
+     * {@see self::agentSubjectIds()} pour plusieurs preuves. TCK-4104 — les biens, leurs collaborateurs et leurs bailleurs se
+     * lisent une fois pour toutes, là où chaque preuve posait cinq requêtes.
+     *
+     * @param  list<Lease|Booking>  $proofs
+     * @return list<list<int>> dans l'ordre des preuves
+     */
+    private function agentSubjectIdsParPreuve(array $proofs): array
+    {
+        $properties = Property::withTrashed()
+            ->whereIn('id', array_unique(array_map(fn (Lease|Booking $proof): int => (int) $proof->property_id, $proofs)))
+            ->with([
+                'owner',
+                'collaborators' => fn ($q) => $q->whereIn('role', [CollaboratorRole::Agent->value, CollaboratorRole::Manager->value])->orderBy('id'),
+                'collaborators.user',
+            ])
+            ->get(['id', 'user_id', 'agency_id'])
+            ->keyBy('id');
+
+        $candidates = array_map(fn (Lease|Booking $proof): array => self::agentCandidates($proof, $properties->get($proof->property_id)), $proofs);
+        $owners = OwnerProfile::query()
+            ->whereIn('agency_id', $properties->pluck('agency_id')->filter()->unique()->values())
+            ->whereIn('user_id', array_unique(array_merge([], ...$candidates)))
+            ->get(['agency_id', 'user_id'])
+            ->groupBy('agency_id')
+            ->map(fn ($profiles) => $profiles->pluck('user_id')->map(fn ($id) => (int) $id)->all());
+
+        return array_map(function (Lease|Booking $proof, array $ids) use ($properties, $owners): array {
+            $landlordId = $proof instanceof Lease && $proof->landlord_id !== null ? (int) $proof->landlord_id : null;
+            $landlords = $owners->get($properties->get($proof->property_id)?->agency_id ?? 0, []);
+
+            return array_values(array_unique(array_filter(
+                $ids,
+                fn (int $id) => $id !== $landlordId && ! in_array($id, $landlords, true),
+            )));
+        }, $proofs, $candidates);
+    }
+
+    /**
+     * @param  Property|null  $property  avec son titulaire et ses collaborateurs `agent`/`manager`
+     * @return list<int>
+     */
+    private static function agentCandidates(Lease|Booking $proof, ?Property $property): array
+    {
         if ($property === null) {
             return [];
         }
-        $agencyId = $property->agency_id !== null ? (int) $property->agency_id : null;
 
         $candidates = [];
         if ($proof instanceof Lease && $proof->agent_id !== null) {
             $candidates[] = (int) $proof->agent_id;
         }
-        if ($agencyId !== null) {
-            $collaborators = PropertyCollaborator::query()
-                ->with('user')
-                ->where('property_id', $property->id)
-                ->whereIn('role', [CollaboratorRole::Agent->value, CollaboratorRole::Manager->value])
-                ->orderBy('id')
-                ->get();
-            foreach ($collaborators as $collaborator) {
+        if ($property->agency_id !== null) {
+            $agencyId = (int) $property->agency_id;
+            foreach ($property->collaborators as $collaborator) {
                 if (PersonnelDeLAgence::estPersonnel($collaborator->user, $agencyId)) {
                     $candidates[] = (int) $collaborator->user_id;
                 }
             }
-            if ($property->user_id !== null && PersonnelDeLAgence::estPersonnel(User::query()->find($property->user_id), $agencyId)) {
+            if (PersonnelDeLAgence::estPersonnel($property->owner, $agencyId)) {
                 $candidates[] = (int) $property->user_id;
             }
         }
 
-        $landlordId = $proof instanceof Lease && $proof->landlord_id !== null ? (int) $proof->landlord_id : null;
-        $owners = $agencyId === null ? [] : OwnerProfile::query()
-            ->where('agency_id', $agencyId)
-            ->whereIn('user_id', $candidates)
-            ->pluck('user_id')->map(fn ($id) => (int) $id)->all();
-
-        return array_values(array_unique(array_filter(
-            $candidates,
-            fn (int $id) => $id !== $landlordId && ! in_array($id, $owners, true),
-        )));
+        return $candidates;
     }
 
     public function forServiceProvider(User $author, ServiceProviderProfile $provider, ?MaintenanceRequest $intervention): bool
@@ -191,10 +221,14 @@ class ReviewEligibility
                 $push('property', $property, ['title' => $property->title, 'slug' => $property->slug], $proof);
             }
         }
-        foreach ([...$visits, ...$leases, ...$bookings] as $proof) {
-            $agents = $proof instanceof PropertyVisit
-                ? [$proof->agent]
-                : User::query()->whereIn('id', $this->agentSubjectIds($proof))->orderBy('id')->get()->all();
+        $contrats = [...$leases, ...$bookings];
+        $sujets = $this->agentSubjectIdsParPreuve($contrats);
+        $comptes = User::query()->whereIn('id', array_unique(array_merge([], ...$sujets)))->orderBy('id')->get();
+        $parPreuve = [
+            ...$visits->map(fn (PropertyVisit $visit): array => [$visit, [$visit->agent]]),
+            ...array_map(fn (Lease|Booking $proof, array $ids): array => [$proof, $comptes->whereIn('id', $ids)], $contrats, $sujets),
+        ];
+        foreach ($parPreuve as [$proof, $agents]) {
             foreach ($agents as $agent) {
                 if ($agent !== null && $agent->id !== $author->id && ! $done(User::class, $agent->id)) {
                     $push('agent', $agent, ['title' => $agent->full_name, 'slug' => $agent->slugDeFiche()], $proof);

@@ -399,6 +399,8 @@ class AgencyDetailController extends Controller
                 'ownerProfiles' => $dansLAgence,
                 'serviceProviderProfile',
                 'platformProfile',
+                // TCK-4104 — le rôle dérivé `tenant`, sans une requête par membre (comme `AgencyController::members()`).
+                'tenantLeases' => fn ($q) => $q->locationsEnCours(),
             ])
             ->paginate(min(max((int) $request->query('per_page', 15), 1), 100));
 

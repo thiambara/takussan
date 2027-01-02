@@ -128,7 +128,10 @@ final class PayoutCalculator
                         ->join('payouts', 'payouts.id', '=', 'payout_lease_payment.payout_id')
                         ->whereColumn('payout_lease_payment.lease_payment_id', 'lease_payments.id')
                         ->where('payouts.status', PayoutStatus::Completed->value)
-                        ->where('payouts.payee_role', PayeeRole::Landlord->value))));
+                        ->where('payouts.payee_role', PayeeRole::Landlord->value)
+                        // TCK-4104 — `OFFSET 0` garde la question par pièce : sans lui, PostgreSQL range d'abord TOUS les
+                        // reversements versés de la plateforme, pour une poignée de dépôts à juger.
+                        ->offset(0))));
     }
 
     /**
@@ -422,7 +425,9 @@ final class PayoutCalculator
                 ->whereColumn("{$pivot}.{$column}", "{$table}.id")
                 ->whereNotNull("{$pivot}.amount")
                 ->where('payouts.status', PayoutStatus::Completed->value)
-                ->where('payouts.payee_role', PayeeRole::Landlord->value));
+                ->where('payouts.payee_role', PayeeRole::Landlord->value)
+                // TCK-4104 — comme {@see self::whereReversable()} : seules les pièces non soldées posent la question.
+                ->offset(0));
         }
     }
 

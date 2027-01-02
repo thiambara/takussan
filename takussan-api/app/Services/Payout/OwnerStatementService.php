@@ -283,7 +283,7 @@ final class OwnerStatementService
 
         $invoices = $invoices->groupBy(fn (Invoice $i) => (int) ($leaseLandlords[$i->invoiceable_id] ?? 0));
 
-        $carrying = $this->payoutsCarrying($agencyId, $ids, $leasePayments, $bookingPayments, $lateFees, $invoices, $avecLignes);
+        [$carrying, $pivots] = $this->payoutsCarrying($agencyId, $ids, $leasePayments, $bookingPayments, $lateFees, $invoices, $avecLignes);
         // P177.03 (TCK-2041) — le versé et les frais vont au mois de `processed_at`, comme le « net
         // reversé » du tableau de bord ({@see PortfolioMetrics::netPaidOutByMonth()}) : un reversement
         // qui porte des pièces de plusieurs mois n'est compté, frais compris, que dans le mois où il
@@ -291,13 +291,12 @@ final class OwnerStatementService
         // pièce de la période. Les frais d'un reversement pas encore versé n'entrent dans aucun mois.
         $paid = $this->payoutsPaidIn($agencyId, $ids, $start, $end, $avecLignes)->groupBy(fn (object $p) => (int) $p->landlord_id);
         $bills = ServiceProviderBill::query()
-            ->whereIn('imputed_payout_id', $paid->flatten()->pluck('id')->all())
+            ->whereIntegerInRaw('imputed_payout_id', $paid->flatten()->pluck('id')->all())
             // TCK-3982 — hors factures d'un bien gardé, que {@see PiecesGardees::partSql()} retranche du versé.
             ->where(fn (Builder $q) => PiecesGardees::horsFacturesGardees($q))
             ->orderBy('id')
             ->get()
             ->groupBy(fn (ServiceProviderBill $b) => (int) $b->imputed_payout_id);
-        $pivots = $this->pivotsOf($carrying->flatten());
 
         // TCK-2151 (P205.01, P205.03 ; ADR-0039, amendement du 2026-10-24, point 4) — la reprise est
         // la seule ligne négative d'un remboursement, au mois du remboursement : elle diminue le net
@@ -646,9 +645,9 @@ final class OwnerStatementService
      * @param  Collection<int, Collection<int, BookingPayment>>  $bookingPayments
      * @param  Collection<int, Collection<int, LeasePayment>>  $lateFees  P206.01 — une pénalité reversée porte son reversement
      * @param  Collection<int, Collection<int, Invoice>>  $invoices  P355.01 — une facture reversée aussi
-     * @return Collection<int, Collection<int, Payout>>
+     * @return array{Collection<int, Collection<int, Payout>>, array{lease_payments: Collection<int, list<object>>, booking_payments: Collection<int, list<object>>}} les reversements par bailleur, et leurs lignes de pivot ({@see self::pivotsOf()})
      */
-    private function payoutsCarrying(int $agencyId, array $ids, Collection $leasePayments, Collection $bookingPayments, Collection $lateFees, Collection $invoices, bool $avecLignes = true): Collection
+    private function payoutsCarrying(int $agencyId, array $ids, Collection $leasePayments, Collection $bookingPayments, Collection $lateFees, Collection $invoices, bool $avecLignes = true): array
     {
         $leaseIds = $leasePayments->flatten()->pluck('id')->all();
         $bookingIds = $bookingPayments->flatten()->pluck('id')->all();
@@ -670,14 +669,11 @@ final class OwnerStatementService
             ->when(! $avecLignes, fn (Builder $q) => $q->select(['id', 'landlord_id', 'status'])->toBase())
             ->get();
         if ($candidates->isEmpty()) {
-            return collect();
+            return [collect(), $this->pivotsOf($candidates)];
         }
 
-        $candidateIds = $candidates->pluck('id')->all();
-        $leaseCarried = DB::table('payout_lease_payment')->whereIn('payout_id', $candidateIds)->whereIn('lease_payment_id', $leaseIds ?: [0])
-            ->get(['payout_id', 'lease_payment_id'])->groupBy('payout_id');
-        $bookingCarried = DB::table('payout_booking_payment')->whereIn('payout_id', $candidateIds)->whereIn('booking_payment_id', $bookingIds ?: [0])
-            ->get(['payout_id', 'booking_payment_id'])->groupBy('payout_id');
+        // TCK-4104 — les lignes de pivot se lisent une fois, pour dire qui porte quoi ici et les taux copiés ensuite.
+        $pivots = $this->pivotsOf($candidates);
 
         // TCK-4104 — rangés par bailleur une fois : les filtrer tous pour chaque bailleur coûtait (bailleurs × reversements).
         $candidatesOf = $candidates->groupBy(fn (object $p): int => (int) $p->landlord_id);
@@ -691,8 +687,8 @@ final class OwnerStatementService
             $ownFeePayouts = $lateFees->get($id, collect())->pluck('late_fee_payout_id')
                 ->concat($invoices->get($id, collect())->pluck('landlord_payout_id'))->filter()->flip();
             $own = $candidatesOf->get($id)->filter(fn (object $p) => (
-                $leaseCarried->get($p->id, collect())->contains(fn (object $r) => $ownLease->has($r->lease_payment_id))
-                || $bookingCarried->get($p->id, collect())->contains(fn (object $r) => $ownBooking->has($r->booking_payment_id))
+                self::porte($pivots['lease_payments'][$p->id] ?? [], $ownLease)
+                || self::porte($pivots['booking_payments'][$p->id] ?? [], $ownBooking)
                 || $ownFeePayouts->has($p->id)
             ))->values();
             if ($own->isNotEmpty()) {
@@ -700,7 +696,22 @@ final class OwnerStatementService
             }
         }
 
-        return $carrying;
+        return [$carrying, $pivots];
+    }
+
+    /**
+     * @param  iterable<object>  $lignes  les lignes de pivot d'un reversement
+     * @param  Collection<int, int>  $pieces  les pièces cherchées, en clés
+     */
+    private static function porte(iterable $lignes, Collection $pieces): bool
+    {
+        foreach ($lignes as $ligne) {
+            if ($pieces->has($ligne->item_id)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -731,18 +742,22 @@ final class OwnerStatementService
      * ses pièces (TCK-2017), en une lecture par pivot pour tous les bailleurs.
      *
      * @param  Collection<int, Payout>  $payouts
-     * @return array{lease_payments: Collection<int, Collection<int, object>>, booking_payments: Collection<int, Collection<int, object>>} par reversement
+     * @return array{lease_payments: Collection<int, list<object>>, booking_payments: Collection<int, list<object>>} par reversement
      */
     private function pivotsOf(Collection $payouts): array
     {
         $ids = $payouts->pluck('id')->unique()->values()->all();
         $pivots = [];
         foreach (['lease_payments' => ['payout_lease_payment', 'lease_payment_id'], 'booking_payments' => ['payout_booking_payment', 'booking_payment_id']] as $set => [$pivot, $column]) {
-            $pivots[$set] = $ids === [] ? collect() : DB::table($pivot)
-                ->whereIn('payout_id', $ids)
+            $parReversement = [];
+            $lignes = $ids === [] ? [] : DB::table($pivot)
+                ->whereIntegerInRaw('payout_id', $ids)
                 ->orderBy('payout_id')
-                ->get(['payout_id', $column.' AS item_id', 'commission_rate', 'amount'])
-                ->groupBy('payout_id');
+                ->get(['payout_id', $column.' AS item_id', 'commission_rate', 'amount']);
+            foreach ($lignes as $ligne) {
+                $parReversement[$ligne->payout_id][] = $ligne;
+            }
+            $pivots[$set] = collect($parReversement);
         }
 
         return $pivots;
@@ -751,7 +766,7 @@ final class OwnerStatementService
     /**
      * Les lignes de pivot de ces reversements-là, dans l'ordre des reversements.
      *
-     * @param  Collection<int, Collection<int, object>>  $pivot  par reversement
+     * @param  Collection<int, list<object>>  $pivot  par reversement
      * @param  Collection<int, Payout>  $payouts
      * @return Collection<int, object>
      */
@@ -776,7 +791,7 @@ final class OwnerStatementService
      * P206.01 — la pénalité reversée garde de même le taux copié sur sa ligne
      * (`late_fee_payout_commission_rate`).
      *
-     * @param  array{lease_payments: Collection<int, Collection<int, object>>, booking_payments: Collection<int, Collection<int, object>>}  $pivots
+     * @param  array{lease_payments: Collection<int, list<object>>, booking_payments: Collection<int, list<object>>}  $pivots
      * @param  Collection<int, Payout>  $payouts
      * @param  Collection<int, LeasePayment>  $lateFees
      * @param  Collection<int, Invoice>  $invoices
@@ -807,7 +822,7 @@ final class OwnerStatementService
      * TCK-2151 (P177.01) — le montant que chaque reversement VERSÉ a pris de ses pièces, copié dans
      * le pivot à sa création (TCK-2017). Une ligne sans copie n'y figure pas, et se lit au jour.
      *
-     * @param  array{lease_payments: Collection<int, Collection<int, object>>, booking_payments: Collection<int, Collection<int, object>>}  $pivots
+     * @param  array{lease_payments: Collection<int, list<object>>, booking_payments: Collection<int, list<object>>}  $pivots
      * @param  Collection<int, Payout>  $payouts
      * @param  Collection<int, Invoice>  $invoices
      * @return array{lease_payments: array<int, float>, booking_payments: array<int, float>, lease_invoices: array<int, float>}
