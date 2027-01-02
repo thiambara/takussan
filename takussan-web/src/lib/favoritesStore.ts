@@ -47,6 +47,18 @@ export const FAVORITES_FACETS_STORAGE_KEY = 'takussan.favorites.facettes';
 export const FACETTES_MAX = 200;
 const CHANGE_EVENT = 'takussan.favorites:change';
 
+/**
+ * TCK-4102 — un navigateur qui bloque les données du site LÈVE dès l'accès à `localStorage`. Ces lectures se font au
+ * rendu (`useSyncExternalStore`) : non gardées, elles faisaient tomber toute la page, et non les seuls favoris.
+ */
+function lireLaCle(cle: string): string | null {
+  try {
+    return window.localStorage.getItem(cle);
+  } catch {
+    return null;
+  }
+}
+
 function parse(raw: string | null): number[] {
   if (!raw) return [];
   try {
@@ -62,7 +74,7 @@ function parse(raw: string | null): number[] {
 
 function read(): number[] {
   if (typeof window === 'undefined') return [];
-  return parse(window.localStorage.getItem(FAVORITES_STORAGE_KEY));
+  return parse(lireLaCle(FAVORITES_STORAGE_KEY));
 }
 
 export type PrixALAjout = Readonly<Record<number, number>>;
@@ -89,7 +101,7 @@ function parsePrix(raw: string | null): Record<number, number> {
 
 function readPrix(): Record<number, number> {
   if (typeof window === 'undefined') return {};
-  return parsePrix(window.localStorage.getItem(FAVORITES_PRICES_STORAGE_KEY));
+  return parsePrix(lireLaCle(FAVORITES_PRICES_STORAGE_KEY));
 }
 
 /**
@@ -268,7 +280,7 @@ let cachedFacettes = new Map<number, FacettesDUnFavori>();
 
 function getFacettesSnapshot(): string | null {
   if (typeof window === 'undefined') return null;
-  return window.localStorage.getItem(FAVORITES_FACETS_STORAGE_KEY);
+  return lireLaCle(FAVORITES_FACETS_STORAGE_KEY);
 }
 
 function facettesDepuis(brut: string | null): Map<number, FacettesDUnFavori> {
@@ -361,7 +373,7 @@ let cachedPrix: PrixALAjout = {};
 
 function getPrixSnapshot(): PrixALAjout {
   if (typeof window === 'undefined') return cachedPrix;
-  const brut = window.localStorage.getItem(FAVORITES_PRICES_STORAGE_KEY) ?? '';
+  const brut = lireLaCle(FAVORITES_PRICES_STORAGE_KEY) ?? '';
   if (brut !== cachedPrixSignature) {
     cachedPrixSignature = brut;
     cachedPrix = parsePrix(brut);

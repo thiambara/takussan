@@ -117,18 +117,20 @@ function retenir(nomCache, requete, reponse) {
   if (!reponse || reponse.status !== 200) return Promise.resolve();
   if (reponse.type !== 'basic' && reponse.type !== 'cors' && reponse.type !== 'default') return Promise.resolve();
   var copie = reponse.clone();
-  return caches.open(nomCache).then(function (cache) { return cache.put(requete, copie); });
+  // TCK-4102 — un téléphone plein refuse l'écriture : la page reçoit quand même sa réponse, elle n'est pas gardée.
+  return caches.open(nomCache).then(function (cache) { return cache.put(requete, copie); }).catch(function () {});
 }
 
 function cacheDAbord(requete) {
-  return caches.open(CACHE_STATIQUE).then(function (cache) {
-    return cache.match(requete).then(function (trouvee) {
+  return caches.open(CACHE_STATIQUE)
+    .then(function (cache) { return cache.match(requete); })
+    .catch(function () { return undefined; })
+    .then(function (trouvee) {
       if (trouvee) return trouvee;
       return fetch(requete).then(function (reponse) {
         return retenir(CACHE_STATIQUE, requete, reponse).then(function () { return reponse; });
       });
     });
-  });
 }
 
 function reseauDAbord(requete) {

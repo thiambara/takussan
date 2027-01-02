@@ -7,7 +7,7 @@
  *   conservés côté serveur, l'envoi part avec `resubmit_of` et sans `ninea` ni `rib_pro`.
  * - Messages d'échec précis : jamais « Une erreur est survenue ».
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 
@@ -123,6 +123,8 @@ const REFUSEE: AgencyUpgradeRequest = {
 
 describe('<UpgradeRequestForm> — préremplissage et reprise (TCK-2671)', () => {
   beforeEach(() => {
+    // TCK-4102 — l'écran tait l'année quand c'est la nôtre : sans date figée, ce test rougissait au 1er janvier.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-10T10:00:00Z') });
     vi.clearAllMocks();
     brouillon.draft = null;
     brouillon.flush.mockResolvedValue({ ok: true, ecrit: false });

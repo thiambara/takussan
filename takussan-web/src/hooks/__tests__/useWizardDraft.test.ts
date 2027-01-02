@@ -334,4 +334,59 @@ describe('useWizardDraft', () => {
 
     expect(efface).toBe(attendu);
   });
+
+  // TCK-4102 — le `PUT` remplace le brouillon entier : deux envois simultanés pouvaient arriver dans le désordre.
+  describe('une écriture à la fois', () => {
+    /** Un GET en 404, puis des `PUT` que le test termine lui-même, dans l'ordre où ils sont partis. */
+    function putsEnAttente() {
+      const puts: { readonly corps: unknown; readonly finir: (status: number) => void }[] = [];
+      globalThis.fetch = vi.fn((_url: string, init?: RequestInit) => {
+        if (init?.method !== 'PUT') return Promise.resolve(new Response('{}', { status: 404 }));
+        return new Promise<Response>((resolve) => {
+          const corps = JSON.parse(String(init.body)) as unknown;
+          puts.push({ corps, finir: (status) => resolve(new Response(JSON.stringify({ data: corps }), { status })) });
+        });
+      }) as unknown as typeof fetch;
+      return puts;
+    }
+
+    it('attend la fin de la première avant d’envoyer la seconde', async () => {
+      const puts = putsEnAttente();
+      const { result } = renderHook(() => useWizardDraft<{ y: number }>('k', { debounceMs: 5 }));
+      await tick();
+
+      act(() => result.current.save(1, { y: 1 }));
+      await tick(20);
+      act(() => result.current.save(1, { y: 2 }));
+      await tick(20);
+      expect(puts.map((p) => p.corps)).toEqual([{ step: 1, data: { y: 1 } }]);
+
+      puts[0]!.finir(200);
+      await tick(20);
+      expect(puts.map((p) => p.corps)).toEqual([
+        { step: 1, data: { y: 1 } },
+        { step: 1, data: { y: 2 } },
+      ]);
+      puts[1]!.finir(200);
+      await tick(20);
+      expect(result.current.draft).toEqual({ step: 1, data: { y: 2 } });
+    });
+
+    it('`flush()` rend le sort de l’écriture déjà partie, pas un succès supposé', async () => {
+      const puts = putsEnAttente();
+      const { result } = renderHook(() => useWizardDraft<{ y: number }>('k', { debounceMs: 5 }));
+      await tick();
+
+      act(() => result.current.save(1, { y: 1 }));
+      await tick(20);
+      let sort: Awaited<ReturnType<typeof result.current.flush>> | undefined;
+      act(() => void result.current.flush().then((r) => (sort = r)));
+      await tick(20);
+      expect(sort).toBeUndefined();
+
+      puts[0]!.finir(500);
+      await tick(20);
+      expect(sort).toMatchObject({ ok: false });
+    });
+  });
 });

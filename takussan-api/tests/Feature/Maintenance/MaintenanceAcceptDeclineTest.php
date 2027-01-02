@@ -3,8 +3,11 @@
 namespace Tests\Feature\Maintenance;
 
 use App\Events\Maintenance\MaintenanceStatusChanged;
+use App\Exceptions\ApiError;
 use App\Models\Agency;
 use App\Models\Enums\MaintenanceStatus;
+use App\Models\MaintenanceRequest;
+use App\Services\Model\MaintenanceRequestService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Laravel\Sanctum\Sanctum;
@@ -68,6 +71,24 @@ class MaintenanceAcceptDeclineTest extends TestCase
         $this->assertNull($mr->assigned_to);
         $this->assertSame(MaintenanceStatus::Open, $mr->status);
         $this->assertSame('Hors de ma zone', Activity::query()->where('event', 'maintenance.declined')->sole()->properties['reason']);
+    }
+
+    /** TCK-4102 — le refus d'un prestataire remplacé entre-temps ne retire pas la demande à son successeur. */
+    public function test_a_late_decline_does_not_take_the_request_from_the_next_provider(): void
+    {
+        ['mr' => $mr, 'provider' => $provider, 'agency' => $agency] = $this->maintenanceScenario(MaintenanceStatus::Assigned);
+        $lue = MaintenanceRequest::query()->findOrFail($mr->id);
+        $suivant = $this->providerFor($agency);
+        $mr->forceFill(['assigned_to' => $suivant->id])->save();
+
+        try {
+            app(MaintenanceRequestService::class)->decline($lue, $provider, 'Pas disponible');
+            $this->fail('Le refus tardif devait être refusé.');
+        } catch (ApiError $e) {
+            $this->assertSame('maintenance.no_longer_assigned', $e->errorCode);
+        }
+
+        $this->assertSame($suivant->id, $mr->refresh()->assigned_to);
     }
 
     public function test_decline_requires_a_reason(): void
