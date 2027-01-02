@@ -7,6 +7,7 @@ import { FileText } from 'lucide-react';
 import { Pagination } from '@/components/console/Pagination';
 import { EmptyState, ErrorState } from '@/components/feedback';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useAttendreLesLectures, useInstantDArrivee, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { useBauxDuLecteur } from '@/lib/queries/leases-file';
 import type { LeaseStatus } from '@/types/lease';
 
@@ -22,10 +23,12 @@ export function ListeDesBauxDuLecteur({ statut, peutCreer, nouveauBail, commeBai
   const t = useTranslations('lease.liste');
   const tListe = useTranslations('lease.list');
   const tCommon = useTranslations('common');
-  const [maintenant] = useState(() => new Date());
+  const maintenant = useInstantDArrivee();
   const lecture = useLectureDuBail(maintenant);
   const [page, setPage] = useState(1);
+  useLecturesDuServeur();
   const lu = useBauxDuLecteur(page, statut, commeBailleur);
+  useAttendreLesLectures();
   const baux = lu.data?.data ?? [];
 
   if (lu.isPending) {

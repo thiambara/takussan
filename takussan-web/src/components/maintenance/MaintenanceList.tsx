@@ -21,6 +21,7 @@ import { useAuth } from '@/context/AuthContext';
 import { formatDate } from '@/lib/format';
 import { getPrimaryRole } from '@/lib/roles';
 import type { Locale } from '@/i18n/config';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import {
   useMaintenanceRequests,
   type MaintenanceListParams,
@@ -100,7 +101,9 @@ export function MaintenanceList({ urgencesAPart = true, commeBailleur = false }:
     page,
   }), [statuses, priority, leaseId, page, isProvider, commeBailleur]);
 
+  useLecturesDuServeur();
   const query = useMaintenanceRequests(params);
+  useAttendreLesLectures();
 
   return (
     <div className="space-y-4">

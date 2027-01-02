@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CONTENU_MAX } from '@/lib/messages/contenu';
 import { msgValidation } from './messages';
 
 /**
@@ -7,7 +8,7 @@ import { msgValidation } from './messages';
  * Aligned with `docs/models-spec.md#18-conversation-`, `#20-message-`.
  */
 
-const MAX_BODY = 4000;
+const MAX_BODY = CONTENU_MAX;
 
 export const sendMessageSchema = z.object({
   content: z

@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 
 import { maintenanceStatusBadgeClass } from '@/components/maintenance/labels';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { repartirDemandes } from '@/lib/maintenance/mes-demandes';
 import { useDemandesDuLocataire } from '@/lib/queries/maintenance-signalement';
 import { cn } from '@/lib/utils';
@@ -27,8 +28,10 @@ const MONTREES = 3;
  * terminées à confirmer + en cours. Même requête, même cache que la page.
  */
 export function InterventionsEnCours({ className }: { readonly className?: string }) {
+  useLecturesDuServeur();
   const t = useTranslations('accueil.locataire.interventions');
   const lues = useDemandesDuLocataire();
+  useAttendreLesLectures();
 
   if (lues.isPending) {
     return <div data-slot="interventions-en-cours" data-etat="chargement" aria-hidden="true" className={cn('h-32 animate-pulse rounded-xl bg-muted', className)} />;

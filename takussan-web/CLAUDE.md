@@ -67,6 +67,15 @@ fieldsets tenable.
 > composent leurs `queryKey` en ligne, ce qui rend l'invalidation croisée fragile et non typée. Pour
 > du code neuf : factory.
 
+### Un écran de `/app` arrive rempli (ADR-0178)
+
+Encadrer les hooks de lecture d'un composant par `useLecturesDuServeur()` et `useAttendreLesLectures()` (`@/lib/lectures-du-serveur`) : le
+serveur les lit ensemble et le HTML part avec les données (1,2 s au plus, sinon le squelette). Trois règles :
+
+- une clé lue par deux composants du même écran est attendue par **les deux ou aucun** (`next dev` le dit dans la console du serveur) ;
+- une borne « maintenant » dans une clé ou un âge affiché : `useInstantDArrivee()` ou `useMinuteCourante()`, jamais `new Date()` ;
+- inutile dans un dialogue, un panneau ou un onglet fermé au chargement.
+
 ## Route handlers BFF
 
 Les route handlers de `src/app/api/` (compte : `find src/app/api -name route.ts | wc -l`)

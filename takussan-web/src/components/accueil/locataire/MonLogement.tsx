@@ -10,6 +10,7 @@ import { isReachable, telHref } from '@/components/crm/contact';
 import { useTelechargementApi } from '@/hooks/useTelechargementApi';
 import { cheminApi } from '@/lib/chemin-api';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { usePaymentsHistory, useResumeDuLoyer } from '@/lib/queries/payments';
 import { cn } from '@/lib/utils';
 import type { PaymentHistoryRow } from '@/types/invoice';
@@ -43,10 +44,12 @@ import { TitreBloc } from '../pieces';
 export const QUITTANCES_LUES = 10;
 
 export function MonLogement({ className }: { readonly className?: string }) {
+  useLecturesDuServeur();
   const t = useTranslations('accueil.locataire.logement');
   const f = useFormatteurs();
   const resume = useResumeDuLoyer();
   const payes = usePaymentsHistory({ status: 'paid', sort: '-date', per_page: QUITTANCES_LUES });
+  useAttendreLesLectures();
   const bail = resume.data?.data?.lease ?? null;
   if (!bail) return null;
 

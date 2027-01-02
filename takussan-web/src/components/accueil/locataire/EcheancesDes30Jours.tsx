@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 
 import { aujourdHuiADakar } from '@/components/payments/locataire/resume';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { useDusDuLocataire } from '@/lib/queries/dus-du-locataire';
 import { cn } from '@/lib/utils';
 import type { PaymentHistoryRow } from '@/types/invoice';
@@ -44,10 +45,12 @@ export function echeancesDes30Jours(lignes: readonly PaymentHistoryRow[], aujour
 const STATUTS_CONNUS = new Set(['pending', 'paid', 'partially_paid', 'late', 'refunded', 'cancelled']);
 
 export function EcheancesDes30Jours({ className }: { readonly className?: string }) {
+  useLecturesDuServeur();
   const t = useTranslations('dashboard');
   const tBlocs = useTranslations('accueil.blocs');
   const f = useFormatteurs();
   const dus = useDusDuLocataire();
+  useAttendreLesLectures();
   if (dus.isError) return <ErreurDeBloc quoi={tBlocs('quoi.echeances')} onReessayer={() => void dus.refetch()} className={className} />;
   if (!dus.data) return null;
   const echeances = echeancesDes30Jours(dus.data.data ?? [], aujourdHuiADakar());

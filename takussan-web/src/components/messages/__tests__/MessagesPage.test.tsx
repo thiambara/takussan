@@ -660,8 +660,9 @@ describe('<MessagesPage> « Nouvelle conversation » et le groupe selon l’agen
     };
   }
 
-  function ligneDeGroupe(): HTMLElement | null {
+  async function ligneDeGroupe(): Promise<HTMLElement | null> {
     fireEvent.click(screen.getByTestId('nouvelle-conversation-bureau'));
+    await screen.findByTestId('nouvelle-conversation');
     return screen.queryByRole('switch', { name: 'Créer un groupe' });
   }
 
@@ -671,11 +672,11 @@ describe('<MessagesPage> « Nouvelle conversation » et le groupe selon l’agen
   });
 
   // AC1
-  it('ne propose pas le groupe en agence individuelle', () => {
+  it('ne propose pas le groupe en agence individuelle', async () => {
     mesProfils.mockReturnValue({ data: profilActif('individual') });
     render(wrap(<MessagesPage titre="Messagerie" sousTitre="Vos conversations" />));
 
-    expect(ligneDeGroupe()).toBeNull();
+    expect(await ligneDeGroupe()).toBeNull();
     // « Nouvelle conversation » reste : une conversation à une personne n'est pas un groupe.
     expect(screen.getByTestId('nouvelle-conversation')).toBeInTheDocument();
   });
@@ -684,7 +685,7 @@ describe('<MessagesPage> « Nouvelle conversation » et le groupe selon l’agen
   // `NouvelleConversation` (ses tests) ; `NewGroupDialog`, qu'aucun geste n'ouvrait plus, est retiré.
   it.each(['nouvelle-conversation-bureau', 'nouvelle-conversation-compact'])(
     'propose le groupe en agence standard (%s)',
-    (testId) => {
+    async (testId) => {
       mesProfils.mockReturnValue({ data: profilActif('standard') });
       render(wrap(<MessagesPage titre="Messagerie" sousTitre="Vos conversations" />));
 
@@ -697,19 +698,19 @@ describe('<MessagesPage> « Nouvelle conversation » et le groupe selon l’agen
   it.each([
     ['profils pas encore chargés', undefined],
     ['kind illisible', 'kind-null'],
-  ] as const)('ne propose pas le groupe quand %s', (_cas, etat) => {
+  ] as const)('ne propose pas le groupe quand %s', async (_cas, etat) => {
     mesProfils.mockReturnValue({ data: etat === undefined ? undefined : profilActif(null) });
     render(wrap(<MessagesPage titre="Messagerie" sousTitre="Vos conversations" />));
 
-    expect(ligneDeGroupe()).toBeNull();
+    expect(await ligneDeGroupe()).toBeNull();
   });
 
   // Inchangé pour un compte sans agence : il voyait le groupe avant ce ticket.
-  it('propose toujours le groupe à un compte sans profil', () => {
+  it('propose toujours le groupe à un compte sans profil', async () => {
     mesProfils.mockReturnValue({ data: { data: [], meta: { active_profile_id: null, count: 0 } } });
     render(wrap(<MessagesPage titre="Messagerie" sousTitre="Vos conversations" />));
 
-    expect(ligneDeGroupe()).not.toBeNull();
+    expect(await ligneDeGroupe()).not.toBeNull();
   });
 
   /**

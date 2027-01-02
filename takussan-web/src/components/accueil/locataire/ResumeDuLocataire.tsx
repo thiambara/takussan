@@ -6,6 +6,7 @@ import { aujourdHuiADakar } from '@/components/payments/locataire/resume';
 import { carteDuLoyer } from '@/lib/accueil/carte-du-loyer';
 import { direLesMontants } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { useResumeDuLoyer } from '@/lib/queries/payments';
 
 /**
@@ -14,9 +15,11 @@ import { useResumeDuLoyer } from '@/lib/queries/payments';
  * pas lu, en échec, ou sans bail.
  */
 export function ResumeDuLocataire({ jour }: { readonly jour: string }) {
+  useLecturesDuServeur();
   const t = useTranslations('accueil.locataire');
   const f = useFormatteurs();
   const resume = useResumeDuLoyer();
+  useAttendreLesLectures();
   const carte = carteDuLoyer(resume.data?.data, aujourdHuiADakar());
   if (carte?.genre === 'du') return <>{t('resume.du', { jour, montant: direLesMontants(carte.total, f.montantCourt) })}</>;
   if (carte?.genre === 'aJour' && carte.prochain) {

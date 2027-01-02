@@ -81,7 +81,7 @@ describe('<NotificationBell>', () => {
     await browserUser.click(screen.getByRole('button', { name: 'Notifications' }));
 
     const feed = await screen.findByRole('dialog', { name: 'Centre de notifications' });
-    expect(within(feed).getByRole('heading', { name: 'Notifications' })).toBeInTheDocument();
+    expect(await within(feed).findByRole('heading', { name: 'Notifications' })).toBeInTheDocument();
     expect(within(feed).queryByRole('banner')).toBeNull();
     // Le seul `banner` qui reste est l'en-tête (TCK-2491 : l'en-tête mobile ; la barre haute est partie) (le panneau rend le reste `aria-hidden`).
     expect(screen.getAllByRole('banner', { hidden: true })).toHaveLength(1);
@@ -107,7 +107,7 @@ describe('<NotificationBell>', () => {
     const feed = await screen.findByRole('dialog', {
       name: 'Centre de notifications',
     });
-    const items = within(feed).getAllByRole('listitem');
+    const items = await within(feed).findAllByRole('listitem');
     expect(items[0]).toHaveTextContent('Plus récente');
     expect(items[1]).toHaveTextContent('Plus ancienne');
 
@@ -137,7 +137,7 @@ describe('<NotificationBell>', () => {
     await browserUser.click(screen.getByRole('button', { name: 'Notifications' }));
     const feed = await screen.findByRole('dialog', { name: 'Centre de notifications' });
 
-    const lien = within(feed).getByRole('link', { name: /Loyer en retard/ });
+    const lien = await within(feed).findByRole('link', { name: /Loyer en retard/ });
     expect(lien).toHaveAttribute('href', '/app/leases/12');
     // TCK-2634 — le pied de la maquette : « Tout l’historique » et « Préférences ».
     expect(within(feed).getByRole('link', { name: 'Tout l’historique' })).toHaveAttribute('href', '/app/notifications');

@@ -9,6 +9,7 @@ import { useDelai } from '@/components/rapports/equipe/EquipeDuRapport';
 import { useAuth } from '@/context/AuthContext';
 import { direLaCle } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { pendingInvitationsCountQueryOptions } from '@/lib/queries/agency-queues';
 import { useTeamPerformance, type TeamPerformanceRow, type TeamPerformanceTotals } from '@/lib/queries/agency-reporting';
 import { hrefDeLOnglet } from '@/lib/navigation/rapports';
@@ -44,8 +45,10 @@ export function EquipeDuMois({ agencyId, periode, moisDernier = false, agencyIsS
   const f = useFormatteurs();
   const delai = useDelai();
   const { token } = useAuth();
+  useLecturesDuServeur();
   const performance = useTeamPerformance(agencyId, periode);
   const invitations = useQuery(pendingInvitationsCountQueryOptions(token, agencyIsStandard));
+  useAttendreLesLectures();
   const agents = performance.data?.data.agents ?? [];
   const totaux = performance.data?.data.totals;
   const valeur = (row: TeamPerformanceRow | TeamPerformanceTotals, c: (typeof COLONNES)[number]) =>

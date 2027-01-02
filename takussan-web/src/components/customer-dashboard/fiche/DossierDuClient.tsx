@@ -26,6 +26,7 @@ import {
   type SectionDuDossier,
 } from '@/lib/crm/fiche-du-client';
 import { formatDateTime } from '@/lib/format';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { AGENT_CRM_QUERY_KEY, fetchMatchingProperties } from '@/lib/queries/agent-crm';
 import { fetchCustomerTasks } from '@/lib/queries/pipeline';
 import { cn } from '@/lib/utils';
@@ -164,6 +165,7 @@ export function DossierDuClient({ customer, relationships, peutInviter, peutReve
   const presentes = lignesDuDossier(customer, { relations: relationships.length, peutInviter });
   const { ouverte, basculer } = useSectionDuDossier(presentes);
   // TCK-2668 — l'état de l'invitation à créer son compte se lit sur la ligne repliée (AC4).
+  useLecturesDuServeur();
   const { etat: invitation } = useInvitationDuClient(customer.id, presentes.includes('compte'));
   // Ouverte au chargement, par l'URL : la seule ligne à amener à l'écran.
   const [ouverteAuChargement] = useState(ouverte);
@@ -180,6 +182,7 @@ export function DossierDuClient({ customer, relationships, peutInviter, peutReve
     enabled: !!token && presentes.includes('biens'),
     retry: false,
   });
+  useAttendreLesLectures();
 
   if (presentes.length === 0) return null;
   const documents = customer.documents ?? [];

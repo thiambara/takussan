@@ -4,6 +4,7 @@ import { useState, type Ref } from 'react';
 import { Combobox as Base } from '@base-ui/react/combobox';
 import { Check, ChevronDown, Loader2, Plus, X } from 'lucide-react';
 
+import { replierPourIdentite, replierPourRecherche } from '@/lib/replier';
 import { cn } from '@/lib/utils';
 
 /**
@@ -30,18 +31,6 @@ export interface OptionDeListe {
 
 /** La valeur réservée à la ligne « Ajouter « … » » — jamais une valeur métier. */
 export const VALEUR_CREER = '__creer__';
-
-const DIACRITIQUES = /[\u0300-\u036f]/g;
-/** Blancs, tirets (ASCII et typographiques) et apostrophes : les séparateurs du résolveur serveur. */
-const SEPARATEURS = /[\s'’ʼ‐‑‒–—-]+/g;
-
-export function replierPourRecherche(texte: string): string {
-  return texte.normalize('NFD').replace(DIACRITIQUES, '').toLocaleLowerCase('fr').replace(SEPARATEURS, ' ').trim();
-}
-
-export function replierPourIdentite(texte: string): string {
-  return texte.normalize('NFC').toLocaleLowerCase('fr').replace(/\s+/g, ' ').trim();
-}
 
 export interface CreationDansLaListe {
   readonly libelle: (texte: string) => string;

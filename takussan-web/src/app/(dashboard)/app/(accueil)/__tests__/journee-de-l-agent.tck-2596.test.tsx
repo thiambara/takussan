@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
@@ -47,9 +47,22 @@ beforeEach(() => {
   ETAT.role = 'agent';
 });
 
+/** TCK-4105 — chaque bloc se charge avec son profil : le rendu attend les modules. */
+async function monter() {
+  const page = await DashboardPage();
+  let rendu!: ReturnType<typeof render>;
+  await act(async () => {
+    rendu = render(page);
+  });
+  await act(async () => {
+    await vi.dynamicImportSettled();
+  });
+  return rendu;
+}
+
 describe('accueil — la journée de l’agent', () => {
   it('l’agent : « Ma journée », ses chiffres passés, les brouillons en tête ; ni salut ni tuiles', async () => {
-    render(await DashboardPage());
+    await monter();
     const journee = screen.getByTestId('ma-journee');
     expect(journee).toHaveAttribute('data-biens', '25');
     expect(journee.firstElementChild).toBe(screen.getByTestId('brouillons'));
@@ -58,11 +71,11 @@ describe('accueil — la journée de l’agent', () => {
   });
 
   it('P376.02 — l’agent qui loue un logement voit son loyer et son entrée dans les lieux ; un autre agent, non', async () => {
-    const { unmount } = render(await DashboardPage());
+    const { unmount } = await monter();
     expect(screen.queryByTestId('loyer')).toBeNull();
     unmount();
     ETAT.user = { id: 3, roles: ['agent', 'customer', 'tenant'], agency_id: 7, first_name: 'Sokhna' };
-    render(await DashboardPage());
+    await monter();
     expect(screen.getByTestId('ma-journee')).toContainElement(screen.getByTestId('loyer'));
     expect(screen.getByTestId('check-list')).toBeInTheDocument();
   });
@@ -70,7 +83,7 @@ describe('accueil — la journée de l’agent', () => {
   it('un admin d’agence qui est aussi agent, sur son profil d’admin : son accueil, pas la journée', async () => {
     ETAT.user = { id: 1, roles: ['agency_admin', 'agent'], agency_id: 7, first_name: 'Awa' };
     ETAT.role = 'agency_admin';
-    render(await DashboardPage());
+    await monter();
     expect(screen.queryByTestId('ma-journee')).toBeNull();
     expect(screen.getByTestId('tuiles')).toBeInTheDocument();
   });

@@ -9,7 +9,6 @@ import { utilisateurDuRendu } from '@/lib/utilisateur-du-rendu';
 import { enImpersonation, jetonEspaceApplicatif, profilActifEspaceApplicatif } from '@/lib/impersonation';
 import { AuthProvider } from '@/context/AuthContext';
 import { QueryProvider } from '@/components/providers/QueryProvider';
-import { FeatureFlagProvider } from '@/components/providers/FeatureFlagProvider';
 import { UserLocationProvider } from '@/components/providers/UserLocationProvider';
 import { BandeauxDuSite } from '@/components/announcements/BandeauxDuSite';
 import { AnnonceDeLaPage } from '@/components/layout/changement-de-page/AnnonceDeLaPage';
@@ -179,35 +178,33 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               initialActiveProfileId={activeProfileId ?? null}
               impersonation={impersonation}
             >
-              <FeatureFlagProvider>
-                <UserLocationProvider>
-                  <FloatingDockProvider>
-                    {/* TCK-500 — enveloppe le widget ET `{children}` : la fiche d'un bien
-                        demande l'ouverture d'une discussion, le widget l'exécute, et ce
-                        sont deux frères dans cet arbre. */}
-                    <ChatDraftProvider>
-                      <IndicateurDeNavigation />
-                      {/* TCK-568 — le retour de l'écran de connexion y relit la recherche quittée. */}
-                      <MemoireDeLaPagePublique />
-                      {/* TCK-572 — repli : une page à barre fixe ou à coque pleine hauteur monte
-                          ses bandeaux SOUS sa barre (`NavbarSpacer`, `AppShell`), et celui-ci
-                          s'efface. Ici, ils passaient sous la barre publique fixe. */}
-                      <BandeauxDuSite emplacement="racine" />
-                      {children}
-                      {/* ADR-0156 § 1 — la page neuve, dite une fois, sur toutes les surfaces. */}
-                      <AnnonceDeLaPage />
-                      {/* TCK-2485 — APRÈS `{children}`, et ce n'est pas un détail : ouvert, le
-                          panneau vaut le z des dialogues et de la barre publique fixe (50), et
-                          à z égal c'est l'ordre du document qui pose le panneau sur la barre.
-                          Garde : `ChatWidget.test.tsx`. */}
-                      <ChatWidget />
-                      {/* TCK-3460 — un arrêt complet recouvre la page ouverte, sans la démonter. */}
-                      <AvisDeMaintenance />
-                      {libellesDuLabo && <LaboDePalettes libelles={libellesDuLabo} />}
-                    </ChatDraftProvider>
-                  </FloatingDockProvider>
-                </UserLocationProvider>
-              </FeatureFlagProvider>
+              <UserLocationProvider>
+                <FloatingDockProvider>
+                  {/* TCK-500 — enveloppe le widget ET `{children}` : la fiche d'un bien
+                      demande l'ouverture d'une discussion, le widget l'exécute, et ce
+                      sont deux frères dans cet arbre. */}
+                  <ChatDraftProvider>
+                    <IndicateurDeNavigation />
+                    {/* TCK-568 — le retour de l'écran de connexion y relit la recherche quittée. */}
+                    <MemoireDeLaPagePublique />
+                    {/* TCK-572 — repli : une page à barre fixe ou à coque pleine hauteur monte
+                        ses bandeaux SOUS sa barre (`NavbarSpacer`, `AppShell`), et celui-ci
+                        s'efface. Ici, ils passaient sous la barre publique fixe. */}
+                    <BandeauxDuSite emplacement="racine" />
+                    {children}
+                    {/* ADR-0156 § 1 — la page neuve, dite une fois, sur toutes les surfaces. */}
+                    <AnnonceDeLaPage />
+                    {/* TCK-2485 — APRÈS `{children}`, et ce n'est pas un détail : ouvert, le
+                        panneau vaut le z des dialogues et de la barre publique fixe (50), et
+                        à z égal c'est l'ordre du document qui pose le panneau sur la barre.
+                        Garde : `ChatWidget.test.tsx`. */}
+                    <ChatWidget />
+                    {/* TCK-3460 — un arrêt complet recouvre la page ouverte, sans la démonter. */}
+                    <AvisDeMaintenance />
+                    {libellesDuLabo && <LaboDePalettes libelles={libellesDuLabo} />}
+                  </ChatDraftProvider>
+                </FloatingDockProvider>
+              </UserLocationProvider>
             </AuthProvider>
           </QueryProvider>
         </IntlProviderRacine>

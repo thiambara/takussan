@@ -90,7 +90,7 @@ const PERMIS: Readonly<Record<string, Categorie>> = {
   // vers le site : ni `RetourAuth` ni `BoutonRetour`, dont l'historique ramènerait ailleurs) ; au
   // téléphone, la flèche unique (`BoutonFlecheDeRetour`).
   'src/components/auth/RetourDEntree.tsx': 'hors-app',
-  'src/components/home/Navbar.tsx': 'hors-app',
+  'src/components/home/RechercheAuTelephone.tsx': 'hors-app',
   // TCK-3086, TCK-3087 — « ← Passages en agence », « ← Retour aux utilisateurs » : la console `/super-admin` (la page
   // `agency-upgrade-requests/[id]` ne rend plus que `DemandeDePassage`, qui porte la flèche).
   'src/components/admin/super/passages/DemandeDePassage.tsx': 'hors-app',

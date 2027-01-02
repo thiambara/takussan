@@ -9,6 +9,7 @@ import { NavPeriode } from '@/components/agenda/pieces';
 import { SemaineDeLAgenda } from '@/components/agenda/SemaineDeLAgenda';
 import { lundiDe } from '@/lib/agenda/agenda';
 import { decalerJour } from '@/lib/jour-de-l-api';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { type AffinageDesVisites, useVisitesDeLaVue } from '@/lib/queries/visits';
 import { dureeAppliquee } from '@/lib/visites/duree';
 import { instantADakar } from '@/lib/visites/heure-de-dakar';
@@ -94,7 +95,9 @@ export function SemaineDesVisites({
   // La période du bureau (`jusquA`) ne borne pas une semaine : la semaine EST la période.
   const { jusquA: _periode, ...filtres } = affinage;
   void _periode;
+  useLecturesDuServeur();
   const q = useVisitesDeLaVue(filtreDeLaSemaine(jour, statut), 'scheduled_at', filtres, 1, VISITES_PAR_SEMAINE);
+  useAttendreLesLectures();
   const visites = useMemo(() => q.data?.data ?? [], [q.data]);
   const evenements = useMemo(() => visites.filter((v) => v.scheduled_at).map((v) => evenementDeLaVisite(v, tVisits('fallbackTitle', { id: String(v.id) }))), [visites, tVisits]);
   const parId = useMemo(() => new Map(visites.map((v) => [v.id, v])), [visites]);

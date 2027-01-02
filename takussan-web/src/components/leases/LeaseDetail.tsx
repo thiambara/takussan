@@ -34,7 +34,14 @@ import { PageHeader, StatusBadge, type StatusTone } from '@/components/console';
 import { IconeWhatsApp } from '@/components/crm/IconeWhatsApp';
 import { whatsappHref } from '@/components/crm/contact';
 import { BoutonTelechargement } from '@/components/documents/BoutonTelechargement';
-import { DocumentUploadDialog } from '@/components/documents/DocumentUploadDialog';
+import { DocumentUploadDialog } from '@/components/dialogues-a-la-demande/DocumentUploadDialog';
+import { FeuilleDeLaCommission } from '@/components/dialogues-a-la-demande/FeuilleDeLaCommission';
+import { FeuilleDeRevision } from '@/components/dialogues-a-la-demande/FeuilleDeRevision';
+import { FeuilleDesGarants } from '@/components/dialogues-a-la-demande/FeuilleDesGarants';
+import { FeuilleDesTermes } from '@/components/dialogues-a-la-demande/FeuilleDesTermes';
+import { LeasePaymentDialog } from '@/components/dialogues-a-la-demande/LeasePaymentDialog';
+import { LeaseRenewalDialog } from '@/components/dialogues-a-la-demande/LeaseRenewalDialog';
+import { PartDuPrixDialog } from '@/components/dialogues-a-la-demande/PartDuPrixDialog';
 import { EchecDeLecture, ErreurDeLecture, ErrorState } from '@/components/feedback';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { RetenirLaFiche } from '@/components/layout/RetenirLaFiche';
@@ -62,15 +69,13 @@ import { useGenerateSchedule, useLease, useLeaseGuarantors, useLeasePayments, ty
 import { cn } from '@/lib/utils';
 // TCK-2963 — l'entrée dans la salle du bail (ses parties et l'agent attribué) : absente pour qui n'en est pas partie.
 import { BlocDeLaSalle } from '@/components/messages/salle/BlocDeLaSalle';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import type { LeasePayment, LeaseStatus } from '@/types/lease';
 
 import { DepositRefundBanner } from './DepositRefundBanner';
 import { EarlyTerminationBanner } from './EarlyTerminationBanner';
 import { EarlyTerminationDialog } from './EarlyTerminationDialog';
 import { LeaseChainTimeline } from './LeaseChainTimeline';
-import { LeasePaymentDialog } from './LeasePaymentDialog';
-import { PartDuPrixDialog } from './PartDuPrixDialog';
-import { LeaseRenewalDialog } from './LeaseRenewalDialog';
 import { LeaseSchedule, ordreDeLEcheancier } from './LeaseSchedule';
 import { BienDuBailALouer } from './BienDuBailALouer';
 import { BienResteVendu } from './BienResteVendu';
@@ -79,10 +84,7 @@ import { AbandonnerLeBrouillon } from './fiche/AbandonnerLeBrouillon';
 import { CarteCaution, CarteDuree, CarteLoyer, totalDuDeLEcheance } from './fiche/CartesDuBail';
 import { useRelanceDeLaFiche } from './fiche/RelanceDuLoyer';
 import { LoyersManquants } from './fiche/LoyersManquants';
-import { FeuilleDeRevision } from './fiche/FeuilleDeRevision';
-import { FeuilleDesTermes } from './fiche/FeuilleDesTermes';
-import { FeuilleDeLaCommission } from './fiche/FeuilleDeLaCommission';
-import { FeuilleDesGarants, nomDuGarant, useEtatDeLaPiece } from './fiche/FeuilleDesGarants';
+import { nomDuGarant, useEtatDeLaPiece } from './fiche/garant';
 import { OngletDocumentsDuBail, OngletHistoriqueDuBail } from './fiche/OngletsDuBail';
 import { Carte, Partie, TitreBloc, type PartieDuBail } from './fiche/PiecesDuBail';
 import {
@@ -142,6 +144,7 @@ interface LeaseDetailProps {
 export function LeaseDetail({ leaseId, historique = false }: LeaseDetailProps) {
   const tLease = useTranslations('lease');
   const tCommon = useTranslations('common');
+  useLecturesDuServeur();
   const leaseQuery = useLease(leaseId, { avecLocataire: true });
   const { data, isLoading, isError } = leaseQuery;
   const { data: paymentsData } = useLeasePayments(leaseId);
@@ -150,6 +153,7 @@ export function LeaseDetail({ leaseId, historique = false }: LeaseDetailProps) {
   const locataire = lease ? estLeLocataireDuBail(lease) : false;
   const aPayer = locataire && paiements ? echeanceAPayer(paiements) : null;
   const { providers, isLoading: fournisseursEnLecture } = usePaymentProviders('lease-payments', aPayer?.id ?? null);
+  useAttendreLesLectures();
   const { params, remplacer } = useVueDansLUrl();
 
   // TCK-1189 (P101.02) — le seul titre de la page est celui du bail : les écrans de chargement

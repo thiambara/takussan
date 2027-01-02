@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { FilePlus2, Wallet } from 'lucide-react';
 
@@ -13,6 +12,7 @@ import { cn } from '@/lib/utils';
 import type { PropertyDetail } from '@/types/property';
 
 import { initialesDe } from '@/lib/identite';
+import { useAttendreLesLectures, useInstantDArrivee, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 
 import { useEncaissement } from './OngletLocation';
 import { Appels, AvatarDe, Carte, Cle, nomDuLocataire, useMoisDeLEcheance } from './PiecesDeLaLocation';
@@ -39,9 +39,11 @@ export function CarteOccupation({
   const tGestion = useTranslations('propertyDashboard.gestion');
   const f = useFormatteurs();
   const moisDe = useMoisDeLEcheance();
+  useLecturesDuServeur();
   const location = useLocationDuBien(property, personnel);
+  useAttendreLesLectures();
   const encaisser = useEncaissement(location);
-  const [aujourdhui] = useState(() => new Date());
+  const aujourdhui = useInstantDArrivee();
   const occupation = location.occupation;
   if (!occupation || (occupation.state === 'not_rental' && !occupation.lease)) return null;
 

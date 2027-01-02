@@ -21,7 +21,7 @@ import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { PagePleineLargeur } from '@/components/layout/PagePleineLargeur';
 import { RelireAuRefus } from '@/components/layout/RelireAuRefus';
 import { EcrireA } from '@/components/messages/EcrireA';
-import { CreatePayoutDialog } from '@/components/payments/CreatePayoutDialog';
+import { CreatePayoutDialog } from '@/components/dialogues-a-la-demande/CreatePayoutDialog';
 import { MontantDuBien, PuceEtatDuMois, VignetteDuBien, lieuDuBien } from '@/components/property-dashboard/GestionDuBien';
 import { BarreDAction } from '@/components/ui/barre-d-action';
 import { Button, buttonVariants } from '@/components/ui/button';

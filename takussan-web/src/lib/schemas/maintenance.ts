@@ -64,9 +64,6 @@ export type MaintenanceStatusInput =
   | { readonly status: Exclude<MaintenanceStatus, 'cancelled'>; readonly reason?: undefined }
   | { readonly status: 'cancelled'; readonly reason: string };
 
-/** TCK-2918 — la borne du motif d'annulation (`UpdateStatusMaintenanceRequestRequest`, `max:500`). */
-export const MOTIF_D_ANNULATION_MAX = 500;
-
 /**
  * Payload for `PUT /api/maintenance-requests/{id}/complete`.
  * Photos are uploaded separately via the dedicated `/photos` endpoint.

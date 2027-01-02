@@ -47,12 +47,13 @@ describe('FacturesDuClient', () => {
     navigationDeTest.reinitialiser();
   });
 
-  it('TCK-3740 — ouvre la facture que désigne l’adresse d’un avis, et la fermer retire le paramètre', () => {
+  it('TCK-3740 — ouvre la facture que désigne l’adresse d’un avis, et la fermer retire le paramètre', async () => {
     navigationDeTest.reinitialiser('invoice=12');
     servir([FACTURE]);
     rendre();
+    const fiche = await screen.findByRole('dialog');
     expect(lecture.fiche).toHaveBeenLastCalledWith(12);
-    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    fireEvent.keyDown(fiche, { key: 'Escape' });
     expect(navigationDeTest.requete()).toBe('');
     expect(lecture.fiche).toHaveBeenLastCalledWith(null);
   });
@@ -66,11 +67,11 @@ describe('FacturesDuClient', () => {
     expect(within(section).getByText(fr.payments.invoiceStatus.sent)).toBeInTheDocument();
   });
 
-  it('la fiche se paie en ligne, sans geste de gestion ni identifiant technique', () => {
+  it('la fiche se paie en ligne, sans geste de gestion ni identifiant technique', async () => {
     servir([FACTURE]);
     rendre();
     ouvrir();
-    const fiche = screen.getByRole('dialog');
+    const fiche = await screen.findByRole('dialog');
     expect(within(fiche).getByText(fr.payments.locataire.factures.description)).toBeInTheDocument();
     expect(within(fiche).getByRole('button', { name: fr.payments.gateway.button.payOnline })).toBeInTheDocument();
     for (const geste of [fr.payments.invoiceDetail.send, fr.payments.invoiceDetail.markPaid, fr.payments.invoiceDetail.cancelInvoice]) {
@@ -80,11 +81,11 @@ describe('FacturesDuClient', () => {
     expect(lecture.fournisseurs).toHaveBeenLastCalledWith('invoices', 12);
   });
 
-  it('une facture qui ne se paie plus n’offre pas le geste, et les fournisseurs ne sont pas lus', () => {
+  it('une facture qui ne se paie plus n’offre pas le geste, et les fournisseurs ne sont pas lus', async () => {
     servir([FACTURE], { ...DU_CLIENT, pay: false });
     rendre();
     ouvrir();
-    expect(within(screen.getByRole('dialog')).queryByRole('button', { name: fr.payments.gateway.button.payOnline })).toBeNull();
+    expect(within(await screen.findByRole('dialog')).queryByRole('button', { name: fr.payments.gateway.button.payOnline })).toBeNull();
     expect(lecture.fournisseurs).toHaveBeenLastCalledWith('invoices', null);
   });
 

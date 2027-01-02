@@ -3,12 +3,8 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { X } from 'lucide-react';
 
-import {
-  Combobox,
-  ComboboxMultiple,
-  replierPourIdentite,
-  type OptionDeListe,
-} from '@/components/ui/combobox';
+import { Combobox, ComboboxMultiple, type OptionDeListe } from '@/components/ui/combobox';
+import { replierPourIdentite } from '@/lib/replier';
 import { ESPACE_DU_CATALOGUE } from '@/lib/libelle-equipement';
 import { libelleEquipementParNom } from '@/lib/libelle-equipement-par-nom';
 import {

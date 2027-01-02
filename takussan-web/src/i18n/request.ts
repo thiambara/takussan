@@ -73,7 +73,8 @@ function mergeMessages(base: MessageTree, override: MessageTree): MessageTree {
   return result;
 }
 
-async function loadMessages(locale: Locale): Promise<MessageTree> {
+/** Lu aussi par la route des dictionnaires (`/api/dictionnaire`), qui reçoit la langue par son URL. */
+export async function loadMessages(locale: Locale): Promise<MessageTree> {
   // Always load the fallback so missing keys gracefully resolve to French.
   const fallback = (await import(`../messages/${FALLBACK_LOCALE}.json`)).default as MessageTree;
   if (locale === FALLBACK_LOCALE) return fallback;

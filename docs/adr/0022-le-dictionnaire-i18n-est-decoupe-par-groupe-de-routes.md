@@ -277,3 +277,16 @@ plafonds `plafondsPourcent` resserrés », sans la vider de son effet.
   `src/app/[locale]/(public)/` (P69.05).
 - Tests : `src/i18n/__tests__/i18n-namespaces-scan.test.ts` et
   `decoupage-du-dictionnaire.test.tsx`.
+
+## Amendement du 2027-01-02 (TCK-4105) — le dictionnaire quitte le document
+
+Découpé, le dictionnaire restait dans la charge RSC, repayé à chaque page : 40 des 79 Ko de l'accueil, 120 des 160 Ko de la liste des
+clients. En production, `messagesPour` rend désormais une **référence** : l'URL `/api/dictionnaire/<langue>/<frontière>.<empreinte>.js`,
+qu'`IntlProvider` annonce (`preinit`) et lit dans un registre global. L'empreinte suit le contenu : la réponse est `immutable` un an, et une
+visite suivante ne télécharge aucun texte.
+
+- Les **frontières ne changent pas** (règles A à E) : une URL par frontière, la fusion reste dans le navigateur.
+- Une page d'une version précédente demande une empreinte périmée : elle reçoit les textes courants, en `no-store`.
+- Un script qui échoue est redemandé une fois, puis l'erreur remonte à la frontière d'erreur : jamais une page de clés brutes.
+- `next dev` et les tests reçoivent encore les messages eux-mêmes.
+- Tests : `src/i18n/__tests__/dictionnaire-servi.test.ts` ; `smoke-web.sh` le vérifie sur l'image.

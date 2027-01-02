@@ -15,7 +15,7 @@ import { IconeWhatsApp } from '@/components/crm/IconeWhatsApp';
 import { isReachable, telHref, whatsappHref } from '@/components/crm/contact';
 import { LeLocatairePropose } from '@/components/maintenance/LeLocatairePropose';
 import { ConsignesDAcces } from '@/components/maintenance/ConsignesDAcces';
-import { MaintenanceCompleteForm } from '@/components/maintenance/MaintenanceCompleteForm';
+import { MaintenanceCompleteForm } from '@/components/dialogues-a-la-demande/MaintenanceCompleteForm';
 import { MaintenanceGallery } from '@/components/maintenance/MaintenanceGallery';
 import { MaintenanceResolutionResponse } from '@/components/maintenance/MaintenanceResolutionResponse';
 import { MaintenanceStatusBadge } from '@/components/maintenance/MaintenanceStatusBadge';
@@ -29,6 +29,7 @@ import { BarreDAction } from '@/components/ui/barre-d-action';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { useAuth } from '@/context/AuthContext';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { useAttendreLesLectures, useInstantDArrivee, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { formaterTelephone } from '@/lib/phone';
 import { lectureManquante } from '@/lib/nature-de-l-erreur';
 import { gestePrincipal, type GestePrincipal } from '@/lib/maintenance/fiche';
@@ -59,7 +60,9 @@ import { NoteVocaleDeLaDemande } from '../NoteVocaleDeLaDemande';
  * les `abilities` permettent déjà.
  */
 export function FicheDIntervention({ id }: { readonly id: number }) {
+  useLecturesDuServeur();
   const query = useMaintenanceRequest(id);
+  useAttendreLesLectures();
   return <QueryBoundary query={query}>{(payload) => <Corps request={payload.data as InterventionEnFile} />}</QueryBoundary>;
 }
 
@@ -85,7 +88,7 @@ function Corps({ request }: { readonly request: InterventionEnFile }) {
   const texteDAttente = useTexteDAttente();
   const params = useSearchParams();
   const geste = params?.get('geste') ?? null;
-  const [maintenant] = useState(() => new Date());
+  const maintenant = useInstantDArrivee();
   const [rapport, setRapport] = useState(false);
   const principal = gestePrincipal(request);
   const [reassigner, setReassigner] = useState(geste === 'reassigner' && request.assigned_to !== null && request.abilities?.can_assign === true);
@@ -389,7 +392,9 @@ function Relancer({ request }: { readonly request: InterventionEnFile }) {
   const f = useFormatteurs();
   const { user } = useAuth();
   const agencyId = request.property?.agency?.id ?? user?.agency_id ?? null;
+  useLecturesDuServeur();
   const carnet = useCarnetActif(request.assigned_to !== null ? agencyId : null);
+  useAttendreLesLectures();
   const ligne = (carnet.data?.data ?? []).find((l) => l.user_id === request.assigned_to);
   const telephone = ligne?.phone ?? ligne?.metadata?.phone ?? null;
   const nom = personne(request.assignee) ?? '';

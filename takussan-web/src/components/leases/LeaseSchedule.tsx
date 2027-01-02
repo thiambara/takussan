@@ -21,6 +21,7 @@ import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/context/AuthContext';
 import { useMyProfiles } from '@/hooks/useProfiles';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { AbandonnerLEcheance } from './fiche/AbandonnerLEcheance';
 import { AnnulerLEncaissement } from './fiche/AnnulerLEncaissement';
 import { AnnulerLaPenaliteReglee, MarquerLaPenaliteReglee } from './fiche/LaPenaliteReglee';
@@ -171,6 +172,7 @@ export function LeaseSchedule({
   const f = useFormatteurs();
   const messageErreur = useMessageErreurApi();
   const toast = useToast();
+  useLecturesDuServeur();
   const paymentsQuery = useLeasePayments(leaseId);
   const { data, isLoading, isError } = paymentsQuery;
   const markDuplicateRefunded = useMarkDuplicateRefunded(leaseId);
@@ -201,6 +203,7 @@ export function LeaseSchedule({
     'lease-payments',
     locataire ? (payments.find((p) => p.status !== 'cancelled' && p.amount_due > 0)?.id ?? null) : null,
   );
+  useAttendreLesLectures();
 
   if (isLoading) {
     return <Skeleton className="h-40 rounded-xl" />;

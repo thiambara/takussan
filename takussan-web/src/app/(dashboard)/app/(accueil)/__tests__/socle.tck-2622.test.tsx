@@ -124,6 +124,9 @@ async function monter() {
   await act(async () => {
     rendu = render(withIntl(page));
   });
+  await act(async () => {
+    await vi.dynamicImportSettled();
+  });
   return rendu;
 }
 

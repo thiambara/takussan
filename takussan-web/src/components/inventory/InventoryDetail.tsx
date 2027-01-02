@@ -15,6 +15,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useFormatteurs, type Formatteurs } from '@/lib/format/useFormatteurs';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import {
   useDeleteInventoryRoomPhoto,
   useDisputeInventory,
@@ -52,7 +53,9 @@ import { RecapEtSignatures } from './terrain/RecapEtSignatures';
  * rendu que hors du parcours et du récapitulatif, qui portent le leur.
  */
 export function InventoryDetail({ id }: { readonly id: number }) {
+  useLecturesDuServeur();
   const query = useInventory(id);
+  useAttendreLesLectures();
   const parametres = useSearchParams();
   const brut = parametres?.get('piece') ?? '';
   const piece = /^\d{1,3}$/.test(brut) ? Number(brut) || null : null;

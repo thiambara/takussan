@@ -13,10 +13,12 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useConversationsInfinite, type FiltresDeLaListe } from '@/lib/queries/conversations';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useIntersectionObserver } from '@/hooks/useIntersectionObserver';
+import { useMinuteCourante } from '@/hooks/useMinuteCourante';
 import { useAuth } from '@/context/AuthContext';
 import { initiales } from '@/lib/fiche-publique';
 import { cn } from '@/lib/utils';
 import type { Locale } from '@/i18n/config';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import type { Conversation } from '@/types/message';
 import { useTexteMessageSysteme } from './useTexteMessageSysteme';
 import { EtatVideDeLaMessagerie } from './EtatVideDeLaMessagerie';
@@ -76,11 +78,7 @@ export function ConversationList({ selectedId, onSelect, dense = false, onNouvel
   const roles = user?.roles ?? [];
   const duPersonnel = typeActif !== null ? typeActif === 'agent' || typeActif === 'agency_admin' : isAgent(roles) || isAgencyAdmin(roles);
   // L'horloge des délais (« depuis 25 min ») : relevée au montage, puis chaque minute.
-  const [maintenant, setMaintenant] = useState(() => new Date());
-  useEffect(() => {
-    const minuterie = setInterval(() => setMaintenant(new Date()), 60_000);
-    return () => clearInterval(minuterie);
-  }, []);
+  const maintenant = useMinuteCourante();
   const idRecherche = useId();
   const [saisie, setSaisie] = useState('');
   const [puce, setPuce] = useState<Puce>('tous');
@@ -95,8 +93,10 @@ export function ConversationList({ selectedId, onSelect, dense = false, onNouvel
   const filtre = recherche.trim().length > 0 || puce !== 'tous';
   // List polls every 10 s to surface new conversations / unread badges.
   // TCK-1387 (P135.02) — défilement infini : la liste ne lisait que ses 30 premiers fils.
+  useLecturesDuServeur();
   const { data, isLoading, isError, hasNextPage, isFetchingNextPage, fetchNextPage, refetch } =
     useConversationsInfinite({ filtres });
+  useAttendreLesLectures();
   const loadMoreRef = useRef<HTMLLIElement | null>(null);
   const isSentinelVisible = useIntersectionObserver(loadMoreRef, {
     rootMargin: '0px 0px 120px 0px',

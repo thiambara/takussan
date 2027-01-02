@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl';
 import { PastilleDEcart } from '@/components/favorites/suivi/PastilleDEcart';
 import { LienLocalise } from '@/components/shared/LienLocalise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { useFavorisQuiBougent } from '@/lib/queries/accueil-client';
 import type { FavoriteItem } from '@/lib/queries/favorites';
 import { cn } from '@/lib/utils';
@@ -34,9 +35,11 @@ type FavoriDisponible = Extract<FavoriteItem, { availability: 'available' }>;
  * est rendu deux fois, téléphone et bureau).
  */
 export function FavorisQuiBougent({ className, bureau = false }: { readonly className?: string; readonly bureau?: boolean }) {
+  useLecturesDuServeur();
   const t = useTranslations('accueil.client.favoris');
   const tBlocs = useTranslations('accueil.blocs');
   const lus = useFavorisQuiBougent();
+  useAttendreLesLectures();
   if (lus.isError) return <ErreurDeBloc quoi={tBlocs('quoi.favoris')} onReessayer={() => void lus.refetch()} className={className} />;
   const favoris = (lus.data?.data ?? []).filter(
     (f): f is FavoriDisponible => f.availability === 'available' && typeof f.price_change === 'number' && f.price_change !== 0,

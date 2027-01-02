@@ -7,7 +7,7 @@ import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { DocumentableType } from '@/types/document';
 
-import { DocumentUploadDialog } from './DocumentUploadDialog';
+import { DocumentUploadDialog } from '@/components/dialogues-a-la-demande/DocumentUploadDialog';
 
 interface AddDocumentButtonProps {
   readonly documentableType: DocumentableType;

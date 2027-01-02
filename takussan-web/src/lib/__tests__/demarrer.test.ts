@@ -18,6 +18,8 @@ const TEMOIN = 'serveur-demarre';
 
 const repertoire = mkdtempSync(path.join(tmpdir(), 'demarrer-'));
 copyFileSync(SOURCE, path.join(repertoire, 'demarrer.mjs'));
+// TCK-4105 — l'image le copie à côté ; sans `.next/static` compressé, il ne fait rien.
+copyFileSync(path.join(path.dirname(SOURCE), 'servir-statique.mjs'), path.join(repertoire, 'servir-statique.mjs'));
 writeFileSync(path.join(repertoire, 'server.js'), `console.log(${JSON.stringify(TEMOIN)});\n`);
 
 afterAll(() => rmSync(repertoire, { recursive: true, force: true }));

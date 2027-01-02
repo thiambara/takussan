@@ -9,6 +9,7 @@ import { EmptyState, ErrorState } from '@/components/feedback';
 import { useAuth } from '@/context/AuthContext';
 import type { Locale } from '@/i18n/config';
 import { formatDate } from '@/lib/format';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { AGENT_CRM_QUERY_KEY, fetchCustomerLinked, type LinkedKind } from '@/lib/queries/agent-crm';
 
 
@@ -47,11 +48,13 @@ export function CustomerLinkedRecords({ customerId, kind }: CustomerLinkedRecord
   const locale = useLocale() as Locale;
   const { token } = useAuth();
 
+  useLecturesDuServeur();
   const query = useQuery({
     queryKey: AGENT_CRM_QUERY_KEY.linked(customerId, kind),
     queryFn: () => fetchCustomerLinked(token ?? '', customerId, kind),
     enabled: !!token,
   });
+  useAttendreLesLectures();
 
   if (query.isPending) {
     return (

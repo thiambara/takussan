@@ -28,6 +28,7 @@ import { valeurBornee, useVueDansLUrl } from '@/hooks/useVueDansLUrl';
 import { ApiError } from '@/lib/api';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { nomAffichable } from '@/lib/identite';
+import { useAttendreLesLectures, useInstantDArrivee, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import {
   type AffinageDesVisites,
   filtreDeLAffinage,
@@ -93,7 +94,7 @@ export function VisitesParLeTemps({ titre }: { readonly titre: string }) {
   const large = useMatchesMedia('(width >= 64rem)');
   const maintenant = useMinuteCourante();
   // L'instant des bornes est figé au montage : à la minute, chaque vue changerait de clé de cache.
-  const [base] = useState(() => new Date());
+  const base = useInstantDArrivee();
   // TCK-2882 — « Planifier » depuis un créneau vide de la semaine part à son jour et à son heure.
   const [planifier, setPlanifier] = useState<false | { readonly jour?: string; readonly heure?: string | null }>(false);
 
@@ -104,7 +105,9 @@ export function VisitesParLeTemps({ titre }: { readonly titre: string }) {
   const semaine = large && vue !== 'status' && params.get('affichage') === 'semaine';
   const statut = statutDeLUrl(params);
   const jourDeLaSemaine = jourDeLaSemaineDeLUrl(params.get('semaine')) ?? jourADakar(base);
+  useLecturesDuServeur();
   const comptes = useComptesDesVisites(affinage);
+  useAttendreLesLectures();
   const c = comptes.data?.data ?? null;
 
   const vues: readonly VueDesVisites[] = personnel ? ['today', 'to_confirm', 'to_close', 'later', 'status'] : ['today', 'to_confirm', 'later', 'status'];
@@ -444,10 +447,12 @@ function AujourdhuiDuTelephone({ base, maintenant, affinage, comptes, personnel 
   const tPlanning = useTranslations('visitPlanning');
   const f = useFormatteurs();
   const gestes = useGestesDeLaListe();
+  useLecturesDuServeur();
   const duJour = useVisitesDeLaVue(filtreDeLaVue('today', base), triDeLaVue('today'), affinage, 1, 50);
   const aClore = useVisitesDeLaVue(filtreDeLaVue('to_close', base), triDeLaVue('to_close'), affinage, 1, 3, { enabled: personnel });
   const aConfirmer = useVisitesDeLaVue(filtreDeLaVue('to_confirm', base), triDeLaVue('to_confirm'), affinage, 1, 4);
   const plusTard = useVisitesDeLaVue(filtreDeLaVue('later', base), triDeLaVue('later'), affinage, 1, 3);
+  useAttendreLesLectures();
 
   const jour = f.date(base, { dateStyle: undefined, weekday: 'long', day: 'numeric', month: 'long' });
   const visitesDuJour = duJour.data?.data ?? [];
@@ -562,7 +567,9 @@ function VueDuTelephone({
   const t = useTranslations('visits.parLeTemps');
   const gestes = useGestesDeLaListe();
   const [parPage, setParPage] = useState(30);
+  useLecturesDuServeur();
   const q = useVisitesDeLaVue(filtreDeLaVue(vue, base), triDeLaVue(vue), affinage, 1, parPage);
+  useAttendreLesLectures();
   const etat = etatDe(q);
   if (etat !== 'liste') return <EtatDeLaListe etat={etat} vue={vue} onReessayer={() => void q.refetch()} />;
   const visites = q.data?.data ?? [];
@@ -604,10 +611,12 @@ function FiltresDuBureau({ affinage, agence, periode = true }: { readonly affina
   const t = useTranslations('visits.parLeTemps.bureau');
   const { remplacer } = useVueDansLUrl();
   const [terme, setTerme] = useState('');
+  useLecturesDuServeur();
   const agents = useAgentsAttribuables(agence);
   const biens = useApiQuery<PaginatedResponse<{ id: number; title: string }>>(['properties', 'visites', terme], '/api/properties', {
     params: { fields: { properties: ['id', 'title'] }, filter: terme ? { search: terme } : {}, per_page: 8 },
   });
+  useAttendreLesLectures();
   const agent = agents.data?.data.find((a) => a.id === affinage.agent);
   const bien = biens.data?.data.find((b) => b.id === affinage.bien);
   return (
@@ -735,7 +744,9 @@ function VueDuBureau({
   const [parPage, setParPage] = useState(30);
   // TCK-2882 — le statut choisi ne s'ajoute qu'aux vues qui n'en fixent aucun (« Aujourd'hui »).
   const filtreDeVue = statut && statutFixeDeLaVue(vue) === null ? { ...filtreDeLaVue(vue, base), status: STATUT_DE_L_API[statut] } : filtreDeLaVue(vue, base);
+  useLecturesDuServeur();
   const q = useVisitesDeLaVue(filtreDeVue, triDeLaVue(vue), affinage, 1, parPage);
+  useAttendreLesLectures();
   const [coches, setCoches] = useState<ReadonlySet<number>>(new Set());
   const [refus, setRefus] = useState<ReadonlyMap<number, string>>(new Map());
   const [proposees, setProposees] = useState<ReadonlyMap<number, HeureProposee | null>>(new Map());

@@ -12,6 +12,7 @@ import { PagePleineLargeur } from '@/components/layout/PagePleineLargeur';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { FeuilleDuBas } from '@/components/ui/feuille-du-bas';
 import { PuceDeFiltre } from '@/components/ui/puce-de-filtre';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { FAMILLES_DE_NOTIFICATION, type FamilleDeNotification, type NotificationsQuery } from '@/lib/notifications';
 import { cn } from '@/lib/utils';
 
@@ -89,7 +90,9 @@ export function NotificationsHistory() {
     aTraiter: mode === 'aTraiter',
     familles: famille ? [famille] : [],
   };
+  useLecturesDuServeur();
   const query = useHistoriqueDesNotifications(requete);
+  useAttendreLesLectures();
   const gestes = useGestesDesNotifications(
     setActionError,
     () => setActionError(null),

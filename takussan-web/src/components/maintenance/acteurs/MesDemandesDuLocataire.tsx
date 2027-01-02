@@ -16,6 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { DATE_COURTE, useFormatteurs } from '@/lib/format/useFormatteurs';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { joursAvant, passageAConfirmer, type InterventionEnFile } from '@/lib/maintenance/files';
 import { jourRelatif, repartirDemandes } from '@/lib/maintenance/mes-demandes';
 import { estTuileDuLocataire } from '@/lib/maintenance/signalement';
@@ -60,12 +61,14 @@ const LIEN_DES_CLOSES = '/app/maintenance?status=closed,cancelled';
 export function MesDemandesDuLocataire() {
   const t = useTranslations('maintenance.locataire.demandes');
   const tCommon = useTranslations('common');
+  useLecturesDuServeur();
   const lu = useDemandesDuLocataire();
 
   const demandes = lu.data?.data ?? [];
   const { aConfirmer, enCours, closes } = repartirDemandes(demandes);
   const enTete = aConfirmer[0] ?? null;
   const fiche = useMaintenanceRequest(enTete?.id ?? null);
+  useAttendreLesLectures();
   const detail = fiche.data?.data ?? null;
   const peutRepondre =
     detail !== null && detail.id === enTete?.id && (detail.abilities?.can_confirm_resolution === true || detail.abilities?.can_contest_resolution === true);

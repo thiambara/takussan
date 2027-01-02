@@ -6,8 +6,9 @@ import { Button } from '@/components/ui/button';
 import { formatCurrency, formatDate } from '@/lib/format';
 import { useDepositRefundState } from '@/lib/queries/leases';
 import type { Locale } from '@/i18n/config';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import type { Lease } from '@/types/lease';
-import { DepositRefundModal } from './DepositRefundModal';
+import { DepositRefundModal } from '@/components/dialogues-a-la-demande/DepositRefundModal';
 
 interface DepositRefundBannerProps {
   readonly lease: Pick<Lease, 'id' | 'status' | 'deposit_amount' | 'currency'> & Partial<Pick<Lease, 'type' | 'sale_settlement'>>;
@@ -40,7 +41,9 @@ export function DepositRefundBanner({ lease, canRefund, ouvert, onOuvertChange }
   // TCK-4061 (P361.03) — une vente annulée rend à l'acheteur tout ce qu'il a versé ; rien versé, rien à dire.
   const vente = lease.type === 'sale';
   const hasDeposit = vente ? (lease.sale_settlement?.received ?? 0) > 0 : (lease.deposit_amount ?? 0) > 0;
+  useLecturesDuServeur();
   const { data } = useDepositRefundState(eligible && hasDeposit ? lease.id : null);
+  useAttendreLesLectures();
 
   if (!eligible || !hasDeposit) return null;
 

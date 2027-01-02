@@ -148,6 +148,8 @@ describe('AC5b — « Créer un compte » de la connexion porte le redirect assa
     const user = userEvent.setup();
     registerMock.mockResolvedValue({ token: 'jeton', expires_at: null, user: { id: 1 }, message: 'ok' });
     render(withIntl(<LoginPage />));
+    // TCK-4105 — la voie e-mail se charge quand on la montre.
+    await screen.findByRole('tabpanel');
     await user.click(screen.getByRole('tab', { name: 'Créer un compte' }));
     await user.type(screen.getByLabelText('E-mail'), 'fatou.diop@example.com');
     await user.type(screen.getByLabelText('Mot de passe'), 'Secret123!');

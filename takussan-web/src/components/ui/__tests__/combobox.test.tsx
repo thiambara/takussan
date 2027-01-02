@@ -3,13 +3,8 @@ import { useState } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import {
-  Combobox,
-  ComboboxMultiple,
-  replierPourIdentite,
-  replierPourRecherche,
-  type OptionDeListe,
-} from '../combobox';
+import { Combobox, ComboboxMultiple, type OptionDeListe } from '../combobox';
+import { replierPourIdentite, replierPourRecherche } from '@/lib/replier';
 
 /**
  * TCK-633 — la liste à recherche du formulaire du bien. Ce qu'on éprouve est ce que la

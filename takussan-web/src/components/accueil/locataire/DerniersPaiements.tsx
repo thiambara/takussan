@@ -10,6 +10,7 @@ import { commenceParUneVoyelle } from '@/components/payments/locataire/resume';
 import { useTelechargementApi } from '@/hooks/useTelechargementApi';
 import { cheminApi } from '@/lib/chemin-api';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { usePaymentsHistory } from '@/lib/queries/payments';
 import { cn } from '@/lib/utils';
 import type { PaymentHistoryRow } from '@/types/invoice';
@@ -36,8 +37,10 @@ const estMethode = (m: string | null): m is Methode => (METHODES as readonly str
  * exige le jeton (`useTelechargementApi`), un lien nu rendrait 401.
  */
 export function DerniersPaiements({ className }: { readonly className?: string }) {
+  useLecturesDuServeur();
   const t = useTranslations('accueil.locataire.paiements');
   const lus = usePaymentsHistory({ status: 'paid', sort: '-date', per_page: QUITTANCES_LUES });
+  useAttendreLesLectures();
 
   if (lus.isPending) {
     return <div data-slot="derniers-paiements" data-etat="chargement" aria-hidden="true" className={cn('h-48 animate-pulse rounded-xl bg-muted', className)} />;

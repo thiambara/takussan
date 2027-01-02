@@ -48,6 +48,7 @@ import { useMessageWhatsApp } from './boite/message-whatsapp';
 import { PiedDesRaccourcis, useNomDeLaDemande } from './boite/pieces';
 import { useRaccourcisDeLaBoite } from './boite/raccourcis';
 import { useMinuteCourante } from '@/hooks/useMinuteCourante';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { BarreDeRetour, useRetourDeContact } from './boite/RetourDeContact';
 import { useTraiterLaDemande } from './boite/traiter';
 import { affinageDesDemandes, FILTRES_DES_DEMANDES, filtreDesDemandes, identifiantDeLUrl } from './filtre-des-demandes';
@@ -92,6 +93,7 @@ export function ContactLeadsInbox() {
   const large = useMatchesMedia('(width >= 64rem)');
   const maintenant = useMinuteCourante();
   const nomDe = useNomDeLaDemande();
+  useLecturesDuServeur();
   const query = useContactLeads(filtre, page, affinage);
   // P97.04 (TCK-1120) — la cible `lead` : la demande désignée, en tête, quelle que soit la vue.
   const designee = useContactLead(identifiantDeLUrl(params.get('lead')));
@@ -149,6 +151,7 @@ export function ContactLeadsInbox() {
   const peutProposerUneVisite = (lead: ContactLead | null) => lead !== null && agenceDuPersonnel !== null && lead.agency_id === agenceDuPersonnel;
   const avecTelephone = Boolean(ouverte?.phone) && !ouverte?.handled_at;
   const creneaux = useCreneauxLibresDuBien(ouverte?.property_id ?? null, { enabled: avecTelephone && peutProposerUneVisite(ouverte) });
+  useAttendreLesLectures();
   const gestes = (lead: ContactLead) => ({
     lead,
     nom: nomDe(lead),

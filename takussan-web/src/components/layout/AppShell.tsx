@@ -1,6 +1,7 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import type { User } from '@/types/user';
@@ -12,7 +13,7 @@ import { useMenuDeLEspace } from './useMenuDeLEspace';
 import { AppSidebar } from './AppSidebar';
 import { BarreDOnglets } from './BarreDOnglets';
 import { EMPLACEMENT_BARRE_D_ACTION } from '@/components/ui/barre-d-action';
-import { PaletteDeCommandes, RetenirLaPageRecente } from './PaletteDeCommandes';
+import { RetenirLaPageRecente } from './RetenirLaPageRecente';
 import { useRaccourciDeLaPalette } from './usePaletteDeCommandes';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { BandeauxDuSite } from '@/components/announcements/BandeauxDuSite';
@@ -32,7 +33,9 @@ import { defileLeDocument, estPleinEcran, porteLaBarreDOnglets, profilDEspace, R
 import { ChangementDePage } from './changement-de-page/ChangementDePage';
 import { useChoixDUnePage } from './changement-de-page/useFocusDeLaPage';
 import { useEffacementDesBarres } from './useEffacementDesBarres';
+import { useDejaOuvert } from '@/hooks/useDejaOuvert';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
+import { aLInactivite, precharger } from '@/lib/a-l-inactivite';
 import { useFenetre } from '@/lib/fenetre';
 import { EnveloppeDuContenu } from './PagePleineLargeur';
 import { PreferencesDuMenuProvider } from './PreferencesDuMenu';
@@ -41,6 +44,11 @@ import { ContexteDuMenuDeLaCoque } from './contexte-du-menu-de-la-coque';
 import type { ModeIcones } from '@/lib/navigation/mode-icones';
 import { personaDeLaCoque } from '@/lib/navigation/personas';
 import { useAccesAdminOuRepli } from '@/lib/access/acces-admin-contexte';
+
+// TCK-4105 — la palette ne sert qu'ouverte : hors du JavaScript de départ de tout `/app`, chargée d'avance
+// quand la page est au repos, montée à la première ouverture.
+const chargerLaPalette = () => import('./PaletteDeCommandes').then((m) => m.PaletteDeCommandes);
+const PaletteDeCommandes = dynamic(chargerLaPalette);
 
 interface AppShellProps {
   user: User;
@@ -149,6 +157,8 @@ function CoqueDeLApp({
   // A7 — l'élément focalisé à l'ouverture (le bouton touché, que Safari iOS ne focalise pas) reçoit le
   // focus à la fermeture ; la palette retombe sur le défaut de Base UI s'il a quitté le DOM.
   const [paletteOuverte, setPaletteOuverte] = useState(false);
+  const paletteMontee = useDejaOuvert(paletteOuverte);
+  useEffect(() => aLInactivite(() => precharger(chargerLaPalette)), []);
   const retourDuFocus = useRef<HTMLElement | null>(null);
   const changerPalette = (ouverte: boolean, depuis?: HTMLElement | null) => {
     if (ouverte) {
@@ -350,7 +360,7 @@ function CoqueDeLApp({
           {pleinEcran ? null : (
             <RetenirLaPageRecente contexteDuMenu={contexteDuMenu} chemin={pathname} />
           )}
-          {pleinEcran ? null : (
+          {pleinEcran || !paletteMontee ? null : (
             <PaletteDeCommandes
               ouverte={paletteOuverte}
               onOuverteChange={(ouverte) => changerPalette(ouverte)}

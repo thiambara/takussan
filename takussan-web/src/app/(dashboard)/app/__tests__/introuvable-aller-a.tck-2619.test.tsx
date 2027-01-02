@@ -11,7 +11,7 @@
  * profil actif doublés (`getMeAction`, `getActiveProfileId`).
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -58,7 +58,7 @@ async function monter(roles: UserRole[], typeProfilActif: ProfileType | null = n
   // Le cookie `active_profile_id` porte « <type>:<id> » (`typeDuProfilActif`).
   compte.profil = typeProfilActif ? `${typeProfilActif}:9` : undefined;
   const page = await AppNotFound();
-  return render(
+  const rendu = render(
     withIntl(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <ContexteDuMenuDeLaCoque.Provider value={{ user, agencyIsStandard: true, typeProfilActif, modulesMasques: [], espaceActif: ESPACE }}>
@@ -67,6 +67,11 @@ async function monter(roles: UserRole[], typeProfilActif: ProfileType | null = n
       </QueryClientProvider>,
     ),
   );
+  // TCK-4105 — la liste de secours se charge à la demande.
+  await act(async () => {
+    await vi.dynamicImportSettled();
+  });
+  return rendu;
 }
 
 /** TCK-2846 — l'espace de la coque : les récents y sont rangés. */

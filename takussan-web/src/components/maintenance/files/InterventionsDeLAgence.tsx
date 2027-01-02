@@ -21,6 +21,7 @@ import { PuceDeFiltre, RangeeDePuces } from '@/components/ui/puce-de-filtre';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useApiQuery } from '@/hooks/useApiQuery';
 import { useVueDansLUrl } from '@/hooks/useVueDansLUrl';
+import { useAttendreLesLectures, useInstantDArrivee, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { enAttenteDUnGeste, FILES_DE_L_AGENCE, type FileDeLAgence, type ResumeDesFiles } from '@/lib/maintenance/files';
 import { useFileDInterventions, useResumeDesFiles, type FiltresDesFiles } from '@/lib/queries/maintenance-files';
 import { cn } from '@/lib/utils';
@@ -76,14 +77,16 @@ export function InterventionsDeLAgence() {
   const parPage = (f: FileDeLAgence) => parFile[f] ?? CARTES_PAR_FILE;
   const voirPlus = (f: FileDeLAgence, total: number) => setParFile((p) => ({ ...p, [f]: total }));
 
+  useLecturesDuServeur();
   const resume = useResumeDesFiles(filtres);
   const comptes = resume.data?.data ?? null;
   // « Signaler une intervention » suit l'API (`meta.abilities.can_create`), comme l'ancienne liste.
   const premiere = useFileDInterventions('a_dispatcher', filtres, parPage('a_dispatcher'));
+  useAttendreLesLectures();
   const peutSignaler = premiere.data?.meta.abilities?.can_create ?? false;
 
   const choisirVue = (v: Vue) => remplacer({ vue: v === 'files' ? null : v, status: null, page: null });
-  const [maintenant] = useState(() => new Date());
+  const maintenant = useInstantDArrivee();
 
   const signaler = peutSignaler ? (
     <Link href="/app/maintenance/new" className={buttonVariants()}>
@@ -240,7 +243,9 @@ const EN_CARTES: readonly FileDeLAgence[] = ['a_dispatcher', 'en_retard', 'chez_
 
 function SectionDuTelephone({ file, filtres, compte, parPage, voirPlus, maintenant }: FileProps) {
   const t = useTranslations('maintenance.files');
+  useLecturesDuServeur();
   const lu = useFileDInterventions(file, filtres, parPage);
+  useAttendreLesLectures();
   const lignes = lu.data?.data ?? [];
   const total = lu.data?.meta.total ?? compte ?? 0;
   const autres = total - lignes.length;
@@ -284,7 +289,9 @@ function VueDesTerminees({ filtres }: { readonly filtres: FiltresDesFiles }) {
   const t = useTranslations('maintenance.files');
   const { params, remplacer } = useVueDansLUrl();
   const page = entier(params.get('page')) ?? 1;
+  useLecturesDuServeur();
   const lu = useFileDInterventions('terminees', filtres, 20, page);
+  useAttendreLesLectures();
   const lignes = lu.data?.data ?? [];
   return (
     <div data-slot="vue-des-terminees" className="px-4 pt-4 md:px-0 lg:pt-5">
@@ -404,9 +411,11 @@ function FiltreDuBien({ choisi }: { readonly choisi: number | null }) {
   const { remplacer } = useVueDansLUrl();
   const [terme, setTerme] = useState('');
   type Bien = { readonly id: number; readonly title: string | null; readonly reference_number?: string | null };
+  useLecturesDuServeur();
   const options = useApiQuery<PaginatedResponse<Bien>>(['properties', 'filtre-des-interventions', terme], '/api/properties', {
     params: { fields: { properties: ['id', 'title', 'reference_number'] }, filter: terme ? { search: terme } : {}, per_page: 8 },
   });
+  useAttendreLesLectures();
   const liste = options.data?.data ?? [];
   const courant = liste.find((o) => o.id === choisi);
   return (

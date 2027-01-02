@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { CalendarClock, ChevronRight } from 'lucide-react';
 import { useVisits } from '@/lib/queries/visits';
@@ -21,6 +21,7 @@ import { valeurBornee } from '@/hooks/useVueDansLUrl';
 import type { PropertyVisit, VisitType } from '@/types/visit';
 import { Filtre, Option } from './par-le-temps/filtres';
 import type { Locale } from '@/i18n/config';
+import { useAttendreLesLectures, useInstantDArrivee, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { VISIT_STATUS_LABEL_KEY, VISIT_STATUS_TONE, VISIT_TYPE_LABEL_KEY } from './visit-status';
 import {
   bornesDeLOnglet,
@@ -56,7 +57,7 @@ export function VisitsList() {
 
   // TCK-867 (P02.10) — arrondi à la minute (vers le bas) : l'instant entre dans la clé de cache
   // des `useVisits` (cinq alors), et à la milliseconde chaque montage en faisait autant de clés neuves.
-  const nowIso = useMemo(() => debutDeLaMinute(new Date()), []);
+  const nowIso = debutDeLaMinute(useInstantDArrivee());
 
   // TCK-2005 (P171.03) — une page par onglet, dans l'état de la liste : une page de 30 sans page
   // suivante taisait la 31ᵉ visite, sous un compteur d'onglet qui annonçait le total.
@@ -71,6 +72,7 @@ export function VisitsList() {
   const allerA = (onglet: TabKey) => (page: number) => setPages((avant) => ({ ...avant, [onglet]: page }));
 
   // TCK-2587 — « Toutes » : la portée entière, celle que compte la pastille « Toutes N » du bureau.
+  useLecturesDuServeur();
   const all = useVisits({
     ...bornesDeLOnglet('all', nowIso),
     ...(type ? { type } : {}),
@@ -119,6 +121,7 @@ export function VisitsList() {
     per_page: 30,
     page: pages.cancelled,
   });
+  useAttendreLesLectures();
 
   const tabs: ReadonlyArray<{ value: TabKey; label: string; query: ReturnType<typeof useVisits> }> = [
     { value: 'all', label: t('list.tabs.all'), query: all },

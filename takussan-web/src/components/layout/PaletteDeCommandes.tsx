@@ -1,37 +1,27 @@
 'use client';
 
 import { useRef, useState, type RefObject } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useIsMutating } from '@tanstack/react-query';
 import { CornerDownLeft, Search, X } from 'lucide-react';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { EmptyState } from '@/components/feedback';
-import { profileTypeLabel } from '@/components/profile/ProfileBadge';
-import { useMyProfiles, useSwitchActiveProfile } from '@/hooks/useProfiles';
+import { useSwitchActiveProfile } from '@/hooks/useProfiles';
 import { useCurrentLocale } from '@/i18n/hooks';
 import { hrefLocalise } from '@/i18n/navigation';
 import { CLE_DE_BASCULE_D_ESPACE } from '@/lib/cache-d-espace';
-import { espacesAProposer } from '@/lib/espaces';
-import { lignesAujourdhui } from '@/lib/navigation/a-traiter';
-import type { EntreeComposee } from '@/lib/navigation/composer-menu';
-import { DISPOSITIONS } from '@/lib/navigation/dispositions';
-import { lirePagesRecentes, type PageRecente } from '@/lib/navigation/pages-recentes';
+import { lirePagesRecentes } from '@/lib/navigation/pages-recentes';
 import {
   GROUPES_DE_LA_PALETTE,
   avecLaRechercheDAnnonces,
   chercherDansLaPalette,
-  decouperLesMots,
-  optionsDeLaPalette,
-  resolveurDesRecents,
   type GroupeDeLaPalette,
   type OptionDeLaPalette,
 } from '@/lib/navigation/palette';
 import { cn } from '@/lib/utils';
-import { useCompteursDuMenu } from './useCompteursDuMenu';
-import { useMenuDeLEspace } from './useMenuDeLEspace';
-import { useRetenirLaPageRecente } from './usePaletteDeCommandes';
+import { useOptionsDeLaPalette, type ContexteDuMenuDeLEspace } from './useOptionsDeLaPalette';
 import { focusFinalDeLaPalette, useListeDeLaPalette } from './useListeDeLaPalette';
 import { useSurApple } from './useSurApple';
 import { SuiviDeLaFenetre } from '@/lib/fenetre';
@@ -45,12 +35,6 @@ const TITRES: Record<GroupeDeLaPalette, string> = {
   espaces: 'espaces',
   annonces: 'annonces',
 };
-
-/**
- * A17 — les arguments du crochet qui compose LE menu de la barre, transmis tels quels : un champ que le
- * crochet gagne (`modulesMasques`, TCK-2483) atteint la palette sans qu'on y touche.
- */
-type ContexteDuMenuDeLEspace = Parameters<typeof useMenuDeLEspace>[0];
 
 interface PaletteDeCommandesProps {
   readonly contexteDuMenu: ContexteDuMenuDeLEspace;
@@ -118,22 +102,6 @@ export function PaletteDeCommandes({ ouverte, onOuverteChange, onChoisirUnePage,
   );
 }
 
-interface RetenirLaPageRecenteProps {
-  readonly contexteDuMenu: ContexteDuMenuDeLEspace;
-  readonly chemin: string | null;
-}
-
-/**
- * TCK-2482 (A8, revue I3) — retient la page visitée pour « Récents », dédoublonnée par entrée du MENU
- * RENDU : monté par la coque DANS `PreferencesDuMenuProvider`, il compose le menu comme la palette
- * (épingles comprises) et résout par la même fonction (`resolveurDesRecents`). Ne rend rien.
- */
-export function RetenirLaPageRecente({ contexteDuMenu, chemin }: RetenirLaPageRecenteProps) {
-  const { groupes } = useMenuDeLEspace(contexteDuMenu);
-  useRetenirLaPageRecente(contexteDuMenu.user.id, contexteDuMenu.espaceActif, chemin, resolveurDesRecents(groupes));
-  return null;
-}
-
 interface ContenuDeLaPaletteProps {
   readonly contexteDuMenu: ContexteDuMenuDeLEspace;
   /** A13 — le contenu survit à la fermeture le temps de l'animation : il ne sonde plus rien. */
@@ -142,65 +110,6 @@ interface ContenuDeLaPaletteProps {
   readonly onChoisirUnePage?: () => void;
   /** Ferme APRÈS un choix : le focus n'est pas rendu (revue I5). Échap et le voile passent par Base UI. */
   readonly fermer: () => void;
-}
-
-/**
- * TCK-2619 — les options de la palette, sorties de son contenu pour que la page introuvable cherche dans
- * LE MÊME index (menu rendu, « Aujourd'hui », récents, espaces), sans en recomposer un second : la palette
- * ne juge aucun accès elle-même (S1, S2), la page introuvable non plus.
- */
-export function useOptionsDeLaPalette(
-  contexteDuMenu: ContexteDuMenuDeLEspace,
-  { actif, recents }: { readonly actif: boolean; readonly recents: readonly PageRecente[] },
-): OptionDeLaPalette[] {
-  const t = useTranslations('nav.palette');
-  const tMenu = useTranslations('nav.sidebar');
-  const tAdmin = useTranslations('nav.admin');
-  const tTypes = useTranslations('profile.types');
-  const tRecents = useTranslations('nav.recents');
-  const pathname = usePathname();
-  // S1, S2 — LE menu de la barre et SES compteurs : la palette ne juge aucun accès elle-même, n'appelle
-  // ni `composerMenu` ni `estOuverte` (gardes de TCK-2483, S8), et passe le contexte INTACT (A17).
-  const { menu, groupes, entrees } = useMenuDeLEspace(contexteDuMenu);
-  const compteurs = useCompteursDuMenu(entrees, { agencyIsStandard: contexteDuMenu.agencyIsStandard, actif });
-  // TCK-2489 — les lignes « Aujourd'hui » de la barre, toutes (la palette n'a jamais coupé à quatre).
-  const aTraiter = lignesAujourdhui(entrees, compteurs, menu.priorites);
-  const profils = useMyProfiles();
-  const actifId = profils.data?.meta.active_profile_id ?? null;
-
-  const libelle = (e: EntreeComposee) => (e.labelSpace === 'nav.admin' ? tAdmin(e.labelKey) : tMenu(e.labelKey));
-  return optionsDeLaPalette(
-    {
-      action: menu.action,
-      carte: menu.carte,
-      groupes,
-      pastilles: aTraiter,
-      espaces: espacesAProposer(profils.data?.data ?? [], actifId).filter((p) => p.id !== actifId),
-      recents,
-      pathname,
-    },
-    {
-      entree: libelle,
-      // Le libellé de la barre (`AppSidebar`) : la clé de la disposition (« Payer mon loyer »), sinon
-      // celui de l'entrée.
-      action: (e) => (DISPOSITIONS[menu.persona].libelleAction ? tMenu(`actions.${e.labelKey}`) : libelle(e)),
-      carte: () => tMenu('carteLocation.titre'),
-      // « Aussi … » sur le complément ; TCK-2845 — « Agence » sur une entrée du groupe Agence.
-      precision: (g) =>
-        (g.id === 'aussi' || g.titre === 'agence') && g.titre !== null ? tMenu(`groupes.${g.titre}`, g.titreValeurs) : null,
-      epinglee: t('precisions.epinglee'),
-      synonymes: (id) => (t.has(`synonymes.${id}`) ? decouperLesMots(t(`synonymes.${id}`)) : []),
-      // TCK-2845 — le libellé sans le nombre (« Demandes non traitées ») : le nombre va en pastille.
-      pastille: (p) => t(`aTraiterLignes.${p.cle}`),
-      // TCK-2845 — « Basculer vers Agence Teranga », son rôle en précision (« Propriétaire ») ; sans
-      // agence, le rôle EST le nom : il n'est pas répété.
-      espace: (p) => t('basculerVers', { espace: p.agency?.name ?? profileTypeLabel(p.type, tTypes) }),
-      roleDeLEspace: (p) => (p.agency?.name ? profileTypeLabel(p.type, tTypes) : null),
-      motsEspace: decouperLesMots(t('synonymesEspace')),
-      // TCK-2846 — « Bien », « Demande » : le type d'une fiche récente, en précision.
-      typeDeFiche: (type) => tRecents(`types.${type}`),
-    },
-  );
 }
 
 function ContenuDeLaPalette({ contexteDuMenu, ouverte, champ, onChoisirUnePage, fermer }: ContenuDeLaPaletteProps) {

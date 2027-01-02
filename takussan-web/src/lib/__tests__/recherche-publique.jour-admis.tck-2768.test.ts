@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-import { filtersToCriteria } from '@/components/favorites/SaveSearchButton';
+import { filtersToCriteria } from '@/components/favorites/criteres-de-recherche';
 import { ANNEE_MAX_DE_L_API, ANNEE_MIN_DE_L_API, estUnJourDeLApi } from '@/lib/jour-de-l-api';
 import { parametresDeRecherche } from '@/lib/recherche-publique';
 import { SEARCH_FILTER_KEYS } from '@/types/search';

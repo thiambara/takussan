@@ -15,6 +15,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/context/AuthContext';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import {
   useCreateMyPayoutMethod,
   useDeleteMyPayoutMethod,
@@ -55,7 +56,9 @@ export function PayoutMethodsSection() {
   // TCK-3679 — l'ajout exige un code récent (TCK-589) : on l'annonce au compte sans second facteur.
   // `=== false` : une information absente n'annonce rien.
   const sansSecondFacteur = useAuth().user?.two_factor_enabled === false;
+  useLecturesDuServeur();
   const lecture = useMyPayoutMethods();
+  useAttendreLesLectures();
   const { data, isLoading } = lecture;
   const create = useCreateMyPayoutMethod();
   const setDefault = useSetDefaultPayoutMethod();

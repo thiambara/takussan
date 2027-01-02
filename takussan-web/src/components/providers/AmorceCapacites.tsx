@@ -23,6 +23,10 @@ export function AmorceCapacites({
 }) {
   if (lecture === null) return <>{children}</>;
   const client = new QueryClient();
-  client.setQueryData([...CLE_CAPACITES_ACTIVES], { data: lecture.reponse }, { updatedAt: lecture.lueA });
+  const donnee = { data: lecture.reponse };
+  client.setQueryData([...CLE_CAPACITES_ACTIVES], donnee, { updatedAt: lecture.lueA });
+  // TCK-4105 — la même réponse, demandée par agence : `useCan(…, agencyId)` sur l'agence du profil actif.
+  const agence = lecture.reponse.agency_id;
+  if (agence != null) client.setQueryData(['me', 'capabilities', agence], donnee, { updatedAt: lecture.lueA });
   return <HydrationBoundary state={dehydrate(client)}>{children}</HydrationBoundary>;
 }

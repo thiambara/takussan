@@ -28,6 +28,7 @@ import {
   type PaymentStatus,
 } from './constants';
 import { jourDeLApiOuRien } from '@/lib/jour-de-l-api';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { PageAuDelaDeLaDerniere } from './PageAuDelaDeLaDerniere';
 import { densiteDeLAdresse, estAuDelaDeLaDernierePage, pageDeLAdresse } from './pagination-de-l-adresse';
 
@@ -80,7 +81,9 @@ export function PaymentsHistoryTable({ bailleur }: PaymentsHistoryTableProps = {
     };
   }, [page, parPage, searchParams, bailleurId]);
 
+  useLecturesDuServeur();
   const query = usePaymentsHistory(params);
+  useAttendreLesLectures();
 
   return (
     <QueryBoundary

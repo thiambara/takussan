@@ -22,9 +22,10 @@ import {
 } from './MaintenanceStatusBadge';
 import { LeLocatairePropose } from './LeLocatairePropose';
 import { ConsignesDAcces } from '@/components/maintenance/ConsignesDAcces';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { MaintenanceAccessKit } from './MaintenanceAccessKit';
 import { MaintenanceAssignmentBlock } from './MaintenanceAssignmentBlock';
-import { MaintenanceCompleteForm } from './MaintenanceCompleteForm';
+import { MaintenanceCompleteForm } from '@/components/dialogues-a-la-demande/MaintenanceCompleteForm';
 import { MaintenanceGallery } from './MaintenanceGallery';
 import { MotifDAnnulation } from './MotifDAnnulation';
 import { MaintenanceProviderResponse } from './MaintenanceProviderResponse';
@@ -43,7 +44,9 @@ import { QuoteSubmitForm } from './QuoteSubmitForm';
  * prestataire d'approuver son propre devis et, après un refus, un bouton voué au 422.
  */
 export function MaintenanceDetail({ id }: { readonly id: number }) {
+  useLecturesDuServeur();
   const query = useMaintenanceRequest(id);
+  useAttendreLesLectures();
 
   return (
     <QueryBoundary query={query}>

@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { rendre } from '@/test/rendu';
@@ -34,7 +34,7 @@ vi.mock('@/lib/api', async (importOriginal) => ({
   apiRequest: async (chemin: string) => {
     etat.appels.push(chemin);
     if (etat.panne) throw new Error('hors ligne');
-    return { data: etat.intervention };
+    return { data: chemin.includes('intervention-d-origine') ? etat.intervention : [] };
   },
 }));
 vi.mock('@/components/wizard/WizardDraftsBanner', () => ({ WizardDraftsBanner: () => null }));
@@ -56,9 +56,22 @@ beforeEach(() => {
   etat.appels = [];
 });
 
+/** TCK-4105 — chaque bloc se charge avec son profil : le rendu attend les modules. */
+async function monter() {
+  const page = await DashboardPage();
+  let rendu!: ReturnType<typeof rendre>;
+  await act(async () => {
+    rendu = rendre(page);
+  });
+  await act(async () => {
+    await vi.dynamicImportSettled();
+  });
+  return rendu;
+}
+
 describe('accueil du prestataire — l’intervention de l’invitation', () => {
   it('assistant quitté : son titre, l’agence, l’échéance, et « Voir l’intervention » mène à l’assistant du profil', async () => {
-    rendre(await DashboardPage());
+    await monter();
     const rappel = screen.getByRole('region', { name: 'Une intervention vous attend' });
     expect(rappel).toHaveTextContent('Fuite sous évier');
     expect(rappel).toHaveTextContent('Dakar Immo');
@@ -69,7 +82,7 @@ describe('accueil du prestataire — l’intervention de l’invitation', () => 
 
   it('sans échéance annoncée ni titre : le rappel reste, sans délai', async () => {
     etat.intervention = { id: 501, title: null, agency: null, respond_by: null };
-    rendre(await DashboardPage());
+    await monter();
     const rappel = screen.getByRole('region', { name: 'Une intervention vous attend' });
     expect(rappel).not.toHaveTextContent(/À traiter|dépassé/);
     expect(screen.getByRole('link', { name: 'Voir l’intervention' })).toBeInTheDocument();
@@ -77,24 +90,24 @@ describe('accueil du prestataire — l’intervention de l’invitation', () => 
 
   it('lien consommé, intervention prise, ou lecture en panne : aucun rappel, et l’accueil s’ouvre', async () => {
     etat.intervention = null;
-    const { unmount } = rendre(await DashboardPage());
+    const { unmount } = await monter();
     expect(screen.queryByRole('region', { name: 'Une intervention vous attend' })).toBeNull();
     unmount();
 
     etat.panne = true;
-    rendre(await DashboardPage());
+    await monter();
     expect(screen.queryByRole('region', { name: 'Une intervention vous attend' })).toBeNull();
   });
 
   it('sans cookie de profil : le profil prestataire du compte ; un autre persona n’interroge rien', async () => {
     etat.profilActif = undefined;
-    const { unmount } = rendre(await DashboardPage());
+    const { unmount } = await monter();
     expect(screen.getByRole('link', { name: 'Voir l’intervention' })).toBeInTheDocument();
     unmount();
 
     etat.appels = [];
     etat.roles = ['customer'];
-    rendre(await DashboardPage());
+    await monter();
     expect(etat.appels.filter((c) => c.includes('intervention-d-origine'))).toEqual([]);
   });
 });

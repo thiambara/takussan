@@ -69,7 +69,7 @@ describe('Navbar — compte sans nom (TCK-623)', () => {
     expect(container.textContent?.toLowerCase()).not.toContain('undefined');
 
     // TCK-2494 — le bouton de compte est « Mon espace » ; son menu est rendu en portail.
-    await user.click(screen.getByRole('button', { name: /Mon espace/ }));
+    await user.click(await screen.findByRole('button', { name: /Mon espace/ }));
     const menu = await screen.findByRole('menu');
     expect(document.body.textContent?.toLowerCase()).not.toContain('undefined');
     expect(document.body.textContent?.toLowerCase()).not.toContain('null');

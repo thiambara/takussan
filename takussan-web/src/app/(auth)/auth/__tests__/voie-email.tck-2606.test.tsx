@@ -71,6 +71,10 @@ describe('« Créer un compte »', () => {
     const user = userEvent.setup();
     searchParams = new URLSearchParams({ voie: 'inscription', redirect: '/properties/villa-ngor', intention: 'reservation' });
     render(withIntl(<FormulaireDeConnexion />));
+    // TCK-4105 — la voie e-mail se charge quand on la montre.
+    await screen.findByRole('tabpanel');
+    // TCK-4105 — la voie e-mail se charge quand on la montre.
+    await screen.findByRole('tabpanel');
 
     await user.type(screen.getByLabelText('E-mail'), 'awa@example.com');
     await user.type(screen.getByLabelText('Mot de passe'), 'Secret123');
@@ -89,6 +93,8 @@ describe('« Créer un compte »', () => {
     const user = userEvent.setup();
     searchParams = new URLSearchParams({ voie: 'inscription' });
     render(withIntl(<FormulaireDeConnexion />));
+    // TCK-4105 — la voie e-mail se charge quand on la montre.
+    await screen.findByRole('tabpanel');
 
     const champ = screen.getByLabelText('Mot de passe');
     expect(screen.getByText(REGLE)).toBeVisible();
@@ -100,18 +106,22 @@ describe('« Créer un compte »', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('trois contrôles seulement : l’adresse, le mot de passe, les conditions', () => {
+  it('trois contrôles seulement : l’adresse, le mot de passe, les conditions', async () => {
     searchParams = new URLSearchParams({ voie: 'inscription' });
     render(withIntl(<FormulaireDeConnexion />));
+    // TCK-4105 — la voie e-mail se charge quand on la montre.
+    await screen.findByRole('tabpanel');
 
     const panneau = screen.getByRole('tabpanel');
     expect(panneau.querySelectorAll('input')).toHaveLength(3);
     expect(screen.getByText('Votre prénom vous sera demandé à l’écran suivant — rien d’autre.')).toBeInTheDocument();
   });
 
-  it('le prénom annoncé : la phrase courte au téléphone, la longue au bureau (une seule affichée)', () => {
+  it('le prénom annoncé : la phrase courte au téléphone, la longue au bureau (une seule affichée)', async () => {
     searchParams = new URLSearchParams({ voie: 'inscription' });
     render(withIntl(<FormulaireDeConnexion />));
+    // TCK-4105 — la voie e-mail se charge quand on la montre.
+    await screen.findByRole('tabpanel');
 
     expect(screen.getByText('Votre prénom vous sera demandé juste après — rien d’autre.')).toHaveClass('lg:hidden');
     expect(screen.getByText('Votre prénom vous sera demandé à l’écran suivant — rien d’autre.')).toHaveClass('max-lg:hidden');
@@ -123,16 +133,20 @@ describe('les onglets', () => {
     actif.mockReturnValue(true);
     searchParams = new URLSearchParams({ voie: 'inscription' });
     render(withIntl(<FormulaireDeConnexion />));
+    // TCK-4105 — la voie e-mail se charge quand on la montre.
+    await screen.findByRole('tabpanel');
 
     expect(screen.getByRole('tab', { name: 'Créer un compte' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.queryByLabelText('Votre numéro')).toBeNull();
     expect(screen.getByRole('button', { name: 'Utiliser plutôt mon numéro' })).toBeInTheDocument();
   });
 
-  it('?reset=1 : la voie e-mail et son bandeau, même quand le numéro est ouvert', () => {
+  it('?reset=1 : la voie e-mail et son bandeau, même quand le numéro est ouvert', async () => {
     actif.mockReturnValue(true);
     searchParams = new URLSearchParams({ reset: '1' });
     render(withIntl(<FormulaireDeConnexion />));
+    // TCK-4105 — la voie e-mail se charge quand on la montre.
+    await screen.findByRole('tabpanel');
 
     expect(screen.getByRole('tab', { name: 'J’ai un compte' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('status')).toHaveTextContent('Votre mot de passe a été réinitialisé');
@@ -142,6 +156,8 @@ describe('les onglets', () => {
     const user = userEvent.setup();
     searchParams = new URLSearchParams({ voie: 'email' });
     render(withIntl(<FormulaireDeConnexion />));
+    // TCK-4105 — la voie e-mail se charge quand on la montre.
+    await screen.findByRole('tabpanel');
 
     await user.click(screen.getByRole('tab', { name: 'J’ai un compte' }));
     await user.keyboard('{ArrowRight}');

@@ -5,7 +5,7 @@ import { Combobox as Base } from '@base-ui/react/combobox';
 import { Check, ChevronRight, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { replierPourRecherche } from '@/components/ui/combobox';
+import { replierPourRecherche } from '@/lib/replier';
 import { useQuartiersDuReferentiel, useVillesDuReferentiel } from '@/lib/queries/referentiel-public';
 import { cn } from '@/lib/utils';
 import type { RadarTargetNeighborhood } from '@/types/radar';

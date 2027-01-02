@@ -9,7 +9,7 @@ import { BoutonTelechargement } from '@/components/documents/BoutonTelechargemen
 import { IconeWhatsApp } from '@/components/crm/IconeWhatsApp';
 import { EmptyState } from '@/components/feedback';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
-import { LeasePaymentDialog } from '@/components/leases/LeasePaymentDialog';
+import { LeasePaymentDialog } from '@/components/dialogues-a-la-demande/LeasePaymentDialog';
 import { QueryBoundary } from '@/components/shared/QueryBoundary';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { FeuilleDuBas } from '@/components/ui/feuille-du-bas';

@@ -5,7 +5,8 @@ import { useWatch, type UseFormReturn } from 'react-hook-form';
 
 import { EchecDeLecture, EchecDuRendu, type LectureRelancable } from '@/components/feedback';
 import { ConflitDuChampRelu } from '@/components/forms';
-import { ComboboxMultiple, replierPourIdentite, replierPourRecherche, type OptionDeListe } from '@/components/ui/combobox';
+import { ComboboxMultiple, type OptionDeListe } from '@/components/ui/combobox';
+import { replierPourIdentite, replierPourRecherche } from '@/lib/replier';
 import { ESPACE_DU_CATALOGUE, libelleEquipement } from '@/lib/libelle-equipement';
 import type { PropertyFormValues } from '@/lib/schemas/property';
 import type { Tag } from '@/types/tag';

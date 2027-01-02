@@ -16,7 +16,7 @@ import { render, screen } from '@testing-library/react';
 
 import { withIntl, type LocaleDeTest } from '@/test/intl';
 import { filtersFromSearchParams, filtersToParams } from '@/hooks/useSearch';
-import { filtersToCriteria } from '../SaveSearchButton';
+import { filtersToCriteria } from '../criteres-de-recherche';
 import { useResumeDeCriteres } from '../resume-de-criteres';
 
 function Resume({ criteria }: { readonly criteria: Record<string, unknown> }) {

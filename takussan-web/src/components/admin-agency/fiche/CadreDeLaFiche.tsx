@@ -10,6 +10,7 @@ import { PageHeader } from '@/components/console';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { PagePleineLargeur } from '@/components/layout/PagePleineLargeur';
 import { completudeDeLaFiche, etatDesSections, sectionsMontrees, verificationAJour } from '@/lib/agence/fiche';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { fetchAgencyKyc } from '@/lib/queries/kyc';
 import { agencyKycKey } from '@/lib/queries/agency-queues';
 import type { Agency } from '@/types/agency';
@@ -75,6 +76,7 @@ export function CadreDeLaFiche({
   const individuelle = agency.kind === 'individual';
   const montrees = sectionsMontrees({ individuelle, vitrine });
 
+  useLecturesDuServeur();
   const kyc = useQuery({
     queryKey: agencyKycKey(agency.id),
     queryFn: () => fetchAgencyKyc(agency.id),
@@ -83,6 +85,7 @@ export function CadreDeLaFiche({
     // TCK-2921 — sans navigation ni jauge, le dossier ne sert à rien (et l'agent ne le lit pas).
     enabled: navigation || jauge,
   });
+  useAttendreLesLectures();
   const dossier = kyc.data?.data ?? null;
   const verification = kyc.isError ? null : dossier ? verificationAJour(dossier) : kyc.isSuccess ? false : null;
   const completude = kyc.isPending ? null : completudeDeLaFiche(agency, verification);

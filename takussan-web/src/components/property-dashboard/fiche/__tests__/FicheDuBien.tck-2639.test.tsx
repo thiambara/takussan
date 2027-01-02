@@ -8,7 +8,7 @@
  *  · compteurs d'onglet égaux aux lignes rendues (AC4) ;
  *  · la barre du téléphone : deux gestes au plus (AC5).
  */
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DeclarerEnTete, FournisseurDEnTete } from '@/components/layout/en-tete-de-la-coque';
@@ -179,7 +179,7 @@ describe('TCK-2639 — l’onglet Location', () => {
     expect(await screen.findByTestId('feuille-de-relance')).toHaveTextContent('501');
 
     fireEvent.click(within(pile).getByRole('button', { name: /Encaisser/ }));
-    expect(etat.encaisser).toHaveBeenCalledWith(7, 501);
+    await waitFor(() => expect(etat.encaisser).toHaveBeenCalledWith(7, 501));
   });
 
   it('payé : « Payé » et la date ; ni « Relancer » ni « Encaisser »', () => {

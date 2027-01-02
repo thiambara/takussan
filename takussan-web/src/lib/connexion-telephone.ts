@@ -2,6 +2,7 @@ import { ApiError, apiRequest } from './api';
 import type { AuthResponse } from './auth';
 import type { Locale } from '@/i18n/config';
 import { codeApercu } from './otp-preview';
+import { voiesDeConnexion } from './voies-de-connexion';
 
 /**
  * TCK-589 — connexion (et inscription) par numéro de téléphone vérifié, ADR-0033.
@@ -14,8 +15,7 @@ import { codeApercu } from './otp-preview';
 /** Le drapeau `phone_login` de `GET /api/auth/oauth/providers` : `false` au moindre doute. */
 export async function connexionParTelephoneActive(): Promise<boolean> {
   try {
-    const res = await apiRequest<{ data?: { phone_login?: unknown } }>('/api/auth/oauth/providers');
-    return res?.data?.phone_login === true;
+    return (await voiesDeConnexion()).telephone;
   } catch {
     return false;
   }

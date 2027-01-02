@@ -15,6 +15,9 @@
 @import "shadcn/tailwind.css";
 @import "leaflet/dist/leaflet.css";
 @import "react-day-picker/style.css" layer(rdp);
+/* TCK-4105 — les classes citées par les tests n'habillent aucune page. */
+@source not "../**/__tests__/**";
+@source not "../test/**";
 
 @custom-variant dark (&:is(.dark *));
 

@@ -4,17 +4,7 @@ import { useId, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import {
-  DndContext,
-  PointerSensor,
-  TouchSensor,
-  closestCenter,
-  useDraggable,
-  useDroppable,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-} from '@dnd-kit/core';
+import type { DragEndEvent } from '@dnd-kit/core';
 import { ChevronDown, GripVertical, Lock, PanelLeftClose, PanelLeftOpen, Pin, Plus, PlusCircle, Search, ShieldCheck } from 'lucide-react';
 import type { User } from '@/types/user';
 import { isSuperAdmin } from '@/lib/roles';
@@ -26,6 +16,7 @@ import { CarteDeMiseEnLocation } from './CarteDeMiseEnLocation';
 import { useTranslations } from 'next-intl';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { Logo, SymboleTakussan } from '@/components/brand/Logo';
+import { precharger } from '@/lib/a-l-inactivite';
 import { cn } from '@/lib/utils';
 import { useCurrentLocale } from '@/i18n/hooks';
 import { cheminLocalise } from '@/i18n/routing';
@@ -49,6 +40,7 @@ import { useSoldeCredits } from '@/lib/queries/credits-solde';
 import { lignesAujourdhui } from '@/lib/navigation/a-traiter';
 import { AujourdhuiDeLaBarre } from './AujourdhuiDeLaBarre';
 import { compteAffiche } from './compte-affiche';
+import type { PoigneeOrdonnable } from './EditionDuMenu';
 import { MenuDuCompte } from './MenuDuCompte';
 import { NotificationBell } from './NotificationBell';
 import { DemarrerDeLEspace } from './DemarrerDeLEspace';
@@ -81,6 +73,9 @@ export type { NavCounterKey };
 // TCK-2481 — la règle de sondage vit désormais dans `useCompteursDuMenu` ; ré-exportée pour les tests
 // qui l'importent d'ici.
 export { countersToPoll } from './useCompteursDuMenu';
+
+type OutilsDEdition = typeof import('./EditionDuMenu');
+const chargerLesOutils = (): Promise<OutilsDEdition> => import('./EditionDuMenu');
 
 /** TCK-2478 (ADR-0089 §6) — la console de la plateforme, au pied de la barre du persona `plateforme`. */
 const HREF_CONSOLE = '/super-admin';
@@ -334,47 +329,6 @@ const ESPACE_ENTRE_LIGNES = 'max-md:space-y-px';
 interface CompteCache {
   readonly nombre: number;
   readonly libelle: string;
-}
-
-/**
- * TCK-2619 — une épingle ordonnable, en mode « Modifier le menu » : la ligne entière se glisse (souris,
- * doigt) depuis sa poignée, et se dépose sur une autre épingle. `@dnd-kit/core` (déjà au dépôt, pipeline
- * CRM) : déplaçable ET cible de dépôt, la ligne suit le doigt en vertical seulement.
- */
-function LigneOrdonnable({
-  id,
-  cible: estUneCible = true,
-  children,
-}: {
-  readonly id: string;
-  /**
-   * TCK-2848 — seule une ÉPINGLE reçoit un dépôt : une ligne non épinglée se glisse, mais ne capte rien
-   * (sinon `closestCenter` lui rendait un glisser d'épingle, ignoré, au lieu de l'épingle la plus proche).
-   */
-  readonly cible?: boolean;
-  readonly children: (poignee: PoigneeOrdonnable) => ReactNode;
-}) {
-  const deplacable = useDraggable({ id });
-  const cible = useDroppable({ id, disabled: !estUneCible });
-  const decalage = deplacable.transform?.y ?? 0;
-  return (
-    <div
-      ref={(noeud) => {
-        deplacable.setNodeRef(noeud);
-        cible.setNodeRef(noeud);
-      }}
-      data-ordonnable={id}
-      style={decalage ? { transform: `translate3d(0, ${decalage}px, 0)` } : undefined}
-      className={cn(deplacable.isDragging && 'relative z-10 rounded-lg bg-card shadow-sm')}
-    >
-      {children({ ecouteurs: deplacable.listeners, attributs: deplacable.attributes })}
-    </div>
-  );
-}
-
-interface PoigneeOrdonnable {
-  readonly ecouteurs: ReturnType<typeof useDraggable>['listeners'];
-  readonly attributs: ReturnType<typeof useDraggable>['attributes'];
 }
 
 /**
@@ -874,7 +828,14 @@ export function AppSidebar({
   // TCK-2619 — le mode « Modifier le menu » : punaises et poignées n'existent que là (tiroir et colonne).
   // Local à CE montage : le tiroir et la colonne fixe ne s'ouvrent pas en édition l'un pour l'autre. Le
   // focus suit le geste, comme pour l'épingle : « Terminé » à l'entrée, « Modifier le menu » à la sortie.
+  // TCK-4105 — le glisser (`@dnd-kit`) se charge au premier geste ; le mode s'ouvre quand il est là, entier.
+  const [outils, setOutils] = useState<OutilsDEdition | null>(null);
   const [edition, setEdition] = useState(false);
+  const entrerEnEdition = async () => {
+    const charges = outils ?? (await chargerLesOutils());
+    flushSync(() => setOutils(charges));
+    changerEdition(true);
+  };
   const changerEdition = (suivante: boolean) => {
     flushSync(() => setEdition(suivante));
     barre.current
@@ -886,10 +847,6 @@ export function AppSidebar({
     flushSync(() => prefs.deplacerEpingle(persona, id, vers, menu.epingles));
     barre.current?.querySelector<HTMLButtonElement>(`button[data-poignee="${id}"]`)?.focus();
   };
-  const capteurs = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 6 } }),
-  );
   // TCK-2848 — une ligne non épinglée a aussi sa poignée : elle s'épingle au rang voulu, en UNE
   // écriture (les deux gestes composent sur l'état en attente du fournisseur, `modifier`).
   const epinglerAuRang = (id: EntreeComposee['id'], vers: number) => {
@@ -990,9 +947,10 @@ export function AppSidebar({
     });
   // TCK-2619 — en édition, une épingle porte sa poignée et se glisse parmi les autres.
   const rendreEpinglee = (entree: EntreeRendue, replie = false) => {
+    if (!outils) return null;
     const rang = menu.epingles.indexOf(entree.id);
     return (
-      <LigneOrdonnable key={entree.href} id={entree.id}>
+      <outils.LigneOrdonnable key={entree.href} id={entree.id}>
         {(ordonnable) => (
           rendreEntree(
             entree,
@@ -1005,14 +963,14 @@ export function AppSidebar({
             />,
           )
         )}
-      </LigneOrdonnable>
+      </outils.LigneOrdonnable>
     );
   };
   // TCK-2848 — en édition, une ligne qui s'épingle (et ne l'est pas) porte aussi sa poignée : la glisser
   // sur une épingle, ou la flèche haut, l'épingle (maquette « Menu (tiroir) », bureau : une poignée par ligne).
   const rendreAEpingler = (entree: EntreeRendue, replie = false) =>
-    prefs.actif && entree.epinglable && !entree.locked ? (
-      <LigneOrdonnable key={entree.href} id={entree.id} cible={false}>
+    outils && prefs.actif && entree.epinglable && !entree.locked ? (
+      <outils.LigneOrdonnable key={entree.href} id={entree.id} cible={false}>
         {(ordonnable) =>
           rendreEntree(
             entree,
@@ -1028,7 +986,7 @@ export function AppSidebar({
             />,
           )
         }
-      </LigneOrdonnable>
+      </outils.LigneOrdonnable>
     ) : (
       rendreEntree(entree, replie)
     );
@@ -1170,11 +1128,11 @@ export function AppSidebar({
             {/* TCK-2480 (A6) — « Épinglés » d'abord, avant « Démarrer », qui est transitoire.
                 TCK-2848 — en édition, UN contexte de glisser pour tout le menu : une ligne d'un groupe se
                 dépose sur une épingle. */}
-            {edition ? (
-              <DndContext sensors={capteurs} collisionDetection={closestCenter} onDragEnd={surDepot}>
+            {edition && outils ? (
+              <outils.ZoneDEdition onDeposer={surDepot}>
                 {epingles ? rendreGroupe(epingles, true) : null}
                 {autres.map((groupe, index) => rendreGroupe(groupe, index === 0 && epingles === null))}
-              </DndContext>
+              </outils.ZoneDEdition>
             ) : epingles ? (
               rendreGroupe(epingles, true)
             ) : null}
@@ -1229,7 +1187,9 @@ export function AppSidebar({
             <button
               type="button"
               data-slot="modifier-le-menu"
-              onClick={() => changerEdition(true)}
+              onPointerEnter={() => precharger(chargerLesOutils)}
+              onFocus={() => precharger(chargerLesOutils)}
+              onClick={() => void entrerEnEdition()}
               className={cn(
                 'mt-3 flex h-9 w-full items-center gap-2 border-t border-border px-2 text-ui text-muted-foreground hover:text-foreground max-md:h-11 max-md:text-sm icones:hidden',
                 FOCUS_RING_RENTRANT,

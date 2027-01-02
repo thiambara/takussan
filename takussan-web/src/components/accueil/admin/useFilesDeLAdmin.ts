@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/context/AuthContext';
 import { useCan } from '@/hooks/useCan';
 import { aUneLigne, etatDeLaRequete, etatDuBloc, type EtatDeFile, type EtatDuBloc } from '@/lib/accueil/a-faire';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { useAgingBalance } from '@/lib/queries/agency-reporting';
 import { agencyKycQueryOptions, kycDemandeUnGeste, pendingInvitationsCountQueryOptions } from '@/lib/queries/agency-queues';
 import {
@@ -38,6 +39,7 @@ function teteDesFiles(etats: Readonly<Record<CleDeFile, EtatDeFile>>): CleDeFile
  * toujours d'une requête désactivée, et « Tout est à jour » ne se dirait jamais.
  */
 export function useFilesDeLAdmin(agencyId: number) {
+  useLecturesDuServeur();
   const { token } = useAuth();
   const attribution = useCan('crm.assign', agencyId);
   const peutAttribuer = attribution.can;
@@ -52,6 +54,7 @@ export function useFilesDeLAdmin(agencyId: number) {
   const invitations = useQuery(pendingInvitationsCountQueryOptions(token ?? null, true));
   const impayes = useAgingBalance(agencyId, 'tenant');
   const echeance = useEcheanceLaPlusEnRetard(agencyId, true);
+  useAttendreLesLectures();
 
   const etats = {
     bien: etatDeLaRequete(bien, (d) => d.meta.total),

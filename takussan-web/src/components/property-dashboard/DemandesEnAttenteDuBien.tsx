@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 
 import { useBookings } from '@/lib/queries/bookings';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 
 /**
  * TCK-3245 (P267.06, décision du porteur) — au moment de supprimer un bien, combien de demandes en attente il
@@ -11,7 +12,9 @@ import { useBookings } from '@/lib/queries/bookings';
  */
 export function DemandesEnAttenteDuBien({ propertyId }: { readonly propertyId: number }) {
   const t = useTranslations('propertyDashboard.actions');
+  useLecturesDuServeur();
   const { data, isError } = useBookings({ propertyId, status: 'pending', per_page: 1 });
+  useAttendreLesLectures();
   const count = data?.meta.total ?? 0;
   if (!isError && count === 0) return null;
   return (

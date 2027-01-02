@@ -2,7 +2,7 @@
 import { useId, useState, type ReactNode } from 'react';
 import { CalendarDays, Clock, Moon, Sun, Sunrise } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { Calendar } from '@/components/ui/calendar';
+import { Calendar } from '@/components/calendrier-a-la-demande';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { jourEnDateLocale } from '@/lib/jour-de-l-api';
 import { jourChoisi } from '@/lib/visites/heure-de-dakar';

@@ -91,7 +91,7 @@ function monter(ui: React.ReactElement, locale: LocaleDeTest) {
 
 async function seDeconnecterAuBureau(locale: 'fr' | 'wo') {
   const user = monter(<Navbar />, locale);
-  await user.click(screen.getByRole('button', { name: LIBELLES[locale].monEspace }));
+  await user.click(await screen.findByRole('button', { name: LIBELLES[locale].monEspace }));
   await user.click(await screen.findByRole('menuitem', { name: LIBELLES[locale].deconnexion }));
 }
 

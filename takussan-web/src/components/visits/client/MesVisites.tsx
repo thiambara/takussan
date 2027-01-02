@@ -21,6 +21,7 @@ import { useMinuteCourante } from '@/hooks/useMinuteCourante';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { initiales } from '@/lib/fiche-publique';
 import { nomAffichable } from '@/lib/identite';
+import { useAttendreLesLectures, useInstantDArrivee, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import { useCancelVisit, useDelaiDeReponse, useVisitesDuClient } from '@/lib/queries/visits';
 import { avisDonne, avisOuvert } from '@/lib/visites/fenetre-d-avis';
@@ -58,14 +59,16 @@ export function MesVisites({ titre }: { readonly titre: string }) {
   const tCommon = useTranslations('common');
   const maintenant = useMinuteCourante();
   // Les bornes sont figées au montage (la clé de cache en dépend) ; l'horloge, elle, avance.
-  const [borne] = useState(() => debutDeLaMinute(new Date()));
+  const borne = debutDeLaMinute(useInstantDArrivee());
   const [page, setPage] = useState(1);
 
+  useLecturesDuServeur();
   const confirmees = useVisitesDuClient({ status: 'confirmed', scheduled_at_min: borne }, 'scheduled_at', 1, 30);
   const demandees = useVisitesDuClient({ status: 'scheduled', scheduled_at_min: borne }, 'scheduled_at', 1, 30);
   const terminees = useVisitesDuClient({ status: 'completed' }, '-scheduled_at', 1, 10);
   const closesAVenir = useVisitesDuClient({ status: STATUTS_CLOS, scheduled_at_min: borne }, '-scheduled_at', 1, 30);
   const passees = useVisitesDuClient({ scheduled_at_max: borne }, '-scheduled_at', page, 20, { garderLaPage: true });
+  useAttendreLesLectures();
   const lectures = [confirmees, demandees, terminees, closesAVenir, passees];
 
   // P284.08 (TCK-3370) — une seule relecture en panne sur cinq ne démonte pas l'avis en cours d'écriture.
@@ -403,7 +406,9 @@ function LigneEnAttente({ v }: { readonly v: PropertyVisit }) {
  */
 function DelaiDeReponse({ agencyId }: { readonly agencyId: number | null }) {
   const t = useTranslations('visits.client');
+  useLecturesDuServeur();
   const delai = useDelaiDeReponse(agencyId);
+  useAttendreLesLectures();
   if (!delai) return null;
   return (
     <p data-slot="delai-de-reponse" className="truncate text-ui text-muted-foreground">

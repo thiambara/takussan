@@ -1,17 +1,21 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { ConnexionParTelephone } from '@/components/auth/ConnexionParTelephone';
 import type { IntentionAffichee } from '@/components/auth/IntentionDEntree';
-import { VoieEmail, type OngletEmail } from '@/components/auth/VoieEmail';
+import type { OngletEmail } from '@/components/auth/VoieEmail';
 import { intentionDeLUrl } from '@/components/auth/liens-de-l-entree';
 import { useConnexionParTelephone } from '@/components/auth/useConnexionParTelephone';
 import { useTexteDuRefusOAuth } from '@/components/auth/useTexteDuRefusOAuth';
 import { avecRedirection } from '@/lib/redirection-interne';
 import { refusOAuthLu } from '@/lib/refus-oauth';
+
+/** TCK-4105 — la voie e-mail (formulaires, règles de saisie : 85 Ko gzip) ne part que si c'est elle qu'on montre. */
+const VoieEmail = dynamic(() => import('@/components/auth/VoieEmail').then((m) => m.VoieEmail));
 
 const OAUTH_ERRORS = ['oauth_invalid', 'oauth_failed', 'oauth_unknown'] as const;
 

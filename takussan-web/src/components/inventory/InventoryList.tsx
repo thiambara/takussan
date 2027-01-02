@@ -18,6 +18,7 @@ import {
 import { formatDate } from '@/lib/format';
 import { pageDeLUrl, useVueDansLUrl, valeurBornee } from '@/hooks/useVueDansLUrl';
 import type { Locale } from '@/i18n/config';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import {
   useInventories,
   type InventoryListParams,
@@ -63,7 +64,9 @@ export function InventoryList({ canCreate = false }: InventoryListProps) {
     page,
   }), [type, status, page]);
 
+  useLecturesDuServeur();
   const query = useInventories(params);
+  useAttendreLesLectures();
 
   const prevPage = () => remplacer({ page: Math.max(1, page - 1) });
   const nextPage = () => remplacer({ page: page + 1 });

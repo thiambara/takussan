@@ -10,6 +10,7 @@ import { EmptyState } from '@/components/feedback';
 import { Skeleton } from '@/components/ui/skeleton';
 import { direLaCle } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { useTeamPerformance } from '@/lib/queries/agency-reporting';
 import { useDelaisDeReponse } from '@/lib/queries/contact-leads';
 import {
@@ -60,8 +61,10 @@ export function EquipeDuRapport({ agencyId }: { readonly agencyId: number }) {
   const delai = useDelai();
   const [tri, setTri] = useState('-commissions_earned');
   const periode = moisCourant();
+  useLecturesDuServeur();
   const performance = useTeamPerformance(agencyId, periode);
   const delais = useDelaisDeReponse();
+  useAttendreLesLectures();
   const avecDelai = delais.isSuccess;
   const lignes = trierLEquipe(joindreLesDelais(performance.data?.data.agents ?? [], avecDelai ? delais.data.data.agents : null), tri);
 

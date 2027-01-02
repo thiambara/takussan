@@ -13,10 +13,10 @@ import { FeuilleDuBas } from '@/components/ui/feuille-du-bas';
 import { PhoneInput } from '@/components/ui/phone-input';
 import { useApiForm } from '@/hooks/useApiForm';
 import { useCreateGuarantor, useGuarantor, useUpdateGuarantor, type CreateGuarantorPayload, type LeaseGuarantor } from '@/lib/queries/leases';
-import { nomCompletDe } from '@/lib/identite';
 import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import { guarantorSchema, type GuarantorFormValues } from '@/lib/schemas/lease';
 import type { Guarantor } from '@/types/lease';
+import { nomDuGarant, useEtatDeLaPiece } from './garant';
 
 /**
  * TCK-2762 — la feuille des garants d'un bail : ce que faisait la carte « Garants »
@@ -39,14 +39,6 @@ import type { Guarantor } from '@/types/lease';
 const ID_TYPES = ['id_card', 'passport', 'driving_license'] as const;
 
 export const MAX_GARANTS = 3;
-
-export const nomDuGarant = (g: Pick<LeaseGuarantor, 'first_name' | 'last_name'>) => nomCompletDe(g) ?? '';
-
-/** « pièce d'identité renseignée / manquante », sur une ligne modifiable seulement (l'API ne la sert qu'à elle). */
-export function useEtatDeLaPiece() {
-  const t = useTranslations('lease.guarantor');
-  return (g: LeaseGuarantor): string | null => (g.id_on_file === undefined ? null : g.id_on_file ? t('pieceRenseignee') : t('pieceManquante'));
-}
 
 /** Le revenu laissé vide n'est pas un 0 : inconnu à l'ajout (TCK-3888), « garder la valeur » à la modification. */
 const schemaDuGarant = guarantorSchema.extend({

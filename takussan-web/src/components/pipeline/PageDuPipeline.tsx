@@ -17,6 +17,7 @@ import { useMinuteCourante } from '@/hooks/useMinuteCourante';
 import { useVueDansLUrl } from '@/hooks/useVueDansLUrl';
 import { ETAPES_VIVANTES, type EtapeVivante, JOURS_DES_SORTIES, type LecteurDuPipeline, type PorteeDuPipeline, lirePipeline, porteeEnUrl, totalDUneEtape } from '@/lib/crm/pipeline';
 import { initiales } from '@/lib/fiche-publique';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { marquerUneEcriture } from '@/lib/marque-d-ecriture';
 import { fetchAgencyAgents } from '@/lib/queries/agent-crm';
 import { type CanalDeContactClient, useEnregistrerContactClient } from '@/lib/queries/customer-gestures';
@@ -71,6 +72,7 @@ export function PageDuPipeline({ lecteur, moi, agence, crmTags }: PageDuPipeline
   const etat = lirePipeline(Object.fromEntries(params.entries()), lecteur);
   const maintenant = useMinuteCourante();
   const lire = useLecteurDuProspect(maintenant);
+  useLecturesDuServeur();
   const stats = useStatsDuPipeline(etat);
   const etapes = useChangementDEtape();
   const plusTard = usePlusTard();
@@ -122,6 +124,7 @@ export function PageDuPipeline({ lecteur, moi, agence, crmTags }: PageDuPipeline
   const etapeDuTelephone: EtapeVivante = etat.etape ?? 'lead';
   const sectionsDuTelephone: readonly CustomerPipelineStage[] = etat.sorties ? ['converted', 'lost'] : [etapeDuTelephone];
   const colonnesDuTelephone = useColonnesDuPipeline(etat, sectionsDuTelephone);
+  useAttendreLesLectures();
 
   const actifs = ETAPES_VIVANTES.reduce((s, e) => s + (stats.data?.stage_counts?.[e] ?? 0), 0);
 

@@ -49,6 +49,7 @@ import { avecGardeDoubleFacteur } from '@/lib/double-facteur';
 import { parametresDuCarnet, triEffectif, triParDefaut, trisOfferts, type EtatDuCarnet, type TriDuCarnet, type VueDuCarnet } from '@/lib/owners/carnet';
 import { direLesMontants, montantsDe } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { bailleursKeys } from '@/lib/queries/cles-des-familles';
 import { fetchOwners, resendInvitation, revokeInvitation, type OwnerProfileSummary, type PageDuCarnet } from '@/lib/queries/owners';
 import { cn } from '@/lib/utils';
@@ -104,6 +105,7 @@ export function OwnersList({
   const [filtresOuverts, setFiltresOuverts] = useState(false);
   const tri = triEffectif(etat, lectureArgent);
 
+  useLecturesDuServeur();
   const ownersQuery = useListeAmorcee({
     // TCK-2815 — la densité est dans la clé : sans elle, le cache de 20 lignes répondrait à 50.
     // TCK-2910 — et le tri : sans lui, le cache d'un ordre répondrait à l'autre.
@@ -116,6 +118,7 @@ export function OwnersList({
     lueA,
     enabled: !!token,
   });
+  useAttendreLesLectures();
 
   const page = ownersQuery.data ?? initialData;
   const owners = page.data ?? [];

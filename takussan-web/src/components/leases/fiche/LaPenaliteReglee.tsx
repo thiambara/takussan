@@ -1,11 +1,12 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { checkoutEnCours, type CheckoutEnCours } from '@/components/payments/checkout-en-cours';
 import { GesteMotive } from '@/components/payments/GesteMotive';
-import { SaisirUnReglement, type Reglement } from '@/components/payments/SaisirUnReglement';
+import type { Reglement } from '@/components/payments/SaisirUnReglement';
 import { useToast } from '@/components/ui/toast';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import type { Locale } from '@/i18n/config';
@@ -14,6 +15,8 @@ import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { useAnnulLateFee, useMarkLateFeePaid } from '@/lib/queries/leases';
 import type { LeasePayment } from '@/types/lease';
 import { PasserOutreDialog } from '../PasserOutreDialog';
+
+const SaisirUnReglement = dynamic(() => import('@/components/payments/SaisirUnReglement').then((m) => m.SaisirUnReglement));
 
 interface LigneProps {
   readonly leaseId: number;

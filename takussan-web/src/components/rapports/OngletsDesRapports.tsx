@@ -9,6 +9,7 @@ import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { usePaymentsHistory } from '@/lib/queries/payments';
 
 import { ONGLETS_DE_PAGE } from '@/components/console/PageHeader';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { hrefDeLOnglet, ongletDeLAdresse, porteeTransmise, type IdOnglet } from '@/lib/navigation/rapports';
 import { cn } from '@/lib/utils';
 
@@ -85,7 +86,9 @@ function PastilleDesImpayes() {
   const t = useTranslations('rapports');
   const f = useFormatteurs();
   const { user } = useAuth();
+  useLecturesDuServeur();
   const lecture = usePaymentsHistory({ agency_id: user?.agency_id ?? undefined, days_late_min: 1, sort: '-days_late', page: 1, per_page: 1 });
+  useAttendreLesLectures();
   const n = lecture.isError ? undefined : lecture.data?.meta?.total;
   if (typeof n !== 'number' || n <= 0) return null;
   return (

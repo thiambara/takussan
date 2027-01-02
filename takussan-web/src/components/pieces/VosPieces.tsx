@@ -20,6 +20,7 @@ import { useMyProfiles } from '@/hooks/useProfiles';
 import { ApiError, messageCorpsErreurBff, messageErreurApi } from '@/lib/api';
 import { marquerUneEcriture } from '@/lib/marque-d-ecriture';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { jourRelatif } from '@/lib/maintenance/mes-demandes';
 import {
   aDonner,
@@ -84,7 +85,9 @@ export function VosPieces() {
   const profil = profilDesPieces(activeProfileId ?? profils?.meta.active_profile_id ?? null);
   const client = useQueryClient();
   const router = useRouter();
+  useLecturesDuServeur();
   const lue = useMesPieces();
+  useAttendreLesLectures();
 
   const [preparees, setPreparees] = useState<Record<string, PiecePreparee | undefined>>({});
   const [remplacer, setRemplacer] = useState<ReadonlySet<string>>(new Set());

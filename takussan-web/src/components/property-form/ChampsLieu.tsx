@@ -5,7 +5,8 @@ import { useTranslations } from 'next-intl';
 import { useController, useWatch, type UseFormReturn } from 'react-hook-form';
 
 import { ConflitDuChampRelu, FormError } from '@/components/forms';
-import { Combobox, replierPourIdentite, type OptionDeListe } from '@/components/ui/combobox';
+import { Combobox, type OptionDeListe } from '@/components/ui/combobox';
+import { replierPourIdentite } from '@/lib/replier';
 import type { PropertyFormValues } from '@/lib/schemas/property';
 import { cn } from '@/lib/utils';
 import { useReferentielGeo } from './useReferentielGeo';

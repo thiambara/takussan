@@ -178,7 +178,7 @@ describe('messagesPour', () => {
     const noms = Object.keys(agence);
 
     expect(noms.length).toBeGreaterThan(0);
-    for (const nom of noms) expect(agence[nom], nom).toBe((fr as Arbre)[nom]);
+    for (const nom of noms) expect((agence as Arbre)[nom], nom).toBe((fr as Arbre)[nom]);
   });
 
   it('laisse dehors le back-office : c’est tout l’objet du ticket', async () => {

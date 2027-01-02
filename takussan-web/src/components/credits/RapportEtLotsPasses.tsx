@@ -7,6 +7,7 @@ import { StatusBadge } from '@/components/console';
 import { RouteSkeleton } from '@/components/console/RouteSkeleton';
 import { EmptyState, ErrorState } from '@/components/feedback';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { useLotsPasses, useRapportDesMisesEnAvant, type JourDuRapport, type LotPasse } from '@/lib/queries/credits';
 
 import { PiedDeTableau } from './sections';
@@ -42,7 +43,9 @@ export function RapportDesTrenteJours({ ouvert }: { readonly ouvert: boolean }) 
   const t = useTranslations('credits');
   const f = useFormatteurs();
   const l = useLectureDesCredits();
+  useLecturesDuServeur();
   const rapport = useRapportDesMisesEnAvant(JOURS_DU_RAPPORT, ouvert);
+  useAttendreLesLectures();
 
   if (rapport.isPending) return <RouteSkeleton variant="list" />;
   if (rapport.isError || !rapport.data) {
@@ -169,7 +172,9 @@ function LotPasseLigne({ lot }: { readonly lot: LotPasse }) {
 export function ListeDesLotsPasses({ ouvert }: { readonly ouvert: boolean }) {
   const t = useTranslations('credits');
   const [page, setPage] = useState(1);
+  useLecturesDuServeur();
   const lots = useLotsPasses(page, LOTS_PAR_PAGE, ouvert);
+  useAttendreLesLectures();
   if (lots.isPending) return <RouteSkeleton variant="list" />;
   if (lots.isError || !lots.data) {
     return <ErrorState className="m-5" message={t('loadError')} onRetry={() => void lots.refetch()} retryLabel={t('retry')} />;

@@ -1,5 +1,13 @@
-import { getMessages } from 'next-intl/server';
+import { createHash } from 'node:crypto';
 
+import { getLocale, getMessages } from 'next-intl/server';
+
+import {
+  enregistrerLeDictionnaire,
+  referenceVers,
+  type Messages,
+  type ReferenceDeDictionnaire,
+} from './dictionnaire-reference';
 import table from './namespaces.json';
 
 /**
@@ -47,13 +55,54 @@ import table from './namespaces.json';
  */
 export type Frontiere = keyof typeof table.frontieres;
 
-export async function messagesPour(frontiere: Frontiere): Promise<Record<string, unknown>> {
-  const complet = (await getMessages()) as Record<string, unknown>;
-  const sousEnsemble: Record<string, unknown> = {};
+/** Le sous-ensemble de `complet` que sert `frontiere` : les références d'origine, jamais des copies. */
+function sousEnsembleDe(complet: Messages, frontiere: Frontiere): Messages {
+  const sousEnsemble: Messages = {};
   for (const nom of table.frontieres[frontiere] as readonly string[]) {
     if (nom in complet) sousEnsemble[nom] = complet[nom];
   }
   return sousEnsemble;
+}
+
+export interface DictionnaireServi {
+  readonly url: string;
+  readonly messages: Messages;
+}
+
+/** Calculés une fois par processus : les messages sont figés dans l'image. */
+const servis = new Map<string, DictionnaireServi>();
+
+/** `[locale]/(public)/places` → `locale-public-places` ; unicité gardée par `dictionnaire-servi.test.ts`. */
+export const nomDeFichier = (frontiere: Frontiere): string =>
+  frontiere.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'racine';
+
+/** Le dictionnaire de `frontiere` dans `langue`, et l'URL qui le sert : l'empreinte y suit le contenu. */
+export function dictionnaireServi(langue: string, frontiere: Frontiere, complet: Messages): DictionnaireServi {
+  const cle = `${langue}:${frontiere}`;
+  let servi = servis.get(cle);
+  if (!servi) {
+    const messages = sousEnsembleDe(complet, frontiere);
+    const empreinte = createHash('sha256').update(JSON.stringify(messages)).digest('hex').slice(0, 12);
+    servi = { url: `/api/dictionnaire/${langue}/${nomDeFichier(frontiere)}.${empreinte}.js`, messages };
+    servis.set(cle, servi);
+  }
+  return servi;
+}
+
+/**
+ * Ce que `IntlProvider` reçoit pour `frontiere`.
+ *
+ * TCK-4105 — en production, une RÉFÉRENCE : le document en portait la valeur, `no-store`, donc repayée
+ * à chaque chargement (mesuré le 2027-01-02 : 98 Ko gzip sur les 126 de `/app`, 40 sur les 77 de
+ * l'accueil public). Sous `next dev` et dans les tests, les messages eux-mêmes : une traduction
+ * modifiée s'y voit sans empreinte à recalculer.
+ */
+export async function messagesPour(frontiere: Frontiere): Promise<Messages | ReferenceDeDictionnaire> {
+  const complet = (await getMessages()) as Messages;
+  if (process.env.NODE_ENV !== 'production') return sousEnsembleDe(complet, frontiere);
+  const { url, messages } = dictionnaireServi(await getLocale(), frontiere, complet);
+  enregistrerLeDictionnaire(url, messages);
+  return referenceVers(url);
 }
 
 /**

@@ -12,6 +12,7 @@ import { useMesPaiements } from '@/lib/navigation/mes-paiements';
 import { carteDuLoyer } from '@/lib/accueil/carte-du-loyer';
 import { direLesMontants, type MontantEnDevise } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { useDusDuLocataire } from '@/lib/queries/dus-du-locataire';
 import { useResumeDuLoyer } from '@/lib/queries/payments';
 import { cn } from '@/lib/utils';
@@ -35,9 +36,11 @@ import { ErreurDeBloc } from '../EtatsDeBloc';
  * fermé ; vide, la ligne ne se rend pas.
  */
 export function CarteDuLoyer({ className }: { readonly className?: string }) {
+  useLecturesDuServeur();
   const t = useTranslations('accueil.locataire.carte');
   const resumeQ = useResumeDuLoyer();
   const dusQ = useDusDuLocataire();
+  useAttendreLesLectures();
   const aujourdHui = aujourdHuiADakar();
 
   if (resumeQ.isPending) {

@@ -29,6 +29,7 @@ import { AGENT_CRM_QUERY_KEY, fetchMatchingProperties } from '@/lib/queries/agen
 import { PIPELINE_QUERY_KEY } from '@/hooks/pipelineKeys';
 import { useEnregistrerContactClient } from '@/lib/queries/customer-gestures';
 import { nomAffichable, prenomDe } from '@/lib/identite';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { fetchCustomerTasks } from '@/lib/queries/pipeline';
 import { useConfirmVisit } from '@/lib/queries/visits';
 import { jourADakar } from '@/lib/visites/par-le-temps';
@@ -226,11 +227,13 @@ export function ProchaineActionDuClient({ customer, className }: { readonly cust
   const t = useTranslations('crm.fiche.prochaine');
   const f = useFormatteurs();
   const { token } = useAuth();
+  useLecturesDuServeur();
   const taches = useQuery({
     queryKey: PIPELINE_QUERY_KEY.customerTasks(customer.id),
     queryFn: () => fetchCustomerTasks(token ?? '', customer.id),
     enabled: !!token,
   });
+  useAttendreLesLectures();
   const maintenant = useMinuteCourante();
   const visite = prochaineVisite(customer);
   const action = customer.next_action ?? null;
@@ -314,6 +317,7 @@ export function RechercheDuClient({ customer, droite, className }: { readonly cu
   const t = useTranslations('crm.fiche.cherche');
   const { token } = useAuth();
   const lignes = useLignesDeLaRecherche(customer);
+  useLecturesDuServeur();
   const correspondances = useQuery({
     queryKey: AGENT_CRM_QUERY_KEY.matchingProperties(customer.id),
     queryFn: () => fetchMatchingProperties(token ?? '', customer.id),
@@ -321,6 +325,7 @@ export function RechercheDuClient({ customer, droite, className }: { readonly cu
     enabled: !!token && lignes !== null,
     retry: false,
   });
+  useAttendreLesLectures();
   const nombre = nombreDeCorrespondances(correspondances.data);
   const { remplacer } = useVueDansLUrl();
 

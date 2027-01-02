@@ -3,7 +3,6 @@
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { REQUETE_SOUS_MD } from '@/lib/seuils-d-ecran';
 import type { PropertyConversationResolution } from '@/types/message';
 
@@ -49,14 +48,14 @@ const ChatDraftContext = createContext<ChatDraftContextValue | null>(null);
 
 export function ChatDraftProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  // Le seuil du panneau (`hidden md:flex` dans `CorpsDuWidget`), en `rem` comme lui : en pixels, une police agrandie
-  // ouvrait un panneau que le CSS cachait (P307.01, TCK-3637).
-  const isMobile = useMatchesMedia(REQUETE_SOUS_MD);
   const [cible, setCible] = useState<CibleChatBien | null>(null);
 
   const ouvrirChatBien = useCallback(
     (resolution: CibleChatBien) => {
-      if (isMobile) {
+      // Le seuil du panneau (`hidden md:flex` dans `CorpsDuWidget`), en `rem` comme lui : en pixels, une police agrandie
+      // ouvrait un panneau que le CSS cachait (P307.01, TCK-3637). Lu au geste (TCK-4105, ADR-0178) : suivi en continu, il
+      // changeait ce contexte juste après l'hydratation, et React refaisait les écrans encore en route.
+      if (window.matchMedia(REQUETE_SOUS_MD).matches) {
         // Le panneau de 360 × 520 ne tient pas sur un téléphone — c'est déjà pourquoi le
         // lanceur mobile du widget navigue au lieu d'ouvrir. On fait pareil, en emportant
         // le bien : `?property=` et RIEN d'autre. La messagerie re-résout à l'arrivée et
@@ -66,7 +65,7 @@ export function ChatDraftProvider({ children }: { children: React.ReactNode }) {
       }
       setCible(resolution);
     },
-    [isMobile, router],
+    [router],
   );
 
   const consommerCible = useCallback(() => setCible(null), []);

@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { FeuilleDuBas } from '@/components/ui/feuille-du-bas';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import {
   JOURS_DE_CONSERVATION_D_UN_EXPORT,
   PLAFOND_LIGNES_EXPORT,
@@ -47,8 +48,10 @@ const COURT: Record<ExportFormat, string> = { csv: 'CSV', xlsx: 'Excel', pdf: 'P
 export function ExportsDuRapport({ staff }: { readonly staff: boolean }) {
   const t = useTranslations('rapports.exports');
   const tE = useTranslations('dashboard.exports');
+  useLecturesDuServeur();
   const permis = useExportsPermis(staff);
   const portee = usePorteeDeLExport(staff);
+  useAttendreLesLectures();
   const telechargement = useTelechargement();
   const [feuille, setFeuille] = useState(false);
   const cartes = cartesPermises(permis);
@@ -190,7 +193,9 @@ function DerniersExports({ permis, telechargement }: { readonly permis: readonly
   const t = useTranslations('rapports.exports');
   const tE = useTranslations('dashboard.exports');
   const f = useFormatteurs();
+  useLecturesDuServeur();
   const derniers = useDerniersExports();
+  useAttendreLesLectures();
   const retelechargement = useRetelechargement();
   const lignes = derniers.data?.data ?? [];
 

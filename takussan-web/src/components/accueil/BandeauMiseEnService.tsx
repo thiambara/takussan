@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 
 import { DESTINATIONS_DE_MISE_EN_SERVICE, etatDeMiseEnService } from '@/components/dashboard/admin/etapes-de-mise-en-service';
 import { useApiQuery } from '@/hooks/useApiQuery';
+import { useAttendreLesLectures, useInstantDArrivee, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { cheminMiseEnService, cleMiseEnService, type SetupStatusResponse } from '@/lib/queries/mise-en-service';
 import { cn } from '@/lib/utils';
 import type { AgencyKind } from '@/types/agency';
@@ -41,9 +42,17 @@ export function Anneau({ fait, total }: { readonly fait: number; readonly total:
 }
 
 export function BandeauMiseEnService({ agencyId, kind, large = false }: BandeauMiseEnServiceProps) {
+  useLecturesDuServeur();
   const t = useTranslations('accueil.miseEnService');
   // TCK-3893 — relu à chaque montage : une étape se fait ailleurs, parfois par un autre (dossier vérifié, invitation acceptée).
-  const { data } = useApiQuery<SetupStatusResponse>(cleMiseEnService(agencyId), cheminMiseEnService(agencyId), { retry: false, staleTime: 0 });
+  // TCK-4105 — sauf si le serveur vient de le lire pour cette page.
+  const arrivee = useInstantDArrivee().getTime();
+  const { data } = useApiQuery<SetupStatusResponse>(cleMiseEnService(agencyId), cheminMiseEnService(agencyId), {
+    retry: false,
+    staleTime: 0,
+    refetchOnMount: (q) => q.state.dataUpdatedAt < arrivee,
+  });
+  useAttendreLesLectures();
   const etat = etatDeMiseEnService(data, kind);
   const suivante = etat?.suivante;
   if (!etat || !suivante) return null;

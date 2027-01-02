@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { PERSONAS } from '../personas';
-import { PERSONA_RETIREE, SCHEMA_NAVIGATION, lirePreferencesDeNavigation } from '../preferences-schema';
+import { PERSONA_RETIREE, lireLaNavigation, lirePreferencesDeNavigation } from '../preferences-schema';
 
 /**
  * TCK-2480 (ADR-0089 §6, AC6) — parité avec l'API : `takussan-api/tests/fixtures/preferences-navigation.json`
@@ -20,8 +20,8 @@ const fixture = JSON.parse(
   readFileSync(join(ROOT, 'takussan-api', 'tests', 'fixtures', 'preferences-navigation.json'), 'utf8'),
 ) as { personas: readonly string[]; valides: readonly Cas[]; invalides: readonly Cas[] };
 
-/** `navigation: null` efface la clé côté API ; le schéma, lui, décrit une navigation PRÉSENTE. */
-const SCHEMA_DU_CORPS = SCHEMA_NAVIGATION.nullable();
+/** `navigation: null` efface la clé côté API ; la lecture, elle, attend une navigation PRÉSENTE. */
+const estAdmise = (navigation: unknown) => navigation === null || lireLaNavigation(navigation) !== null;
 
 describe('preferences.navigation — parité avec UpdateMeRequest (TCK-2480)', () => {
   it('la fixture porte les personas du front, dans leur ordre (et le persona retiré tant que l’API l’accepte)', () => {
@@ -31,11 +31,11 @@ describe('preferences.navigation — parité avec UpdateMeRequest (TCK-2480)', (
   });
 
   it.each(fixture.valides.map((c) => [c.nom, c] as const))('accepte : %s', (_nom, cas) => {
-    expect(SCHEMA_DU_CORPS.safeParse(cas.navigation).success).toBe(true);
+    expect(estAdmise(cas.navigation)).toBe(true);
   });
 
   it.each(fixture.invalides.map((c) => [c.nom, c] as const))('refuse : %s', (_nom, cas) => {
-    expect(SCHEMA_DU_CORPS.safeParse(cas.navigation).success).toBe(false);
+    expect(estAdmise(cas.navigation)).toBe(false);
   });
 });
 

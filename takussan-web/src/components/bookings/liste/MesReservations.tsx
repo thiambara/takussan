@@ -28,6 +28,7 @@ import { BOOKING_STATUS_LABEL_KEY, BOOKING_STATUS_TONE } from '../booking-status
 import { StatusBadge } from '@/components/console';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { FeuilleDeDecision } from '../feuilles/FeuilleDeDecision';
 import { ReponseALaContreOffre } from './contre-offre-du-client';
 import { useAgeDeLaDemande, useBienEtQuartier, useMotsDeLaNature, VignetteDuBien } from './pieces';
@@ -46,6 +47,7 @@ export function MesReservations() {
   const t = useTranslations('bookings.client');
   const { params, remplacer } = useVueDansLUrl();
   const groupe: GroupeDuClient = groupeDeLUrl(params.get('groupe')) ?? 'en_cours';
+  useLecturesDuServeur();
   const comptesLus = useBookingCounts();
   const comptes = comptesLus.data?.data ?? null;
   const total = comptes ? GROUPES_DU_CLIENT.reduce((s, g) => s + compteDuGroupe(comptes, g), 0) : null;
@@ -55,6 +57,7 @@ export function MesReservations() {
   // TCK-2879 — « 3 en cours, dont un acompte à payer avant jeudi » : la première page des réservations en
   // cours (la même lecture que la liste du groupe « En cours » : une seule requête quand il est ouvert).
   const enCours = useBookings({ status: STATUTS_DU_GROUPE.en_cours.join(','), per_page: 30, page: 1, avecGestes: true });
+  useAttendreLesLectures();
   const sousTitre = useSousTitre(comptes ? compteDuGroupe(comptes, 'en_cours') : null, enCours.data?.data ?? []);
 
   return (
@@ -118,7 +121,9 @@ function ListeDuGroupe({ groupe }: { readonly groupe: GroupeDuClient }) {
   const t = useTranslations('bookings.client');
   const tCommon = useTranslations('common');
   const [page, setPage] = useState(1);
+  useLecturesDuServeur();
   const lecture = useBookings({ status: STATUTS_DU_GROUPE[groupe].join(','), per_page: 30, page, avecGestes: true });
+  useAttendreLesLectures();
   const reservations = lecture.data?.data ?? [];
   // TCK-2879 — « Annuler » passe par la confirmation de la fiche (`FeuilleDeDecision`), montée pour la seule carte visée.
   const [aAnnuler, setAAnnuler] = useState<Booking | null>(null);

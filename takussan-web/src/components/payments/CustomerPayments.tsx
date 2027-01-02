@@ -12,6 +12,7 @@ import { useMesPaiements } from '@/lib/navigation/mes-paiements';
 import { HORIZON_DES_DUS_MOIS, useDusDuLocataire } from '@/lib/queries/dus-du-locataire';
 import { usePaymentsHistory, useResumeDuLoyer } from '@/lib/queries/payments';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { cn } from '@/lib/utils';
 import type { PaymentHistoryRow, ResumeDuLoyer } from '@/types/invoice';
 
@@ -80,9 +81,11 @@ export function CustomerPayments() {
   const aujourdHui = aujourdHuiADakar();
 
   const { aPart } = useMesPaiements();
+  useLecturesDuServeur();
   const resumeQ = useResumeDuLoyer();
   const dus = useDusDuLocataire();
   const historique = usePaymentsHistory({ ...(aPart ? { as_payer: true } : {}), sort: '-date', page, per_page: PAR_PAGE });
+  useAttendreLesLectures();
 
   const resume: ResumeDuLoyer | null = resumeQ.data?.data ?? null;
   const etat = resume?.schedule_state ?? null;

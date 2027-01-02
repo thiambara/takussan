@@ -43,6 +43,7 @@ import { codeMetierDe } from '@/lib/api';
 import { cleDeLEntree, entreesDesPages, filtreDeLURL, FILTRES_DU_FIL, PARAMETRE_DU_FILTRE, pageSuivante, requeteAvecFiltre, typesDuFiltre, type CleDeFiltre } from '@/lib/crm/fil-du-client';
 import { rendreFocalisable } from '@/lib/focus-de-ligne';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { AGENT_CRM_QUERY_KEY } from '@/lib/queries/agent-crm';
 import { relecturesDUneTache } from '@/lib/queries/relectures-des-taches';
 import { createCustomerNote } from '@/lib/queries/customers';
@@ -487,6 +488,7 @@ export function FilDuClient({
   const params = useSearchParams();
   const filtre = filtreDeLURL(params.get(PARAMETRE_DU_FILTRE));
   const types = typesDuFiltre(filtre);
+  useLecturesDuServeur();
   const fil = useInfiniteQuery({
     queryKey: FIL_QUERY_KEY.filtre(customer.id, types),
     queryFn: ({ pageParam }) => fetchCustomerTimeline(token ?? '', customer.id, { types, page: pageParam }),
@@ -494,6 +496,7 @@ export function FilDuClient({
     getNextPageParam: pageSuivante,
     enabled: !!token,
   });
+  useAttendreLesLectures();
   const entrees = entreesDesPages(fil.data?.pages);
   const liste = useRef<HTMLOListElement>(null);
   const demanderLeFocus = useFocusDemande();

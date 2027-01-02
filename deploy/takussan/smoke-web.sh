@@ -70,6 +70,18 @@ grep -qF "window.__TAKUSSAN_CONFIG__={\"apiUrl\":\"$API\",\"mediaUrl\":\"$MEDIA\
   <<<"$(curl -fsS "http://127.0.0.1:$PORT/fr")" || echec "/fr ne transmet pas API_URL et MEDIA_URL au navigateur"
 ok "configuration transmise au navigateur"
 
+# TCK-4105 — les morceaux sortent en Brotli, déjà compressés (`docker/servir-statique.mjs`). Un serveur de Next créé autrement
+# par une nouvelle version ne casserait rien : tout repartirait en gzip, sans un mot. Le dictionnaire, lui, passe par Next.
+page="$(curl -fsS "http://127.0.0.1:$PORT/fr")"
+morceau=$(grep -oE '/_next/static/chunks/[A-Za-z0-9_.~-]+\.js' <<<"$page" | head -1 || true)
+[ -n "$morceau" ] || echec "/fr ne cite aucun morceau de JavaScript"
+grep -qix 'content-encoding: br' <<<"$(entetes -H 'Accept-Encoding: gzip, br' "http://127.0.0.1:$PORT$morceau")" \
+  || echec "$morceau n'est pas servi en Brotli"
+dictionnaire=$(grep -oE '/api/dictionnaire/fr/[A-Za-z0-9-]+\.[0-9a-f]{12}\.js' <<<"$page" | head -1 || true)
+[ -n "$dictionnaire" ] || echec "/fr porte encore son dictionnaire dans le document"
+grep -qi '^cache-control: .*immutable' <<<"$(entetes "http://127.0.0.1:$PORT$dictionnaire")" || echec "$dictionnaire n'est pas mis en cache"
+ok "morceaux en Brotli, dictionnaire hors du document"
+
 for langue in fr en wo; do
   [ "$(curl -sS -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/$langue")" = 200 ] || echec "/$langue ne rend pas 200"
 done

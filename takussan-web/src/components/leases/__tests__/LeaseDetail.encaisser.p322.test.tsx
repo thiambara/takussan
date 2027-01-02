@@ -75,8 +75,8 @@ async function monter() {
 }
 
 const encaisserLaLigne = (id: number) => within(screen.getByTestId(`echeance-${id}`)).getByRole('button', { name: 'Encaisser' });
-const champ = () => within(screen.getByRole('dialog')).getByRole('combobox', { name: /Échéance/ });
-const enregistrer = () => within(screen.getByRole('dialog')).getByRole('button', { name: /Enregistrer/ });
+const champ = async () => within(await screen.findByRole('dialog')).findByRole('combobox', { name: /Échéance/ });
+const enregistrer = async () => within(await screen.findByRole('dialog')).findByRole('button', { name: /Enregistrer/ });
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-05-07T10:00:00Z') });
@@ -91,13 +91,13 @@ describe('la fiche du bail — « Encaisser » vise une échéance (P322.06)', (
     const user = await monter();
 
     await user.click(encaisserLaLigne(71));
-    expect(champ()).toHaveTextContent('1 mai 2026');
+    expect(await champ()).toHaveTextContent('1 mai 2026');
 
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
     await user.click(encaisserLaLigne(72));
-    expect(champ()).toHaveTextContent('1 juin 2026');
+    expect(await champ()).toHaveTextContent('1 juin 2026');
   });
 
   it('le geste principal vise l’échéance en retard', async () => {
@@ -105,7 +105,7 @@ describe('la fiche du bail — « Encaisser » vise une échéance (P322.06)', (
 
     await user.click(screen.getAllByTestId('geste-principal')[0]!);
 
-    expect(champ()).toHaveTextContent('1 mai 2026');
+    expect(await champ()).toHaveTextContent('1 mai 2026');
   });
 });
 
@@ -115,7 +115,7 @@ describe('la fiche du bail — l’encaissement périme les pages gardées (P322
     const user = await monter();
 
     await user.click(encaisserLaLigne(71));
-    await user.click(enregistrer());
+    await user.click(await enregistrer());
 
     await waitFor(() => expect(relire).toHaveBeenCalledTimes(1));
     // Le jour même se propose à l'ouverture, et part sans date : l'API horodate (P324.05).
@@ -128,7 +128,7 @@ describe('la fiche du bail — l’encaissement périme les pages gardées (P322
     const user = await monter();
 
     await user.click(encaisserLaLigne(71));
-    await user.click(enregistrer());
+    await user.click(await enregistrer());
 
     expect(await within(screen.getByRole('dialog')).findByRole('alert')).toBeInTheDocument();
     await api.auRepos();

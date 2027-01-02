@@ -15,6 +15,7 @@ import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { attendreLaRelecture } from '@/lib/attendre-la-relecture';
 import { demainIso, etatEcheance } from '@/lib/kyc-echeance';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import { lienPieceKyc } from '@/lib/lien-piece-kyc';
 import { agencyKycKey } from '@/lib/queries/agency-queues';
@@ -73,12 +74,14 @@ export interface VerificationDeLAgenceProps {
 
 export function VerificationDeLAgence({ agencyId, numeros = {}, maintenant }: VerificationDeLAgenceProps) {
   const t = useTranslations('kyc.verification');
+  useLecturesDuServeur();
   const query = useQuery({
     queryKey: agencyKycKey(agencyId),
     queryFn: () => fetchAgencyKyc(agencyId),
     // TCK-1024 — les pièces portent un `signed_url` de 15 min.
     ...rafraichirAvantExpiration(DUREE_URL_SIGNEE_KYC_MS),
   });
+  useAttendreLesLectures();
 
   if (query.isPending) return <Skeleton className="h-72 rounded-xl" />;
   if (erreurRemplaceLEcran(query) || !query.data?.data) {

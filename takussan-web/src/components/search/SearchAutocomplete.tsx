@@ -49,7 +49,7 @@ import {
   laListeSElargira,
   parametresVersLaListe,
 } from '@/lib/suggestions-de-recherche';
-import { filtersToCriteria } from '@/components/favorites/SaveSearchButton';
+import { filtersToCriteria } from '@/components/favorites/criteres-de-recherche';
 import { PropertyPhoto } from '@/components/property/cards/PropertyPhoto';
 import type {
   ContractType,

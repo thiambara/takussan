@@ -3,7 +3,8 @@ import { AppShell } from '@/components/layout/AppShell';
 import { EspaceAccessible } from '@/components/layout/EspaceAccessible';
 import { estEnImpersonation, getActiveProfileId, getModeIconesDuMenu, getToken } from '@/lib/session';
 import { profilLieDeLaCoque, typeDuProfilActif } from '@/lib/navigation/personas';
-import { espacesAChoisir } from '@/lib/espaces-serveur';
+import { instantDuRendu } from '@/lib/instant-du-rendu';
+import { espacesAChoisir, espacesAmorces } from '@/lib/espaces-serveur';
 import { ChoixDEspace } from '@/components/profile/ChoixDEspace';
 import { CODES_DE_MODULE, modulesMasquesDe, type CodeDeModule } from '@/lib/navigation/modules';
 import { resolveAgencyOrNull } from '@/lib/access/server-guards';
@@ -13,9 +14,11 @@ import { messagesPour } from '@/i18n/messages';
 import { isAgent, isOwner } from '@/lib/roles';
 import { accesAdmin, capacitesAmorcees } from '@/lib/access/pages-admin-server';
 import { AmorceCapacites } from '@/components/providers/AmorceCapacites';
+import { AmorceLectures } from '@/components/providers/AmorceLectures';
 import { AccesAdminProvider } from '@/lib/access/acces-admin-contexte';
 import { espaceDesRecents } from '@/lib/navigation/pages-recentes';
 import { accesALaConsole } from '@/lib/navigation/acces-console';
+import { LecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { TempsReelProvider } from '@/lib/temps-reel/TempsReelProvider';
 
 
@@ -36,6 +39,28 @@ import { TempsReelProvider } from '@/lib/temps-reel/TempsReelProvider';
  */
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await getMeAction();
+
+  // TCK-633 (lot B) — les pages d'administration accessibles, pour la section d'agence de la barre
+  // (TCK-649), le menu utilisateur, les raccourcis et les états vides. L'agence est lue par la promesse mise
+  // en cache du rendu ; les capacités coûtent une requête, pour tout compte rattaché à une agence
+  // depuis TCK-1412 (une délégation ou un rôle personnalisé ouvre des pages sans rôle d'admin).
+  // TCK-1278 (P136.02) — la même lecture des capacités (promesse `cache()`ée), passée au navigateur.
+  // TCK-610 (AC6) — l'entrée de la console sur le geste `platform.console.access` (opérateurs `viewer`
+  // et `support` compris) : une requête de plus pour tout compte qui n'a pas le rôle `super_admin`,
+  // menée en même temps que les deux lectures d'accès (promesses `cache()`ées, sans ordre entre elles).
+  // Sous impersonation, aucune lecture : l'API refuse `/api/admin/*` à ce jeton (`impersonation.read_only`).
+  // TCK-2954 — lu une fois : la console (ci-dessous) et le temps réel, coupé sous impersonation (ADR-0129 § 4).
+  const enImpersonation = await estEnImpersonation();
+  // TCK-4105 — lancées ICI, avant le choix d'espace et la lecture de l'agence, attendues plus bas : aucune ne
+  // dépend de leur réponse, et l'attente bout à bout coûtait une centaine de millisecondes à chaque écran.
+  const lectureDesDroits = Promise.all([
+    accesAdmin(user),
+    capacitesAmorcees(user),
+    getToken().then((token) => accesALaConsole(user, enImpersonation ? undefined : token)),
+    espacesAmorces(),
+  ]);
+  // Un rendu qui s'arrête avant de l'attendre (choix d'espace) ne laisse pas de rejet sans écouteur.
+  lectureDesDroits.catch(() => undefined);
 
   // TCK-2621 — un compte de plusieurs agences que l'API n'a lié à aucun profil choisit son espace AVANT
   // la coque : l'écran la remplace (pas de modale d'accueil dessous, pas de menu d'un persona deviné).
@@ -109,22 +134,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     }
   }
 
-  // TCK-633 (lot B) — les pages d'administration accessibles, pour la section d'agence de la barre
-  // (TCK-649), le menu utilisateur, les raccourcis et les états vides. L'agence est relue par la promesse mise
-  // en cache ci-dessus ; les capacités coûtent une requête, pour tout compte rattaché à une agence
-  // depuis TCK-1412 (une délégation ou un rôle personnalisé ouvre des pages sans rôle d'admin).
-  // TCK-1278 (P136.02) — la même lecture des capacités (promesse `cache()`ée), passée au navigateur.
-  // TCK-610 (AC6) — l'entrée de la console sur le geste `platform.console.access` (opérateurs `viewer`
-  // et `support` compris) : une requête de plus pour tout compte qui n'a pas le rôle `super_admin`,
-  // menée en même temps que les deux lectures d'accès (promesses `cache()`ées, sans ordre entre elles).
-  // Sous impersonation, aucune lecture : l'API refuse `/api/admin/*` à ce jeton (`impersonation.read_only`).
-  // TCK-2954 — lu une fois : la console (ci-dessous) et le temps réel, coupé sous impersonation (ADR-0129 § 4).
-  const enImpersonation = await estEnImpersonation();
-  const [acces, capacites, accesConsole] = await Promise.all([
-    accesAdmin(user),
-    capacitesAmorcees(user),
-    getToken().then((token) => accesALaConsole(user, enImpersonation ? undefined : token)),
-  ]);
+  const [acces, capacites, accesConsole, espacesLus] = await lectureDesDroits;
   // TCK-2477 (ADR-0089 §2) — le persona du menu se juge sur le profil ACTIF : le cookie, sinon (TCK-2621)
   // le profil que l'API a lié à la requête — dernier espace retenu, auto-bascule, ou celui de la cible
   // pendant une impersonation (`getActiveProfileId` n'y rend rien, TCK-600).
@@ -136,30 +146,36 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // soit dans le HTML serveur.
   const modeIcones = await getModeIconesDuMenu();
 
+  const instant = instantDuRendu();
+
   return (
     <IntlProvider messages={await messagesPour('(dashboard)/app')}>
       <AccesAdminProvider acces={acces}>
         <AmorceCapacites lecture={capacites}>
           {/* TCK-2954 (ADR-0129 § 4) — la seule connexion temps réel de l'onglet : la coque de `/app`. */}
-          <TempsReelProvider impersonation={enImpersonation}>
-            {/* TCK-3210 — l'espace perdu en cours de route remplace la coque entière. */}
-            <EspaceAccessible>
-              <AppShell
-                user={user}
-                agencyIsStandard={agencyIsStandard}
-                hasPendingUpgrade={hasPendingUpgrade}
-                agencySuspended={agencySuspended}
-                agencyStandardWelcome={agencyStandardWelcome}
-                typeProfilActif={typeProfilActif}
-                modeIcones={modeIcones}
-                modulesMasques={modulesMasques}
-                espaceActif={espaceDesRecents(espaceActif)}
-                accesConsole={accesConsole}
-              >
-                {children}
-              </AppShell>
-            </EspaceAccessible>
-          </TempsReelProvider>
+          <AmorceLectures lectures={espacesLus}>
+            <LecturesDuServeur actif={!enImpersonation} instant={instant}>
+              <TempsReelProvider impersonation={enImpersonation}>
+                {/* TCK-3210 — l'espace perdu en cours de route remplace la coque entière. */}
+                <EspaceAccessible>
+                  <AppShell
+                    user={user}
+                    agencyIsStandard={agencyIsStandard}
+                    hasPendingUpgrade={hasPendingUpgrade}
+                    agencySuspended={agencySuspended}
+                    agencyStandardWelcome={agencyStandardWelcome}
+                    typeProfilActif={typeProfilActif}
+                    modeIcones={modeIcones}
+                    modulesMasques={modulesMasques}
+                    espaceActif={espaceDesRecents(espaceActif)}
+                    accesConsole={accesConsole}
+                  >
+                    {children}
+                  </AppShell>
+                </EspaceAccessible>
+              </TempsReelProvider>
+            </LecturesDuServeur>
+          </AmorceLectures>
         </AmorceCapacites>
       </AccesAdminProvider>
     </IntlProvider>

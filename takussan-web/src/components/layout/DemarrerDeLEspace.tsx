@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { CircleDashed, X } from 'lucide-react';
 import { etapesARendre, type ModeDemarrer } from '@/lib/navigation/demarrer';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { useDemarrageDeLEspace } from '@/lib/queries/demarrage-espace';
 import { cn } from '@/lib/utils';
 import {
@@ -51,7 +52,9 @@ export function DemarrerDeLEspace({ mode, ouverte, onNavigate, onMasquer, classN
   const t = useTranslations('nav.sidebar.demarrer');
   const idTitre = useId();
   const [masque, setMasque] = useState(false);
+  useLecturesDuServeur();
   const { data, isError } = useDemarrageDeLEspace({ enabled: !masque });
+  useAttendreLesLectures();
   // Une réponse sans `etapes` (contrat qui dérive, relais qui rend autre chose) ne fait pas tomber la
   // barre entière : « Démarrer » accompagne, il se tait. Mesuré : sans cette garde, un `{ data: [] }`
   // levait un `TypeError` au rendu et emportait tout le menu.

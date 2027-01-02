@@ -61,7 +61,7 @@ describe('drapeau éteint (AC2b) : rien ne change', () => {
     await waitFor(() => expect(actif).toHaveBeenCalled());
 
     // TCK-2606 — la voie e-mail est alors la porte : ses deux onglets, sans renvoi vers le numéro.
-    expect(screen.getByLabelText('E-mail')).toBeInTheDocument();
+    expect(await screen.findByLabelText('E-mail')).toBeInTheDocument();
     expect(screen.queryByLabelText('Votre numéro')).toBeNull();
     expect(screen.queryByRole('button', { name: /mon numéro/ })).toBeNull();
   });
@@ -78,7 +78,7 @@ describe('drapeau allumé (AC2b)', () => {
 
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: /Avec un e-mail/ }));
-    expect(screen.getByLabelText('E-mail')).toBeInTheDocument();
+    expect(await screen.findByLabelText('E-mail')).toBeInTheDocument();
     // TCK-2606 — « Utiliser plutôt mon numéro » ramène au numéro.
     await user.click(screen.getByRole('button', { name: 'Utiliser plutôt mon numéro' }));
     expect(await screen.findByLabelText('Votre numéro')).toBeInTheDocument();

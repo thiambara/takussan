@@ -3,6 +3,7 @@
 import { carteDuLoyer } from '@/lib/accueil/carte-du-loyer';
 import { useResumeDuLoyer } from '@/lib/queries/payments';
 import { aujourdHuiADakar } from '@/components/payments/locataire/resume';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 
 import { CarteDuLoyer } from './CarteDuLoyer';
 
@@ -11,7 +12,9 @@ import { CarteDuLoyer } from './CarteDuLoyer';
  * l'accueil de son métier, tant qu'il doit quelque chose. À jour, sans échéance ou illisible, l'accueil reste le sien.
  */
 export function LoyerDuLocataireAussi() {
+  useLecturesDuServeur();
   const resume = useResumeDuLoyer();
+  useAttendreLesLectures();
   if (carteDuLoyer(resume.data?.data, aujourdHuiADakar())?.genre !== 'du') return null;
   return <CarteDuLoyer className="max-md:mx-4" />;
 }

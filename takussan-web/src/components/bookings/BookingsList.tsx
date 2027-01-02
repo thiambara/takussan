@@ -35,6 +35,7 @@ import {
   statutOuvert,
 } from '@/lib/reservations/liste-des-reservations';
 import { nomAffichable } from '@/lib/identite';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { cn } from '@/lib/utils';
 import type { PaginatedResponse } from '@/types/api';
 import type { Booking } from '@/types/booking';
@@ -96,7 +97,9 @@ export function BookingsList({ titre }: { readonly titre: string }) {
   const aSaisir = entier(params.get(PARAM_SAISIR));
   const filtres = { onlyMine, search: q, propertyId: bien, customerId: client };
 
+  useLecturesDuServeur();
   const comptesLus = useBookingCounts(filtres);
+  useAttendreLesLectures();
   const comptes = comptesLus.data?.data ?? null;
   const illisibles = comptesLus.isError;
   const nature = natureOuverte(natureDeLUrl(params.get('kind')), comptes, illisibles);

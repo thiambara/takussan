@@ -7,8 +7,10 @@ import { messagesPour } from '@/i18n/messages';
 import { ArriveeEnHaut } from '@/components/auth/ArriveeEnHaut';
 import { ReinitialiserSessionClient } from '@/components/auth/ReinitialiserSessionClient';
 import { RetourAuth } from '@/components/auth/RetourAuth';
+import { VoiesDeConnexionProvider } from '@/components/auth/VoiesDeConnexionProvider';
 import { CoqueDEntree } from '@/components/entree/CoqueDEntree';
 import { libellesDeLaCoque } from '@/components/entree/libelles-de-la-coque';
+import { voiesDeConnexionDuServeur } from '@/lib/voies-de-connexion';
 
 /**
  * Layout des écrans de connexion — la coque d'entrée commune (TCK-2598).
@@ -43,7 +45,7 @@ export async function generateMetadata(): Promise<Metadata> {
  * ici, par le serveur (`libellesDeLaCoque`), et passés en props : la frontière ne grossit pas.
  */
 export default async function AuthLayout({ children }: { children: ReactNode }) {
-  const libelles = await libellesDeLaCoque();
+  const [libelles, voies] = await Promise.all([libellesDeLaCoque(), voiesDeConnexionDuServeur()]);
   return (
     <IntlProvider messages={await messagesPour('(auth)')}>
       {/* TCK-509 — arriver ici avec une session côté client : le serveur dit si elle est périmée. */}
@@ -65,7 +67,7 @@ export default async function AuthLayout({ children }: { children: ReactNode }) 
           ),
         }}
       >
-        {children}
+        <VoiesDeConnexionProvider voies={voies}>{children}</VoiesDeConnexionProvider>
       </CoqueDEntree>
     </IntlProvider>
   );
