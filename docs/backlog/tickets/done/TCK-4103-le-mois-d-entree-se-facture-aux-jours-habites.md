@@ -3,7 +3,7 @@ id: TCK-4103
 title: "Le mois d'entrée d'un bail se facture aux jours habités, en entier, ou s'offre"
 status: done
 phase: P2
-family: location
+family: full
 estimate: M
 wave: null
 created: 2027-01-02
