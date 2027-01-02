@@ -9,6 +9,7 @@ use App\Models\Enums\BookingKind;
 use App\Models\Enums\BookingStatus;
 use App\Models\Enums\ContractType;
 use App\Models\Enums\Currency;
+use App\Models\Enums\EntryMonthBilling;
 use App\Models\Enums\LeaseType;
 use App\Models\Enums\PropertyType;
 use App\Models\Lease;
@@ -64,7 +65,7 @@ final class LeaseDefaults
 
     /** TCK-3620 — les termes que la création reprend pour une location, tus par la demande. */
     public const TERMES_D_UNE_LOCATION = [
-        'monthly_rent', 'monthly_charges', 'deposit_amount', 'payment_day', 'late_fee_percent', 'late_fee_grace_days',
+        'monthly_rent', 'monthly_charges', 'deposit_amount', 'payment_day', 'entry_month_billing', 'late_fee_percent', 'late_fee_grace_days',
         'early_termination_penalty_months', 'rent_review_max_pct', 'notice_period_days',
     ];
 
@@ -255,6 +256,8 @@ final class LeaseDefaults
                 ? $this->fromProperty($this->amount($loyer * (int) $caution, $currency))
                 : null,
             'payment_day' => ['value' => self::PAYMENT_DAY, 'source' => self::SOURCE_PLATFORM],
+            // ADR-0176 (TCK-4103) — décision du porteur du 2027-01-02.
+            'entry_month_billing' => ['value' => EntryMonthBilling::Prorated->value, 'source' => self::SOURCE_PLATFORM],
             'late_fee_percent' => $this->scoped('lease.late_fee_percent', $agencyId, $this->lateFeePercent($agencyId)),
             'late_fee_grace_days' => $this->scoped('lease.late_fee_grace_days', $agencyId, $this->lateFeeGraceDays($agencyId)),
             'early_termination_penalty_months' => $this->scoped(

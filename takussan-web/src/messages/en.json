@@ -6374,6 +6374,15 @@
         "cible": "the agency settings",
         "brouillonEchec": "Your entries couldn’t be kept as a draft: stay on this lease and try again in a moment."
       },
+      "moisDEntree": {
+        "titre": "Move-in month",
+        "choix": {
+          "prorated": "Days lived in",
+          "full": "Full month",
+          "free": "Free"
+        },
+        "jours": "{jours, plural, one {# day billed} other {# days billed}} out of {sur}"
+      },
       "echeance": "Due day",
       "echeanceAide": "Day of the month, 1 to 28",
       "penalite": {

@@ -145,6 +145,8 @@ class LeaseRenewalService
                 'commission_rate' => $data['commission_rate'] ?? $parent->commission_rate,
                 'payment_frequency' => $parent->payment_frequency,
                 'payment_day' => $parent->payment_day,
+                // ADR-0176 § 4 — `entry_month_billing` reste nul : personne n'entre, et la règle d'avant complète exactement le
+                // dernier mois du parent (dû si son jour de paiement tombe avant sa fin, sinon à l'enfant).
                 'late_fee_percent' => $data['late_fee_percent'] ?? $parent->late_fee_percent,
                 'late_fee_grace_days' => $data['late_fee_grace_days'] ?? $parent->late_fee_grace_days,
                 // VERIF-596 passe 3 (N1', ADR-0042 §1) — les termes d'exécution figés avec le contrat

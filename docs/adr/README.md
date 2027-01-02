@@ -184,6 +184,7 @@ elles étaient déjà **contredites par la documentation censée les décrire**.
 | [0160](0160-un-acompte-en-ligne-l-echec-tient-a-l-essai-le-du-a-la-reservation.md) | Un acompte payé en ligne : l'échec s'écrit sur l'essai, le reste dû se juge sur la réservation, tout trop-perçu est à rendre | Accepté le 2026-12-26 par le porteur |
 | [0174](0174-l-argent-d-une-vente-se-suit-par-parts-recues.md) | L'argent d'une vente : une part du prix se saisit reçue, sans échéancier ; il est détenu jusqu'à la conclusion et se rend en entier si la vente s'annule | Accepté le 2026-12-27 par la session, sur délégation |
 | [0175](0175-un-calcul-ne-relit-pas-le-journal-d-activite.md) | Un calcul ne relit pas le journal d'activité, qui se purge : révisions de loyer, suspensions, mois sans loyer et départs ont leur propre place | Accepté le 2026-12-27 par la session, sur délégation |
+| [0176](0176-le-mois-d-entree-d-un-bail-se-facture-aux-jours-habites.md) | Le mois d'entrée d'un bail se facture aux jours habités, sauf choix contraire : mois entier ou offert | Accepté le 2027-01-02 par le porteur |
 
 ## Décisions recensées, pas encore rédigées
 

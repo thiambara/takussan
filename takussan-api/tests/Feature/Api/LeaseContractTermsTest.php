@@ -60,6 +60,7 @@ class LeaseContractTermsTest extends TestCase
         'deposit_amount' => [800_000, 900_000],
         'payment_frequency' => ['monthly', 'quarterly'],
         'payment_day' => [5, 10],
+        'entry_month_billing' => [null, 'prorated'],
         'late_fee_percent' => [5, 7.5],
         'late_fee_grace_days' => [3, 0],
         'notice_period_days' => [30, 60],

@@ -10,7 +10,7 @@ import type { TermesReprisDuBien } from '@/lib/queries/candidature-et-bail';
 import { schemaDesTermes, type TermesDuBail } from '@/lib/schemas/lease';
 import type { LeaseDefaults } from '@/types/lease';
 
-const REPRIS_DU_BIEN = ['monthly_charges', 'payment_day', 'late_fee_percent', 'late_fee_grace_days', 'early_termination_penalty_months', 'notice_period_days'] as const;
+const REPRIS_DU_BIEN = ['monthly_charges', 'payment_day', 'entry_month_billing', 'late_fee_percent', 'late_fee_grace_days', 'early_termination_penalty_months', 'notice_period_days'] as const;
 
 interface TermesDuBailReprisProps {
   /** L'identifiant du formulaire : le bouton « Créer le bail » du pied y est relié. */
@@ -33,6 +33,7 @@ export function TermesDuBailRepris({ id, defauts, debut, devise, onValide }: Ter
   const [depart] = useState<TermesDuBail>(() => ({
     monthly_charges: defauts.monthly_charges?.value ?? null,
     payment_day: defauts.payment_day.value,
+    entry_month_billing: defauts.entry_month_billing?.value ?? null,
     late_fee_percent: defauts.late_fee_percent.value,
     late_fee_grace_days: defauts.late_fee_grace_days.value,
     early_termination_penalty_months: defauts.early_termination_penalty_months.value,

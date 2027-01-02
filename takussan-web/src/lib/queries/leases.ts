@@ -398,6 +398,7 @@ export type CreateLeasePayload = {
   deposit_amount: number;
   payment_frequency?: 'monthly' | 'quarterly' | 'yearly';
   payment_day?: number;
+  entry_month_billing?: 'prorated' | 'full' | 'free';
   terms?: string;
   special_conditions?: string;
   // TCK-2679 — les charges mensuelles, terme du bail. TCK-2643 — la pénalité et l'indemnité dès la

@@ -45,11 +45,11 @@ import {
   useLeasePropertyOptions,
 } from '@/lib/queries/leases';
 import { useBooking } from '@/lib/queries/bookings';
-import { createLeaseSchema, createLeaseSchemaDuPersonnel, type CreateLeaseFormValues } from '@/lib/schemas/lease';
+import { createLeaseSchema, createLeaseSchemaDuPersonnel, MOIS_D_ENTREE, type CreateLeaseFormValues } from '@/lib/schemas/lease';
 import { messageErreurApi } from '@/lib/api';
 import { lectureManquante, natureDeLErreur } from '@/lib/nature-de-l-erreur';
 import { commissionDeVente } from '@/lib/commission-de-vente';
-import { moisDeLaPremiereEcheance, totalALEntreeDuBail } from '@/lib/cout-d-entree';
+import { moisDeLaPremiereEcheance, partDuMoisDEntree, totalALEntreeDuBail } from '@/lib/cout-d-entree';
 import { formatCurrency } from '@/lib/format';
 import type { FormatDateOptions } from '@/lib/format';
 import type { Locale } from '@/i18n/config';
@@ -113,6 +113,7 @@ const CHAMPS_DES_ETAPES: readonly (readonly FieldPath<CreateLeaseFormValues>[])[
     'deposit_amount',
     'payment_frequency',
     'payment_day',
+    'entry_month_billing',
     'late_fee_percent',
     'late_fee_grace_days',
     'early_termination_penalty_months',
@@ -126,7 +127,7 @@ const CHAMPS_DES_ETAPES: readonly (readonly FieldPath<CreateLeaseFormValues>[])[
 const ETAPE_VERIFIER = 3;
 
 /** Les termes qu'une vente n'a pas : ni loyer, ni charges, ni pénalité de loyer, ni indemnité de départ, ni préavis (TCK-2912), ni fin (ADR-0151 § 2). */
-const TERMES_DE_LOCATION = ['monthly_rent', 'monthly_charges', 'late_fee_percent', 'late_fee_grace_days', 'early_termination_penalty_months', 'notice_period_days', 'end_date'] as const;
+const TERMES_DE_LOCATION = ['monthly_rent', 'monthly_charges', 'late_fee_percent', 'late_fee_grace_days', 'early_termination_penalty_months', 'notice_period_days', 'end_date', 'entry_month_billing'] as const;
 
 /** Le bail tel que la création l'envoie — et que l'aperçu du contrat le reçoit (TCK-2912) : une vente sans terme de location, une location sans prix de vente (TCK-4092). */
 function corpsDuBail(values: CreateLeaseFormValues): CreateLeaseFormValues & { readonly commission_amount?: number } {
@@ -401,6 +402,7 @@ function valeursPreremplies(d: LeaseDefaults): [FieldPath<CreateLeaseFormValues>
     ['late_fee_grace_days', d.late_fee_grace_days.value],
     ['early_termination_penalty_months', d.early_termination_penalty_months.value],
   ];
+  if (d.entry_month_billing) valeurs.push(['entry_month_billing', d.entry_month_billing.value]);
   // TCK-2912 — le préavis (TCK-2906 : 30 jours de la plateforme, aucun réglage d'agence).
   if (d.notice_period_days) valeurs.push(['notice_period_days', d.notice_period_days.value]);
   return valeurs;
@@ -507,6 +509,7 @@ function SaisieDuBail({
       deposit_amount: 0,
       payment_frequency: 'monthly',
       payment_day: 1,
+      entry_month_billing: 'prorated',
       terms: '',
       special_conditions: '',
       ...(bienPrechoisi ? { property_id: bienPrechoisi } : {}),
@@ -911,6 +914,9 @@ function SaisieDuBail({
     loyerSaisi !== null && cautionSaisie !== null && cautionSaisie % loyerSaisi === 0 ? cautionSaisie / loyerSaisi : null;
   const plancherDeCaution = loyerSaisi !== null && cautionSaisie !== null ? Math.floor(cautionSaisie / loyerSaisi) : 0;
 
+  // ADR-0176 — le mois d'entrée, aux jours habités, entier ou offert : le total et la phrase du choix le lisent.
+  const partDEntree = partDuMoisDEntree(toutesLesValeurs.entry_month_billing, toutesLesValeurs.start_date, toutesLesValeurs.end_date);
+
   const total = isSale
     ? null
     : totalALEntreeDuBail({
@@ -921,6 +927,7 @@ function SaisieDuBail({
         moisDeFrais: defauts?.agency_fee_months?.value,
         devise,
         moisParEcheance: moisDeLaPremiereEcheance(toutesLesValeurs.payment_frequency, toutesLesValeurs.start_date, toutesLesValeurs.end_date),
+        partDEntree,
       });
 
   // Le taux des reversements : une information sur les loyers, donc sur une location seulement (TCK-3626).
@@ -1550,6 +1557,17 @@ function SaisieDuBail({
                   label={t('frequency')}
                   options={paymentFrequencyOptions}
                 />
+                {isSale ? null : (
+                  <div data-testid="champ-mois-d-entree">
+                    <FormSelect<CreateLeaseFormValues>
+                      control={form.control}
+                      name="entry_month_billing"
+                      label={t('moisDEntree.titre')}
+                      options={MOIS_D_ENTREE.map((value) => ({ value, label: t(`moisDEntree.choix.${value}`) }))}
+                    />
+                    <Aide>{partDEntree && partDEntree.jours > 0 ? t('moisDEntree.jours', { jours: partDEntree.jours, sur: partDEntree.sur }) : undefined}</Aide>
+                  </div>
+                )}
                 {fixeLaCommission ? (
                   <div>
                     <FormAmountInput<CreateLeaseFormValues>

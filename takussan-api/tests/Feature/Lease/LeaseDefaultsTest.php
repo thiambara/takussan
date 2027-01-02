@@ -249,7 +249,8 @@ class LeaseDefaultsTest extends ApiTestCase
 
         foreach (LeaseDefaults::TERMES_D_UNE_LOCATION as $terme) {
             $this->assertNotNull($lus[$terme]['value'], $terme);
-            $this->assertEquals($lus[$terme]['value'], $bail->{$terme}, $terme);
+            $ecrit = $bail->{$terme};
+            $this->assertEquals($lus[$terme]['value'], $ecrit instanceof \BackedEnum ? $ecrit->value : $ecrit, $terme);
         }
         $this->assertEquals([670_000, 25_000, 1_340_000, 5, 6, 4], [
             $bail->monthly_rent, $bail->monthly_charges, $bail->deposit_amount, $bail->late_fee_percent, $bail->late_fee_grace_days, $bail->early_termination_penalty_months,

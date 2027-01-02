@@ -15,6 +15,7 @@ use App\Models\Enums\BookingKind;
 use App\Models\Enums\BookingStatus;
 use App\Models\Enums\Capability;
 use App\Models\Enums\Currency;
+use App\Models\Enums\EntryMonthBilling;
 use App\Models\Enums\LeasePaymentType;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\LeaseType;
@@ -746,7 +747,13 @@ class LeaseService
             // TCK-4102 — le jour de paiement du mois d'entrée est passé : la première échéance est celle du mois SUIVANT,
             // quelle que soit la fréquence. Avancer d'une période entière ne facturait jamais les mois sautés : deux
             // pour un bail au trimestre, onze pour un bail à l'année.
-            if ($current->lt($start)) {
+            // ADR-0176 (TCK-4103) — un bail qui porte `entry_month_billing` dit lui-même ce que vaut son mois d'entrée ; sans lui
+            // (bail antérieur, renouvellement), la règle d'avant.
+            $choix = $lease->entry_month_billing;
+            $auxJoursHabites = $choix === EntryMonthBilling::Prorated && $start->day > 1;
+            $moisEntier = $choix === EntryMonthBilling::Full || ($choix === EntryMonthBilling::Prorated && ! $auxJoursHabites);
+            $premierJourDePaiement = $current->copy()->max($start);
+            if ($choix === null ? $current->lt($start) : ! $moisEntier) {
                 $current = $current->addMonthNoOverflow();
             }
 
@@ -754,6 +761,11 @@ class LeaseService
             $deposits = $this->writeDepositInstalment($lease, $start);
             $count = 0;
             $chargeCount = 0;
+
+            if ($auxJoursHabites && ($regleJusquA === null || $start->copy()->startOfMonth()->gt($regleJusquA))) {
+                $loyerDEntree = RepriseDuBail::loyerDAlors($lease, $start) ?? $amount;
+                $chargeCount += 1 + EcheanceDuMois::ecrireLeMoisDEntree($lease, $premierJourDePaiement, $loyerDEntree);
+            }
 
             while ($end === null || $current->lte($end)) {
                 // P04.01 (TCK-667) — une échéance couvre tous les mois de sa période et les facture
@@ -766,7 +778,8 @@ class LeaseService
 
                 // ADR-0152 (TCK-3756) — un mois déclaré réglé avant Takussan n'a pas d'échéance ; une période entamée ne doit
                 // que ses mois restants, au jour de paiement du premier d'entre eux.
-                $dueLe = $current;
+                // ADR-0176 — jamais dû avant l'entrée : un mois entier dont le jour de paiement est passé se paie ce jour-là.
+                $dueLe = $current->copy()->max($start);
                 if ($regleJusquA !== null && $periodStart->lte($regleJusquA)) {
                     $reste = $months - ((int) $periodStart->diffInMonths($regleJusquA) + 1);
                     if ($reste <= 0) {

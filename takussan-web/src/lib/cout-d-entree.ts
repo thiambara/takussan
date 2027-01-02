@@ -86,6 +86,8 @@ export function coutDEntreeTotal(e: EntreeCoutDEntree): number | null {
  * TCK-4073 — un bail payé au trimestre ou à l'année appelle trois ou douze mois d'un coup : le total qui n'en comptait qu'un
  * annonçait moins que l'échéancier (`EcheanceDuMois::moisParPeriode`).
  *
+ * ADR-0176 — un mois d'entrée facturé aux jours habités, ou offert, remplace le premier de ces mois ({@link partDuMoisDEntree}).
+ *
  * Chaque part est rendue pour le détail (« Loyer … + charges … + caution … »). `null` sans loyer
  * (une vente, ou un loyer pas encore saisi).
  */
@@ -98,6 +100,28 @@ export interface EntreeDuBail {
   readonly devise: string | null | undefined;
   /** Les mois de la première échéance ({@link moisDeLaPremiereEcheance}) ; absent : un. */
   readonly moisParEcheance?: number;
+  /** La part du mois d'entrée qui est due ({@link partDuMoisDEntree}) ; absente : le mois entier. */
+  readonly partDEntree?: PartDuMois | null;
+}
+
+/** `jours` sur `sur` : 12 jours sur 31. */
+export interface PartDuMois {
+  readonly jours: number;
+  readonly sur: number;
+}
+
+/**
+ * ADR-0176 (TCK-4103) — ce que `EcheanceDuMois::partDuMoisDEntree` (API) facturera du mois d'entrée ; `null` : le mois entier, qui
+ * ouvre alors la première période. Jours habités : du jour d'entrée à la fin du mois, ou du bail s'il finit avant.
+ */
+export function partDuMoisDEntree(choix: string | null | undefined, debut: string | null | undefined, fin?: string | null): PartDuMois | null {
+  if (choix === 'free') return { jours: 0, sur: 1 };
+  if (choix !== 'prorated' || !debut || !/^\d{4}-\d{2}-\d{2}$/.test(debut)) return null;
+  const [annee, mois, jour] = debut.split('-').map(Number);
+  if (jour === 1) return null;
+  const sur = new Date(Date.UTC(annee, mois, 0)).getUTCDate();
+  const dernier = fin && fin.slice(0, 7) === debut.slice(0, 7) ? Number(fin.slice(8, 10)) : sur;
+  return dernier >= jour ? { jours: dernier - jour + 1, sur } : null;
 }
 
 const MOIS_PAR_FREQUENCE: Readonly<Record<string, number>> = { monthly: 1, quarterly: 3, yearly: 12 };
@@ -129,9 +153,17 @@ export function totalALEntreeDuBail(e: EntreeDuBail): TotalALEntree | null {
 
   const saisie = moisDAvanceComptes(e.moisDAvance);
   const echeance = BigInt(e.moisParEcheance ?? 1);
-  const avance = saisie > echeance ? saisie : echeance;
-  const loyer = centiemes(e.loyer) * avance * CENT;
-  const charges = centiemes(e.charges) * avance * CENT;
+  // ADR-0176 — un mois d'entrée facturé en partie a sa propre échéance : le premier mois d'avance, c'est lui.
+  const part = e.partDEntree ?? null;
+  const avance = part ? saisie - BigInt(1) : saisie > echeance ? saisie : echeance;
+  const prorata = (montant: bigint) => {
+    if (!part) return ZERO;
+    const diviseur = BigInt(part.sur) * pas;
+    return ((DEUX * montant * BigInt(part.jours) + diviseur) / (DEUX * diviseur)) * pas;
+  };
+  const surLesMois = (mensuel: bigint) => mensuel * avance + prorata(mensuel);
+  const loyer = surLesMois(centiemes(e.loyer) * CENT);
+  const charges = surLesMois(centiemes(e.charges) * CENT);
   const caution = centiemes(e.caution) * CENT;
   const frais = centiemes(e.loyer) * centiemes(e.moisDeFrais);
 

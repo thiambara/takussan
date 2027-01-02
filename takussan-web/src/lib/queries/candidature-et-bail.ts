@@ -35,6 +35,7 @@ export function useAnnulerLePassageDEtape(customerId: number, bookingId: number)
 export type TermesReprisDuBien = {
   readonly monthly_charges?: number;
   readonly payment_day?: number;
+  readonly entry_month_billing?: 'prorated' | 'full' | 'free';
   readonly late_fee_percent?: number;
   readonly late_fee_grace_days?: number;
   readonly early_termination_penalty_months?: number;

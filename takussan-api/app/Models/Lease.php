@@ -7,6 +7,7 @@ use App\Listeners\Lease\CreateTenantOnboardingChecklist;
 use App\Models\Bases\AbstractModel;
 use App\Models\Bases\Auditable;
 use App\Models\Enums\Currency;
+use App\Models\Enums\EntryMonthBilling;
 use App\Models\Enums\InvoiceKind;
 use App\Models\Enums\InvoiceStatus;
 use App\Models\Enums\LeasePaymentType;
@@ -81,7 +82,7 @@ class Lease extends AbstractModel implements HasMedia
         'monthly_charges',
         'deposit_amount', 'deposit_refunded_amount', 'deposit_refunded_at', 'deposit_refund_reason',
         'commission_amount', 'commission_rate',
-        'payment_frequency', 'payment_day',
+        'payment_frequency', 'payment_day', 'entry_month_billing',
         'late_fee_percent', 'late_fee_grace_days',
         // VERIF-596 passe 2 (N1) — figés quand le contrat l'est ; nuls, le réglage global s'applique.
         'early_termination_penalty_months', 'rent_review_max_pct',
@@ -106,6 +107,7 @@ class Lease extends AbstractModel implements HasMedia
         'status' => LeaseStatus::class,
         'currency' => Currency::class,
         'payment_frequency' => PaymentFrequency::class,
+        'entry_month_billing' => EntryMonthBilling::class,
         'monthly_rent' => 'decimal:2',
         'monthly_charges' => 'decimal:2',
         'sale_price' => 'decimal:2',
@@ -166,7 +168,7 @@ class Lease extends AbstractModel implements HasMedia
         'monthly_rent', 'monthly_charges', 'sale_price', 'currency',
         'deposit_amount', 'deposit_refunded_amount', 'deposit_refunded_at', 'deposit_refund_reason',
         'commission_amount', 'commission_rate',
-        'payment_frequency', 'payment_day',
+        'payment_frequency', 'payment_day', 'entry_month_billing',
         'late_fee_percent', 'late_fee_grace_days',
         // VERIF-596 passe 2 (N1) — figés quand le contrat l'est ; nuls, le réglage global s'applique.
         'early_termination_penalty_months', 'rent_review_max_pct',
@@ -602,7 +604,7 @@ class Lease extends AbstractModel implements HasMedia
     public const CONTRACT_PRINTED_TERMS = [
         'type', 'start_date', 'end_date', 'renewal_date',
         'monthly_rent', 'monthly_charges', 'sale_price', 'currency', 'deposit_amount',
-        'payment_frequency', 'payment_day',
+        'payment_frequency', 'payment_day', 'entry_month_billing',
         'late_fee_percent', 'late_fee_grace_days', 'notice_period_days',
         'early_termination_penalty_months', 'rent_review_max_pct',
         'terms', 'special_conditions',
@@ -626,7 +628,7 @@ class Lease extends AbstractModel implements HasMedia
      *
      * @var list<string>
      */
-    public const DRAFT_ONLY_TERMS = ['payment_day', 'deposit_amount', 'end_date'];
+    public const DRAFT_ONLY_TERMS = ['payment_day', 'entry_month_billing', 'deposit_amount', 'end_date'];
 
     /**
      * Les colonnes remplissables que le contrat n'imprime PAS, chacune pour une raison. Avec

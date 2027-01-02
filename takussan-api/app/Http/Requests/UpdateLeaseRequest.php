@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Domain\Settings\EditablePlatformSettings;
 use App\Http\Requests\Api\StoreLeaseRequest;
 use App\Models\Enums\Currency;
+use App\Models\Enums\EntryMonthBilling;
 use App\Models\Enums\LeaseType;
 use App\Models\Lease;
 use App\Rules\JourIso;
@@ -52,6 +53,7 @@ class UpdateLeaseRequest extends BaseFormRequest
             'monthly_charges' => ['sometimes', 'nullable', 'numeric', 'min:0'],
             // TCK-3624 (P304.09) — aux bornes de `StoreLeaseRequest`, sur un brouillon seulement (`LeaseController::update()`).
             'payment_day' => ['sometimes', 'nullable', 'integer', 'between:1,28'],
+            'entry_month_billing' => ['sometimes', Rule::enum(EntryMonthBilling::class)],
             'deposit_amount' => ['sometimes', 'nullable', 'numeric', 'min:0'],
             // TCK-3772 (P326.02, ADR-0151 § 2) — une vente n'a pas de fin ; `null` en retire une ancienne.
             'end_date' => ['bail', 'sometimes', Rule::prohibitedIf(fn (): bool => $this->route('lease')?->type === LeaseType::Sale),
