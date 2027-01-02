@@ -60,7 +60,7 @@ class PaymentDriverReportsAmountTest extends TestCase
                 // Wave : `checkout.session.completed`, montant en chaîne et en unité majeure.
                 $payload = ['type' => 'checkout.session.completed', 'data' => ['id' => 'cos_1', 'amount' => '150000', 'currency' => 'XOF']];
                 $body = (string) json_encode($payload);
-                $signature = 't=1700000000,v1='.hash_hmac('sha256', '1700000000.'.$body, 'wave_secret');
+                $signature = 't=1700000000,v1='.hash_hmac('sha256', '1700000000'.$body, 'wave_secret');
 
                 return [['api_key' => 'k', 'webhook_secret' => 'wave_secret'], $this->request($payload, $body, ['HTTP_WAVE_SIGNATURE' => $signature]), 150000.0, 'XOF'];
             })(),

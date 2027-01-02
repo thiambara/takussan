@@ -23,6 +23,9 @@ import { rendre } from '@/test/rendu';
 import { Credits } from '../Credits';
 import { lireLeMontant } from '../AjusterLeSolde';
 import { Portefeuille } from '../Portefeuille';
+import { partirDuJour } from '@/test/jour-de-depart';
+
+partirDuJour();
 
 const chemin = vi.hoisted(() => ({ valeur: '/super-admin/credits' }));
 vi.mock('next/navigation', async () => {

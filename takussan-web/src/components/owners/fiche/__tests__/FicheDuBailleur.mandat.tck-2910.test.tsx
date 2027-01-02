@@ -7,6 +7,9 @@ import type { ReactNode } from 'react';
 import type { OwnerProfileDetail } from '@/lib/queries/owners';
 import { withIntl } from '@/test/intl';
 import { FicheDuBailleur, type DroitsSurLaFiche, type FicheDuBailleurProps } from '../FicheDuBailleur';
+import { partirDuJour } from '@/test/jour-de-depart';
+
+partirDuJour();
 
 /**
  * TCK-2910 — la fiche du bailleur porte son mandat entier (TCK-2909) : la pièce « Mandat de gestion

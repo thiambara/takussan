@@ -34,7 +34,7 @@ function requete(url: string, init: Partial<Omit<FausseRequete, 'headers'>> & { 
   };
 }
 
-function bacASable({ version = 'v1', caches: initiaux = [] as string[] } = {}) {
+function bacASable({ version = 'v1', caches: initiaux = [] as string[], panne = null as 'plein' | 'bloque' | null } = {}) {
   const magasins = new Map<string, Map<string, Response>>();
   for (const nom of initiaux) magasins.set(nom, new Map());
   const ecritures: Array<{ cache: string; url: string }> = [];
@@ -42,11 +42,13 @@ function bacASable({ version = 'v1', caches: initiaux = [] as string[] } = {}) {
     keys: async () => [...magasins.keys()],
     delete: async (nom: string) => magasins.delete(nom),
     open: async (nom: string) => {
+      if (panne === 'bloque') throw new DOMException('interdit', 'SecurityError');
       if (!magasins.has(nom)) magasins.set(nom, new Map());
       const m = magasins.get(nom)!;
       return {
         match: async (r: FausseRequete) => m.get(r.url)?.clone(),
         put: async (r: FausseRequete, res: Response) => {
+          if (panne === 'plein') throw new DOMException('plein', 'QuotaExceededError');
           ecritures.push({ cache: nom, url: r.url });
           m.set(r.url, res);
         },
@@ -185,6 +187,15 @@ describe('service worker — ce qui entre', () => {
 
     sw.reseau.mockRejectedValue(new TypeError('hors ligne'));
     expect(await (await sw.intercepter(requete(BY_IDS)))!.json()).toEqual({ data: [{ id: 1 }] });
+  });
+});
+
+/** TCK-4102 — la réponse arrivait bien du réseau, et le refus d'écriture du cache la faisait perdre à la page. */
+describe.each(['plein', 'bloque'] as const)('service worker — stockage %s', (panne) => {
+  it.each([`${SITE}/_next/static/chunks/app-123.js`, BY_IDS])('%s est rendu quand même', async (url) => {
+    const sw = bacASable({ panne });
+    sw.reseau.mockResolvedValue(ok('reçu'));
+    expect(await (await sw.intercepter(requete(url)))!.text()).toBe('reçu');
   });
 });
 

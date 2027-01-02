@@ -81,6 +81,15 @@ class OfxDeuxAImportTest extends ApiTestCase
         $this->assertSame(['LOYER SEPTEMBRE', 'LOYER OCTOBRE'], $releve->lines()->orderBy('id')->pluck('label')->all());
     }
 
+    /** TCK-4102 — OFX échappe `&` : le libellé importé est celui de la banque, pas `&amp;`. */
+    public function test_les_entites_du_releve_sont_decodees(): void
+    {
+        $contenu = str_replace('LOYER SEPTEMBRE', 'DIOP &amp; FILS', $this->ofx2());
+        $id = $this->deposer($contenu, 'releve.ofx', 'ofx')->assertStatus(202)->json('data.id');
+
+        $this->assertSame('DIOP & FILS', BankStatement::findOrFail($id)->lines()->orderBy('id')->value('label'));
+    }
+
     public function test_un_ofx_1_sgml_s_importe_toujours(): void
     {
         $this->deposer($this->ofx1(), 'releve.ofx', 'ofx')->assertStatus(202);

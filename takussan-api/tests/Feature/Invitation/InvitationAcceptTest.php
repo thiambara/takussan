@@ -69,6 +69,37 @@ class InvitationAcceptTest extends TestCase
         $this->assertSame(OwnerProfileStatus::Active, $profile->status);
     }
 
+    /** TCK-4102 — la révocation d'un admin passée pendant l'acceptation l'emporte : ni compte, ni rattachement. */
+    public function test_une_invitation_revoquee_pendant_l_acceptation_n_est_pas_acceptee(): void
+    {
+        Mail::fake();
+        $agency = Agency::factory()->create();
+        $profile = OwnerProfile::factory()->create([
+            'agency_id' => $agency->id,
+            'status' => OwnerProfileStatus::Draft->value,
+            'user_id' => null,
+        ]);
+        $invitation = Invitation::factory()->create([
+            'email' => 'trop-tard@example.com',
+            'invited_by' => User::factory()->create()->id,
+            'agency_id' => $agency->id,
+            'invitable_type' => OwnerProfile::class,
+            'invitable_id' => $profile->id,
+            'role' => 'owner',
+            'status' => InvitationStatus::Sent->value,
+        ]);
+        OwnerProfile::updating(fn () => Invitation::query()->whereKey($invitation->id)->update(['status' => InvitationStatus::Revoked->value]));
+
+        $this->postJson('/api/invitations/'.$invitation->token.'/accept', [
+            'first_name' => 'Trop',
+            'last_name' => 'Tard',
+            'password' => 'sup3r-secret',
+        ])->assertStatus(410)->assertJsonPath('code', 'invitation.token_revoked');
+
+        $this->assertDatabaseMissing('users', ['email' => 'trop-tard@example.com']);
+        $this->assertNull($profile->fresh()->user_id);
+    }
+
     public function test_existing_user_returns_401_with_requires_login(): void
     {
         Mail::fake();

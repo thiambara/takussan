@@ -26,6 +26,9 @@ import fr from '@/messages/fr.json';
 import { ApiError } from '@/lib/api';
 import type { LeasePayment } from '@/types/lease';
 import { LeaseSchedule } from '../LeaseSchedule';
+import { partirDuJour } from '@/test/jour-de-depart';
+
+partirDuJour();
 
 const useLeasePayments = vi.fn();
 const markLateFeePaid = vi.fn();

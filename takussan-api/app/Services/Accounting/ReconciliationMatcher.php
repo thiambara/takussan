@@ -14,6 +14,7 @@ use App\Models\Payout;
 use App\Models\PlatformPayout;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 /**
  * Deterministic heuristic matcher for bank statement line reconciliation.
@@ -276,8 +277,8 @@ class ReconciliationMatcher
         if ($line->counterparty !== null && $candidate->payer_name !== null) {
             $similarity = 0;
             similar_text(
-                strtolower($line->counterparty),
-                strtolower($candidate->payer_name),
+                self::nomCompare($line->counterparty),
+                self::nomCompare($candidate->payer_name),
                 $similarity,
             );
 
@@ -318,6 +319,15 @@ class ReconciliationMatcher
         }
 
         return preg_match('/(?<![\\p{L}\\p{N}])'.preg_quote(trim($reference), '/').'(?![\\p{L}\\p{N}])/iu', $text) === 1;
+    }
+
+    /**
+     * TCK-4102 — un relevé écrit les noms en capitales, souvent sans accents : « AISSATOU DIEYE » est
+     * « Aïssatou Dièye ». `similar_text()` compte des octets, et chaque accent en vaut deux.
+     */
+    private static function nomCompare(string $nom): string
+    {
+        return mb_strtolower(trim(Str::ascii($nom)));
     }
 
     private function resolvePayerName(object $candidate): ?string

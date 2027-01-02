@@ -113,4 +113,14 @@ final class CaseInsensitive
     {
         return mb_strtolower($valeur);
     }
+
+    /**
+     * TCK-4102 — le motif « contient » à lier en face de {@see self::sql()} : replié, `%` et `_` littéraux.
+     * `LIKE` de PostgreSQL distingue la casse : un `where('notes', 'like', "%…%")` nu ne trouve pas « Loyer »
+     * pour « loyer ».
+     */
+    public static function contient(string $valeur): string
+    {
+        return '%'.addcslashes(self::fold($valeur), '\\%_').'%';
+    }
 }

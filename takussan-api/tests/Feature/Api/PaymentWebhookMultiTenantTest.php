@@ -163,7 +163,7 @@ class PaymentWebhookMultiTenantTest extends ApiTestCase
     private function postSignedWebhook(Integration $integration, string $body, string $secret): TestResponse
     {
         $ts = time();
-        $signature = "t={$ts},v1=".hash_hmac('sha256', $ts.'.'.$body, $secret);
+        $signature = "t={$ts},v1=".hash_hmac('sha256', $ts.$body, $secret);
 
         return $this->call(
             'POST',

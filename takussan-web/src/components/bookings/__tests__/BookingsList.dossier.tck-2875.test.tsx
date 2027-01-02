@@ -10,6 +10,9 @@ import { withIntl } from '@/test/intl';
 import fr from '@/messages/fr.json';
 import type { Booking } from '@/types/booking';
 import { BookingsList } from '../BookingsList';
+import { partirDuJour } from '@/test/jour-de-depart';
+
+partirDuJour();
 
 const nav = vi.hoisted(() => ({ query: 'kind=application&status=pending' }));
 vi.mock('next/navigation', () => ({

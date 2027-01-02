@@ -64,7 +64,7 @@ class WaveWebhookEventTableTest extends TestCase
         $payload = ['type' => 'test.test_event', 'data' => []];
         $body = json_encode($payload);
         $ts = time();
-        $sig = 't='.$ts.',v1='.hash_hmac('sha256', $ts.'.'.$body, $this->waveSecret);
+        $sig = 't='.$ts.',v1='.hash_hmac('sha256', $ts.$body, $this->waveSecret);
         $this->call('POST', '/api/webhooks/payments/wave/'.$integration->webhook_token, $payload, [], [], [
             'CONTENT_TYPE' => 'application/json',
             'HTTP_WAVE_SIGNATURE' => $sig,

@@ -79,7 +79,7 @@ class PaymentWebhookTest extends TestCase
     protected function signWave(string $body, string $secret, ?int $ts = null): string
     {
         $ts ??= time();
-        $hmac = hash_hmac('sha256', $ts.'.'.$body, $secret);
+        $hmac = hash_hmac('sha256', $ts.$body, $secret);
 
         return "t={$ts},v1={$hmac}";
     }

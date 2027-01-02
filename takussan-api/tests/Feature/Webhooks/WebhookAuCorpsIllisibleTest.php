@@ -161,7 +161,7 @@ class WebhookAuCorpsIllisibleTest extends TestCase
     {
         $empreinte = hash_hmac('sha256', $corps, $secret);
         $signature = match ($entete) {
-            'Wave-Signature' => 't=1,v1='.hash_hmac('sha256', '1.'.$corps, $secret),
+            'Wave-Signature' => 't=1,v1='.hash_hmac('sha256', '1'.$corps, $secret),
             'X-Hub-Signature-256' => 'sha256='.$empreinte,
             default => $empreinte,
         };

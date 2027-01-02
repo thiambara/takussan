@@ -7,6 +7,7 @@ use App\Models\BookingPayment;
 use App\Models\Invoice;
 use App\Models\LeasePayment;
 use App\Services\Payments\DuplicatePayments;
+use App\Support\CaseInsensitive;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -99,8 +100,8 @@ final class DoublonsARapprocher
             ->when($amount !== null, fn (Builder $q) => $q->whereRaw("ABS((CASE WHEN jsonb_typeof(doublon.v->'amount') = 'number' THEN (doublon.v->>'amount')::numeric END) - ?) < ?", [$amount, $tolerance]))
             ->when($from !== null && $to !== null, fn (Builder $q) => $q->whereRaw("(doublon.v->>'at')::timestamptz BETWEEN ? AND ?", [$from, $to]))
             ->when($texte !== '', fn (Builder $q) => $q->where(fn (Builder $w) => $w
-                ->where("{$table}.reference_number", 'like', "%{$texte}%")
-                ->orWhereRaw("(doublon.v->>'transaction_id') LIKE ?", ["%{$texte}%"])))
+                ->whereRaw(CaseInsensitive::sql("{$table}.reference_number").' like ?', [CaseInsensitive::contient($texte)])
+                ->orWhereRaw(CaseInsensitive::sqlCleJson('doublon.v', 'transaction_id').' like ?', [CaseInsensitive::contient($texte)])))
             ->with($class === Invoice::class ? 'customer' : 'payer')
             ->orderBy("{$table}.id")->orderBy('doublon.n')
             ->when($limit !== null, fn (Builder $q) => $q->limit((int) $limit))

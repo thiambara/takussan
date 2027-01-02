@@ -85,6 +85,9 @@ vi.mock('@/components/ui/toast', async (importOriginal) => {
 import { UpgradeRequestForm } from '../UpgradeRequestForm';
 import { ApiError } from '@/lib/api';
 import type { AgencyUpgradeRequest } from '@/types/agency-upgrade';
+import { partirDuJour } from '@/test/jour-de-depart';
+
+partirDuJour();
 
 function withIntl(node: React.ReactNode) {
   return (

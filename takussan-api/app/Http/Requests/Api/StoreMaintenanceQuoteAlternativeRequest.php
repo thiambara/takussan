@@ -4,6 +4,7 @@ namespace App\Http\Requests\Api;
 
 use App\Http\Requests\BaseFormRequest;
 use App\Models\Enums\Currency;
+use App\Rules\AssignableProvider;
 use Illuminate\Validation\Rule;
 
 /**
@@ -22,7 +23,9 @@ class StoreMaintenanceQuoteAlternativeRequest extends BaseFormRequest
     public function rules(): array
     {
         return [
-            'provider_id' => ['nullable', 'integer', Rule::exists('users', 'id')->withoutTrashed()],
+            // TCK-4102 — le même jugement que `assigned_to` : le nom du compte désigné est rendu à l'agence et au
+            // bailleur, un identifiant quelconque y faisait lire le nom de n'importe quel inscrit.
+            'provider_id' => ['nullable', 'integer', new AssignableProvider($this->route('maintenanceRequest')?->bienSuivi())],
             'provider_name' => ['required_without:provider_id', 'nullable', 'string', 'max:150'],
             'amount' => ['required', 'numeric', 'gt:0', 'max:999999999999'],
             'currency' => ['nullable', 'string', Rule::enum(Currency::class)],

@@ -192,7 +192,7 @@ class WebhookReplayTest extends TestCase
         // Et le corps signé JUSTE : sans la condition sur l'authentification, le rejeu solderait.
         $ts = time();
         $forged->forceFill([
-            'headers' => ['content-type' => 'application/json', 'wave-signature' => "t={$ts},v1=".hash_hmac('sha256', $ts.'.'.$rejected->body, $this->journalWaveSecret)],
+            'headers' => ['content-type' => 'application/json', 'wave-signature' => "t={$ts},v1=".hash_hmac('sha256', $ts.$rejected->body, $this->journalWaveSecret)],
             'integration_id' => $integration->id,
         ])->save();
 

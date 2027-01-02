@@ -34,6 +34,9 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ user: { id: 11 } }) }));
 
 import { DocumentDetailClient } from '../DocumentDetailClient';
+import { partirDuJour } from '@/test/jour-de-depart';
+
+partirDuJour();
 
 const nom = (name: string): AuteurServi => ({ name, role: null });
 const role = (r: AuteurServi['role']): AuteurServi => ({ name: null, role: r });

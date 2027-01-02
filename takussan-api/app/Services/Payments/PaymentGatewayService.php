@@ -360,11 +360,7 @@ class PaymentGatewayService
     private function fermerLEssaiEchoue(Model $payment, array $essai): void
     {
         $transaction = (string) $essai['transaction_id'];
-        $integrationId = $this->initiatingIntegrationId(is_array($payment->metadata) ? $payment->metadata : [], $transaction);
-        $provider = PaymentProvider::tryFrom((string) ($essai['provider'] ?? ''));
-        $integration = $integrationId !== null
-            ? Integration::withTrashed()->find($integrationId)
-            : ($provider !== null ? $this->resolveIntegration($provider, $this->paymentAgencyId($payment)) : null);
+        $integration = $this->openingIntegration($payment, PaymentProvider::tryFrom((string) ($essai['provider'] ?? '')), $transaction);
 
         if ($integration === null || ! $this->driverFor($integration)->expire($transaction)) {
             $this->refuseOpenCheckout($payment, $essai, 'payment.failed_checkout_still_open');
@@ -631,7 +627,9 @@ class PaymentGatewayService
             return null;
         }
 
-        $integration = $this->resolveIntegration($provider, $this->paymentAgencyId($payment));
+        // TCK-4102 — la session se vérifie chez le compte qui l'a OUVERTE : l'agence a pu brancher ou
+        // changer d'intégration depuis, et le nouveau compte ne connaît pas cette session.
+        $integration = $this->openingIntegration($payment, $provider, $transactionId);
         if ($integration === null) {
             return null;
         }
@@ -779,7 +777,7 @@ class PaymentGatewayService
             PaymentProvider::LemonSqueezy->value,
             $type,
             $transactionId,
-            array_merge($driver->extractFees($attributes), [
+            array_merge($driver->extractFees($attributes), LemonSqueezyDriver::refund($type, $attributes), [
                 'lemon_squeezy_event' => $eventName,
                 'custom_data' => $attributes['first_order_item']['custom_data'] ?? $payload['meta']['custom_data'] ?? [],
             ], PaymentDates::reported(LemonSqueezyDriver::providerAt($type, $attributes))),
@@ -1061,6 +1059,7 @@ class PaymentGatewayService
                             'transaction_id' => $transactionId,
                             'amount' => $metadata['amount'] ?? null,
                             'currency' => $metadata['currency'] ?? null,
+                            'refund_cumulative' => ($metadata['refund_cumulative'] ?? false) === true,
                             'at' => $at->toIso8601String(),
                         ]],
                     );
@@ -1530,6 +1529,17 @@ class PaymentGatewayService
         return ($initiator->agency_id !== null ? (int) $initiator->agency_id : null) === $authority->agencyId;
     }
 
+    /** TCK-4102 — l'intégration qui a ouvert cette session, même retirée ; à défaut de trace, celle de l'agence. */
+    private function openingIntegration(Model $payment, ?PaymentProvider $provider, string $transactionId): ?Integration
+    {
+        $id = $this->initiatingIntegrationId(is_array($payment->metadata ?? null) ? $payment->metadata : [], $transactionId);
+        if ($id !== null) {
+            return Integration::withTrashed()->find($id);
+        }
+
+        return $provider !== null ? $this->resolveIntegration($provider, $this->paymentAgencyId($payment)) : null;
+    }
+
     /**
      * L'intégration qui a initié le checkout `$transactionId` : son entrée de l'historique si elle
      * existe (même sans intégration notée), sinon celle du checkout courant.
@@ -1963,7 +1973,7 @@ class PaymentGatewayService
      */
     protected function markDuplicateRefunded(Model $payment, array $meta, ?string $transactionId, array $reported, CarbonInterface $at): array
     {
-        return DuplicatePayments::imputer($meta, $transactionId, $this->sommeRendue($payment, $reported), $at)[0];
+        return DuplicatePayments::imputer($meta, $transactionId, $this->sommeNeuve($payment, $meta, $transactionId, $reported), $at)[0];
     }
 
     /**
@@ -1976,8 +1986,8 @@ class PaymentGatewayService
      */
     private function rembourserLeReglement(Model $payment, array $meta, array $reported, ?string $transactionId, CarbonInterface $at): array
     {
-        [$meta, $reste, $impute] = DuplicatePayments::imputer($meta, $transactionId, $this->sommeRendue($payment, $reported), $at);
-        if ($impute > 0 && $reste !== null) {
+        [$meta, $reste] = DuplicatePayments::imputer($meta, $transactionId, $this->sommeNeuve($payment, $meta, $transactionId, $reported), $at);
+        if ($reste !== null) {
             if ($reste <= 0) {
                 return $meta;
             }
@@ -1986,6 +1996,22 @@ class PaymentGatewayService
         $this->applyRefund($payment, $reported);
 
         return $this->noteInvoiceRefund($payment, $meta, $reported, $transactionId, $at->toIso8601String());
+    }
+
+    /**
+     * TCK-4102 — la part de la somme rapportée qui n'est pas encore imputée aux doublons de cette transaction. Un cumul
+     * ({@see LemonSqueezyDriver::refund()}) contient ce que les remboursements précédents leur ont déjà rendu.
+     *
+     * @param  array<string,mixed>  $meta
+     * @param  array<string,mixed>  $reported
+     */
+    private function sommeNeuve(Model $payment, array $meta, ?string $transactionId, array $reported): ?float
+    {
+        $somme = $this->sommeRendue($payment, $reported);
+
+        return $somme !== null && ($reported['refund_cumulative'] ?? false) === true
+            ? max(0.0, $somme - DuplicatePayments::renduPour($meta, $transactionId))
+            : $somme;
     }
 
     /**
@@ -2164,11 +2190,17 @@ class PaymentGatewayService
         // rejeu. De la même somme, rien ne les distingue : le reste demeure à rendre.
         $attendLeReste = $event->type === PaymentEvent::TYPE_REFUNDED && DuplicatePayments::renduEnPartie($meta, $event->transactionId);
 
+        // TCK-4102 — un cumul qui monte est un remboursement de plus ; égal ou plus bas, c'est un rejeu ou un événement en retard.
+        $cumul = $event->type === PaymentEvent::TYPE_REFUNDED && ($event->metadata['refund_cumulative'] ?? false) === true
+            ? (float) $event->metadata['amount']
+            : null;
+
         foreach ($log as $entry) {
             if (($entry['provider'] ?? null) === $event->provider
                 && ($entry['transaction_id'] ?? null) === $event->transactionId
                 && ($entry['type'] ?? null) === $event->type
-                && (! $attendLeReste || (float) ($entry['metadata']['amount'] ?? 0) === (float) ($event->metadata['amount'] ?? 0))) {
+                && ($cumul === null || (float) ($entry['metadata']['amount'] ?? INF) >= $cumul)
+                && ($cumul !== null || ! $attendLeReste || (float) ($entry['metadata']['amount'] ?? 0) === (float) ($event->metadata['amount'] ?? 0))) {
                 return true;
             }
         }

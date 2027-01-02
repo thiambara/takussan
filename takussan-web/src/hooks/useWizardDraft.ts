@@ -237,7 +237,10 @@ export function useWizardDraft<TData = Record<string, unknown>>(
 
   const performSave = useCallback(
     (payload: { step: number; data: TData }): Promise<ResultatEcritureBrouillon> => {
-      const ecriture = envoyer(payload);
+      // TCK-4102 — une écriture à la fois : le `PUT` remplace le brouillon entier, et sur un réseau lent deux envois
+      // simultanés pouvaient arriver dans le désordre. Le plus ancien restait alors, sans erreur affichée.
+      const precedentes = [...ecrituresRef.current];
+      const ecriture = precedentes.length === 0 ? envoyer(payload) : Promise.all(precedentes).then(() => envoyer(payload));
       ecrituresRef.current.add(ecriture);
       return ecriture.finally(() => ecrituresRef.current.delete(ecriture));
     },
@@ -253,6 +256,8 @@ export function useWizardDraft<TData = Record<string, unknown>>(
     pendingRef.current = null;
     const resolvers = flushResolversRef.current;
     flushResolversRef.current = [];
+    // TCK-4102 — une écriture déjà partie n'a pas encore de sort : répondre avant elle dirait « tout va bien » sans le savoir.
+    if (!payload) await Promise.all(ecrituresRef.current);
     // Brouillon illisible : la saisie n'est écrite nulle part, ce n'est pas « rien à écrire » (TCK-3381).
     const echecAnterieur = dernierEchecRef.current ?? echecDeLectureRef.current;
     const resultat: ResultatEcritureBrouillon = payload

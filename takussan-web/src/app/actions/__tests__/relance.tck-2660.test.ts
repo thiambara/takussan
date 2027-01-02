@@ -10,6 +10,9 @@ import { describe, expect, it, vi } from 'vitest';
 import en from '@/messages/en.json';
 import fr from '@/messages/fr.json';
 import wo from '@/messages/wo.json';
+import { partirDuJour } from '@/test/jour-de-depart';
+
+partirDuJour();
 
 const DICTIONNAIRES = { fr, en, wo } as const;
 

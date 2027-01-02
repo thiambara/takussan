@@ -46,6 +46,20 @@ class PropertyDashboardSearchTest extends TestCase
             ->assertJsonPath('data.0.id', $property->id);
     }
 
+    /** TCK-4102 — la ville se filtre sans égard à la casse, comme la recherche. */
+    public function test_le_filtre_de_ville_ignore_la_casse(): void
+    {
+        $agency = Agency::factory()->create();
+        $agent = User::factory()->withAgentProfile($agency)->create();
+        $property = Property::factory()->create(['user_id' => $agent->id, 'agency_id' => $agency->id]);
+        $property->address()->updateOrCreate([], ['city' => 'Thiès', 'country' => 'SN']);
+        Sanctum::actingAs($agent);
+
+        $this->getJson('/api/properties?filter[city]=THIÈS')->assertOk()
+            ->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.id', $property->id);
+        $this->getJson('/api/properties?filter[city]=%25')->assertOk()->assertJsonPath('meta.total', 0);
+    }
+
     public function test_dashboard_search_stays_scoped_to_agency(): void
     {
         $agencyA = Agency::factory()->create();

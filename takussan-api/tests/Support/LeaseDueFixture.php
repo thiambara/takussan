@@ -100,7 +100,7 @@ trait LeaseDueFixture
         $payload = ['type' => $type, 'data' => $data];
         $body = json_encode($payload);
         $ts = time();
-        $sig = 't='.$ts.',v1='.hash_hmac('sha256', $ts.'.'.$body, $this->waveSecret);
+        $sig = 't='.$ts.',v1='.hash_hmac('sha256', $ts.$body, $this->waveSecret);
 
         return $this->call('POST', '/api/webhooks/payments/wave/'.$integration->webhook_token, $payload, [], [], [
             'CONTENT_TYPE' => 'application/json',

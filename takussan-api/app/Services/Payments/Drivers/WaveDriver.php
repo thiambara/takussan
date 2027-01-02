@@ -28,7 +28,7 @@ use Illuminate\Support\Facades\Log;
  *   Authorization: Bearer {api_key}
  *   { "amount": "1000", "currency": "XOF", "success_url": "...", "error_url": "...", "client_reference": "..." }
  *
- * Webhook signature: header `Wave-Signature: t=<unix>,v1=<hmacSha256(secret, "t.body")>`
+ * Webhook signature: header `Wave-Signature: t=<unix>,v1=<hmacSha256(secret, t + body)>[,v1=…]`, sans séparateur
  */
 class WaveDriver implements PaymentDriverContract
 {
@@ -199,21 +199,24 @@ class WaveDriver implements PaymentDriverContract
 
     protected function verifySignature(string $rawBody, string $signature, string $secret): void
     {
-        // Wave signature shape: `t=<timestamp>,v1=<hmac_sha256(secret, t.body)>`
-        $parts = [];
+        // TCK-4102 — docs.wave.com/webhook : `t=<unix>,v1=<hex>[,v1=<hex>…]`, où chaque `v1` vaut
+        // hmac_sha256(secret, horodatage suivi du corps brut), SANS séparateur. Il y a un `v1` par
+        // secret vivant : pendant une rotation, le nôtre peut être n'importe lequel.
+        $timestamp = null;
+        $provided = [];
         foreach (explode(',', $signature) as $segment) {
             [$k, $v] = array_pad(explode('=', trim($segment), 2), 2, null);
-            if ($k !== null && $v !== null) {
-                $parts[$k] = $v;
+            if ($k === 't' && $v !== null && ctype_digit($v)) {
+                $timestamp = $v;
+            } elseif ($k === 'v1' && $v !== null) {
+                $provided[] = $v;
             }
         }
+        abort_code_if($timestamp === null || $provided === [], 401, 'webhook.signature_missing');
 
-        $timestamp = $parts['t'] ?? null;
-        $provided = $parts['v1'] ?? null;
-        abort_code_if($timestamp === null || $provided === null, 401, 'webhook.signature_missing');
-
-        $expected = hash_hmac('sha256', $timestamp.'.'.$rawBody, $secret);
-        abort_code_unless(hash_equals($expected, $provided), 401, 'webhook.signature_invalid');
+        $expected = hash_hmac('sha256', $timestamp.$rawBody, $secret);
+        $valid = array_filter($provided, static fn (string $candidate): bool => hash_equals($expected, $candidate)) !== [];
+        abort_code_unless($valid, 401, 'webhook.signature_invalid');
     }
 
     /**

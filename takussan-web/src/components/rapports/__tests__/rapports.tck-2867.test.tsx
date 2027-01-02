@@ -7,6 +7,9 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { withIntl } from '@/test/intl';
+import { partirDuJour } from '@/test/jour-de-depart';
+
+partirDuJour();
 
 const navigation = vi.hoisted(() => ({ chemin: '/app/reports', requete: '', pousses: [] as string[] }));
 vi.mock('next/navigation', () => ({

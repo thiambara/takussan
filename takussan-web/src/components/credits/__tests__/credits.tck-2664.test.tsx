@@ -17,6 +17,9 @@ import { withIntl } from '@/test/intl';
 import { updatePropertyStatusAction } from '@/app/actions/dashboard-properties';
 
 import { PageCredits } from '../PageCredits';
+import { partirDuJour } from '@/test/jour-de-depart';
+
+partirDuJour();
 
 const etat = vi.hoisted(() => ({ telephone: false, roles: ['agency_admin'] as string[], nature: 'standard' as string }));
 vi.mock('next/navigation', () => ({

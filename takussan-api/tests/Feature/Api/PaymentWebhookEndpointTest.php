@@ -528,7 +528,7 @@ class PaymentWebhookEndpointTest extends ApiTestCase
     {
         $ts = time();
 
-        return "t={$ts},v1=".hash_hmac('sha256', $ts.'.'.$body, $secret);
+        return "t={$ts},v1=".hash_hmac('sha256', $ts.$body, $secret);
     }
 
     private function signedPost(string $uri, string $body, string $secret, ?string $signature = null): TestResponse

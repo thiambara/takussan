@@ -743,8 +743,11 @@ class LeaseService
 
             $current = $start->copy()->day(min($paymentDay, $start->daysInMonth));
 
+            // TCK-4102 — le jour de paiement du mois d'entrée est passé : la première échéance est celle du mois SUIVANT,
+            // quelle que soit la fréquence. Avancer d'une période entière ne facturait jamais les mois sautés : deux
+            // pour un bail au trimestre, onze pour un bail à l'année.
             if ($current->lt($start)) {
-                $current = $this->advancePeriod($current, $frequency);
+                $current = $current->addMonthNoOverflow();
             }
 
             $regleJusquA = RepriseDuBail::dernierMoisRegle($lease);

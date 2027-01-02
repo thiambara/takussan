@@ -12,6 +12,9 @@ import { doublerLApi } from '@/test/api-simulee';
 import { rendre } from '@/test/rendu';
 
 import { CreateLeaseForm } from '../CreateLeaseForm';
+import { partirDuJour } from '@/test/jour-de-depart';
+
+partirDuJour();
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), back: vi.fn() }) }));
 

@@ -376,7 +376,7 @@ trait LateFeeAloneCheckout
                     // ce `paid`, qui l'applique (le motif de TCK-889).
                     $meta['gateway']['late_fee_pending_refund'] = [
                         ...(is_array($gateway['late_fee_pending_refund'] ?? null) ? $gateway['late_fee_pending_refund'] : []),
-                        ['transaction_id' => $transactionId, 'amount' => $metadata['amount'] ?? null, 'currency' => $metadata['currency'] ?? null, 'at' => $at->toIso8601String()],
+                        ['transaction_id' => $transactionId, 'amount' => $metadata['amount'] ?? null, 'currency' => $metadata['currency'] ?? null, 'refund_cumulative' => ($metadata['refund_cumulative'] ?? false) === true, 'at' => $at->toIso8601String()],
                     ];
                     Log::warning('payment_webhook_refund_before_paid', [
                         'payable' => $payment::class,
@@ -435,7 +435,9 @@ trait LateFeeAloneCheckout
             ? min((float) $reported, $cap)
             : $cap;
 
-        $payment->late_fee_refund_amount = min($cap, (float) ($payment->late_fee_refund_amount ?? 0) + $refund);
+        $before = (float) ($payment->late_fee_refund_amount ?? 0);
+        // TCK-4102 — un cumul contient déjà les remboursements précédents.
+        $payment->late_fee_refund_amount = ($metadata['refund_cumulative'] ?? false) === true ? max($before, $refund) : min($cap, $before + $refund);
     }
 
     /**

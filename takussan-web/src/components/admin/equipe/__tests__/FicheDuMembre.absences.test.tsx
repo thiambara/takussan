@@ -11,6 +11,9 @@ import type { AdminAgencyUserRow } from '@/types/admin-users';
 import type { AgentAbsence } from '@/types/agent-crm';
 
 import { FicheDuMembre } from '../FicheDuMembre';
+import { partirDuJour } from '@/test/jour-de-depart';
+
+partirDuJour();
 
 /**
  * TCK-2668 — les absences sur la fiche d'un membre (maquette `app-equipe`, a, « Fiche ») : le bloc de

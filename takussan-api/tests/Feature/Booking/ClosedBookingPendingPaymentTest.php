@@ -175,7 +175,7 @@ class ClosedBookingPendingPaymentTest extends ApiTestCase
         return $this->call('POST', $uri, [], [], [], [
             'CONTENT_TYPE' => 'application/json',
             'HTTP_ACCEPT' => 'application/json',
-            'HTTP_WAVE_SIGNATURE' => "t={$ts},v1=".hash_hmac('sha256', $ts.'.'.$body, self::SECRET),
+            'HTTP_WAVE_SIGNATURE' => "t={$ts},v1=".hash_hmac('sha256', $ts.$body, self::SECRET),
         ], $body);
     }
 }

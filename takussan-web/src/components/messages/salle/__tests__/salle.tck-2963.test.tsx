@@ -10,6 +10,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { withIntl } from '@/test/intl';
 
 import { AGENT, BAILLEUR, EMAIL_DU_BAILLEUR, LOCATAIRE, TELEPHONE_DU_BAILLEUR, bail, reservation, salleDeLaReservation, salleDuBail } from './donnees';
+import { partirDuJour } from '@/test/jour-de-depart';
+
+partirDuJour();
 
 const apiRequest = vi.fn();
 vi.mock('@/lib/api', async (importOriginal) => ({

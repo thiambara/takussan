@@ -337,22 +337,30 @@ class MaintenanceRequestService
      */
     public function decline(MaintenanceRequest $mr, User $provider, string $reason): MaintenanceRequest
     {
-        $current = $mr->status ?? MaintenanceStatus::Open;
+        // TCK-4102 — relue sous verrou, comme l'acceptation : sur une copie périmée, un refus parti après une
+        // réattribution effaçait le nouveau prestataire, et un refus parti avec une acceptation l'emportait.
+        [$mr, $current, $dropped] = DB::transaction(function () use ($mr, $provider): array {
+            $fresh = $this->lockFresh($mr);
+            $current = $fresh->status ?? MaintenanceStatus::Open;
 
-        abort_code_if(
-            $mr->accepted_at !== null || ! in_array($current->value, self::UNSTARTED, true),
-            422,
-            'maintenance.decline_after_accept',
-        );
+            abort_code_if($fresh->assigned_to !== $provider->id, 403, 'maintenance.no_longer_assigned');
+            abort_code_if(
+                $fresh->accepted_at !== null || ! in_array($current->value, self::UNSTARTED, true),
+                422,
+                'maintenance.decline_after_accept',
+            );
 
-        // verif-592 passe 2 (N4) — le devis du prestataire qui refuse part avec lui, comme à la
-        // réassignation : archivé, et l'accord du bailleur avec.
-        $this->resetQuoteOfPreviousProvider($mr, $provider->id);
-        $mr->assigned_to = null;
-        $mr->accepted_at = null;
-        $mr->status = MaintenanceStatus::Open;
-        $dropped = self::dropSchedule($mr);
-        $mr->save();
+            // verif-592 passe 2 (N4) — le devis du prestataire qui refuse part avec lui, comme à la
+            // réassignation : archivé, et l'accord du bailleur avec.
+            $this->resetQuoteOfPreviousProvider($fresh, $provider->id);
+            $fresh->assigned_to = null;
+            $fresh->accepted_at = null;
+            $fresh->status = MaintenanceStatus::Open;
+            $dropped = self::dropSchedule($fresh);
+            $fresh->save();
+
+            return [$fresh, $current, $dropped];
+        });
 
         activity()
             ->performedOn($mr)

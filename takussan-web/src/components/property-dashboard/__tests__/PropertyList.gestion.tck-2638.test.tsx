@@ -13,6 +13,9 @@ import { withIntl } from '@/test/intl';
 import { avecRequetes } from '@/test/requetes';
 import type { PaginatedResponse } from '@/types/api';
 import type { OccupationDuBien, PropertyListItem } from '@/types/property';
+import { partirDuJour } from '@/test/jour-de-depart';
+
+partirDuJour();
 
 const m = vi.hoisted(() => ({
   params: '',

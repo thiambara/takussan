@@ -6870,7 +6870,7 @@ compris) et pour le demandeur.
 | Champ | Type | Null | Défaut | Description |
 |---|---|---|---|---|
 | maintenance_request_id | FK maintenance_requests | | | L'intervention (`cascadeOnDelete`) |
-| provider_id | FK users | oui | null | Le prestataire consulté, s'il a un compte (`nullOnDelete`) |
+| provider_id | FK users | oui | null | Le prestataire consulté, s'il a un compte (`nullOnDelete`) ; un prestataire de l'agence du bien (TCK-4102) |
 | provider_name | string(150) | oui | null | Nom libre, exigé sans `provider_id` |
 | amount | decimal(14,2) | | | Montant du devis, arrondi à l'unité de la devise |
 | currency | string(3) | | 'XOF' | |

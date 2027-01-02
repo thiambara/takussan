@@ -6,6 +6,7 @@ use App\Models\Activity;
 use App\Models\Agency;
 use App\Models\User;
 use App\Support\Audit\PropertyRedactor;
+use App\Support\CaseInsensitive;
 use App\Support\Export\CsvCell;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -140,8 +141,8 @@ class ActivityLogExporter
         }
 
         if (! empty($filters['search'])) {
-            $search = $filters['search'];
-            $query->where('description', 'like', "%{$search}%");
+            // TCK-4102 — la même recherche que la liste à l'écran (`AuditLogController`) : un export ne perd pas de lignes.
+            $query->whereRaw(CaseInsensitive::sql('description').' like ?', [CaseInsensitive::contient((string) $filters['search'])]);
         }
     }
 

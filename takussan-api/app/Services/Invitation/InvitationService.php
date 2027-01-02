@@ -1342,6 +1342,13 @@ class InvitationService
             $this->ensureServiceProviderCollaboration($invitable, $invitation, $user);
         }
 
+        // TCK-4102 — relue sous verrou juste avant d'être consommée, pour tous les rôles : révoquée, expirée ou déjà
+        // acceptée depuis l'ouverture du lien, elle redevenait « acceptée » et le rattachement retiré tenait.
+        $statut = Invitation::query()->whereKey($invitation->getKey())->lockForUpdate()->value('status');
+        abort_code_if($statut === InvitationStatus::Accepted, 410, 'invitation.token_accepted');
+        abort_code_if($statut === InvitationStatus::Expired, 410, 'invitation.token_expired');
+        abort_code_if($statut !== InvitationStatus::Sent, 410, 'invitation.token_revoked');
+
         $invitation->forceFill([
             'status' => InvitationStatus::Accepted->value,
             'accepted_at' => now(),

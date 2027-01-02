@@ -16,6 +16,9 @@ import { withIntl } from '@/test/intl';
 
 import { rapportDeVues } from '../lecture';
 import { PageCredits } from '../PageCredits';
+import { partirDuJour } from '@/test/jour-de-depart';
+
+partirDuJour();
 
 const etat = vi.hoisted(() => ({ telephone: false }));
 vi.mock('next/navigation', () => ({

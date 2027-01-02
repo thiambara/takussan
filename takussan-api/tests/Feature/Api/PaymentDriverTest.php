@@ -56,6 +56,39 @@ class PaymentDriverTest extends TestCase
         }
     }
 
+    /**
+     * TCK-4102 — la signature est un LITTÉRAL, calculé hors du code sur la règle de docs.wave.com/webhook : l'horodatage
+     * suivi du corps, sans séparateur. Un test qui la recalculerait suivrait le pilote dans son erreur, comme avant.
+     */
+    public function test_wave_signature_covers_timestamp_then_body_and_any_v1_may_match(): void
+    {
+        $integration = Integration::factory()->create([
+            'provider' => 'wave',
+            'credentials' => ['api_key' => 'k', 'webhook_secret' => 'wave_secret_du_test'],
+        ]);
+        $body = '{"type":"test.test_event","data":{"id":"cos-1"}}';
+        $good = '8d6379b927c9db314ff55702ba0102d215bf1d1f4efd2799187d19709ca88a3f';
+        $event = function (string $header) use ($integration, $body): PaymentEvent {
+            $request = Request::create('/x', 'POST', [], [], [], ['HTTP_WAVE_SIGNATURE' => $header, 'CONTENT_TYPE' => 'application/json'], $body);
+
+            return (new WaveDriver($integration))->handleWebhook($request);
+        };
+
+        // Une rotation de secret envoie une signature par secret vivant, dans un ordre quelconque.
+        foreach (["t=1700000000,v1={$good}", "t=1700000000,v1={$good},v1=autre", "t=1700000000,v1=autre,v1={$good}"] as $header) {
+            $this->assertSame(PaymentEvent::TYPE_IGNORED, $event($header)->type, $header);
+        }
+
+        foreach (["t=1700000001,v1={$good}", 't=1700000000,v1=autre', "v1={$good}", 't=1700000000'] as $header) {
+            try {
+                $event($header);
+                $this->fail("signature acceptée : {$header}");
+            } catch (HttpException $e) {
+                $this->assertSame(401, $e->getStatusCode(), $header);
+            }
+        }
+    }
+
     public function test_orange_money_handles_webhook_paid(): void
     {
         $secret = 'om_shared_secret';

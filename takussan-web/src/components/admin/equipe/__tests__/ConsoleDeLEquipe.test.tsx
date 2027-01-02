@@ -15,6 +15,9 @@ import type { AdminAgencyUserRow, AdminAgencyUsersResponse } from '@/types/admin
 import type { AgencyRoleAssignment } from '@/types/agency-role';
 
 import { ConsoleDeLEquipe } from '../ConsoleDeLEquipe';
+import { partirDuJour } from '@/test/jour-de-depart';
+
+partirDuJour();
 
 /**
  * TCK-2667 — la page Équipe « une personne, une fiche ». Ce fichier reprend l'intention des tests de

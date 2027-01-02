@@ -1311,7 +1311,7 @@ class Property extends AbstractModel implements HasMedia
                 return;
             }
 
-            $q->whereHas('address', fn (Builder $address) => $address->where('city', 'like', '%'.$city.'%'));
+            $q->whereHas('address', fn (Builder $address) => $address->whereRaw(CaseInsensitive::sql('city').' like ?', [CaseInsensitive::contient($city)]));
             // TCK-1401 (P151.01) — texte libre : sans délimiteur, spatie découpe « Diop, Awa » en tableau.
         })->delimiter('');
 

@@ -293,7 +293,7 @@ class WebhookJournalTest extends TestCase
         $this->call('POST', '/api/webhooks/payments/wave/'.$integration->webhook_token, [], [], [], [
             'CONTENT_TYPE' => 'application/json',
             'HTTP_ACCEPT' => 'application/json',
-            'HTTP_WAVE_SIGNATURE' => "t={$ts},v1=".hash_hmac('sha256', $ts.'.'.$body, $this->journalWaveSecret),
+            'HTTP_WAVE_SIGNATURE' => "t={$ts},v1=".hash_hmac('sha256', $ts.$body, $this->journalWaveSecret),
             'HTTP_AUTHORIZATION' => 'Bearer bearer-602-secret',
             'HTTP_COOKIE' => 'session=cookie-602-secret',
         ], $body)->assertOk();

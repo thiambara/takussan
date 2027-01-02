@@ -151,7 +151,7 @@ class LemonSqueezyDriver implements PaymentDriverContract
         // CHECKOUT, la commande porte son propre id : c'est `custom_data` qui la relie au payable,
         // sous la même forme que le chemin du paquet. Le service ne l'apparie qu'à un payable initié
         // chez ce fournisseur par une intégration du propriétaire de l'autorité.
-        return new PaymentEvent(self::PROVIDER, $type, $transactionId, array_merge($this->extractFees($attributes), [
+        return new PaymentEvent(self::PROVIDER, $type, $transactionId, array_merge($this->extractFees($attributes), self::refund($type, $attributes), [
             'custom_data' => self::customData($payload),
         ], PaymentDates::reported(self::providerAt($type, $attributes))));
     }
@@ -207,6 +207,23 @@ class LemonSqueezyDriver implements PaymentDriverContract
             'lemon-squeezy.signing_secret' => $this->credential('signing_secret'),
             'lemon-squeezy.store' => $this->credential('store_id'),
         ]);
+    }
+
+    /**
+     * TCK-4102 — la somme rendue par un `order_refunded`, envoyé pour un remboursement total OU partiel.
+     * `total` reste celui de la commande : la somme est `refunded_amount`, en centimes, CUMULÉE depuis la
+     * commande. Sans elle (une commande d'avant ce champ), le montant reste `total`.
+     *
+     * @param  array<string,mixed>  $attributes
+     * @return array{amount?: float, refund_cumulative?: true}
+     */
+    public static function refund(string $type, array $attributes): array
+    {
+        $refunded = $attributes['refunded_amount'] ?? null;
+
+        return $type === PaymentEvent::TYPE_REFUNDED && is_numeric($refunded) && (int) $refunded > 0
+            ? ['amount' => ((int) $refunded) / 100, 'refund_cumulative' => true]
+            : [];
     }
 
     /**

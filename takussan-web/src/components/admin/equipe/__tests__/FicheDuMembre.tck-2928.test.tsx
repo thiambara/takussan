@@ -10,6 +10,9 @@ import { withIntl } from '@/test/intl';
 import type { AdminAgencyUserRow } from '@/types/admin-users';
 
 import { FicheDuMembre } from '../FicheDuMembre';
+import { partirDuJour } from '@/test/jour-de-depart';
+
+partirDuJour();
 
 /**
  * TCK-2928 — la fiche d'un membre (maquette `app-equipe`, a, e1), lue sur la fiche de l'API

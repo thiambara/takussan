@@ -3,8 +3,11 @@
  * `ConversationReportThreads::present` (TCK-3051) : un fil à deux signalements (Sacré-Cœur), un fil à un signalement
  * (Saly), un fil de groupe traité sans suite.
  */
+import { partirDuJour } from '@/test/jour-de-depart';
 import type { FilSignale, FilsSignalesResponse } from '@/lib/queries/conversation-reports';
 
+// Ici et non dans les tests : ces dates se calculent à l'import.
+partirDuJour();
 const MAINTENANT = Date.now();
 export const iso = (minutesAvant: number) => new Date(MAINTENANT - minutesAvant * 60_000).toISOString();
 

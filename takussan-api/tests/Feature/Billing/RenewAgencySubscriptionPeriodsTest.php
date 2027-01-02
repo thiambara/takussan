@@ -7,6 +7,7 @@ use App\Models\Agency;
 use App\Models\AgencySubscription;
 use App\Models\Enums\AgencySubscriptionStatus;
 use App\Models\Plan;
+use App\Models\User;
 use App\Services\Billing\AgencySubscriptionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -77,6 +78,16 @@ class RenewAgencySubscriptionPeriodsTest extends TestCase
 
         // Idempotente : un second passage ne trouve plus de période échue.
         $this->assertSame(0, app(AgencySubscriptionService::class)->renewPeriods());
+    }
+
+    /** TCK-4102 — la première période non plus : attribué un 31 janvier, le plan courait jusqu'au 3 mars. */
+    public function test_la_premiere_periode_d_une_fin_de_mois_ne_deborde_pas(): void
+    {
+        Carbon::setTestNow('2027-01-31 10:00:00');
+
+        $subscription = app(AgencySubscriptionService::class)->assign(Agency::factory()->create(), $this->plan, User::factory()->create());
+
+        $this->assertSame('2027-02-28 10:00:00', $subscription->current_period_end->format('Y-m-d H:i:s'));
     }
 
     public function test_une_fin_de_mois_ne_deborde_pas_sur_le_mois_suivant(): void

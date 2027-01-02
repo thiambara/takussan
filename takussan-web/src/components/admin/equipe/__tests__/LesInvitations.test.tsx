@@ -11,6 +11,9 @@ import type { PendingAgencyInvitation } from '@/lib/queries/agency-invitations';
 import { withIntl } from '@/test/intl';
 
 import { LesInvitations } from '../LesInvitations';
+import { partirDuJour } from '@/test/jour-de-depart';
+
+partirDuJour();
 
 /**
  * TCK-2668 — l'écran des invitations de l'Équipe : « En cours · N » (relancer sans confirmation,

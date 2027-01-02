@@ -8,6 +8,9 @@ import { withIntl } from '@/test/intl';
 import type { AgentAbsence } from '@/types/agent-crm';
 
 import { BandeauDesAbsences } from '../BandeauDesAbsences';
+import { partirDuJour } from '@/test/jour-de-depart';
+
+partirDuJour();
 
 /**
  * TCK-2667 — le bandeau du bureau : qui est absent, jusqu'à quand, à qui vont ses nouvelles

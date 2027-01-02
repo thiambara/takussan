@@ -204,6 +204,14 @@ final class DuplicatePayments
         return (float) array_sum(array_map(static fn (array $e): float => (float) ($e['amount'] ?? 0), $parts));
     }
 
+    /** Ce que les remboursements reçus ont déjà rendu des doublons de CETTE transaction (TCK-4102). */
+    public static function renduPour(mixed $metadata, ?string $transactionId): float
+    {
+        $siens = array_filter(self::entries($metadata), static fn (array $e): bool => $transactionId !== null && ($e['transaction_id'] ?? null) === $transactionId);
+
+        return (float) array_sum(array_map(static fn (array $e): float => (float) ($e['refunded_amount'] ?? 0), $siens));
+    }
+
     /** Un doublon de CETTE transaction est rendu en partie, et attend le reste. */
     public static function renduEnPartie(mixed $metadata, string $transactionId): bool
     {

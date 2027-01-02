@@ -13,6 +13,9 @@ import { SUPER_ADMIN } from '@/test/habilitations';
 import { rendre } from '@/test/rendu';
 
 import { PageDesOperateurs } from '../PageDesOperateurs';
+import { partirDuJour } from '@/test/jour-de-depart';
+
+partirDuJour();
 
 /**
  * TCK-3088 (audit 09 § 7, chantier H ; décision 5a) — « Opérateurs » : la table, sa propre ligne sans retrait ni

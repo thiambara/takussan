@@ -143,10 +143,10 @@ class GenerateLeasePaymentScheduleTest extends TestCase
      *
      * @return list<array{0: string, 1: string, 2: float}>
      */
-    private function scheduleOf(PaymentFrequency $frequency, string $end): array
+    private function scheduleOf(PaymentFrequency $frequency, string $end, string $start = '2026-01-01'): array
     {
         $lease = Lease::factory()->create([
-            'start_date' => '2026-01-01',
+            'start_date' => $start,
             'end_date' => $end,
             'monthly_rent' => 100000,
             'payment_day' => 1,
@@ -187,6 +187,24 @@ class GenerateLeasePaymentScheduleTest extends TestCase
         $this->assertSame([
             ['2026-01-01', '2026-12-31', 1200000.0],
         ], $this->scheduleOf(PaymentFrequency::Yearly, '2026-12-31'));
+    }
+
+    /**
+     * TCK-4102 — entré après le jour de paiement, le bail commence à payer le mois suivant, au trimestre et à l'année
+     * comme au mois : la première période sautait tout un trimestre, ou toute une année, jamais facturés.
+     */
+    public function test_an_entry_after_the_payment_day_skips_one_month_whatever_the_frequency(): void
+    {
+        $this->assertSame(['2026-02-01', '2026-02-28', 100000.0], $this->scheduleOf(PaymentFrequency::Monthly, '2026-12-31', '2026-01-15')[0]);
+        $this->assertSame([
+            ['2026-02-01', '2026-04-30', 300000.0],
+            ['2026-05-01', '2026-07-31', 300000.0],
+            ['2026-08-01', '2026-10-31', 300000.0],
+            ['2026-11-01', '2026-12-31', 200000.0],
+        ], $this->scheduleOf(PaymentFrequency::Quarterly, '2026-12-31', '2026-01-15'));
+        $this->assertSame([
+            ['2026-02-01', '2027-01-31', 1200000.0],
+        ], $this->scheduleOf(PaymentFrequency::Yearly, '2027-01-14', '2026-01-15'));
     }
 
     /** La dernière période s'arrête au mois de fin du bail : aucun mois après le bail n'est facturé. */
