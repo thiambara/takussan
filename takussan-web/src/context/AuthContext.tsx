@@ -16,6 +16,7 @@ import { apiRequest } from '@/lib/api';
 import { natureDeLErreur } from '@/lib/nature-de-l-erreur';
 import { poserProfilActifNavigateur } from '@/lib/profil-actif-navigateur';
 import { oublierLeCacheDEspace } from '@/lib/cache-d-espace';
+import { oublierLesLecturesRecues } from '@/lib/lectures-recues';
 import {
   getIds as getLocalFavoriteIds,
   clear as clearLocalFavorites,
@@ -347,6 +348,7 @@ export function AuthProvider({
       // nouvelle : les clés de requête ne portent pas l'identité, et une réponse encore fraîche
       // (5 min de `staleTime`) serait rendue telle quelle. Vidé AVANT de poser le jeton : les
       // composants montés reconstruisent leurs requêtes au rendu qui suit, sous le nouveau jeton.
+      oublierLesLecturesRecues();
       queryClient.clear();
       // `set-token` vient d'effacer le cookie de profil actif : la nouvelle session n'en a aucun.
       setActiveProfileId(null);
@@ -398,6 +400,7 @@ export function AuthProvider({
     // La règle d'`openSession`, dans l'autre sens : le compte suivant n'hérite d'aucune réponse
     // mise en cache sous celui-ci. Les favoris locaux, eux, sont vidés par l'effet d'amorçage
     // ci-dessus dès que `user` repasse à `null` — c'est apprendre la déconnexion qui manquait.
+    oublierLesLecturesRecues();
     queryClient.clear();
     // TCK-2846 — les récents de la coque (noms des fiches ouvertes) ne survivent pas à la session.
     oublierLesPagesRecentes();

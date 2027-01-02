@@ -4,6 +4,10 @@ import { dehydrate, hydrate, useQueryClient, type DehydratedState, type Query, t
 import { useServerInsertedHTML } from 'next/navigation';
 import { Suspense, createContext, use, useState, useSyncExternalStore, type ReactNode } from 'react';
 
+import { FILE, enAttenteDeLeurLecteur as enPlus, type Livraison } from './lectures-recues';
+
+export type { Livraison };
+
 /**
  * TCK-4105 (ADR-0178) — **les lectures TanStack d'un écran partent pendant le rendu du serveur**, et arrivent dans la
  * première réponse.
@@ -38,14 +42,6 @@ import { Suspense, createContext, use, useState, useSyncExternalStore, type Reac
  * bonne machine, 3 s et plus sur un téléphone lent).
  */
 export const DELAI_DES_LECTURES_MS = 2000;
-
-/** La file que les scripts en ligne remplissent. */
-const FILE = '__lectures';
-
-export interface Livraison {
-  readonly attendues: DehydratedState | null;
-  readonly enPlus: DehydratedState | null;
-}
 
 const surLeServeur = typeof window === 'undefined';
 const RIEN_A_ATTENDRE = () => {};
@@ -177,12 +173,13 @@ export function scriptDesLectures(livraison: Livraison): string {
  * décidé de lire (`observerAdded` précède `shouldFetchOnMount`) : le squelette du HTML est redit, puis la donnée
  * s'affiche, sans requête. Une page sous un `loading.tsx` s'hydrate APRÈS la coque : rien de global ne conviendrait.
  *
- * La file garde tout : si React rejette le HTML reçu et reprend l'arbre à neuf, le nouveau cache les retrouve.
+ * La file garde tout : si React rejette le HTML reçu et reprend l'arbre à neuf, le nouveau cache les retrouve. Un
+ * changement d'espace ou de compte la vide (`oublierLesLecturesRecues`).
  */
 export function recevoirLesLectures(client: QueryClient): void {
   const porteur = window as unknown as Record<string, Livraison[] | undefined>;
   const file = [...(porteur[FILE] ?? [])];
-  const enPlus = new Map<string, DehydratedState['queries'][number]>();
+  enPlus.clear();
   const verser = (livraison: Livraison) => {
     if (livraison.attendues) hydrate(client, livraison.attendues);
     for (const requete of livraison.enPlus?.queries ?? []) {

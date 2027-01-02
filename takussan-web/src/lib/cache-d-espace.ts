@@ -1,5 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 
+import { oublierLesLecturesRecues } from './lectures-recues';
+
 /** La clé des profils de l'utilisateur, que le changement d'espace épargne (le menu garde sa coche). */
 export const CLE_PROFILS = ['me', 'profiles'] as const;
 
@@ -29,6 +31,8 @@ function estClePrefixee(cle: readonly unknown[], prefixe: readonly unknown[]): b
  * `useRejoindreLEspace`, quand une invitation acceptée rend actif l'espace rejoint (P305.07, TCK-3597).
  */
 export function oublierLeCacheDEspace(queryClient: QueryClient): Promise<void> {
+  // Avant la remise à zéro, qui relit : ce que la page a reçu est de l'espace quitté (TCK-4105).
+  oublierLesLecturesRecues();
   return queryClient.resetQueries({
     predicate: (query) => !estClePrefixee(query.queryKey, CLE_PROFILS),
   });
