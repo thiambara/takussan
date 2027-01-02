@@ -139,7 +139,7 @@ trait SceneDePaiementEnLigne
         return $this->call('POST', '/api/webhooks/payments/wave/'.$this->integration->webhook_token, [], [], [], [
             'CONTENT_TYPE' => 'application/json',
             'HTTP_ACCEPT' => 'application/json',
-            'HTTP_WAVE_SIGNATURE' => "t={$ts},v1=".hash_hmac('sha256', $ts.'.'.$corps, self::SECRET_WAVE),
+            'HTTP_WAVE_SIGNATURE' => "t={$ts},v1=".hash_hmac('sha256', $ts.$corps, self::SECRET_WAVE),
         ], $corps);
     }
 

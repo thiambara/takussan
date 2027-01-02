@@ -11,6 +11,7 @@ use App\Models\Enums\BookingPaymentType;
 use App\Models\Enums\Currency;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Integration;
+use App\Models\Payout;
 use App\Models\Property;
 use App\Services\Payments\Drivers\LemonSqueezyDriver;
 use App\Services\Payments\PaymentGatewayService;
@@ -119,6 +120,59 @@ class LemonSqueezyEventListenerTest extends TestCase
 
         $ctx['payment']->refresh();
         $this->assertSame(PaymentStatus::Refunded, $ctx['payment']->status);
+    }
+
+    /** TCK-4102 — `order_refunded` part aussi d'un remboursement PARTIEL ; `refunded_amount` y est cumulé. */
+    public function test_partial_refunds_accumulate_and_only_the_full_one_marks_the_payment_refunded(): void
+    {
+        $ctx = $this->arrange(status: PaymentStatus::Paid);
+        $payment = $ctx['payment'];
+        $refund = fn (int $cents) => OrderRefunded::dispatch($ctx['agency'], null, [
+            'meta' => ['event_name' => 'order_refunded'],
+            'data' => ['id' => $payment->transaction_id, 'attributes' => ['total' => 1999, 'refunded_amount' => $cents, 'currency' => 'USD']],
+        ]);
+
+        $refund(500);
+        $this->assertSame(PaymentStatus::Paid, $payment->refresh()->status);
+        $this->assertEqualsWithDelta(5.0, (float) $payment->refund_amount, 0.001);
+
+        // Le second cumul monte ; son rejeu et l'événement du premier, en retard, n'écrivent rien.
+        $refund(1200);
+        $refund(1200);
+        $refund(500);
+        $this->assertSame(PaymentStatus::Paid, $payment->refresh()->status);
+        $this->assertEqualsWithDelta(12.0, (float) $payment->refund_amount, 0.001);
+        $this->assertEqualsWithDelta(12.0, (float) Payout::query()->where('refunded_payment_id', $payment->id)->sum('gross_amount'), 0.001);
+
+        $refund(1999);
+        $this->assertSame(PaymentStatus::Refunded, $payment->refresh()->status);
+        $this->assertEqualsWithDelta(19.99, (float) $payment->refund_amount, 0.001);
+    }
+
+    /** TCK-4102 — la transaction d'un doublon rendu en deux fois : le cumul n'est pas compté deux fois. */
+    public function test_partial_refunds_of_a_duplicate_accumulate(): void
+    {
+        $ctx = $this->arrange(status: PaymentStatus::Paid);
+        $payment = $ctx['payment'];
+        $payment->forceFill(['metadata' => [
+            'gateway' => ['provider' => 'lemon_squeezy', 'transaction_id' => 'order_autre', 'settled_by' => 'order_autre'],
+            'gateway_duplicate_payment' => [['transaction_id' => $payment->transaction_id, 'amount' => 19.99, 'currency' => 'USD']],
+        ]])->save();
+        $refund = fn (int $cents) => OrderRefunded::dispatch($ctx['agency'], null, [
+            'meta' => ['event_name' => 'order_refunded'],
+            'data' => ['id' => $payment->transaction_id, 'attributes' => ['total' => 1999, 'refunded_amount' => $cents, 'currency' => 'USD']],
+        ]);
+
+        $refund(500);
+        $refund(1200);
+        $entree = $payment->refresh()->metadata['gateway_duplicate_payment'][0];
+        $this->assertEqualsWithDelta(12.0, $entree['refunded_amount'], 0.001);
+        $this->assertArrayNotHasKey('refunded_at', $entree);
+        $this->assertSame(PaymentStatus::Paid, $payment->status);
+
+        $refund(1999);
+        $this->assertArrayHasKey('refunded_at', $payment->refresh()->metadata['gateway_duplicate_payment'][0]);
+        $this->assertSame(PaymentStatus::Paid, $payment->status);
     }
 
     public function test_fees_reconciliation_extracts_gross_fees_net(): void

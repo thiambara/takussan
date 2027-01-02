@@ -11,6 +11,7 @@ use App\Models\Invoice;
 use App\Models\LeasePayment;
 use App\Models\Payout;
 use App\Models\PlatformPayout;
+use App\Support\CaseInsensitive;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
@@ -181,8 +182,8 @@ class PaymentSearchService
 
         if ($query !== '') {
             $base->where(function ($q) use ($query) {
-                $q->where('reference_number', 'like', "%{$query}%")
-                    ->orWhere('notes', 'like', "%{$query}%");
+                $q->whereRaw(CaseInsensitive::sql('reference_number').' like ?', [CaseInsensitive::contient($query)])
+                    ->orWhereRaw(CaseInsensitive::sql('notes').' like ?', [CaseInsensitive::contient($query)]);
             });
         }
 
@@ -215,8 +216,8 @@ class PaymentSearchService
 
         if ($query !== '') {
             $base->where(function ($q) use ($query) {
-                $q->where('reference_number', 'like', "%{$query}%")
-                    ->orWhere('notes', 'like', "%{$query}%");
+                $q->whereRaw(CaseInsensitive::sql('reference_number').' like ?', [CaseInsensitive::contient($query)])
+                    ->orWhereRaw(CaseInsensitive::sql('notes').' like ?', [CaseInsensitive::contient($query)]);
             });
         }
 
@@ -248,7 +249,7 @@ class PaymentSearchService
             ->where('agency_id', $agency->id);
 
         if ($query !== '') {
-            $base->where('payment_reference', 'like', "%{$query}%");
+            $base->whereRaw(CaseInsensitive::sql('payment_reference').' like ?', [CaseInsensitive::contient($query)]);
         }
 
         if ($amountHint !== null) {
@@ -282,8 +283,8 @@ class PaymentSearchService
     {
         if ($search !== '') {
             $query->where(function ($q) use ($search) {
-                $q->where('reference_number', 'like', "%{$search}%")
-                    ->orWhere('notes', 'like', "%{$search}%");
+                $q->whereRaw(CaseInsensitive::sql('reference_number').' like ?', [CaseInsensitive::contient($search)])
+                    ->orWhereRaw(CaseInsensitive::sql('notes').' like ?', [CaseInsensitive::contient($search)]);
             });
         }
 

@@ -40,7 +40,7 @@ class AgencySubscriptionService
                 'status' => $status,
                 'trial_ends_at' => $trialEndsAt,
                 'current_period_start' => now(),
-                'current_period_end' => now()->addMonth(),
+                'current_period_end' => now()->addMonthNoOverflow(),
                 'platform_fee_pct_override' => data_get($data, 'overrides.platform_fee_pct'),
                 'platform_fee_cap_xof_override' => data_get($data, 'overrides.platform_fee_cap_xof'),
                 'limits_override' => data_get($data, 'overrides.limits'),

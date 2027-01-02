@@ -32,7 +32,7 @@ trait WebhookJournalFixture
     protected function postWave(Integration $integration, string $body, ?string $secret = null): TestResponse
     {
         $ts = time();
-        $signature = "t={$ts},v1=".hash_hmac('sha256', $ts.'.'.$body, $secret ?? $this->journalWaveSecret);
+        $signature = "t={$ts},v1=".hash_hmac('sha256', $ts.$body, $secret ?? $this->journalWaveSecret);
 
         return $this->call('POST', '/api/webhooks/payments/wave/'.$integration->webhook_token, [], [], [], [
             'CONTENT_TYPE' => 'application/json',

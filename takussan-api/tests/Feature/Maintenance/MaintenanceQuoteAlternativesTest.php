@@ -5,6 +5,7 @@ namespace Tests\Feature\Maintenance;
 use App\Models\Enums\Capability;
 use App\Models\Enums\MaintenanceStatus;
 use App\Models\MaintenanceQuoteAlternative;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -46,6 +47,21 @@ class MaintenanceQuoteAlternativesTest extends ApiTestCase
         $this->assertSame('Plomberie Thiès', $alternatives[1]['provider_name']);
         $this->assertSame('devis.pdf', $alternatives[1]['file']['name']);
         $this->assertNotEmpty($alternatives[1]['file']['url']);
+    }
+
+    /** TCK-4102 — désigner un inscrit étranger à l'agence rendait son nom : 422, et rien n'est écrit. */
+    public function test_le_prestataire_consulte_est_un_prestataire_de_l_agence(): void
+    {
+        ['mr' => $mr, 'agency' => $agency] = $this->maintenanceScenario(MaintenanceStatus::QuoteSubmitted);
+        ['agency' => $autre] = $this->maintenanceScenario();
+        $inconnu = User::factory()->create(['first_name' => 'Awa', 'last_name' => 'Inconnue']);
+
+        Sanctum::actingAs($this->agentOf($agency));
+        foreach ([$inconnu, $this->providerFor($autre)] as $etranger) {
+            $this->postJson("/api/maintenance-requests/{$mr->id}/quote-alternatives", ['provider_id' => $etranger->id, 'amount' => 1000])
+                ->assertUnprocessable()->assertJsonValidationErrors('provider_id')->assertDontSee('Awa');
+        }
+        $this->assertSame(0, MaintenanceQuoteAlternative::query()->count());
     }
 
     public function test_ac2_le_prestataire_assigne_ne_lit_pas_la_mise_en_concurrence(): void

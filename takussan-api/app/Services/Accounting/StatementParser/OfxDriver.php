@@ -179,7 +179,8 @@ class OfxDriver implements StatementParserInterface
     {
         // OFX 1.x: <TAG>value (no closing tag) or OFX 2.x: <TAG>value</TAG>
         if (preg_match('#<'.preg_quote($tag, '#').'>([^<\r\n]+)#i', $block, $m)) {
-            return trim($m[1]);
+            // TCK-4102 — OFX échappe `&`, `<` et `>` : « DIOP &amp; FILS » est « DIOP & FILS ».
+            return trim(html_entity_decode($m[1], ENT_QUOTES | ENT_XML1, 'UTF-8'));
         }
 
         return null;

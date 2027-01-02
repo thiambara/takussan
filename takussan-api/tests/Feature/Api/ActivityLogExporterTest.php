@@ -76,6 +76,20 @@ class ActivityLogExporterTest extends ApiTestCase
         $this->assertStringNotContainsString('ip_address', $entete);
     }
 
+    /** TCK-4102 — la liste à l'écran ignore la casse (TCK-1840) ; l'export la distinguait et rendait un fichier vide. */
+    public function test_l_export_cherche_comme_la_liste(): void
+    {
+        $agency = Agency::factory()->create();
+        $admin = $this->apiActingAsRole('agency_admin', ['agency' => $agency]);
+        $ligne = $this->makeLog($admin, 'Statut modifié', $agency);
+
+        $this->assertStringContainsString(
+            'Statut modifié',
+            $this->apiGet('/api/activity-logs/export?format=csv&filter[search]='.urlencode('STATUT'))->assertOk()->streamedContent(),
+        );
+        $this->assertModelExists($ligne);
+    }
+
     // ─── AC2 — XLSX valide ─────────────────────────────────────────────────────
 
     public function test_agency_admin_gets_xlsx_file(): void

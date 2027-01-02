@@ -71,6 +71,19 @@ class ReferenceDansLeLibelleTest extends TestCase
         $this->assertNull($this->suggestion($this->ligne(BankStatementSourceFormat::Csv, 'Loyer XLP-77')));
     }
 
+    /** TCK-4102 — le relevé écrit le nom en capitales, sans accents : c'est toujours le même payeur. */
+    public function test_le_nom_du_payeur_se_reconnait_sans_ses_accents(): void
+    {
+        $this->lp77->payer->update(['first_name' => 'Aïssatou', 'last_name' => 'Dièye']);
+        $ligne = $this->ligne(BankStatementSourceFormat::Csv, 'VIR');
+        $ligne->update(['counterparty' => 'AISSATOU DIEYE']);
+
+        $suggestion = $this->suggestion($ligne);
+
+        $this->assertSame($this->lp77->id, $suggestion?->paymentId);
+        $this->assertSame(80, $suggestion->confidence);
+    }
+
     private function loyer(string $reference): LeasePayment
     {
         $paiement = LeasePayment::factory()->paid()->create([

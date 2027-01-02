@@ -85,6 +85,18 @@ class PaymentSearchTest extends ApiTestCase
         $this->assertSame('lease_payment', $body[0]['type']);
     }
 
+    /** TCK-4102 — `LIKE` de PostgreSQL distingue la casse : « loyer » ne trouvait pas « Loyer ». `%` reste un caractère. */
+    public function test_la_recherche_ignore_la_casse_et_lit_les_jokers_a_la_lettre(): void
+    {
+        $loyer = $this->leasePayment($this->agency, 'LP-2026-9', 15000, ['notes' => 'Loyer de Médina']);
+        $facture = $this->invoice($this->agency, 'FAC-2026-9', 15000);
+
+        $this->assertSame([$loyer->id], array_column($this->search('loyer de MÉDINA'), 'id'));
+        $this->assertSame([$loyer->id], array_column($this->search('lp-2026'), 'id'));
+        $this->assertSame([$facture->id], array_column($this->search('fac-2026'), 'id'));
+        $this->assertSame([], $this->search('LP%9'));
+    }
+
     public function test_an_already_reconciled_payment_is_excluded(): void
     {
         // Déjà rapproché ailleurs : le proposer inviterait à un double

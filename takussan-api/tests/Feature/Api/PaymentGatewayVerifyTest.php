@@ -78,6 +78,31 @@ class PaymentGatewayVerifyTest extends ApiTestCase
         $this->assertSame(PaymentStatus::Paid, $payment->refresh()->status);
     }
 
+    /**
+     * TCK-4102 — la session ouverte chez le compte de la plateforme se vérifie chez lui, même quand l'agence a
+     * branché le sien depuis : l'autre compte ne connaît pas cette session.
+     */
+    public function test_verification_asks_the_account_that_opened_the_checkout(): void
+    {
+        $this->fakeWave('succeeded');
+        $opener = Integration::factory()->create([
+            'agency_id' => null,
+            'provider' => 'wave',
+            'is_active' => true,
+            'credentials' => ['api_key' => 'cle_de_la_plateforme', 'webhook_secret' => 's'],
+        ]);
+        $payment = $this->leasePayment();
+        $payment->forceFill(['metadata' => ['gateway' => [
+            'provider' => 'wave', 'transaction_id' => self::TXN, 'integration_id' => $opener->id,
+        ]]])->save();
+        $opener->delete();
+
+        $this->actingAs($this->admin)->postJson("/api/lease-payments/{$payment->id}/verify")->assertOk();
+
+        Http::assertSent(fn ($request): bool => $request->hasHeader('Authorization', 'Bearer cle_de_la_plateforme'));
+        Http::assertNotSent(fn ($request): bool => $request->hasHeader('Authorization', 'Bearer k'));
+    }
+
     public function test_a_successful_verification_marks_a_lease_payment_as_paid(): void
     {
         $this->fakeWave('succeeded');
