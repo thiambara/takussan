@@ -13,6 +13,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import frMessages from '@/messages/fr.json';
 import { simulerLaFenetre } from '@/test/fenetre-simulee';
 import type { MyProfilesResponse } from '@/types/profile';
+import { LargeurPresumee } from '@/lib/largeur-presumee';
 import { MessagesPage } from '../MessagesPage';
 import { FournisseurDEnTete, useDeclarationDEnTete } from '@/components/layout/en-tete-de-la-coque';
 
@@ -1191,5 +1192,37 @@ describe('<MessagesPage> « Confier » du fil ouvert (TCK-2968)', () => {
       typesDesFils.delete(31);
       utilisateur = null;
     }
+  });
+});
+
+/** TCK-4105 (ADR-0178) — le serveur suppose un ordinateur d'après l'agent ; un iPad en portrait s'annonce comme un Mac. */
+describe('<MessagesPage> une page préparée pour un ordinateur', () => {
+  it.each([
+    [810, null],
+    [1440, 'chat=7'],
+  ])('à %i px, l’arrivée suit la largeur mesurée', async (largeur, fil) => {
+    resolution.mockReturnValue(undefined);
+    searchParamsGet.mockImplementation(() => null);
+    listeSansFiltre.mockReturnValue(pageDeListe([{ id: 7, unread_count: 2 }, { id: 8 }]));
+    const page = () => (
+      <LargeurPresumee value={90}>{wrap(<MessagesPage titre="Messagerie" sousTitre="Vos conversations" />)}</LargeurPresumee>
+    );
+    const conteneur = document.createElement('div');
+    conteneur.innerHTML = renderToString(page());
+    expect(conteneur.querySelector('[data-testid="chat-view"]')).toBeNull();
+    document.body.appendChild(conteneur);
+    const retablir = simulerLaFenetre(largeur);
+    let racine: ReturnType<typeof hydrateRoot> | undefined;
+    await act(async () => {
+      racine = hydrateRoot(conteneur, page());
+    });
+
+    if (fil) expect(screen.getByTestId('chat-view')).toHaveTextContent(fil);
+    else expect(screen.queryByTestId('chat-view')).toBeNull();
+    expect(screen.getByTestId('conv-list')).toBeInTheDocument();
+
+    act(() => racine?.unmount());
+    conteneur.remove();
+    retablir();
   });
 });

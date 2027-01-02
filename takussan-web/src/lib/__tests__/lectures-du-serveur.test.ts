@@ -8,6 +8,8 @@ import { QueryClient, QueryObserver } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { RegistreDesLectures, recevoirLesLectures, scriptDesLectures, type Livraison } from '../lectures-du-serveur';
+import { oublierLeCacheDEspace } from '../cache-d-espace';
+import { oublierLesLecturesRecues } from '../lectures-recues';
 
 const client = () => new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } });
 /** Ce que fait un hook de lecture pendant un rendu : il crée son observateur, sans s'abonner. */
@@ -152,5 +154,32 @@ describe('la réception par le navigateur', () => {
     fenetre.__lectures!.push(livraison);
     expect(c.getQueryData(['tardive'])).toBe('tardive du serveur');
     fin();
+  });
+
+  it('un changement d’espace oublie ce que la page a reçu : rien de l’ancien ne rentre, ni au montage d’un lecteur, ni avec la coque remontée', async () => {
+    vi.stubGlobal('window', { __lectures: [await livrer(['page'], ['pastille'])] });
+    const c = client();
+    recevoirLesLectures(c);
+    await oublierLeCacheDEspace(c);
+
+    const queryFn = vi.fn(async () => 'nouvel espace');
+    const observateur = new QueryObserver(c, { queryKey: ['pastille'], queryFn });
+    const fin = observateur.subscribe(() => {});
+    await vi.waitFor(() => expect(observateur.getCurrentResult().data).toBe('nouvel espace'));
+    expect(queryFn).toHaveBeenCalledTimes(1);
+    fin();
+
+    recevoirLesLectures(c);
+    expect(c.getQueryData(['page'])).toBeUndefined();
+  });
+
+  it('après l’oubli, une livraison encore en route entre toujours', async () => {
+    const fenetre: { __lectures?: Livraison[] } = {};
+    vi.stubGlobal('window', fenetre);
+    const c = client();
+    recevoirLesLectures(c);
+    oublierLesLecturesRecues();
+    fenetre.__lectures!.push(await livrer(['suivante'], []));
+    expect(c.getQueryData(['suivante'])).toBe('suivante du serveur');
   });
 });

@@ -39,7 +39,9 @@ useAttendreLesLectures();
 4. Une même clé lue par deux composants d'un écran est attendue par les deux, ou par aucun. En développement, la console le dit.
 5. Une borne « maintenant » qui entre dans une clé ou dans un âge affiché se prend par `useInstantDArrivee()` ou `useMinuteCourante()` :
    l'heure du rendu du serveur, des deux côtés.
-6. Rien sous impersonation : ses lectures passent par le relais du navigateur (ADR-0055).
+6. Un changement d'espace ou de compte oublie aussi ce que la page a reçu (`oublierLesLecturesRecues`) : les clés ne portent ni l'un
+   ni l'autre.
+7. Rien sous impersonation : ses lectures passent par le relais du navigateur (ADR-0055).
 
 Trois décisions de la même passe :
 
@@ -61,6 +63,8 @@ pour un téléphone, qui la refaisait après l'hydratation. Le layout de `/app` 
 téléphone, 1 440 px pour un ordinateur, rien pour une tablette ; `useMatchesMedia` répond d'après cette largeur, le navigateur
 mesure la vraie aussitôt après. Une supposition fausse coûte ce que coûtait l'absence de supposition. Seules les requêtes de
 largeur seule en `rem` sont jugées ; le reste rend `false`.
+
+Un geste qui a un effet (ouvrir un fil le marque lu) attend la largeur mesurée, jamais la supposée (`MessagesPage`).
 
 Une clé que la coque lit sans l'attendre (un compte du menu) et qu'un écran affiche aussi : l'écran ne la montre qu'une fois hydraté
 (`useInstantDuServeur() !== null` : il ne l'est pas encore), sinon React rejette le HTML (`ModerationWorkspace`).

@@ -142,11 +142,11 @@ export function MessagesPage({ titre, sousTitre }: MessagesPageProps) {
 
   const compact = useMatchesMedia(REQUETE_SOUS_LG);
   /**
-   * TCK-2632 — « au bureau » se lit en POSITIF : la requête rend `false` au serveur et pendant
-   * l'hydratation, et ne passe à `true` qu'une fois le navigateur mesuré. `!compact`, lui, vaut
-   * `true` à ce moment-là — sur un téléphone aussi —, et l'arrivée ci-dessous y aurait ouvert un fil.
+   * TCK-4105 — pendant l'hydratation, « au bureau » n'est qu'une supposition tirée de l'agent (`EcranPresume`) : un iPad
+   * s'annonce comme un Mac. L'arrivée ci-dessous ouvre un fil, et l'ouvrir le marque lu : elle attend la vraie largeur.
    */
   const bureau = useMatchesMedia(REQUETE_DES_LG);
+  const largeurMesuree = useSyncExternalStore(AUCUN_ABONNEMENT, () => true, () => false);
   // La même requête que la liste sans filtre (même clé) : rien de plus ne part.
   const { data: listeSansFiltre } = useConversationsInfinite();
   const premierePage = listeSansFiltre?.pages[0];
@@ -159,7 +159,7 @@ export function MessagesPage({ titre, sousTitre }: MessagesPageProps) {
    * choix, ni au téléphone.
    */
   const [arrivee, setArrivee] = useState<number | null | undefined>(undefined);
-  if (arrivee === undefined && bureau && premierePage) {
+  if (arrivee === undefined && largeurMesuree && bureau && premierePage) {
     const sansConsigne = choix === undefined && initialId === null && propertySlug === null;
     const fils = premierePage.data;
     setArrivee(sansConsigne ? ((fils.find((c) => (c.unread_count ?? 0) > 0) ?? fils[0])?.id ?? null) : null);
