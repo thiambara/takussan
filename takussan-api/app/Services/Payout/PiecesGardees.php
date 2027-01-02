@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\Membership\MembershipCapabilityResolver;
 use App\Services\Property\BailleurDuBien;
 use Illuminate\Contracts\Database\Query\Builder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * TCK-3982 (P342.01 ; ADR-0036, amendement du 2026-12-26, point 3) — l'argent d'un bien GARDÉ PAR L'AGENCE dont le
@@ -76,6 +77,21 @@ final class PiecesGardees
     }
 
     /**
+     * TCK-4104 — {@see self::horsReversementsGardes()} ET `part_gardee` ({@see self::partSql()}) en UNE lecture des pièces par
+     * reversement : sur tout le passé d'un carnet, chacun relisait les cinq mêmes tables. La requête lit `payouts` sous son nom.
+     */
+    public static function avecLaPartGardee(Builder $query): Builder
+    {
+        $bailleur = sprintf(self::BAILLEUR_SQL, 'payouts.landlord_id', 'payouts.agency_id');
+
+        return $query
+            ->joinLateral(DB::query()->selectRaw('COALESCE(SUM(pieces.net) FILTER (WHERE pieces.gardee), 0) AS part, COALESCE(bool_and(pieces.gardee), false) AS rien_que_gardees')
+                ->fromRaw('('.self::PIECES_SQL.') pieces'), 'pieces_gardees')
+            ->selectRaw("CASE WHEN {$bailleur} THEN pieces_gardees.part ELSE 0 END AS part_gardee")
+            ->whereRaw("NOT ({$bailleur} AND pieces_gardees.rien_que_gardees)");
+    }
+
+    /**
      * Les reversements d'un bailleur, sans ceux qui ne portent QUE des pièces gardées. Un reversement sans pièce reste.
      * La requête lit la table `payouts` sous son nom.
      */
@@ -132,6 +148,9 @@ final class PiecesGardees
             ->union(Property::withTrashed()->where('agency_id', $agencyId)->where('held_by_agency', true)->whereIn('user_id', $ids)
                 ->select('user_id as id')->toBase())
             ->pluck('id');
+        if ($gardiens->isEmpty()) {
+            return [];
+        }
 
         return User::withTrashed()->whereIn('id', $gardiens)->get()
             ->reject(fn (User $u): bool => app(MembershipCapabilityResolver::class)->isStaffAt($u, $agencyId))

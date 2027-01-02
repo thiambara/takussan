@@ -7,6 +7,7 @@ use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
 use App\Models\User;
 use App\Services\Membership\MembershipCapabilityResolver;
+use App\Support\MemoDeLecture;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Collection;
@@ -106,10 +107,10 @@ final class BailleurDuBien
     public static function tientUnProfil(User $user, int $agencyId): bool
     {
         return MembershipCapabilityResolver::amorce('owner_any', (int) $user->id, $agencyId)
-            ?? OwnerProfile::query()
+            ?? MemoDeLecture::retenir("profil-de-bailleur:{$user->id}:{$agencyId}", fn (): bool => OwnerProfile::query()
                 ->where('user_id', $user->id)
                 ->where('agency_id', $agencyId)
-                ->exists();
+                ->exists());
     }
 
     /**

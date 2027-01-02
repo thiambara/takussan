@@ -95,7 +95,7 @@ final class GestesDuReversement
             return [];
         }
 
-        $agence = Agency::query()->find($reversement->agency_id);
+        $agence = Agency::lue($reversement->agency_id);
         if ($agence === null) {
             return [];
         }

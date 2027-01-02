@@ -20,6 +20,7 @@ use App\Services\Reporting\OverdueInstalment;
 use App\Support\CaseInsensitive;
 use App\Support\DayRange;
 use App\Support\Http\ParametreUnique;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
@@ -60,6 +61,133 @@ class PaymentHistory
      */
     public function select(User $user, array $filters, array $includes, string $sort, int $maxRows): array
     {
+        [$bookingQuery, $leaseQuery, $extended, $today] = $this->queries($user, $filters, $includes, $sort);
+
+        // Hard cap to keep the merge-in-PHP strategy bounded. Beyond this the
+        // caller must narrow the filter (entity, date range, status). The
+        // `meta.truncated` flag warns that totals are computed on the capped
+        // slice only.
+        $bookingCount = (clone $bookingQuery)->toBase()->getCountForPagination();
+        $leaseCount = (clone $leaseQuery)->toBase()->getCountForPagination();
+        $truncated = ($bookingCount + $leaseCount) > $maxRows;
+
+        $bookingRows = $bookingQuery->limit($maxRows)->get()
+            ->map(fn (BookingPayment $p) => $this->bookingRow($p) + ($extended ? $this->bookingExtras($p, $includes) : []));
+        $leasePayments = $leaseQuery->limit($maxRows)->get();
+        $leaseRows = $leasePayments
+            ->map(fn (LeasePayment $p) => $this->leaseRow($p) + ($extended ? $this->leaseExtras($p, $includes, $today) : []));
+
+        $merged = $this->applySort($bookingRows->concat($leaseRows)->values(), $sort);
+
+        if ($merged->count() > $maxRows) {
+            $merged = $merged->take($maxRows)->values();
+            $truncated = true;
+        }
+
+        // TCK-2866 — `count` : les lignes de la sélection AVANT le plafond, que `GET export/payment_history/count`
+        // annonce avant l'export (même sélection, même cloisonnement).
+        return ['rows' => $merged, 'truncated' => $truncated, 'lease_payments' => $leasePayments, 'count' => $bookingCount + $leaseCount];
+    }
+
+    /**
+     * TCK-4104 — une PAGE de la même sélection. Les lignes coupées à `$maxRows` se lisent légères (les colonnes du tri et
+     * des totaux, sans modèle ni relation), et seules celles de la page deviennent des lignes entières : la liste
+     * construisait jusqu'à 10 000 modèles et leurs relations pour en rendre vingt.
+     *
+     * @param  array<array-key, mixed>  $filters
+     * @param  list<string>  $includes
+     * @return array{rows: Collection<int, array<string, mixed>>, selection: Collection<int, array<string, mixed>>, truncated: bool, lease_payments: EloquentCollection<int, LeasePayment>}
+     */
+    public function page(User $user, array $filters, array $includes, string $sort, int $maxRows, int $page, int $perPage): array
+    {
+        [$bookingQuery, $leaseQuery, $extended, $today] = $this->queries($user, $filters, $includes, $sort);
+
+        $light = fn (Builder $query, string $table, string $source): Collection => $this->lightRows($query, $table, $source, $sort, $maxRows + 1, $today);
+        $bookings = $light($bookingQuery, 'booking_payments', 'booking');
+        $leases = $light($leaseQuery, 'lease_payments', 'lease');
+        $truncated = $bookings->count() + $leases->count() > $maxRows;
+        $selection = $this->applySort($bookings->concat($leases)->values(), $sort)->take($maxRows)->values();
+
+        $wanted = $selection->slice(($page - 1) * $perPage, $perPage)->values();
+        $ids = fn (string $source): array => $wanted->where('source', $source)->pluck('id')->all();
+        $bookingPayments = $ids('booking') === [] ? new EloquentCollection
+            : $bookingQuery->reorder()->whereKey($ids('booking'))->get()->keyBy('id');
+        $leasePayments = $ids('lease') === [] ? new EloquentCollection
+            : $leaseQuery->reorder()->whereKey($ids('lease'))->get()->keyBy('id');
+
+        $rows = $wanted->map(function (array $row) use ($bookingPayments, $leasePayments, $extended, $includes, $today): ?array {
+            $p = ($row['source'] === 'booking' ? $bookingPayments : $leasePayments)->get($row['id']);
+
+            return match (true) {
+                $p instanceof BookingPayment => $this->bookingRow($p) + ($extended ? $this->bookingExtras($p, $includes) : []),
+                $p instanceof LeasePayment => $this->leaseRow($p) + ($extended ? $this->leaseExtras($p, $includes, $today) : []),
+                default => null,
+            };
+        })->filter()->values();
+
+        return ['rows' => $rows, 'selection' => $selection, 'truncated' => $truncated, 'lease_payments' => $leasePayments->values()];
+    }
+
+    /**
+     * Les lignes triées et coupées, réduites à ce que lisent {@see self::applySort()} et {@see PaymentHistoryTotals}.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function lightRows(Builder $query, string $table, string $source, string $sort, int $limit, string $today): Collection
+    {
+        [$field] = self::sortKey($sort);
+        $light = (clone $query)->limit($limit)->toBase()
+            ->select(["{$table}.id", "{$table}.currency", "{$table}.payment_type", "{$table}.amount", "{$table}.received_by_landlord"])
+            ->selectRaw('('.self::paidAmountSql($table).')::float8 AS paid_amount, ('.self::remainingAmountSql($table).')::float8 AS remaining_amount');
+        match ($field) {
+            'date' => $light->selectRaw('('.self::dateSql($table).')::text AS tri'),
+            'created_at' => $light->selectRaw("{$table}.created_at::text AS tri"),
+            'days_late' => $table === 'lease_payments'
+                ? $light->selectRaw(self::daysLateSql().' AS tri', [$today, $today])
+                : $light->selectRaw('NULL::int AS tri'),
+            default => $light,
+        };
+
+        return $light->get()->map(fn (object $r): array => [
+            'source' => $source,
+            'id' => (int) $r->id,
+            'currency' => $r->currency,
+            'payment_type' => $r->payment_type,
+            'amount' => (float) $r->amount,
+            'paid_amount' => (float) $r->paid_amount,
+            'remaining_amount' => (float) $r->remaining_amount,
+            'received_by_landlord' => (bool) $r->received_by_landlord,
+        ] + (property_exists($r, 'tri') ? [$field => $r->tri] : []));
+    }
+
+    /**
+     * Les paiements des baux (ou des réservations) que `$portee` retient.
+     *
+     * TCK-4104 — un lecteur hors personnel en tient une poignée : ses pièces se lisent d'abord, et leurs paiements par l'index.
+     * En une requête, PostgreSQL triait sur disque tous les paiements de la plateforme pour en rendre douze. Le personnel garde
+     * la jointure : son agence entière ferait une liste de milliers d'identifiants.
+     */
+    private function parmiLesPieces(Builder $query, string $piece, User $user, Closure $portee): void
+    {
+        if ($user->staffAgencyId() !== null) {
+            $query->whereHas($piece, $portee);
+
+            return;
+        }
+
+        $relation = $query->getModel()->{$piece}();
+        $query->whereIntegerInRaw($relation->getQualifiedForeignKeyName(), $relation->getRelated()->newQuery()->where($portee)->toBase()->pluck('id')->all());
+    }
+
+    /**
+     * Les deux sources, cloisonnées, filtrées et triées ; ni coupées ni lues.
+     *
+     * @param  array<array-key, mixed>  $filters
+     * @param  list<string>  $includes
+     * @return array{0: Builder<BookingPayment>, 1: Builder<LeasePayment>, 2: bool, 3: string}
+     */
+    private function queries(User $user, array $filters, array $includes, string $sort): array
+    {
         // TCK-2657 — les paramètres neufs, lus et refusés AVANT toute requête. Une valeur en liste
         // vaut une valeur absente (ADR-0075).
         $agencyId = $this->agencyFilter($user, $filters['agency_id'] ?? null);
@@ -78,7 +206,7 @@ class PaymentHistory
                 // P233.01 (TCK-2241) — l'auteur encore membre de l'agence de la réservation, comme
                 // `BookingController::index` et `BookingPolicy::view` depuis TCK-2196 (ADR-0031, B.2).
                 $memberAgencyIds = app(MembershipCapabilityResolver::class)->memberAgencyIds($user);
-                $q->whereHas('booking', function ($bq) use ($user, $memberAgencyIds): void {
+                $this->parmiLesPieces($q, 'booking', $user, function ($bq) use ($user, $memberAgencyIds): void {
                     $bq->where(function ($inner) use ($user, $memberAgencyIds): void {
                         $inner->where(fn ($a) => $a->where('created_by_id', $user->id)
                             ->where(fn ($m) => $m->whereNull('agency_id')->orWhereIn('agency_id', $memberAgencyIds)))
@@ -98,7 +226,7 @@ class PaymentHistory
             ->when(in_array('payer', $includes, true), fn ($q) => $q->with(['payer' => fn ($c) => $c->withTrashed()->with('user:id,preferred_language')]))
             ->when(in_array('landlord', $includes, true), fn ($q) => $q->with(['lease.landlord' => fn ($u) => $u->withTrashed()]))
             ->when(! $user->agitEnConsole(), function ($q) use ($user): void {
-                $q->whereHas('lease', function ($lq) use ($user): void {
+                $this->parmiLesPieces($q, 'lease', $user, function ($lq) use ($user): void {
                     $lq->where(function ($inner) use ($user): void {
                         // TCK-2181 (P217.03) — le bailleur du bail, comme `LeaseController::index` et la
                         // branche des acomptes ci-dessus : l'agent recopié en `landlord_id` passe par le personnel.
@@ -179,14 +307,6 @@ class PaymentHistory
         $extended = $includes !== [] || $payerId !== null || $landlordId !== null || $methods !== null
             || $search !== [] || $daysLateMin !== null || $daysLateMax !== null || ltrim($sort, '-') === 'days_late';
 
-        // Hard cap to keep the merge-in-PHP strategy bounded. Beyond this the
-        // caller must narrow the filter (entity, date range, status). The
-        // `meta.truncated` flag warns that totals are computed on the capped
-        // slice only.
-        $bookingCount = (clone $bookingQuery)->toBase()->getCountForPagination();
-        $leaseCount = (clone $leaseQuery)->toBase()->getCountForPagination();
-        $truncated = ($bookingCount + $leaseCount) > $maxRows;
-
         // TCK-2721 (d1) — chaque source est triée EN SQL sur la clé même du tri PHP avant d'être
         // coupée : sans cet ordre, la coupe gardait des lignes arbitraires (un export borné à deux
         // lignes rendait les deux plus ANCIENNES encaissements d'un tri `-date`), et la fusion
@@ -195,23 +315,7 @@ class PaymentHistory
         $this->orderForCut($bookingQuery, 'booking_payments', $sortField, $sortDesc, $today);
         $this->orderForCut($leaseQuery, 'lease_payments', $sortField, $sortDesc, $today);
 
-        $bookingRows = $bookingQuery->limit($maxRows)->get()
-            ->map(fn (BookingPayment $p) => $this->bookingRow($p) + ($extended ? $this->bookingExtras($p, $includes) : []));
-        $leasePayments = $leaseQuery->limit($maxRows)->get();
-        $leaseRows = $leasePayments
-            ->map(fn (LeasePayment $p) => $this->leaseRow($p) + ($extended ? $this->leaseExtras($p, $includes, $today) : []));
-
-        $merged = $bookingRows->concat($leaseRows)->values();
-        $merged = $this->applySort($merged, $sort);
-
-        if ($merged->count() > $maxRows) {
-            $merged = $merged->take($maxRows)->values();
-            $truncated = true;
-        }
-
-        // TCK-2866 — `count` : les lignes de la sélection AVANT le plafond, que `GET export/payment_history/count`
-        // annonce avant l'export (même sélection, même cloisonnement).
-        return ['rows' => $merged, 'truncated' => $truncated, 'lease_payments' => $leasePayments, 'count' => $bookingCount + $leaseCount];
+        return [$bookingQuery, $leaseQuery, $extended, $today];
     }
 
     /**
@@ -347,9 +451,7 @@ class PaymentHistory
         $sens = $desc ? 'DESC NULLS LAST' : 'ASC NULLS FIRST';
 
         match ($field) {
-            'date' => $query->orderByRaw($table === 'lease_payments'
-                ? "COALESCE(lease_payments.paid_at, lease_payments.period_start::timestamp, lease_payments.created_at) {$sens}"
-                : "COALESCE(booking_payments.paid_at, booking_payments.created_at) {$sens}"),
+            'date' => $query->orderByRaw(self::dateSql($table)." {$sens}"),
             'amount', 'created_at' => $query->orderByRaw("{$table}.{$field} {$sens}"),
             'remaining_amount' => $query->orderByRaw(self::remainingAmountSql($table)." {$sens}"),
             // Une ligne d'acompte n'a jamais de retard : seul l'`id` la range.
@@ -373,15 +475,30 @@ class PaymentHistory
      */
     public static function remainingAmountSql(string $table): string
     {
+        $verse = self::paidAmountSql($table);
+
+        return "ROUND(GREATEST(0, COALESCE({$table}.amount, 0) - ({$verse})), 2)";
+    }
+
+    /** L'accesseur `paid_amount` de `HasPaymentAttributes`, branche pour branche. */
+    private static function paidAmountSql(string $table): string
+    {
         $paye = PaymentStatus::Paid->value;
         $rembourse = PaymentStatus::Refunded->value;
         $meta = CollectedPayments::paidAmountMetaSql($table);
         $rendu = "COALESCE({$table}.refund_amount, 0)";
-        $verse = "CASE WHEN {$table}.status = '{$paye}' THEN GREATEST(0, (CASE WHEN {$meta} > 0 THEN {$meta} ELSE COALESCE({$table}.amount, 0) END) - {$rendu})"
+
+        return "CASE WHEN {$table}.status = '{$paye}' THEN GREATEST(0, (CASE WHEN {$meta} > 0 THEN {$meta} ELSE COALESCE({$table}.amount, 0) END) - {$rendu})"
             ." WHEN {$table}.status = '{$rembourse}' THEN GREATEST(0, COALESCE({$table}.amount, 0) - {$rendu})"
             ." ELSE GREATEST(0, {$meta}) END";
+    }
 
-        return "ROUND(GREATEST(0, COALESCE({$table}.amount, 0) - ({$verse})), 2)";
+    /** La date de tri d'une ligne : la clé `date` de {@see self::bookingRow()} et {@see self::leaseRow()}. */
+    private static function dateSql(string $table): string
+    {
+        return $table === 'lease_payments'
+            ? 'COALESCE(lease_payments.paid_at, lease_payments.period_start::timestamp, lease_payments.created_at)'
+            : 'COALESCE(booking_payments.paid_at, booking_payments.created_at)';
     }
 
     /**

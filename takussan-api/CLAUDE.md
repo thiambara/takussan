@@ -602,8 +602,8 @@ une base hors des trois, et **une quatrième classe de base**.
   fichier d'`app/` que les migrations chargent. Il **reste** entre deux exécutions, c'est voulu ; le supprimer ne casse rien.
 - **`XDEBUG_MODE=off` devant `php artisan test`** : Xdebug chargé double le temps PHP, même sans débogueur.
   `bin/impacted-tests.php` le pose ; `./vendor/bin/pint --parallel` en a besoin aussi.
-- **Les requêtes préparées côté serveur sont coupées sous test** (`Tests\TestCase`) : chacune ne sert qu'une fois,
-  et c'était un aller-retour de plus. **Les routes sont en cache** (`WithCachedRoutes`).
+- **Les requêtes préparées côté serveur et le JIT de PostgreSQL sont coupés** (`config/database.php`, partout depuis
+  ADR-0177) : un aller-retour par requête au lieu de trois. **Les routes sont en cache** (`WithCachedRoutes`).
 - ⚠ **`WithCachedConfig` est écarté, mesuré** : il gagne 3 ms par test et rend muets les tests qui changent
   l'environnement avant de démarrer l'application (`ProductionOriginAppEnvTest`, `OtpPreviewTest`).
 - **Une part de la CI se rejoue en local** : `php bin/shard-tests.php 2/6`, puis

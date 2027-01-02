@@ -135,4 +135,22 @@ class TokenLifetimeTest extends TestCase
 
         $this->me($token)->assertOk();
     }
+
+    /** TCK-4104 — l'activité s'écrit à la minute près : un appel de plus dans la même minute n'écrit rien. */
+    public function test_la_derniere_activite_s_ecrit_a_la_minute_pres(): void
+    {
+        $this->freezeSecond();
+        $user = User::factory()->create(['email' => 'client@example.com', 'password' => 'password123']);
+        $token = $this->seConnecter('client@example.com');
+        $this->me($token)->assertOk();
+        $premiere = now();
+
+        $this->travel(59)->seconds();
+        $this->me($token)->assertOk();
+        $this->assertEquals($premiere, $user->tokens()->sole()->last_used_at);
+
+        $this->travel(1)->seconds();
+        $this->me($token)->assertOk();
+        $this->assertEquals(now(), $user->tokens()->sole()->last_used_at);
+    }
 }

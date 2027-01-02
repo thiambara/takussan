@@ -49,23 +49,23 @@ class PaymentController extends Controller
     {
         // TCK-2721 — la sélection vit dans `PaymentHistory`, que l'export du registre lit aussi.
         $includes = $this->history->requestedIncludes($request);
-        $selection = $this->history->select(
+        $perPage = min(max((int) $request->input('per_page', 20), 1), 100);
+        $page = max((int) $request->input('page', 1), 1);
+        $selection = $this->history->page(
             $request->user(),
             (array) $request->input('filter', []),
             $includes,
             PaymentHistory::sort($request->input('sort', '-date')),
             PaymentHistory::HARD_LIMIT,
+            $page,
+            $perPage,
         );
-        $merged = $selection['rows'];
+        $merged = $selection['selection'];
         $truncated = $selection['truncated'];
         $leasePayments = $selection['lease_payments'];
-
-        // Pagination
-        $perPage = min(max((int) $request->input('per_page', 20), 1), 100);
-        $page = max((int) $request->input('page', 1), 1);
-
         $total = $merged->count();
-        $items = $merged->slice(($page - 1) * $perPage, $perPage)->values();
+        $items = $selection['rows'];
+
         // TCK-2658 — la dernière relance et leur compte, pour la seule page rendue (une requête).
         if (in_array('reminders', $includes, true)) {
             $items = $this->history->withReminders($request->user(), $items, $leasePayments);

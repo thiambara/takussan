@@ -12,12 +12,15 @@ use App\Models\Enums\CollaborationStatus;
 use App\Models\Enums\OwnerProfileStatus;
 use App\Models\Enums\PlatformAbility;
 use App\Models\Enums\PlatformProfileLevel;
+use App\Models\Profiles\AgencyAdminProfile;
+use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\Profiles\PlatformProfile;
 use App\Models\Profiles\ServiceProviderAgencyCollaboration;
 use App\Models\Profiles\ServiceProviderProfile;
 use App\Models\RoleDelegation;
 use App\Models\User;
+use App\Support\MemoDeLecture;
 use App\Support\Plateforme\ConsoleCourante;
 use Closure;
 use Illuminate\Support\Collection;
@@ -74,6 +77,13 @@ class MembershipCapabilityResolver
      * @var array{users: array<int, true>, agencies: array<int, true>, staff: array<string, true>, agent: array<string, true>, owner: array<string, true>, blocked_owner: array<string, true>|null, owner_any: array<string, true>|null, roles: array<string, list<int>>, collaborations: array<string, list<int>>|null, delegations: array<string, \Illuminate\Database\Eloquent\Collection<int, RoleDelegation>>|null, system_roles: array<int, array<string, int>>|null, platform: array<int, PlatformProfileLevel>|null}|null
      */
     private static ?array $amorce = null;
+
+    /** TCK-4104 — la relation de `User` qui porte chaque profil d'agence ({@see User::activeProfileRowsRead()}). */
+    private const RELATIONS = [
+        OwnerProfile::class => 'ownerProfiles',
+        AgentProfile::class => 'agentProfiles',
+        AgencyAdminProfile::class => 'agencyAdminProfiles',
+    ];
 
     public function __construct(
         private readonly AgencyRoleCapabilityCache $cache,
@@ -385,12 +395,14 @@ class MembershipCapabilityResolver
                 ->all())[$couple] ?? new \Illuminate\Database\Eloquent\Collection;
         }
 
-        return RoleDelegation::query()
+        // TCK-4104 — des LIGNES, pas un verdict, et pour la seule durée d'une lecture ({@see MemoDeLecture}) : la requête
+        // suivante les relit, l'horloge garde donc sa prise sur `ends_at`.
+        return MemoDeLecture::retenir("delegations:{$user->id}:{$agency->id}", fn () => RoleDelegation::query()
             ->with('delegator')
             ->where('user_id', $user->id)
             ->where('agency_id', (int) $agency->id)
             ->enVigueur()
-            ->get();
+            ->get());
     }
 
     /**
@@ -411,7 +423,7 @@ class MembershipCapabilityResolver
             return self::paresseuse('system_roles', fn (array $amorce): array => self::systemRoleIdsOf(array_keys($amorce['agencies'])))[$agencyId] ?? [];
         }
 
-        return self::systemRoleIdsOf([$agencyId])[$agencyId] ?? [];
+        return MemoDeLecture::retenir("roles_systeme:{$agencyId}", fn (): array => self::systemRoleIdsOf([$agencyId])[$agencyId] ?? []);
     }
 
     /**
@@ -509,13 +521,13 @@ class MembershipCapabilityResolver
                 ->groupBy(fn ($row): string => $row->prestataire_user_id.':'.$row->agency_id)
                 ->map(fn ($groupe): array => $groupe->pluck('agency_role_id')->map(fn ($id): int => (int) $id)->all())
                 ->all())[$couple] ?? [])
-            : ServiceProviderAgencyCollaboration::query()
+            : MemoDeLecture::retenir("collaborations:{$user->id}:{$agencyId}", fn () => ServiceProviderAgencyCollaboration::query()
                 ->where('agency_id', $agencyId)
             // TCK-592 (B13) — seule une collaboration ACTIVE porte un rôle qui agit.
                 ->where('status', CollaborationStatus::Active->value)
                 ->whereNotNull('agency_role_id')
                 ->whereHas('serviceProviderProfile', fn ($query) => $query->where('user_id', $user->id))
-                ->pluck('agency_role_id');
+                ->pluck('agency_role_id'));
 
         foreach ($roleIds as $roleId) {
             if ($this->cache->allows((int) $roleId, $capability)) {
@@ -564,13 +576,19 @@ class MembershipCapabilityResolver
             return $amorce;
         }
 
+        return MemoDeLecture::retenir("personnel:{$user->id}:{$agencyId}", fn (): bool => $this->lirePersonnel($user, $agencyId));
+    }
+
+    private function lirePersonnel(User $user, int $agencyId): bool
+    {
         foreach ([AgencyRoleBaseType::Agent, AgencyRoleBaseType::AgencyAdmin] as $type) {
             $class = $type->profileClass();
-            if ($class !== null && $class::query()
-                ->where('user_id', $user->id)
-                ->where('agency_id', $agencyId)
-                ->active()
-                ->exists()) {
+            if ($class !== null && ($user->activeProfileRowsRead(self::RELATIONS[$class])?->contains(fn ($p): bool => (int) $p->agency_id === $agencyId)
+                ?? $class::query()
+                    ->where('user_id', $user->id)
+                    ->where('agency_id', $agencyId)
+                    ->active()
+                    ->exists())) {
                 return true;
             }
         }
@@ -755,11 +773,18 @@ class MembershipCapabilityResolver
      */
     public function staffAgencyIds(User $user): array
     {
+        return MemoDeLecture::retenir("agences_du_personnel:{$user->id}", fn (): array => $this->lireLesAgencesDuPersonnel($user));
+    }
+
+    /** @return list<int> */
+    private function lireLesAgencesDuPersonnel(User $user): array
+    {
         $ids = collect();
         foreach ([AgencyRoleBaseType::Agent, AgencyRoleBaseType::AgencyAdmin] as $type) {
             $class = $type->profileClass();
             if ($class !== null) {
-                $ids = $ids->merge($class::query()->where('user_id', $user->id)->active()->pluck('agency_id'));
+                $ids = $ids->merge($user->activeProfileRowsRead(self::RELATIONS[$class])?->pluck('agency_id')
+                    ?? $class::query()->where('user_id', $user->id)->active()->pluck('agency_id'));
             }
         }
         $ids = $ids->merge(RoleDelegation::query()
@@ -782,7 +807,7 @@ class MembershipCapabilityResolver
         // (`active()`) : la liste des documents juge la règle d'auteur à chaque ligne.
         return $this->isStaffAt($user, $agencyId)
             || (self::amorce('owner', (int) $user->id, $agencyId)
-                ?? OwnerProfile::query()->where('user_id', $user->id)->where('agency_id', $agencyId)->active()->exists());
+                ?? $user->isOwnerAt($agencyId));
     }
 
     /**
@@ -792,9 +817,10 @@ class MembershipCapabilityResolver
      */
     public function memberAgencyIds(User $user): array
     {
-        return collect($this->staffAgencyIds($user))
-            ->merge(OwnerProfile::query()->where('user_id', $user->id)->active()->pluck('agency_id'))
-            ->filter()->map(fn ($id) => (int) $id)->unique()->values()->all();
+        return MemoDeLecture::retenir("agences_du_membre:{$user->id}", fn (): array => collect($this->staffAgencyIds($user))
+            ->merge($user->activeProfileRowsRead('ownerProfiles')?->pluck('agency_id')
+                ?? OwnerProfile::query()->where('user_id', $user->id)->active()->pluck('agency_id'))
+            ->filter()->map(fn ($id) => (int) $id)->unique()->values()->all());
     }
 
     /**
@@ -839,6 +865,12 @@ class MembershipCapabilityResolver
      */
     private function agencesDuPersonnelTenues(User $user): Collection
     {
+        return MemoDeLecture::retenir("personnel_tenu:{$user->id}", fn (): Collection => $this->lireLesAgencesTenues($user));
+    }
+
+    /** @return Collection<int, int> */
+    private function lireLesAgencesTenues(User $user): Collection
+    {
         $tenues = collect();
         foreach ([AgencyRoleBaseType::Agent, AgencyRoleBaseType::AgencyAdmin] as $type) {
             $class = $type->profileClass();
@@ -873,12 +905,14 @@ class MembershipCapabilityResolver
         $couple = self::couvert((int) $user->id, $agencyId);
         $roleIds = $couple !== null
             ? (self::$amorce['roles'][$couple.':'.$type->value] ?? [])
-            : $class::query()
-                ->where('user_id', $user->id)
-                ->where('agency_id', $agencyId)
-                ->active()
-                ->whereNotNull('agency_role_id')
-                ->pluck('agency_role_id');
+            : MemoDeLecture::retenir("roles:{$type->value}:{$user->id}:{$agencyId}", fn () => $user->activeProfileRowsRead(self::RELATIONS[$class])
+                ?->filter(fn ($p): bool => (int) $p->agency_id === $agencyId && $p->agency_role_id !== null)->pluck('agency_role_id')
+                ?? $class::query()
+                    ->where('user_id', $user->id)
+                    ->where('agency_id', $agencyId)
+                    ->active()
+                    ->whereNotNull('agency_role_id')
+                    ->pluck('agency_role_id'));
 
         foreach ($roleIds as $roleId) {
             if ($this->cache->allows((int) $roleId, $capability)) {

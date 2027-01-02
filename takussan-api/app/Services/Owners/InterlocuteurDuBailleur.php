@@ -35,7 +35,7 @@ class InterlocuteurDuBailleur
         if ($profil->agency_id === null) {
             return null;
         }
-        $agence = Agency::query()->find((int) $profil->agency_id);
+        $agence = Agency::lue((int) $profil->agency_id);
         $numeroDeLAgence = is_string($agence?->phone) && $agence->phone !== '' ? $agence->phone : null;
 
         // TCK-2909 — le référent du mandat (`owner_profiles.referent_agent_id`), quand l'agence en a

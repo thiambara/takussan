@@ -218,6 +218,8 @@ class PaymentSupervisionService
     public function totalsByWindow(CarbonInterface $now): array
     {
         $totals = [];
+        // Un trop-payé reste dû quelle que soit la fenêtre : compté une fois (TCK-4104).
+        $duplicates = $this->duplicateRefundsQueue();
         foreach (self::SUMMARY_WINDOWS as $days) {
             $from = $now->copy()->subDays($days);
             $unmatched = $this->unmatchedWebhooks($from)->toBase()->selectRaw('COUNT(*) AS n, MAX(created_at) AS latest_at')->first();
@@ -225,7 +227,7 @@ class PaymentSupervisionService
                 'late' => $this->metric($this->lateLeasePayments($from, $now)),
                 'failed' => $this->metric($this->failedLeasePayments($from, $now)->unionAll($this->failedBookingPayments($from, $now))),
                 'refund_due' => $this->metric($this->dueDepositRefunds($from, $now)),
-                'duplicate_refund' => $this->duplicateRefundsQueue(),
+                'duplicate_refund' => $duplicates,
                 'unmatched' => [
                     'count' => (int) ($unmatched->n ?? 0),
                     'latest_at' => $unmatched->latest_at !== null ? BaseResource::instantOnWire(CarbonImmutable::parse($unmatched->latest_at)) : null,
@@ -308,6 +310,8 @@ class PaymentSupervisionService
         $failedAt = "NULLIF(lp.metadata->'gateway'->>'last_failed_at', '')::timestamptz";
 
         return $this->leaseBase(self::STATUS_FAILED, $failedAt)
+            // TCK-4104 — dit au planificateur ce que le BETWEEN implique déjà : l'index partiel des échecs.
+            ->whereRaw("lp.metadata->'gateway'->>'last_failed_at' IS NOT NULL")
             ->whereNotIn('lp.status', ['paid', 'refunded'])
             ->whereRaw("{$failedAt} BETWEEN ? AND ?", [$from, $to]);
     }
@@ -333,6 +337,7 @@ class PaymentSupervisionService
         $failedAt = "NULLIF(bp.metadata->'gateway'->>'last_failed_at', '')::timestamptz";
 
         return $this->bookingBase(self::STATUS_FAILED, $failedAt)
+            ->whereRaw("bp.metadata->'gateway'->>'last_failed_at' IS NOT NULL")
             ->whereRaw("{$failedAt} BETWEEN ? AND ?", [$from, $to])
             ->whereNotExists(fn (Builder $q) => $q->from('booking_payments as regle')
                 ->whereColumn('regle.booking_id', 'bp.booking_id')
@@ -346,6 +351,8 @@ class PaymentSupervisionService
     private function duplicateRefunds(): Builder
     {
         $avecReste = fn (Builder $base, string $alias): Builder => $base
+            // TCK-4104 — sans doublon noté, rien à déplier : l'index partiel des trop-payés.
+            ->whereRaw("{$alias}.metadata->'gateway_duplicate_payment' IS NOT NULL")
             ->joinLateral(DB::query()
                 ->fromRaw("jsonb_array_elements(CASE WHEN jsonb_typeof({$alias}.metadata->'gateway_duplicate_payment') = 'array' THEN {$alias}.metadata->'gateway_duplicate_payment' ELSE '[]'::jsonb END) AS e(v)")
                 ->whereRaw("e.v->>'by_platform' = 'true' AND e.v->>'refunded_at' IS NULL")

@@ -58,7 +58,6 @@ class BalayagesPlanifiesIsolesTest extends TestCase
             'Services\Directory\ResponseTimes::parAgent',
             'Services\Invoice\OverdueReminderService::agenciesWithRemindableInvoices',
             'Services\Market\IndiceDesPrix::figer',
-            'Services\Membership\MembershipCapabilityResolver::isStaffAt',
             'Services\Notifications\Sms\Dlr\DlrReportApplier::apply',
             'Services\Payments\PaymentGatewayService::availableProviders',
             'Services\Payout\PayoutApprovers::holders',
@@ -101,7 +100,7 @@ class BalayagesPlanifiesIsolesTest extends TestCase
     ];
 
     /** Le nombre d'exceptions. Il baisse, il ne monte pas. */
-    private const PLAFOND = 62;
+    private const PLAFOND = 61;
 
     public function test_toute_boucle_de_tache_planifiee_passe_par_le_parcours_commun(): void
     {

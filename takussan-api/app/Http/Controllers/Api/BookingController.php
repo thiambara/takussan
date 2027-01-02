@@ -8,6 +8,7 @@ use App\Http\Requests\Api\CancelBookingRequest;
 use App\Http\Requests\Api\RejectBookingRequest;
 use App\Http\Requests\Api\StoreBookingRequest;
 use App\Http\Resources\BookingResource;
+use App\Http\Resources\CustomerResource;
 use App\Models\Booking;
 use App\Models\Enums\BookingKind;
 use App\Models\Enums\BookingPaymentType;
@@ -63,6 +64,9 @@ class BookingController extends Controller
         app(BookingDossierService::class)->prime($request, $paginator->getCollection());
         // TCK-2893 — garants et revenus de la page, au seul personnel.
         BookingGuarantorFacts::prime($request, $paginator->getCollection());
+
+        // TCK-4104 — la fiche « jugeable » des clients de la page, en une requête : chaque ligne relisait la sienne.
+        CustomerResource::primeFiches($request, $paginator->getCollection()->pluck('customer')->filter());
 
         // P257.12 (TCK-3135, ADR-0139 § 5) — une liste ne porte les gestes que demandés, jugés pour toute la page.
         $gestes = in_array('abilities', array_map('trim', explode(',', ParametreUnique::chaine($request, 'include') ?? '')), true)

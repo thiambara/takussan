@@ -122,15 +122,13 @@ class ThresholdAlertRecipientsVisibilityTest extends ApiTestCase
      * l'admin ne paient une requête de plus.
      *
      * TCK-2739 (AC3) — la lecture amorce le résolveur ({@see MembershipCapabilityResolver::primed()})
-     * pour le lecteur et les admins de l'agence : l'écart agent − admin passe de 5 requêtes à UNE
-     * (mesuré : 31 contre 30 ; 43 contre 38 avant). Il est nommé, et il ne vient pas de la lecture :
+     * pour le lecteur et les admins de l'agence. L'écart agent − admin est de deux requêtes, et il est
+     * nommé : les collaborations de prestataire et les délégations de l'amorce, sortes paresseuses qu'un
+     * jugement REFUSÉ seul parcourt (l'agent ne lit pas les rapports) ; l'admin, accordé par son rôle, n'y
+     * descend jamais.
      *
-     * - +2 pour l'agent : les collaborations de prestataire et les délégations de l'amorce, sortes
-     *   paresseuses qu'un jugement REFUSÉ seul parcourt (l'agent ne lit pas les rapports) ; l'admin,
-     *   accordé par son rôle, n'y descend jamais ;
-     * - +1 pour l'admin : `staffAgencyId()` → `isStaffAt()`, hors amorce, qui borne la liste à l'agence
-     *   du lecteur (`ThresholdAlertController::index`, tracé par pile d'appels) — il essaie le profil
-     *   d'agent avant celui d'admin, et l'agent s'arrête au premier.
+     * TCK-4104 — la requête de plus que payait l'admin (`isStaffAt()`, qui essayait le profil d'agent avant
+     * le sien) a disparu : ses profils, déjà lus par la requête HTTP, répondent.
      */
     public function test_le_jugement_ne_coute_pas_une_requete_par_ligne(): void
     {
@@ -159,6 +157,6 @@ class ThresholdAlertRecipientsVisibilityTest extends ApiTestCase
         $this->assertSame($agentUne, $agentVingt, "agent : 1 alerte {$agentUne}, 20 alertes {$agentVingt}");
         $this->assertSame($adminUne, $adminVingt, "admin : 1 alerte {$adminUne}, 20 alertes {$adminVingt}");
         $this->assertSame($agentUne - $adminUne, $agentVingt - $adminVingt, 'l\'écart agent − admin ne dépend pas de la page');
-        $this->assertSame(1, $agentVingt - $adminVingt, "agent {$agentVingt}, admin {$adminVingt} : l'écart nommé ci-dessus");
+        $this->assertSame(2, $agentVingt - $adminVingt, "agent {$agentVingt}, admin {$adminVingt} : l'écart nommé ci-dessus");
     }
 }

@@ -156,7 +156,7 @@ final class OwnerStatementService
     {
         [$start, $end] = self::period($period);
 
-        return array_map(fn (array $f): array => [...$f['totals'], ...$f['others']], $this->figures($agency, $landlordIds, $start, $end));
+        return array_map(fn (array $f): array => [...$f['totals'], ...$f['others']], $this->figures($agency, $landlordIds, $start, $end, avecLignes: false));
     }
 
     /**
@@ -185,7 +185,7 @@ final class OwnerStatementService
             'remaining_to_pay' => (float) $f['totals']['remaining_to_pay'],
             'as_of' => $today,
             ...AmountsByCurrency::only($f['others'], ['remaining_to_pay']),
-        ], $this->figures($agency, $landlordIds, $start, $end));
+        ], $this->figures($agency, $landlordIds, $start, $end, avecLignes: false));
     }
 
     /**
@@ -210,6 +210,36 @@ final class OwnerStatementService
             || collect($balance['other_currencies'] ?? [])->contains(fn (array $other): bool => $other['remaining_to_pay'] > 0));
     }
 
+    /** TCK-4104 — ce que les totaux lisent d'un loyer encaissé ou d'une pénalité, et rien d'autre. */
+    private const COLONNES_DES_TOTAUX = [
+        'lease_payments.id', 'lease_payments.lease_id', 'lease_payments.currency', 'lease_payments.amount',
+        'lease_payments.refund_amount', 'lease_payments.agency_commission_rate_at_payment',
+        'lease_payments.late_fee_amount', 'lease_payments.late_fee_refund_amount', 'lease_payments.late_fee_payout_id',
+        'lease_payments.late_fee_payout_commission_rate', 'lease_payments.late_fee_commission_rate_at_payment',
+    ];
+
+    /**
+     * Les pièces de loyer du relevé. TCK-4104 — pour les seuls totaux, des lignes NUES (colonnes utiles, bail attaché) : le
+     * carnet lit tous les loyers de l'agence depuis l'origine, et un modèle Eloquent par loyer coûtait dix fois la requête.
+     * Le calcul qui les lit est le même ({@see PayoutCalculator::computeByCurrency()}).
+     *
+     * @param  Builder<LeasePayment>  $query
+     * @return Collection<int, LeasePayment|object>
+     */
+    private function pieces(Builder $query, bool $avecLignes): Collection
+    {
+        if ($avecLignes) {
+            return $query->get();
+        }
+
+        $pieces = $query->select(self::COLONNES_DES_TOTAUX)->toBase()->get();
+        // Comme la relation `lease` : un bail supprimé ne s'y charge pas.
+        $baux = Lease::query()->whereIntegerInRaw('id', $pieces->pluck('lease_id')->unique()->values()->all())
+            ->get(explode(',', substr(PayoutCalculator::BAIL, strlen('lease:'))))->keyBy('id');
+
+        return $pieces->each(fn (object $piece) => $piece->lease = $baux->get($piece->lease_id));
+    }
+
     /**
      * Le cœur du relevé, pour un bailleur ou plusieurs : les pièces de la période, les reversements
      * qui les portent et ceux versés dans la période, les frais, la reprise, puis le calcul de
@@ -217,9 +247,11 @@ final class OwnerStatementService
      * reversements, exactement comme s'il était seul.
      *
      * @param  list<int>  $landlordIds
+     * @param  bool  $avecLignes  TCK-4104 — `false` : les seuls totaux, sans les lignes du relevé ni leurs dates (le carnet lit
+     *                            tous les loyers de l'agence depuis l'origine, pour des soldes)
      * @return array<int, array{computation: array<string, mixed>, carrying: Collection<int, Payout>, paid: Collection<int, Payout>, totals: array<string, float>, others: array{other_currencies?: list<array<string, string|float>>}}>
      */
-    private function figures(Agency $agency, array $landlordIds, CarbonImmutable $start, CarbonImmutable $end): array
+    private function figures(Agency $agency, array $landlordIds, CarbonImmutable $start, CarbonImmutable $end, bool $avecLignes = true): array
     {
         $ids = array_values(array_unique(array_map('intval', $landlordIds)));
         if ($ids === []) {
@@ -229,7 +261,7 @@ final class OwnerStatementService
 
         // TCK-2151 (P177.01) — une pièce d'un reversement versé se lit par sa copie, quel que soit son
         // statut du jour : le mois versé ne change plus quand elle est remboursée ensuite.
-        $leasePayments = $this->calculator->leasePayments($agencyId, $ids, $start, $end, false, true)->get();
+        $leasePayments = $this->pieces($this->calculator->leasePayments($agencyId, $ids, $start, $end, false, true), $avecLignes);
         $bookingPayments = $this->calculator->bookingPayments($agencyId, $ids, $start, $end, false, true)->get();
         // Le bailleur d'un acompte est le titulaire du bien de sa réservation (la jointure du calcul).
         $bookingLandlords = Property::withTrashed()
@@ -238,7 +270,7 @@ final class OwnerStatementService
         $bookingPayments = $bookingPayments->groupBy(fn (BookingPayment $p) => (int) ($bookingLandlords[$p->booking?->property_id] ?? 0));
 
         // P206.01 — la pénalité réglée dans la période, reversée ou non, comme les pièces.
-        $lateFees = $this->calculator->lateFees($agencyId, $ids, $start, $end, false)->get();
+        $lateFees = $this->pieces($this->calculator->lateFees($agencyId, $ids, $start, $end, false), $avecLignes);
         // P355.01, P355.04 — l'indemnité de départ et la part retenue sur la caution, réglées dans la période.
         $invoices = $this->calculator->leaseInvoices($agencyId, $ids, $start, $end, false)->get();
         // Le bailleur d'une pièce de loyer est celui de son bail — lu avec les baux supprimés, que la
@@ -246,26 +278,25 @@ final class OwnerStatementService
         $leaseLandlords = Lease::withTrashed()
             ->whereIn('id', $leasePayments->concat($lateFees)->pluck('lease_id')->concat($invoices->pluck('invoiceable_id'))->unique()->values())
             ->pluck('landlord_id', 'id');
-        $leasePayments = $leasePayments->groupBy(fn (LeasePayment $p) => (int) ($leaseLandlords[$p->lease_id] ?? 0));
-        $lateFees = $lateFees->groupBy(fn (LeasePayment $p) => (int) ($leaseLandlords[$p->lease_id] ?? 0));
+        $leasePayments = $leasePayments->groupBy(fn (object $p) => (int) ($leaseLandlords[$p->lease_id] ?? 0));
+        $lateFees = $lateFees->groupBy(fn (object $p) => (int) ($leaseLandlords[$p->lease_id] ?? 0));
 
         $invoices = $invoices->groupBy(fn (Invoice $i) => (int) ($leaseLandlords[$i->invoiceable_id] ?? 0));
 
-        $carrying = $this->payoutsCarrying($agencyId, $ids, $leasePayments, $bookingPayments, $lateFees, $invoices);
+        [$carrying, $pivots] = $this->payoutsCarrying($agencyId, $ids, $leasePayments, $bookingPayments, $lateFees, $invoices, $avecLignes);
         // P177.03 (TCK-2041) — le versé et les frais vont au mois de `processed_at`, comme le « net
         // reversé » du tableau de bord ({@see PortfolioMetrics::netPaidOutByMonth()}) : un reversement
         // qui porte des pièces de plusieurs mois n'est compté, frais compris, que dans le mois où il
         // a été versé, et la somme des mois rejoint l'année. Brut et commission restent ventilés par
         // pièce de la période. Les frais d'un reversement pas encore versé n'entrent dans aucun mois.
-        $paid = $this->payoutsPaidIn($agencyId, $ids, $start, $end)->groupBy(fn (Payout $p) => (int) $p->landlord_id);
+        $paid = $this->payoutsPaidIn($agencyId, $ids, $start, $end, $avecLignes)->groupBy(fn (object $p) => (int) $p->landlord_id);
         $bills = ServiceProviderBill::query()
-            ->whereIn('imputed_payout_id', $paid->flatten()->pluck('id')->all())
+            ->whereIntegerInRaw('imputed_payout_id', $paid->flatten()->pluck('id')->all())
             // TCK-3982 — hors factures d'un bien gardé, que {@see PiecesGardees::partSql()} retranche du versé.
             ->where(fn (Builder $q) => PiecesGardees::horsFacturesGardees($q))
             ->orderBy('id')
             ->get()
             ->groupBy(fn (ServiceProviderBill $b) => (int) $b->imputed_payout_id);
-        $pivots = $this->pivotsOf($carrying->flatten());
 
         // TCK-2151 (P205.01, P205.03 ; ADR-0039, amendement du 2026-10-24, point 4) — la reprise est
         // la seule ligne négative d'un remboursement, au mois du remboursement : elle diminue le net
@@ -282,7 +313,7 @@ final class OwnerStatementService
             $ownPaid = $paid->get($id, collect());
             $ownLateFees = $lateFees->get($id, collect());
             $ownInvoices = $invoices->get($id, collect());
-            $ownBills = $ownPaid->flatMap(fn (Payout $p) => $bills->get((int) $p->id, collect()))->sortBy('id')->values();
+            $ownBills = $ownPaid->flatMap(fn (object $p) => $bills->get((int) $p->id, collect()))->sortBy('id')->values();
             $ownClawbacks = $clawbacks->get($id, collect());
 
             $computations = $this->calculator->computeByCurrency(
@@ -294,6 +325,7 @@ final class OwnerStatementService
                 $ownLateFees,
                 $this->retainedAmounts($pivots, $ownCarrying, $ownInvoices),
                 $ownInvoices,
+                $avecLignes,
             );
 
             $own = PayoutCalculator::agencyCurrency($agency)->value;
@@ -324,8 +356,8 @@ final class OwnerStatementService
                 ->map(fn (Collection $rows): float => round((float) $rows->sum(fn (object $c) => (float) $c->amount), 2));
             $clawedBack = $ownClawbacks->groupBy(fn (object $c): string => PayoutCalculator::currencyCodeOf($c->currency, $agency))
                 ->map(fn (Collection $rows): float => round((float) $rows->sum(fn (object $c) => (float) $c->amount), 2));
-            $paidOut = $ownPaid->groupBy(fn (Payout $p): string => PayoutCalculator::currencyCodeOf($p->currency, $agency))
-                ->map(fn (Collection $rows): float => (float) $rows->sum(fn (Payout $p) => (float) $p->net_amount + (float) ($p->clawback_amount ?? 0) - (float) $p->getAttribute('part_gardee')));
+            $paidOut = $ownPaid->groupBy(fn (object $p): string => PayoutCalculator::currencyCodeOf($p->currency, $agency))
+                ->map(fn (Collection $rows): float => (float) $rows->sum(fn (object $p) => (float) $p->net_amount + (float) ($p->clawback_amount ?? 0) - (float) $p->part_gardee));
             $byCurrency = [];
             foreach (array_unique([...array_keys($computations), ...$clawedBack->keys(), ...$credited->keys(), ...$paidOut->keys()]) as $code) {
                 $gathered = $computations[$code]['totals'] ?? ['gross' => 0.0, 'commission' => 0.0, 'fees' => 0.0, 'net' => 0.0];
@@ -613,9 +645,9 @@ final class OwnerStatementService
      * @param  Collection<int, Collection<int, BookingPayment>>  $bookingPayments
      * @param  Collection<int, Collection<int, LeasePayment>>  $lateFees  P206.01 — une pénalité reversée porte son reversement
      * @param  Collection<int, Collection<int, Invoice>>  $invoices  P355.01 — une facture reversée aussi
-     * @return Collection<int, Collection<int, Payout>>
+     * @return array{Collection<int, Collection<int, Payout>>, array{lease_payments: Collection<int, list<object>>, booking_payments: Collection<int, list<object>>}} les reversements par bailleur, et leurs lignes de pivot ({@see self::pivotsOf()})
      */
-    private function payoutsCarrying(int $agencyId, array $ids, Collection $leasePayments, Collection $bookingPayments, Collection $lateFees, Collection $invoices): Collection
+    private function payoutsCarrying(int $agencyId, array $ids, Collection $leasePayments, Collection $bookingPayments, Collection $lateFees, Collection $invoices, bool $avecLignes = true): array
     {
         $leaseIds = $leasePayments->flatten()->pluck('id')->all();
         $bookingIds = $bookingPayments->flatten()->pluck('id')->all();
@@ -633,26 +665,30 @@ final class OwnerStatementService
                     ->orWhereIn('id', $lateFeePayoutIds ?: [0]);
             })
             ->orderBy('id')
+            // TCK-4104 — des lignes nues pour les seuls totaux, comme {@see self::pieces()}.
+            ->when(! $avecLignes, fn (Builder $q) => $q->select(['id', 'landlord_id', 'status'])->toBase())
             ->get();
         if ($candidates->isEmpty()) {
-            return collect();
+            return [collect(), $this->pivotsOf($candidates)];
         }
 
-        $candidateIds = $candidates->pluck('id')->all();
-        $leaseCarried = DB::table('payout_lease_payment')->whereIn('payout_id', $candidateIds)->whereIn('lease_payment_id', $leaseIds ?: [0])
-            ->get(['payout_id', 'lease_payment_id'])->groupBy('payout_id');
-        $bookingCarried = DB::table('payout_booking_payment')->whereIn('payout_id', $candidateIds)->whereIn('booking_payment_id', $bookingIds ?: [0])
-            ->get(['payout_id', 'booking_payment_id'])->groupBy('payout_id');
+        // TCK-4104 — les lignes de pivot se lisent une fois, pour dire qui porte quoi ici et les taux copiés ensuite.
+        $pivots = $this->pivotsOf($candidates);
 
+        // TCK-4104 — rangés par bailleur une fois : les filtrer tous pour chaque bailleur coûtait (bailleurs × reversements).
+        $candidatesOf = $candidates->groupBy(fn (object $p): int => (int) $p->landlord_id);
         $carrying = collect();
         foreach ($ids as $id) {
+            if (! $candidatesOf->has($id)) {
+                continue;
+            }
             $ownLease = $leasePayments->get($id, collect())->pluck('id')->flip();
             $ownBooking = $bookingPayments->get($id, collect())->pluck('id')->flip();
             $ownFeePayouts = $lateFees->get($id, collect())->pluck('late_fee_payout_id')
                 ->concat($invoices->get($id, collect())->pluck('landlord_payout_id'))->filter()->flip();
-            $own = $candidates->filter(fn (Payout $p) => (int) $p->landlord_id === $id && (
-                $leaseCarried->get($p->id, collect())->contains(fn (object $r) => $ownLease->has($r->lease_payment_id))
-                || $bookingCarried->get($p->id, collect())->contains(fn (object $r) => $ownBooking->has($r->booking_payment_id))
+            $own = $candidatesOf->get($id)->filter(fn (object $p) => (
+                self::porte($pivots['lease_payments'][$p->id] ?? [], $ownLease)
+                || self::porte($pivots['booking_payments'][$p->id] ?? [], $ownBooking)
                 || $ownFeePayouts->has($p->id)
             ))->values();
             if ($own->isNotEmpty()) {
@@ -660,7 +696,22 @@ final class OwnerStatementService
             }
         }
 
-        return $carrying;
+        return [$carrying, $pivots];
+    }
+
+    /**
+     * @param  iterable<object>  $lignes  les lignes de pivot d'un reversement
+     * @param  Collection<int, int>  $pieces  les pièces cherchées, en clés
+     */
+    private static function porte(iterable $lignes, Collection $pieces): bool
+    {
+        foreach ($lignes as $ligne) {
+            if ($pieces->has($ligne->item_id)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -670,19 +721,19 @@ final class OwnerStatementService
      * @param  list<int>  $ids
      * @return Collection<int, Payout>
      */
-    private function payoutsPaidIn(int $agencyId, array $ids, CarbonImmutable $start, CarbonImmutable $end): Collection
+    private function payoutsPaidIn(int $agencyId, array $ids, CarbonImmutable $start, CarbonImmutable $end, bool $avecLignes = true): Collection
     {
         return Payout::query()
-            ->where('agency_id', $agencyId)
-            ->whereIn('landlord_id', $ids)
-            ->where('payee_role', PayeeRole::Landlord->value)
-            ->where('status', PayoutStatus::Completed->value)
-            ->whereBetween('processed_at', [$start->startOfDay(), $end->endOfDay()])
+            ->where('payouts.agency_id', $agencyId)
+            ->whereIn('payouts.landlord_id', $ids)
+            ->where('payouts.payee_role', PayeeRole::Landlord->value)
+            ->where('payouts.status', PayoutStatus::Completed->value)
+            ->whereBetween('payouts.processed_at', [$start->startOfDay(), $end->endOfDay()])
+            ->select($avecLignes ? 'payouts.*' : ['payouts.id', 'payouts.landlord_id', 'payouts.currency', 'payouts.net_amount', 'payouts.clawback_amount'])
             // TCK-3982 — les pièces d'un bien gardé par l'agence ne sont pas au bailleur : leur part se retranche du versé.
-            ->tap(fn (Builder $q) => PiecesGardees::horsReversementsGardes($q))
-            ->select('payouts.*')
-            ->selectRaw(PiecesGardees::partSql().' AS part_gardee')
-            ->orderBy('id')
+            ->tap(fn (Builder $q) => PiecesGardees::avecLaPartGardee($q))
+            ->orderBy('payouts.id')
+            ->when(! $avecLignes, fn (Builder $q) => $q->toBase())
             ->get();
     }
 
@@ -691,20 +742,44 @@ final class OwnerStatementService
      * ses pièces (TCK-2017), en une lecture par pivot pour tous les bailleurs.
      *
      * @param  Collection<int, Payout>  $payouts
-     * @return array{lease_payments: Collection<int, object>, booking_payments: Collection<int, object>}
+     * @return array{lease_payments: Collection<int, list<object>>, booking_payments: Collection<int, list<object>>} par reversement
      */
     private function pivotsOf(Collection $payouts): array
     {
         $ids = $payouts->pluck('id')->unique()->values()->all();
         $pivots = [];
         foreach (['lease_payments' => ['payout_lease_payment', 'lease_payment_id'], 'booking_payments' => ['payout_booking_payment', 'booking_payment_id']] as $set => [$pivot, $column]) {
-            $pivots[$set] = $ids === [] ? collect() : DB::table($pivot)
-                ->whereIn('payout_id', $ids)
+            $parReversement = [];
+            $lignes = $ids === [] ? [] : DB::table($pivot)
+                ->whereIntegerInRaw('payout_id', $ids)
                 ->orderBy('payout_id')
                 ->get(['payout_id', $column.' AS item_id', 'commission_rate', 'amount']);
+            foreach ($lignes as $ligne) {
+                $parReversement[$ligne->payout_id][] = $ligne;
+            }
+            $pivots[$set] = collect($parReversement);
         }
 
         return $pivots;
+    }
+
+    /**
+     * Les lignes de pivot de ces reversements-là, dans l'ordre des reversements.
+     *
+     * @param  Collection<int, list<object>>  $pivot  par reversement
+     * @param  Collection<int, Payout>  $payouts
+     * @return Collection<int, object>
+     */
+    private static function lignesDe(Collection $pivot, Collection $payouts): Collection
+    {
+        $lignes = [];
+        foreach ($payouts->sortBy('id') as $payout) {
+            foreach ($pivot->get($payout->id, []) as $ligne) {
+                $lignes[] = $ligne;
+            }
+        }
+
+        return collect($lignes);
     }
 
     /**
@@ -716,7 +791,7 @@ final class OwnerStatementService
      * P206.01 — la pénalité reversée garde de même le taux copié sur sa ligne
      * (`late_fee_payout_commission_rate`).
      *
-     * @param  array{lease_payments: Collection<int, object>, booking_payments: Collection<int, object>}  $pivots
+     * @param  array{lease_payments: Collection<int, list<object>>, booking_payments: Collection<int, list<object>>}  $pivots
      * @param  Collection<int, Payout>  $payouts
      * @param  Collection<int, LeasePayment>  $lateFees
      * @param  Collection<int, Invoice>  $invoices
@@ -724,18 +799,17 @@ final class OwnerStatementService
      */
     private function retainedRates(array $pivots, Collection $payouts, Collection $lateFees, Collection $invoices): array
     {
-        $own = $payouts->pluck('id')->flip();
         $rates = [];
         foreach (['lease_payments', 'booking_payments'] as $set) {
-            $rates[$set] = $pivots[$set]
-                ->filter(fn (object $r) => $own->has($r->payout_id) && $r->commission_rate !== null)
+            $rates[$set] = self::lignesDe($pivots[$set], $payouts)
+                ->filter(fn (object $r) => $r->commission_rate !== null)
                 ->mapWithKeys(fn (object $r): array => [(int) $r->item_id => (float) $r->commission_rate])
                 ->all();
         }
 
         $rates['late_fees'] = $lateFees
-            ->filter(fn (LeasePayment $fee): bool => $fee->late_fee_payout_id !== null && $fee->late_fee_payout_commission_rate !== null)
-            ->mapWithKeys(fn (LeasePayment $fee): array => [(int) $fee->id => (float) $fee->late_fee_payout_commission_rate])
+            ->filter(fn (object $fee): bool => $fee->late_fee_payout_id !== null && $fee->late_fee_payout_commission_rate !== null)
+            ->mapWithKeys(fn (object $fee): array => [(int) $fee->id => (float) $fee->late_fee_payout_commission_rate])
             ->all();
         $rates['lease_invoices'] = $invoices->whereNotNull('landlord_payout_commission_rate')
             ->mapWithKeys(fn (Invoice $i): array => [(int) $i->id => (float) $i->landlord_payout_commission_rate])
@@ -748,18 +822,19 @@ final class OwnerStatementService
      * TCK-2151 (P177.01) — le montant que chaque reversement VERSÉ a pris de ses pièces, copié dans
      * le pivot à sa création (TCK-2017). Une ligne sans copie n'y figure pas, et se lit au jour.
      *
-     * @param  array{lease_payments: Collection<int, object>, booking_payments: Collection<int, object>}  $pivots
+     * @param  array{lease_payments: Collection<int, list<object>>, booking_payments: Collection<int, list<object>>}  $pivots
      * @param  Collection<int, Payout>  $payouts
      * @param  Collection<int, Invoice>  $invoices
      * @return array{lease_payments: array<int, float>, booking_payments: array<int, float>, lease_invoices: array<int, float>}
      */
     private function retainedAmounts(array $pivots, Collection $payouts, Collection $invoices): array
     {
-        $completed = $payouts->filter(fn (Payout $p) => $p->status === PayoutStatus::Completed)->pluck('id')->flip();
+        $verses = $payouts->filter(fn (object $p) => $p->status === PayoutStatus::Completed || $p->status === PayoutStatus::Completed->value);
+        $completed = $verses->pluck('id')->flip();
         $amounts = [];
         foreach (['lease_payments', 'booking_payments'] as $set) {
-            $amounts[$set] = $pivots[$set]
-                ->filter(fn (object $r) => $completed->has($r->payout_id) && $r->amount !== null)
+            $amounts[$set] = self::lignesDe($pivots[$set], $verses)
+                ->filter(fn (object $r) => $r->amount !== null)
                 ->mapWithKeys(fn (object $r): array => [(int) $r->item_id => (float) $r->amount])
                 ->all();
         }

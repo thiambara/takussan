@@ -94,7 +94,7 @@ final class BookingMoneyAccess
             return false;
         }
 
-        $agency = Agency::query()->find(self::agencyId($booking));
+        $agency = Agency::lue(self::agencyId($booking));
 
         return $agency !== null && $user->canActAt($capability, $agency);
     }

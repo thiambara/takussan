@@ -64,7 +64,7 @@ final class PayoutApprovalRule
             return false;
         }
 
-        $agency = Agency::query()->find($payout->agency_id);
+        $agency = Agency::lue($payout->agency_id);
         $beneficiaryKey = $payout->payee_role === PayeeRole::Tenant ? $payout->lease?->tenant_id : $payout->landlord_id;
 
         return $agency !== null && $this->requiresApproval(

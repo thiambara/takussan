@@ -12,6 +12,7 @@ use App\Models\Enums\AgencyUpgradeRequestStatus;
 use App\Models\Enums\Currency;
 use App\Observers\AgencyBoostObserver;
 use App\Services\Pdf\DocumentPdfService;
+use App\Support\MemoDeLecture;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -398,5 +399,14 @@ class Agency extends AbstractModel implements HasMedia
     {
         return $this->hasOne(AgencyUpgradeRequest::class)
             ->where('status', AgencyUpgradeRequestStatus::Pending->value);
+    }
+
+    /**
+     * TCK-4104 — l'agence d'une règle d'accès : chaque geste d'une fiche la relisait. Une fois par requête de lecture
+     * ({@see MemoDeLecture}), à chaque appel partout ailleurs. À lire, jamais à modifier.
+     */
+    public static function lue(int|string|null $id): ?self
+    {
+        return $id === null ? null : MemoDeLecture::retenir("agence:{$id}", fn (): ?self => self::query()->find((int) $id));
     }
 }

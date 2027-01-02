@@ -18,6 +18,7 @@ use App\Models\Profiles\ServiceProviderProfile;
 use App\Models\RoleDelegation;
 use App\Services\Membership\MembershipCapabilityResolver;
 use App\Services\Profiles\ActiveProfileResolver;
+use App\Support\MemoDeLecture;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -92,18 +93,10 @@ trait HasProfiles
      */
     public function profiles(): Collection
     {
-        $owners = $this->relationLoaded('ownerProfiles')
-            ? $this->ownerProfiles
-            : $this->ownerProfiles()->get();
-        $agents = $this->relationLoaded('agentProfiles')
-            ? $this->agentProfiles
-            : $this->agentProfiles()->get();
-        $admins = $this->relationLoaded('agencyAdminProfiles')
-            ? $this->agencyAdminProfiles
-            : $this->agencyAdminProfiles()->get();
-        $sp = $this->relationLoaded('serviceProviderProfile')
-            ? $this->serviceProviderProfile
-            : $this->serviceProviderProfile()->first();
+        $owners = $this->profileRows('ownerProfiles');
+        $agents = $this->profileRows('agentProfiles');
+        $admins = $this->profileRows('agencyAdminProfiles');
+        $sp = $this->providerProfileRow();
 
         // `concat()` (vs `merge()`) is required: an Eloquent Collection
         // keyed by primary key would otherwise drop sibling profiles that
@@ -125,7 +118,7 @@ trait HasProfiles
      */
     public function hasProfile(string $class, ?int $agencyId = null): bool
     {
-        return match ($class) {
+        return MemoDeLecture::retenir("profil:{$class}:{$this->id}:{$agencyId}", fn (): bool => match ($class) {
             OwnerProfile::class => $agencyId === null
                 ? $this->ownerProfiles()->exists()
                 : $this->ownerProfiles()->where('agency_id', $agencyId)->exists(),
@@ -137,7 +130,7 @@ trait HasProfiles
                 : $this->agencyAdminProfiles()->where('agency_id', $agencyId)->exists(),
             ServiceProviderProfile::class => $this->serviceProviderProfile()->exists(),
             default => false,
-        };
+        });
     }
 
     /**
@@ -150,10 +143,11 @@ trait HasProfiles
      */
     public function isOwnerAt(int $agencyId): bool
     {
-        return $this->ownerProfiles()
-            ->where('agency_id', $agencyId)
-            ->active()
-            ->exists();
+        return MemoDeLecture::retenir("bailleur:{$this->id}:{$agencyId}", fn (): bool => $this->activeProfileRowsRead('ownerProfiles')?->contains(fn (Model $p): bool => (int) $p->agency_id === $agencyId)
+            ?? $this->ownerProfiles()
+                ->where('agency_id', $agencyId)
+                ->active()
+                ->exists());
     }
 
     /**
@@ -172,26 +166,28 @@ trait HasProfiles
             return $amorce;
         }
 
-        return $this->ownerProfiles()
+        return MemoDeLecture::retenir("bailleur_sans_ecriture:{$this->id}:{$agencyId}", fn (): bool => $this->ownerProfiles()
             ->where('agency_id', $agencyId)
             ->whereIn('status', OwnerProfileStatus::valeursSansEcriture())
-            ->exists();
+            ->exists());
     }
 
     public function isAgentAt(int $agencyId): bool
     {
-        return $this->agentProfiles()
-            ->where('agency_id', $agencyId)
-            ->active()
-            ->exists();
+        return MemoDeLecture::retenir("agent:{$this->id}:{$agencyId}", fn (): bool => $this->activeProfileRowsRead('agentProfiles')?->contains(fn (Model $p): bool => (int) $p->agency_id === $agencyId)
+            ?? $this->agentProfiles()
+                ->where('agency_id', $agencyId)
+                ->active()
+                ->exists());
     }
 
     public function isAgencyAdminAt(int $agencyId): bool
     {
-        return $this->agencyAdminProfiles()
-            ->where('agency_id', $agencyId)
-            ->active()
-            ->exists();
+        return MemoDeLecture::retenir("admin:{$this->id}:{$agencyId}", fn (): bool => $this->activeProfileRowsRead('agencyAdminProfiles')?->contains(fn (Model $p): bool => (int) $p->agency_id === $agencyId)
+            ?? $this->agencyAdminProfiles()
+                ->where('agency_id', $agencyId)
+                ->active()
+                ->exists());
     }
 
     /**
@@ -199,11 +195,11 @@ trait HasProfiles
      */
     public function isProviderAt(int $agencyId): bool
     {
-        return $this->serviceProviderProfile()
+        return MemoDeLecture::retenir("prestataire:{$this->id}:{$agencyId}", fn (): bool => $this->serviceProviderProfile()
             ->whereHas('agencyCollaborations', fn ($q) => $q
                 ->where('agency_id', $agencyId)
                 ->where('status', CollaborationStatus::Active->value))
-            ->exists();
+            ->exists());
     }
 
     public function isProfessional(): bool
@@ -401,9 +397,7 @@ trait HasProfiles
                 $types->push($type);
             }
         }
-        $prestataire = $this->relationLoaded('serviceProviderProfile')
-            ? $this->serviceProviderProfile
-            : $this->serviceProviderProfile()->first();
+        $prestataire = $this->providerProfileRow();
         if ($prestataire !== null && ActiveProfileResolver::isActiveProfile($prestataire)) {
             $types->push('service_provider');
         }
@@ -421,7 +415,29 @@ trait HasProfiles
      */
     private function profileRows(string $relation): Collection
     {
-        return $this->relationLoaded($relation) ? $this->getRelation($relation) : $this->{$relation}()->get();
+        return $this->relationLoaded($relation)
+            ? $this->getRelation($relation)
+            : MemoDeLecture::retenir("lignes:{$relation}:{$this->id}", fn (): Collection => $this->{$relation}()->get());
+    }
+
+    /** TCK-4104 — le profil prestataire, lu une fois par requête de lecture. */
+    private function providerProfileRow(): ?ServiceProviderProfile
+    {
+        return $this->relationLoaded('serviceProviderProfile')
+            ? $this->serviceProviderProfile
+            : MemoDeLecture::retenir("profil-prestataire:{$this->id}", fn (): ?ServiceProviderProfile => $this->serviceProviderProfile()->first());
+    }
+
+    /**
+     * TCK-4104 — les profils ACTIFS de cette relation si la lecture en cours les a déjà tous lus ({@see self::profiles()}, par
+     * l'auto-bascule du profil actif) ; `null` sinon : l'appelant pose alors sa requête. Même portée que `active()`.
+     *
+     * @return Collection<int, Model>|null
+     */
+    public function activeProfileRowsRead(string $relation): ?Collection
+    {
+        return MemoDeLecture::dejaLu("lignes:{$relation}:{$this->id}")
+            ?->filter(fn (Model $p): bool => ActiveProfileResolver::isActiveProfile($p));
     }
 
     /**
@@ -453,7 +469,7 @@ trait HasProfiles
         // l'arbitrer en silence comme le faisaient MySQL et SQLite (piège n° 7
         // de CLAUDE.md) — ici la requête aurait filtré sur le statut du dossier
         // client, ou n'aurait pas tourné du tout.
-        return $this->tenantLeases()->locationsEnCours()->exists();
+        return MemoDeLecture::retenir("locataire:{$this->id}", fn (): bool => $this->tenantLeases()->locationsEnCours()->exists());
     }
 
     /**
@@ -463,7 +479,7 @@ trait HasProfiles
     private function profileRelationExists(string $relation): bool
     {
         if (! $this->relationLoaded($relation)) {
-            return $this->{$relation}()->exists();
+            return MemoDeLecture::retenir("profil_tenu:{$relation}:{$this->id}", fn (): bool => $this->{$relation}()->exists());
         }
 
         $loaded = $this->getRelation($relation);
@@ -519,7 +535,7 @@ trait HasProfiles
 
         $profile = $this->relationLoaded('platformProfile')
             ? $this->platformProfile
-            : $this->platformProfile()->active()->first();
+            : MemoDeLecture::retenir("plateforme:{$this->getKey()}", fn () => $this->platformProfile()->active()->first());
 
         return $profile !== null && $profile->isActive() ? $profile->level : null;
     }

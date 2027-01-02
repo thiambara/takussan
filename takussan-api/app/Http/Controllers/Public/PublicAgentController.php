@@ -254,7 +254,7 @@ class PublicAgentController extends Controller
             ->publicPortfolio();
 
         $portfolio = $portfolioBase()
-            ->with('address')
+            ->with(['address', 'media'])
             ->orderByDesc('published_at')
             ->orderByDesc('created_at')
             ->limit(24)

@@ -178,6 +178,48 @@ final class LeaseAttention
     }
 
     /**
+     * TCK-4104 — combien de baux de `$query` portent chaque motif, combien en portent au moins un, et combien sont dans chaque
+     * groupe de statuts, en UNE requête. `OFFSET 0` garde les dates du motif calculées une seule fois par bail : sans lui, le
+     * planificateur les recopie dans chaque compteur.
+     *
+     * @param  Builder<covariant \App\Models\Lease>  $query
+     * @param  array<string, list<string>>  $statuses  par groupe
+     * @return array{any: int, motifs: array<string, int>, status: array<string, int>}
+     */
+    public function counts(Builder $query, array $statuses): array
+    {
+        $table = $query->getModel()->getTable();
+        $columns = ["{$table}.status AS statut"];
+        $select = [];
+        foreach (self::MOTIFS as $i => $motif) {
+            $columns[] = "({$this->since($motif, $table)}) AS s{$i}";
+            $select[] = "count(*) FILTER (WHERE baux.s{$i} IS NOT NULL) AS m{$i}";
+        }
+        $select[] = 'count(*) FILTER (WHERE COALESCE('.implode(', ', array_map(fn (int $i): string => "baux.s{$i}", array_keys(self::MOTIFS))).') IS NOT NULL) AS tous';
+        $bindings = [];
+        foreach (array_keys($statuses) as $i => $group) {
+            $select[] = 'count(*) FILTER (WHERE baux.statut IN ('.implode(', ', array_fill(0, count($statuses[$group]), '?')).")) AS g{$i}";
+            array_push($bindings, ...$statuses[$group]);
+        }
+
+        $row = DB::query()
+            ->selectRaw(implode(', ', $select), $bindings)
+            ->fromSub((clone $query)->select([])->selectRaw(implode(', ', $columns))->offset(0), 'baux')
+            ->first();
+
+        $motifs = [];
+        foreach (self::MOTIFS as $i => $motif) {
+            $motifs[$motif] = (int) $row->{"m{$i}"};
+        }
+
+        return [
+            'any' => (int) $row->tous,
+            'motifs' => $motifs,
+            'status' => array_combine(array_keys($statuses), array_map(fn (int $i): int => (int) $row->{"g{$i}"}, array_keys(array_keys($statuses)))),
+        ];
+    }
+
+    /**
      * `sort=attention` : la gravité la plus haute d'abord, puis le `since` le plus ancien de cette
      * gravité ; un bail sans motif en dernier. `-attention` renverse les deux clés.
      *

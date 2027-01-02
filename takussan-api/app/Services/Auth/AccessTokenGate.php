@@ -22,8 +22,20 @@ use Laravel\Sanctum\Sanctum;
  */
 class AccessTokenGate
 {
+    /** La précision, en secondes, de la dernière activité d'un jeton. */
+    private const PRECISION_DE_L_ACTIVITE = 60;
+
     public static function register(): void
     {
+        // TCK-4104 — Sanctum écrivait `last_used_at` à CHAQUE appel : une écriture validée par lecture, et les appels d'une
+        // même page attendaient tous la même ligne. À la minute près : l'inactivité se compte par demi-heures au plus court.
+        PersonalAccessToken::updating(static function (PersonalAccessToken $token): ?false {
+            $vu = $token->getOriginal('last_used_at');
+
+            return $vu !== null && array_keys($token->getDirty()) === ['last_used_at']
+                && Carbon::parse($vu)->diffInSeconds(now(), true) < self::PRECISION_DE_L_ACTIVITE ? false : null;
+        });
+
         Sanctum::authenticateAccessTokensUsing(
             fn (PersonalAccessToken $token, bool $isValid): bool => app(self::class)->allows($token, $isValid),
         );

@@ -43,7 +43,7 @@ x-api: &api
   image: ghcr.io/thiambara/takussan-api:${IMAGE_TAG:?IMAGE_TAG manquant}
   pull_policy: always
   env_file: .env
-  environment:
+  environment: &env-api
     REDIS_HOST: redis
     REDIS_PORT: "6379"
     # TCK-2956 — la publication de serveur à serveur, vers le Reverb de CETTE pile (cf. l'en-tête). Le
@@ -112,7 +112,13 @@ services:
         aliases:
           - ${API_ALIAS:?API_ALIAS manquant — takussan-api-preview ou takussan-api-production}
       interne:
-    mem_limit: 384m
+    # TCK-4104 (ADR-0177) — la connexion à PostgreSQL se garde d'une requête à l'autre : ici seulement, le seul service
+    # qui répond au web. Les workers gardent déjà la leur, le temps du processus.
+    environment:
+      <<: *env-api
+      DB_PERSISTENT: "true"
+    # 384m + les 160 Mo de plus d'opcache (docker/php.ini, TCK-4104).
+    mem_limit: 576m
     healthcheck:
       test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8080/up') === false ? 1 : 0);"]
       interval: 15s

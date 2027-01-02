@@ -196,7 +196,7 @@ class PropertyPolicy extends BasePolicy
             return true;
         }
 
-        $agency = $agencyId === null ? null : Agency::query()->find((int) $agencyId);
+        $agency = $agencyId === null ? null : Agency::lue((int) $agencyId);
 
         return $agency !== null
             && $this->isMemberOf($user, $agency->id)

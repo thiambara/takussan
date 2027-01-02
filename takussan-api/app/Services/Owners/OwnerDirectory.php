@@ -81,7 +81,7 @@ final class OwnerDirectory
         }
         $agencyId = $viewer->staffAgencyId();
 
-        return $agencyId !== null && $viewer->canActAt(Capability::PayoutsCreate, Agency::query()->find($agencyId));
+        return $agencyId !== null && $viewer->canActAt(Capability::PayoutsCreate, Agency::lue($agencyId));
     }
 
     /** Le mois des chiffres de la liste : le mois courant, à Dakar. */
@@ -138,12 +138,21 @@ final class OwnerDirectory
      */
     public static function lastPayoutAt(): QueryBuilder
     {
-        return DB::table('payouts')
-            ->selectRaw('MAX(payouts.processed_at)')
+        // TCK-4104 — le plus récent d'abord, et l'on s'arrête au premier : `MAX()` jugeait les pièces de tous les versements du
+        // bailleur. Le `OFFSET 0` retient le tri sous le jugement.
+        $verses = DB::table('payouts')
+            ->select(['payouts.id', 'payouts.landlord_id', 'payouts.agency_id', 'payouts.currency', 'payouts.processed_at'])
             ->whereColumn('payouts.landlord_id', 'owner_profiles.user_id')
             ->whereColumn('payouts.agency_id', 'owner_profiles.agency_id')
             ->where('payouts.payee_role', PayeeRole::Landlord->value)
             ->where('payouts.status', PayoutStatus::Completed->value)
+            ->whereNotNull('payouts.processed_at')
+            ->orderByDesc('payouts.processed_at')
+            ->offset(0);
+
+        return DB::query()->fromSub($verses, 'payouts')
+            ->select('payouts.processed_at')
+            ->limit(1)
             ->tap(fn (QueryBuilder $q) => PiecesGardees::horsReversementsGardes($q));
     }
 

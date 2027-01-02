@@ -46,7 +46,7 @@ final class ReversementsLisibles
                 ->orWhere(fn (Builder $a) => $a->where($q->qualifyColumn('issued_by_id'), $user->id)
                     ->where(fn (Builder $m) => $m->whereNull($agence)->orWhereIn($agence, $memberAgencyIds)));
             // 3. — la capacité jugée sur l'agence du profil actif, qui est celle de la branche.
-            if ($staffAgencyId !== null && $user->canReadAt(Capability::PayoutsCreate, Agency::query()->find($staffAgencyId))) {
+            if ($staffAgencyId !== null && $user->canReadAt(Capability::PayoutsCreate, Agency::lue($staffAgencyId))) {
                 $q->orWhere($agence, $staffAgencyId);
             }
         });
@@ -61,6 +61,6 @@ final class ReversementsLisibles
             || BasePolicy::auteurEncoreMembre($user, $payout->issued_by_id, $payout->agency_id)
             // 3.
             || (AgenceDuLecteur::personnel($user, $payout->agency_id)
-                && $user->canReadAt(Capability::PayoutsCreate, Agency::query()->find($payout->agency_id)));
+                && $user->canReadAt(Capability::PayoutsCreate, Agency::lue($payout->agency_id)));
     }
 }

@@ -35,7 +35,12 @@ final class SponsoredRotation
         if ($slots <= 0 || $ids === []) {
             return [];
         }
-        usort($ids, fn (int $a, int $b) => strcmp(hash('sha256', $seed.':'.$a), hash('sha256', $seed.':'.$b)) ?: $a <=> $b);
+        // TCK-4104 — une empreinte par bien, pas deux par comparaison.
+        $rangs = [];
+        foreach ($ids as $id) {
+            $rangs[$id] = hash('sha256', $seed.':'.$id);
+        }
+        usort($ids, fn (int $a, int $b) => strcmp($rangs[$a], $rangs[$b]) ?: $a <=> $b);
 
         $count = count($ids);
         $take = min($slots, $count);

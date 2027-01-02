@@ -6,7 +6,6 @@ use App\Http\Controllers\Base\Controller;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Lease;
 use App\Services\Lease\LeaseAttention;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -39,22 +38,21 @@ class LeaseSummaryController extends Controller
         $user = $request->user();
         $attention = LeaseAttention::for($user);
         $scope = Lease::buildQuery(Lease::query()->visibleTo($user), $request)->getEloquentBuilder();
-        $count = fn (callable $narrow): int => $narrow((clone $scope)->reorder())->count();
-
-        $byStatus = fn (string $tab): int => $count(fn (Builder $q) => $q->whereIn('leases.status', array_map(fn (LeaseStatus $s) => $s->value, self::STATUS_TABS[$tab])));
+        // TCK-4104 — un seul passage sur les baux lisibles : chaque motif calculé une fois par bail, l'onglet « à traiter »
+        // est leur union. Un `count(*)` par onglet et par motif les recalculait tous treize fois.
+        $counts = $attention->counts((clone $scope)->reorder(), array_map(
+            fn (array $statuses): array => array_map(fn (LeaseStatus $s): string => $s->value, $statuses),
+            self::STATUS_TABS,
+        ));
         // L'ordre des onglets de la page (ticket) : à traiter, en cours, entrées en attente, terminés, brouillons.
         $tabs = [
-            'a_traiter' => $count(fn (Builder $q) => $attention->whereAny($q)),
-            'active' => $byStatus('active'),
-            'onboarding_pending' => $count(fn (Builder $q) => $attention->whereMotif($q, 'onboarding_incomplete')),
-            'ended' => $byStatus('ended'),
-            'draft' => $byStatus('draft'),
+            'a_traiter' => $counts['any'],
+            'active' => $counts['status']['active'],
+            'onboarding_pending' => $counts['motifs']['onboarding_incomplete'],
+            'ended' => $counts['status']['ended'],
+            'draft' => $counts['status']['draft'],
         ];
-
-        $motifs = [];
-        foreach (LeaseAttention::MOTIFS as $motif) {
-            $motifs[$motif] = $count(fn (Builder $q) => $attention->whereMotif($q, $motif));
-        }
+        $motifs = $counts['motifs'];
 
         return $this->json(['data' => [...$tabs, 'motifs' => $motifs]]);
     }
