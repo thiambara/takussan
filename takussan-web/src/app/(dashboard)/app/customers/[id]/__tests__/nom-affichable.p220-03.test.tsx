@@ -47,7 +47,7 @@ vi.mock('@/components/crm/CustomerReferent', () => ({ CustomerReferent: () => nu
 vi.mock('@/components/bookings/EntreeSaisieDemande', () => ({ EntreeSaisieDemande: () => null }));
 vi.mock('@/components/crm/CustomerStageControl', () => ({ CustomerStageControl: (p: unknown) => (espions.etape(p), null) }));
 // TCK-2589 (lot D) — « Ajouter un document » vit dans le ⋯ : le dialogue, monté par la fiche, porte le nom.
-vi.mock('@/components/documents/DocumentUploadDialog', () => ({ DocumentUploadDialog: (p: unknown) => (espions.document(p), null) }));
+vi.mock('@/components/dialogues-a-la-demande/DocumentUploadDialog', () => ({ DocumentUploadDialog: (p: unknown) => (espions.document(p), null) }));
 vi.mock('@/components/visits/PlanifierUneVisite', () => ({ PlanifierUneVisite: (p: unknown) => (espions.planifier(p), null) }));
 vi.mock('@/components/layout/en-tete-de-la-coque', () => ({ DeclarerEnTete: (p: unknown) => (espions.entete(p), null) }));
 

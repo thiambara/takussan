@@ -27,6 +27,7 @@ import { cibleVoisine, controleDeLigne, lignesAffichees, placeDeLaLigne, premier
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { nomAffichable } from '@/lib/identite';
 import { echeanceDuReport, type Report } from '@/lib/journee/journee';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { useComptesDesTaches, useListeDesTaches, useMembresAssignables, useModifierTache, type TacheDeLaPage } from '@/lib/queries/taches';
 import {
   basculer,
@@ -102,9 +103,11 @@ export function PageDesTaches({ etatInitial, ouvrirNouvelle = false, equipeVisib
 
   const moi = user?.id ?? null;
   const nomDeMoi = user ? nomAffichable(user) : null;
+  useLecturesDuServeur();
   const membres = useMembresAssignables(user?.agency_id ?? null);
   const liste = useListeDesTaches(etat);
   const comptes = useComptesDesTaches(etat);
+  useAttendreLesLectures();
   const cocher = useModifierTache();
   const focusDeLaFiche = useFocusFinal(LISTE_DES_TACHES, 'ligne');
   const demanderLeFocus = useFocusDemande();

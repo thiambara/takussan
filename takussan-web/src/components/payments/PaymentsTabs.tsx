@@ -15,12 +15,12 @@ import { useAuth } from '@/context/AuthContext';
 import { useAccesAdmin } from '@/lib/access/acces-admin-contexte';
 import { isOwner } from '@/lib/roles';
 
-import { CreatePayoutDialog } from './CreatePayoutDialog';
-import { InvoiceDetailDialog } from './InvoiceDetailDialog';
+import { CreatePayoutDialog } from '@/components/dialogues-a-la-demande/CreatePayoutDialog';
+import { InvoiceDetailDialog } from '@/components/dialogues-a-la-demande/InvoiceDetailDialog';
+import { PayoutDetailDialog } from '@/components/dialogues-a-la-demande/PayoutDetailDialog';
 import { useFactureOuverte } from './useFactureOuverte';
 import { InvoicesTable } from './InvoicesTable';
 import { OwnerStatementPanel } from './OwnerStatementPanel';
-import { PayoutDetailDialog } from './PayoutDetailDialog';
 import { PayoutsTable } from './PayoutsTable';
 import { PaymentsHistoryFilters } from './PaymentsHistoryFilters';
 import { PaymentsHistoryTable } from './PaymentsHistoryTable';

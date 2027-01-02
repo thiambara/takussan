@@ -44,6 +44,7 @@ import { useFocusDemande } from '@/hooks/useFocusDemande';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import type { UserRole } from '@/types/user';
 import type { Locale } from '@/i18n/config';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 
 /** Traducteur du sous-arbre `profile.reviews`, tel que le rend `useTranslations`. */
 type Traducteur = (cle: string) => string;
@@ -86,9 +87,11 @@ export function ProfileReviewsList({
 
   // Les comptes des onglets : les MÊMES requêtes que leurs listes (clés identiques, une seule
   // requête chacune). « À laisser » compte les formulaires (un par visite, bail, séjour…).
+  useLecturesDuServeur();
   const recus = useReceivedReviews({ page: 1 }, { enabled: recoit });
   const opportunites = useReviewOpportunities();
   const publies = useAuthoredReviews();
+  useAttendreLesLectures();
   const comptes: Record<Onglet, number | undefined> = {
     recus: recus.data?.meta?.total,
     'a-laisser': opportunites.data ? groupesALaisser(opportunites.data).length : undefined,
@@ -158,7 +161,9 @@ export function repartitionDesNotes(
 function TeteDesAvis({ note, agent }: { readonly note: NoteDeLaFiche | null; readonly agent: boolean }) {
   const t = useTranslations('profile.reviews');
   const locale = useLocale();
+  useLecturesDuServeur();
   const boite = useReceivedReviews(agent ? { page: 1, subjectType: 'agent' } : { page: 1 });
+  useAttendreLesLectures();
   const repartition = repartitionDesNotes(boite.data?.meta?.distribution);
   const tete =
     repartition.moyenne !== null ? { moyenne: repartition.moyenne, nombre: repartition.total } : note;
@@ -199,7 +204,9 @@ function TeteDesAvis({ note, agent }: { readonly note: NoteDeLaFiche | null; rea
 
 function AuthoredReviewsList({ locale }: { readonly locale: string }) {
   const t = useTranslations('profile.reviews');
+  useLecturesDuServeur();
   const reviewsQuery = useAuthoredReviews();
+  useAttendreLesLectures();
   const reviews = reviewsQuery.data?.data ?? [];
 
   if (reviewsQuery.isLoading) {
@@ -293,7 +300,9 @@ export function groupesALaisser(reponse: {
 function ReviewOpportunitiesList() {
   const t = useTranslations('profile.reviews');
   const tCommon = useTranslations('common');
+  useLecturesDuServeur();
   const opportunitiesQuery = useReviewOpportunities();
+  useAttendreLesLectures();
   // TCK-2864 — la carte compacte du bail clôturé est celle du BUREAU (`AAvisBureau`) : la maquette du
   // téléphone ne la dessine pas, il garde le formulaire d'emblée.
   const telephone = useMatchesMedia('(width < 48rem)');
@@ -569,6 +578,7 @@ function ReceivedReviewsInbox({ withPropertyFilter }: { readonly withPropertyFil
   const [subjectFilter, setSubjectFilter] = useState(() => filtreDeLUrl(searchParams.get('subject'), SUBJECT_TYPES));
   const [page, setPage] = useState(1);
   const telephone = useMatchesMedia('(width < 48rem)');
+  useLecturesDuServeur();
   const propertiesQuery = useOwnerReviewProperties();
   const properties = withPropertyFilter ? (propertiesQuery.data?.data ?? []) : [];
 
@@ -579,6 +589,7 @@ function ReceivedReviewsInbox({ withPropertyFilter }: { readonly withPropertyFil
     subjectType: subjectFilter === ALL ? undefined : (subjectFilter as ReceivedSubjectType),
     page,
   });
+  useAttendreLesLectures();
   const reviews = reviewsQuery.data?.data ?? [];
   const meta = reviewsQuery.data?.meta;
 

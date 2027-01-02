@@ -4,7 +4,7 @@ import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import { BellPlus } from 'lucide-react';
 
-import { filtersToCriteria } from '@/components/favorites/SaveSearchButton';
+import { filtersToCriteria } from '@/components/favorites/criteres-de-recherche';
 import type { SearchFilters } from '@/types/search';
 
 // Le dialogue tire zod, react-hook-form et le formulaire d'alerte : il se charge au premier clic,

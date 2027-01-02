@@ -52,6 +52,8 @@ const { FormulaireDeConnexion: LoginPage } = await import('../login/FormulaireDe
 async function seConnecter() {
   const user = userEvent.setup();
   render(withIntl(<LoginPage />));
+  // TCK-4105 — la voie e-mail se charge quand on la montre.
+  await screen.findByRole('tabpanel');
   await user.type(screen.getByLabelText('E-mail'), 'fa.diop@example.com');
   await user.type(screen.getByLabelText('Mot de passe'), 'secret123');
   await user.click(screen.getByRole('button', { name: 'Me connecter' }));

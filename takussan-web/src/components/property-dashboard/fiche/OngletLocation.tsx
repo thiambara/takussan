@@ -9,11 +9,12 @@ import { FilePlus2, Globe, Wrench } from 'lucide-react';
 
 import { StatusBadge, type StatusTone } from '@/components/console/StatusBadge';
 import { ErreurDeLecture } from '@/components/feedback';
-import { LeasePaymentDialog } from '@/components/leases/LeasePaymentDialog';
+import { LeasePaymentDialog } from '@/components/dialogues-a-la-demande/LeasePaymentDialog';
 import { PuceEtatDuMois } from '@/components/property-dashboard/GestionDuBien';
 import { buttonVariants, Button } from '@/components/ui/button';
 import { etatDuMois } from '@/lib/biens/etat-locatif';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { useAttendreLesLectures, useInstantDArrivee, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { cn } from '@/lib/utils';
 import type { PaymentHistoryRow } from '@/types/invoice';
 import type { PropertyDetail } from '@/types/property';
@@ -62,8 +63,10 @@ export function OngletLocation({
   readonly onOuvrirLAnnonce: () => void;
 }) {
   const t = useTranslations('propertyDashboard.fiche');
+  useLecturesDuServeur();
   const location = useLocationDuBien(property, personnel);
-  const [aujourdhui] = useState(() => new Date());
+  useAttendreLesLectures();
+  const aujourdhui = useInstantDArrivee();
   const occupation = location.occupation;
 
   if (!occupation || (occupation.state === 'not_rental' && !occupation.lease)) {

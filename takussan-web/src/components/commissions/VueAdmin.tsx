@@ -20,6 +20,7 @@ import { jourDeDakar, statutAEcrire, statutAffiche, vueDesCommissions } from '@/
 import { bornesDuMois, dateDuMois, derniersMois } from '@/lib/finances/mois';
 import { cleEstPositive, direLaCle, direLesMontants, sommerLaCle } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { lectureManquante } from '@/lib/nature-de-l-erreur';
 import { buildExportUrl } from '@/lib/queries/exports';
 import { useCommissionEntries, useCommissionSummary, type CommissionEntry, type PointDUnBeneficiaire } from '@/lib/queries/commissions';
@@ -147,6 +148,7 @@ export function VueAdmin({ telephone }: { readonly telephone: boolean }) {
   const vue = vueDesCommissions(params, aujourdhui);
   const statut = statutAffiche(vue);
   const anneeDuMois = vue.mois.slice(0, 4);
+  useLecturesDuServeur();
   const point = useCommissionSummary(vue.mois, anneeDuMois);
   const points = point.data?.data ?? [];
   // P269.05 (TCK-3273) — aucun montant, ni « rien n'est dû », sans réponse du serveur.
@@ -163,6 +165,7 @@ export function VueAdmin({ telephone }: { readonly telephone: boolean }) {
     perPage: 3,
     enabled: telephone && vue.agent !== null && statut === 'due',
   });
+  useAttendreLesLectures();
 
   const repli = (id: number) => t('admin.sansNom', { id });
   const moi = user?.id ?? null;

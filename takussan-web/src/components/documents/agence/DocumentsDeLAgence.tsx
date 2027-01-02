@@ -26,6 +26,7 @@ import {
   type DossierDAgence,
   type DossierTrouve,
 } from '@/lib/documents/coffre-de-l-agence';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import { useCoffreDeLAgence, type FiltreDeLAgence } from '@/lib/queries/coffre-de-l-agence';
 import { cn } from '@/lib/utils';
@@ -58,7 +59,9 @@ const DocumentUploadDialog = dynamic(() => import('../DocumentUploadDialog').the
  */
 export function DocumentsDeLAgence() {
   const t = useTranslations('documents.agence');
+  useLecturesDuServeur();
   const requete = useCoffreDeLAgence();
+  useAttendreLesLectures();
   const bureau = useMatchesMedia('(min-width: 80rem)');
   const vue = useEtatDeLaVue();
   const profils = useMyProfiles();

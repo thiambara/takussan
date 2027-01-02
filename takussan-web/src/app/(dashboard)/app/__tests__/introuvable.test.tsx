@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -38,10 +38,18 @@ beforeEach(() => {
   usePathnameMock.mockReset();
 });
 
+/** TCK-4105 — les liens de secours se chargent à la demande : le rendu attend leurs modules. */
+async function monter(ui: Parameters<typeof render>[0]) {
+  render(ui);
+  await act(async () => {
+    await vi.dynamicImportSettled();
+  });
+}
+
 describe('TCK-382 / AC2 — l’écran introuvable', () => {
-  it('dit l’absence sans affirmer laquelle des deux causes, et n’offre AUCUNE reprise', () => {
+  it('dit l’absence sans affirmer laquelle des deux causes, et n’offre AUCUNE reprise', async () => {
     usePathnameMock.mockReturnValue('/app/leases/999');
-    render(withIntl(<AppNotFound />));
+    await monter(withIntl(<AppNotFound />));
 
     // TCK-2619 — le titre de la page dit « Page introuvable » (l'onglet garde « Introuvable »).
     expect(screen.getByRole('heading', { level: 1, name: 'Page introuvable' })).toBeInTheDocument();
@@ -54,36 +62,36 @@ describe('TCK-382 / AC2 — l’écran introuvable', () => {
     expect(screen.queryByText(/[Rr]éessayer/)).not.toBeInTheDocument();
   });
 
-  it('ramène vers la LISTE dont l’objet manquant relève', () => {
+  it('ramène vers la LISTE dont l’objet manquant relève', async () => {
     usePathnameMock.mockReturnValue('/app/leases/999');
-    render(withIntl(<AppNotFound />));
+    await monter(withIntl(<AppNotFound />));
 
     const versLaListe = screen.getByRole('link', { name: 'Revenir à la liste' });
     expect(versLaListe).toHaveAttribute('href', '/app/leases');
     expect(screen.getByRole('link', { name: 'Retour à l’accueil' })).toHaveAttribute('href', '/app');
   });
 
-  it('change de liste avec la section — le lien n’est pas figé', () => {
+  it('change de liste avec la section — le lien n’est pas figé', async () => {
     // Non-vacuité du test précédent : un `href="/app/leases"` codé en dur le passerait aussi.
     usePathnameMock.mockReturnValue('/app/properties/42');
-    render(withIntl(<AppNotFound />));
+    await monter(withIntl(<AppNotFound />));
     expect(screen.getByRole('link', { name: 'Revenir à la liste' })).toHaveAttribute(
       'href',
       '/app/properties',
     );
   });
 
-  it('n’invente pas de liste pour une section inconnue', () => {
+  it('n’invente pas de liste pour une section inconnue', async () => {
     // Proposer `/app/<inconnu>` comme remède à un introuvable, c'est en offrir un second.
     usePathnameMock.mockReturnValue('/app/section-qui-nexiste-pas/7');
-    render(withIntl(<AppNotFound />));
+    await monter(withIntl(<AppNotFound />));
     expect(screen.queryByRole('link', { name: 'Revenir à la liste' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Retour à l’accueil' })).toBeInTheDocument();
   });
 
-  it('rend le libellé de la langue active', () => {
+  it('rend le libellé de la langue active', async () => {
     usePathnameMock.mockReturnValue('/app/leases/999');
-    render(withIntl(<AppNotFound />, 'en'));
+    await monter(withIntl(<AppNotFound />, 'en'));
     expect(screen.getByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to the list' })).toBeInTheDocument();
   });

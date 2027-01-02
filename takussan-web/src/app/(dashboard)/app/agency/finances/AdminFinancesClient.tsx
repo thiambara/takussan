@@ -26,6 +26,7 @@ import { lienDExportDuRegistre } from '@/lib/queries/exports';
 import { usePaymentsHistory } from '@/lib/queries/payments';
 import { useResumeDesImpayes } from '@/components/admin/finances/impayes/Impayes';
 import { useRelanceDemandeeParLAdresse } from '@/components/admin/finances/impayes/relance-de-l-adresse';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 
 interface AdminFinancesClientProps {
   /**
@@ -70,6 +71,7 @@ export function AdminFinancesClient({ canViewFinances, canEmitFinances, rapproch
   const courant = moisCourant();
   const vue = vueDeLArgent(recherche);
   // TCK-2660 — le sous-titre de l'écran Impayés au bureau : le total dû et les cautions (balance âgée).
+  useLecturesDuServeur();
   const resumeDesImpayes = useResumeDesImpayes(vue.sorte === 'registre' && vue.onglet === 'impayes' ? agencyId : undefined);
   // TCK-2775 — `?relance=` (accueil, fiche du bail) : lu puis retiré de l'adresse ; l'écran Impayés l'ouvre.
   const relance = useRelanceDemandeeParLAdresse();
@@ -82,6 +84,7 @@ export function AdminFinancesClient({ canViewFinances, canEmitFinances, rapproch
   // La même lecture que la liste (même clé React Query : aucune requête de plus) — son compte nomme
   // l'en-tête du registre.
   const encaissements = usePaymentsHistory({ ...parametresDesEncaissements(recherche, courant, agencyId), enabled: canViewFinances && (vue.sorte === 'registre' ? vue.onglet === 'encaissements' : !telephone) });
+  useAttendreLesLectures();
 
   if (!canViewFinances) {
     return (

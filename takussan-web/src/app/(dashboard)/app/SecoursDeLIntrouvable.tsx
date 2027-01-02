@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl';
 import { History } from 'lucide-react';
 
 import { useContexteDuMenuDeLaCoque } from '@/components/layout/contexte-du-menu-de-la-coque';
-import { useOptionsDeLaPalette } from '@/components/layout/PaletteDeCommandes';
+import { useOptionsDeLaPalette } from '@/components/layout/useOptionsDeLaPalette';
 import { usePagesRecentes } from '@/components/layout/RecentsDeLaBarre';
 import type { ParametresDuMenu } from '@/components/layout/useMenuDeLEspace';
 import { useCurrentLocale } from '@/i18n/hooks';

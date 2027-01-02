@@ -23,6 +23,7 @@ import {
 } from '@/lib/notification-preferences';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { cn } from '@/lib/utils';
 
 /**
@@ -142,6 +143,7 @@ export function NotificationPreferencesMatrix({ personas = null }: { readonly pe
         ? t(`imposes.${event}`)
         : event;
 
+  useLecturesDuServeur();
   const query = useQuery<NotificationPreferencesResponse, Error>({
     queryKey: PREFS_KEY,
     queryFn: async () => {
@@ -150,6 +152,7 @@ export function NotificationPreferencesMatrix({ personas = null }: { readonly pe
       return res.data;
     },
   });
+  useAttendreLesLectures();
 
   const mutation = useMutation({
     mutationFn: async (entry: {

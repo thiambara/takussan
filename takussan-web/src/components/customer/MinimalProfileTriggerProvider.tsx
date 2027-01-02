@@ -1,7 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { MinimalProfileTriggerContext } from '@/hooks/useTriggerMinimalProfileOnce';
 import { useDejaOuvert } from '@/hooks/useDejaOuvert';
@@ -70,16 +70,23 @@ export function MinimalProfileTriggerProvider({
   const [vueIci, setVueIci] = useState(false);
   const seen: boolean | null = vueIci || echec ? true : vus === null ? null : vus.includes(WELCOME_KEY);
 
+  // TCK-4105 (ADR-0178) — lu par une référence : un contexte qui change après l'hydratation fait refaire à React les écrans
+  // encore en route.
+  const seenRef = useRef(seen);
+  useEffect(() => {
+    seenRef.current = seen;
+  }, [seen]);
+
   const triggerIfNeeded = useCallback(() => {
     if (!enabled) return;
     if (consumedRef.current) return;
     // If we don't yet know whether the key is seen, err on the side of
     // not bothering the user — the sheet will simply not appear on this
     // first action, but will be primed for the next one.
-    if (seen === null || seen) return;
+    if (seenRef.current !== false) return;
     consumedRef.current = true;
     setOpen(true);
-  }, [enabled, seen]);
+  }, [enabled]);
 
   const handleClose = () => {
     setOpen(false);

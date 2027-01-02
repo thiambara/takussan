@@ -8,12 +8,13 @@ import { ErrorState } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { useMesPaiements } from '@/lib/navigation/mes-paiements';
 import { useInvoices } from '@/lib/queries/payments';
 import type { Invoice, InvoiceStatus } from '@/types/invoice';
 
 import { INVOICE_STATUS_TONE } from '../constants';
-import { InvoiceDetailDialog } from '../InvoiceDetailDialog';
+import { InvoiceDetailDialog } from '@/components/dialogues-a-la-demande/InvoiceDetailDialog';
 import { useFactureOuverte } from '../useFactureOuverte';
 
 /**
@@ -37,7 +38,9 @@ export function FacturesDuClient() {
   const [page, setPage] = useState(1);
   const { factureOuverte: ouverte, ouvrir: setOuverte, fermer } = useFactureOuverte();
   const { aPart } = useMesPaiements();
+  useLecturesDuServeur();
   const factures = useInvoices({ ...(aPart ? { as_customer: true } : {}), status: STATUTS_EMIS, page, per_page: PAR_PAGE });
+  useAttendreLesLectures();
 
   const lignes = factures.data?.data ?? [];
   const dernierePage = factures.data?.meta?.last_page ?? 1;

@@ -259,12 +259,12 @@ describe('TCK-2780 — la fiche demande le locataire qu’elle nomme', () => {
 });
 
 describe('le geste principal', () => {
-  it('gestion, bail actif : « Encaisser » ouvre le paiement reçu sur l’échéance en retard', () => {
+  it('gestion, bail actif : « Encaisser » ouvre le paiement reçu sur l’échéance en retard', async () => {
     etat.paiements = [echeance({ id: 9, status: 'paid' }), echeance({ id: 29, status: 'late', is_overdue: true, due_date: debutDeMois(-1) })];
     monter();
     // TCK-2912 — le geste nomme désormais le montant dû (« Encaisser 640 000 F ») : visé par son rôle.
     fireEvent.click(within(barre()!).getByTestId('geste-principal'));
-    expect(screen.getByText('paiement reçu, échéance 29')).toBeInTheDocument();
+    expect(await screen.findByText('paiement reçu, échéance 29')).toBeInTheDocument();
   });
 
   it('en signature, la gestion relance par WhatsApp la partie qui n’a pas signé (décision 4)', () => {
@@ -338,14 +338,14 @@ describe('la feuille « Gestes » et la carte « Actions »', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('chaque geste suit son drapeau : rien de ce que l’API refuse (P152.02)', () => {
+  it('chaque geste suit son drapeau : rien de ce que l’API refuse (P152.02)', async () => {
     etat.lease = bail({ ...RIEN, renew: true });
     monter();
     ouvrirLesGestes();
     const feuille = screen.getByTestId('feuille-gestes');
     expect(within(feuille).getAllByRole('button').map((b) => b.textContent)).toEqual([fr.lease.fiche.gestes.renouveler]);
     fireEvent.click(within(feuille).getByText(fr.lease.fiche.gestes.renouveler));
-    expect(screen.getByText('dialogue de renouvellement')).toBeInTheDocument();
+    expect(await screen.findByText('dialogue de renouvellement')).toBeInTheDocument();
   });
 
   it('le garant et la bannière suivent `update` et `request_early_termination` (P189.03)', () => {
@@ -575,11 +575,11 @@ describe('l’en-tête et les onglets', () => {
     expect(lien.querySelector('svg')).not.toBeNull();
   });
 
-  it('au téléphone, « Ajouter un document » au « ⋯ » de l’en-tête, seulement avec add_document', () => {
+  it('au téléphone, « Ajouter un document » au « ⋯ » de l’en-tête, seulement avec add_document', async () => {
     monter();
     fireEvent.click(screen.getByRole('button', { name: '⋯ de l’en-tête' }));
     fireEvent.click(screen.getByRole('button', { name: fr.lease.fiche.gestes.document }));
-    expect(screen.getByText('dialogue de dépôt')).toBeTruthy();
+    expect(await screen.findByText('dialogue de dépôt')).toBeTruthy();
   });
 
   it('sans add_document, l’en-tête du téléphone n’a pas de « ⋯ »', () => {
@@ -689,24 +689,24 @@ describe('TCK-2762 — le garant parmi les parties (bureau) et « Garant (n) » 
     expect(within(ligne(auDossier)).getByText('Ousmane Seck')).toBeInTheDocument();
   });
 
-  it('la ligne ouvre la feuille des garants, en lecture pour qui n’a pas `update`', () => {
+  it('la ligne ouvre la feuille des garants, en lecture pour qui n’a pas `update`', async () => {
     etat.garants = [OUSMANE];
     etat.lease = bail({ ...RIEN, download_contract: true });
     monter();
 
     fireEvent.click(within(dossierDuTelephone()).getByText('Garant (1)'));
-    expect(screen.getByText('feuille des garants : liste, 1')).toBeInTheDocument();
+    expect(await screen.findByText('feuille des garants : liste, 1')).toBeInTheDocument();
   });
 
-  it('la feuille sait que le gestionnaire peut ajouter', () => {
+  it('la feuille sait que le gestionnaire peut ajouter', async () => {
     etat.garants = [OUSMANE];
     monter();
 
     fireEvent.click(within(screen.getByTestId('partie-bailleur').parentElement!).getByText('Ousmane Seck'));
-    expect(screen.getByText('feuille des garants : liste, 1, gestion')).toBeInTheDocument();
+    expect(await screen.findByText('feuille des garants : liste, 1, gestion')).toBeInTheDocument();
   });
 
-  it('sans garant : aucune ligne, et l’ajout offert à qui a `update`, qui ouvre la feuille sur le formulaire', () => {
+  it('sans garant : aucune ligne, et l’ajout offert à qui a `update`, qui ouvre la feuille sur le formulaire', async () => {
     monter();
 
     expect(screen.queryByText(/^Garant \(/)).toBeNull();
@@ -715,7 +715,7 @@ describe('TCK-2762 — le garant parmi les parties (bureau) et « Garant (n) » 
     expect(ligne(dansParties).className).toContain('max-md:hidden');
     expect(ligne(within(dossierDuTelephone()).getByText(fr.lease.guarantor.add)).className).toContain('md:hidden');
     fireEvent.click(dansParties);
-    expect(screen.getByText('feuille des garants : ajout, 0, gestion')).toBeInTheDocument();
+    expect(await screen.findByText('feuille des garants : ajout, 0, gestion')).toBeInTheDocument();
   });
 
   it('TCK-607 — `update` sans `attach_guarantor` (bail signé, garants figés) : l’ajout n’est pas offert', () => {
@@ -725,13 +725,13 @@ describe('TCK-2762 — le garant parmi les parties (bureau) et « Garant (n) » 
     expect(screen.queryByText(fr.lease.guarantor.add)).toBeNull();
   });
 
-  it('TCK-607 — avec un garant et sans `attach_guarantor`, la feuille se lit seulement', () => {
+  it('TCK-607 — avec un garant et sans `attach_guarantor`, la feuille se lit seulement', async () => {
     etat.lease = bail({ ...GESTION, attach_guarantor: false });
     etat.garants = [OUSMANE];
     monter();
 
     fireEvent.click(within(screen.getByTestId('partie-bailleur').parentElement!).getByText('Ousmane Seck'));
-    expect(screen.getByText('feuille des garants : liste, 1')).toBeInTheDocument();
+    expect(await screen.findByText('feuille des garants : liste, 1')).toBeInTheDocument();
   });
 
   it('sans garant ni `update` : rien du garant', () => {
@@ -871,12 +871,12 @@ describe('P269.09 (TCK-3281) — une lecture en échec ne se lit pas comme un do
 describe('TCK-3578 (P304.03) — les termes d’un brouillon', () => {
   const sansPenalite = { status: 'draft', late_fee_percent: null, late_fee_grace_days: null };
 
-  it('un brouillon sans pénalité la dit et offre de la changer', () => {
+  it('un brouillon sans pénalité la dit et offre de la changer', async () => {
     etat.lease = bail({ ...SIGNATURE, edit_terms: true }, sansPenalite);
     monter();
     expect(screen.getByTestId('penalite-du-bail')).toHaveTextContent(fr.lease.fiche.loyer.sansPenalite);
     fireEvent.click(within(carteActions()!).getByRole('button', { name: fr.lease.fiche.gestes.termes }));
-    expect(within(screen.getByTestId('feuille-des-termes')).getByLabelText(fr.lease.fiche.termes.penalite)).toHaveValue('');
+    expect(within(await screen.findByTestId('feuille-des-termes')).getByLabelText(fr.lease.fiche.termes.penalite)).toHaveValue('');
   });
 
   it('envoyé en signature, ou sans droit de modifier : le geste est absent, la pénalité se lit encore', () => {

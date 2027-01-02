@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils';
 import type { DataExport, DataExportStatus } from '@/types/super-admin';
 import { ApiError } from '@/lib/api';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 
 /**
  * TCK-567 (M16) — l'API émet un CODE de statut stable (`App\Models\Enums\DataExportStatus`) et
@@ -65,12 +66,14 @@ export function DataExportsPanel() {
   const t = useTranslations('privacy.dataExports');
   const messageErreur = useMessageErreurApi();
   const queryClient = useQueryClient();
+  useLecturesDuServeur();
   const query = useQuery({
     queryKey: ['me', 'data-exports'],
     queryFn: fetchMyDataExports,
     staleTime: 30_000,
     refetchInterval: (q) => intervalleDeSuivi(q.state.data?.data),
   });
+  useAttendreLesLectures();
   const mutation = useMutation({
     mutationFn: requestMyDataExport,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['me', 'data-exports'] }),

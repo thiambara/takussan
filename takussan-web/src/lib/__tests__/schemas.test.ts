@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { bookingRequestSchema } from '../schemas/booking';
 import { createLeaseSchema, guarantorSchema, leasePaymentSchema } from '../schemas/lease';
+import { contenuAEnvoyer } from '../schemas/contenu-du-message';
 import { isAllowedAttachment, sendMessageSchema } from '../schemas/message';
 
 describe('bookingRequestSchema', () => {
@@ -168,6 +169,12 @@ describe('leasePaymentSchema', () => {
 });
 
 describe('sendMessageSchema', () => {
+  // TCK-4105 — le champ d'écriture juge par `contenuAEnvoyer`, sans zod : les deux disent la même chose.
+  it.each(['', '   ', ' Bonjour ! ', 'x'.repeat(4000), 'x'.repeat(4001)])('contenuAEnvoyer juge comme le schéma (%#)', (saisie) => {
+    const lu = sendMessageSchema.safeParse({ content: saisie });
+    expect(contenuAEnvoyer(saisie)).toEqual(lu.success ? { content: lu.data.content } : { refus: lu.error.issues[0]?.message });
+  });
+
   it('requires non-empty content', () => {
     expect(sendMessageSchema.safeParse({ content: '' }).success).toBe(false);
     expect(sendMessageSchema.safeParse({ content: '   ' }).success).toBe(false);

@@ -30,6 +30,7 @@ import {
 } from '@/lib/documents/coffre';
 import { ciblesDeRangement } from '@/lib/documents/rangement';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import { useArchivesPreparees, useCoffreDeDocuments, useDemanderLArchive, useRechercheDansLeCoffre } from '@/lib/queries/coffre';
 import { cn } from '@/lib/utils';
@@ -93,6 +94,7 @@ export function CoffreDeDocuments() {
   const tDl = useTranslations('documents.download');
   const f = useFormatteurs();
   const libelles = useLibellesDuCoffre();
+  useLecturesDuServeur();
   const requete = useCoffreDeDocuments();
   const bureau = useMatchesMedia('(min-width: 80rem)');
   const [filtre, setFiltre] = useState<string>(TOUT);
@@ -108,6 +110,7 @@ export function CoffreDeDocuments() {
     (f) => (f.kind === 'receipts' || f.kind === 'statements') && f.entries.length > SEUIL_DE_L_ARCHIVE_DIRECTE,
   );
   const preparees = useArchivesPreparees({ enabled: avecPreparation });
+  useAttendreLesLectures();
   const demande = useDemanderLArchive();
 
   if (requete.isPending) {
@@ -516,7 +519,9 @@ function Trouvees({
 }) {
   const t = useTranslations('documents.coffre');
   const libelles = useLibellesDuCoffre();
+  useLecturesDuServeur();
   const requete = useRechercheDansLeCoffre(q, page);
+  useAttendreLesLectures();
   const ecrire = useEcrireLaRecherche();
   const [choisie, setChoisie] = useState<string | null>(null);
 

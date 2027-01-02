@@ -16,6 +16,7 @@ import { useVueDansLUrl } from '@/hooks/useVueDansLUrl';
 import { anneesProposees, bornesDeLAnnee, jourDeDakar, statutAEcrire, statutAffiche, vueDesCommissions } from '@/lib/commissions/vue';
 import { direLaCle, montantsDe } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { lectureManquante } from '@/lib/nature-de-l-erreur';
 import { buildExportUrl } from '@/lib/queries/exports';
 import { useCommissionEntries, useCommissionSummary, type CommissionEntry } from '@/lib/queries/commissions';
@@ -213,6 +214,7 @@ export function VueAgent({ telephone }: { readonly telephone: boolean }) {
   // Une même URL, un même résultat à toute largeur (team-lead, 2026-11-12) : l'année vient de l'URL
   // (`annee`, l'année en cours par défaut), `periode=tout` la lève ; le téléphone la dit à côté des puces.
   const bornes = vue.toutesLesDates ? {} : { earnedFrom: annee.du, earnedTo: annee.au };
+  useLecturesDuServeur();
   const { point, moi } = useMonPoint(vue.annee);
   const comptes = useComptesParStatut(bornes);
   const liste = useCommissionEntries({ status: statut ?? undefined, page: vue.page, ...bornes });
@@ -225,6 +227,7 @@ export function VueAgent({ telephone }: { readonly telephone: boolean }) {
     ...(telephone && vue.toutesLesDates ? {} : { paidFrom: annee.du, paidTo: annee.au }),
     enabled: telephone ? statut === 'due' : true,
   });
+  useAttendreLesLectures();
   const releve = buildExportUrl({ entity: 'commissions', format: 'csv', from: annee.du, to: annee.au });
   const anneeCourante = vue.annee === aujourdhui.slice(0, 4);
   const payeLibelle = anneeCourante ? t('agent.payeCetteAnnee') : t('agent.payeEn', { annee: vue.annee });

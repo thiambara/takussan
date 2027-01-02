@@ -18,9 +18,10 @@ const { getMe, accesAdmin, capacitesAmorcees, sonde, sondeDuCache } = vi.hoisted
   sondeDuCache: vi.fn(),
 }));
 
+vi.mock('next/headers', () => ({ headers: async () => new Headers() }));
 vi.mock('@/app/actions/auth', () => ({ getMeAction: () => getMe() }));
 // TCK-2621 — l'écran « Choisir un espace » n'est pas l'objet de ce fichier : jamais montré ici.
-vi.mock('@/lib/espaces-serveur', () => ({ espacesAChoisir: async () => null }));
+vi.mock('@/lib/espaces-serveur', () => ({ espacesAChoisir: async () => null, espacesAmorces: async () => [] }));
 vi.mock('@/lib/session', () => ({
   getToken: async () => 'jeton',
   // TCK-610 — le layout demande si la session est une impersonation (entrée « console » du menu).

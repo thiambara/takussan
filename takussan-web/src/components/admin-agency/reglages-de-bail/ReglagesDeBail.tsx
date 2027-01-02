@@ -19,6 +19,7 @@ import { Input } from '@/components/ui/input';
 import { lienDuBail, type RetourAuBail } from '@/lib/agence/retour-au-bail';
 import { ApiError, messageErreurApi } from '@/lib/api';
 import { nomAffichable } from '@/lib/identite';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { useLeaseCustomer } from '@/lib/queries/leases';
 import {
   useEnregistrerReglageDeBail,
@@ -71,7 +72,9 @@ export function ReglagesDeBail({ retour = null }: { readonly retour?: RetourAuBa
   const tFiche = useTranslations('admin.agencyConfig.fiche');
   const tCommon = useTranslations('common.actions');
   const tRacine = useTranslations();
+  useLecturesDuServeur();
   const lecture = useReglagesDeBail();
+  useAttendreLesLectures();
   const enregistrer = useEnregistrerReglageDeBail();
   const revenir = useRevenirALaPlateforme();
   const reglages = lecture.data?.data.settings ?? [];
@@ -446,7 +449,9 @@ function EncartDuBail({ retour, enregistre }: { readonly retour: RetourAuBail; r
 /** « Vous venez du nouveau bail de … » : le locataire lu par son identifiant ; illisible, la phrase sans nom. */
 function VenuDuBailDe({ locataireId }: { readonly locataireId: number }) {
   const t = useTranslations('agency.reglagesDeBail.bail');
+  useLecturesDuServeur();
   const client = useLeaseCustomer(locataireId).data?.data;
+  useAttendreLesLectures();
   const nom = client ? nomAffichable({ id: client.id, first_name: client.first_name, last_name: client.last_name }, '') : '';
   if (nom === '') return <>{t('venuSansNom')}</>;
   return <>{t.rich('venu', { locataire: nom, nom: (morceau) => <span className="font-medium text-foreground">{morceau}</span> })}</>;

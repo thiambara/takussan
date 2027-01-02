@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { rendre } from '@/test/rendu';
 
 import { AgencySuspendedBanner } from '@/components/agency/AgencySuspendedBanner';
 import { ApiError } from '@/lib/api';
@@ -16,9 +17,10 @@ const resolveAgencyOrNull = vi.fn();
 const coque = vi.fn();
 const demandes = vi.fn();
 
+vi.mock('next/headers', () => ({ headers: async () => new Headers() }));
 vi.mock('@/app/actions/auth', () => ({ getMeAction: () => getMeAction() }));
 // TCK-2621 — l'écran « Choisir un espace » n'est pas l'objet de ce fichier : jamais montré ici.
-vi.mock('@/lib/espaces-serveur', () => ({ espacesAChoisir: async () => null }));
+vi.mock('@/lib/espaces-serveur', () => ({ espacesAChoisir: async () => null, espacesAmorces: async () => [] }));
 vi.mock('@/lib/session', () => ({
   getToken: async () => 'jeton',
   // TCK-610 — le layout demande si la session est une impersonation (entrée « console » du menu).
@@ -55,7 +57,7 @@ async function bandeau(roles: string[], statut: string | null): Promise<unknown>
   getMeAction.mockResolvedValue({ id: 1, roles, agency_id: 7 } as unknown as User);
   resolveAgencyOrNull.mockResolvedValue(statut === null ? null : { id: 7, kind: 'standard', status: statut });
   const element = await AppLayout({ children: null });
-  render(element);
+  rendre(element);
   return coque.mock.lastCall?.[0]?.agencySuspended;
 }
 
@@ -98,7 +100,7 @@ describe('espace applicatif — bandeau de suspension (TCK-600)', () => {
     resolveAgencyOrNull.mockClear();
     getMeAction.mockResolvedValue({ id: 1, roles: ['owner', 'customer'], agency_id: null } as unknown as User);
     resolveAgencyOrNull.mockResolvedValue({ id: 7, kind: 'standard', status: 'suspended' });
-    render(await AppLayout({ children: null }));
+    rendre(await AppLayout({ children: null }));
     expect(coque.mock.lastCall?.[0]?.agencySuspended).toBe(false);
     expect(resolveAgencyOrNull).not.toHaveBeenCalled();
   });

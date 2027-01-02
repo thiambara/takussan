@@ -14,6 +14,7 @@ import {
 } from '@/app/actions/security';
 import type { ActiveSession } from '@/lib/security';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 
 /**
  * TCK-069 — Sessions actives. Lists Sanctum personal access tokens for the
@@ -37,6 +38,7 @@ export function ActiveSessionsSection() {
   const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
 
+  useLecturesDuServeur();
   const query = useQuery<ActiveSession[], Error>({
     queryKey: SESSIONS_KEY,
     queryFn: async () => {
@@ -45,6 +47,7 @@ export function ActiveSessionsSection() {
       return result.data;
     },
   });
+  useAttendreLesLectures();
 
   const revoke = useMutation({
     mutationFn: async (sessionId: number) => {

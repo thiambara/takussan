@@ -5,6 +5,7 @@ import { AlertTriangle, CheckCircle2, Info, ShieldAlert, X } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl';
 import { dismissAnnouncement, fetchActiveAnnouncements, localizedAnnouncementText } from '@/lib/queries/announcements';
 import { useAuth } from '@/context/AuthContext';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import type { Announcement, AnnouncementsResponse } from '@/types/super-admin';
@@ -27,6 +28,7 @@ const ICONS = {
 };
 
 export function GlobalAnnouncementBanner() {
+  useLecturesDuServeur();
   const locale = useLocale();
   const queryClient = useQueryClient();
   const messageErreur = useMessageErreurApi();
@@ -40,6 +42,8 @@ export function GlobalAnnouncementBanner() {
     retry: false,
     enabled: Boolean(user),
   });
+  // TCK-4105 — dans la première réponse : arrivé après coup, le bandeau poussait toute la page (CLS 0,12).
+  useAttendreLesLectures();
   const mutation = useMutation({
     mutationFn: dismissAnnouncement,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['announcements', 'active'] }),

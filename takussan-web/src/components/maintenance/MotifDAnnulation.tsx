@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { FeuilleDuBas } from '@/components/ui/feuille-du-bas';
 import { Textarea } from '@/components/ui/textarea';
-import { MOTIF_D_ANNULATION_MAX } from '@/lib/schemas/maintenance';
+import { MOTIF_D_ANNULATION_MAX } from '@/lib/maintenance/motif-d-annulation';
 
 /**
  * TCK-2918 — « Annuler la demande » demande le motif (ADR-0118 § 1) : `PUT …/status {status: cancelled}`

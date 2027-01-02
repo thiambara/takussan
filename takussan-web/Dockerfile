@@ -24,7 +24,8 @@ ENV BUILD_SHA=${BUILD_SHA} \
     NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-RUN npm run build
+# TCK-4105 — `.br` et `.gz` à côté de chaque morceau, servis par docker/servir-statique.mjs.
+RUN npm run build && node docker/compresser-statique.mjs .next/static
 
 FROM node:24-bookworm-slim AS runtime
 WORKDIR /app
@@ -39,7 +40,7 @@ ENV KEEP_ALIVE_TIMEOUT=100000
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build --chown=node:node /app/public ./public
-COPY --chown=node:node docker/demarrer.mjs ./demarrer.mjs
+COPY --chown=node:node docker/demarrer.mjs docker/servir-statique.mjs ./
 USER node
 EXPOSE 3000
 # Une Application Dokploy est un service Swarm : il ne bascule le trafic que sur un conteneur sain.

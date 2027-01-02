@@ -13,6 +13,7 @@ import { PropertyPagination } from '@/components/property-dashboard/PropertyPagi
 import { formatCurrency, formatDate } from '@/lib/format';
 import { usePayouts, type UsePayoutsParams } from '@/lib/queries/payments';
 import type { Locale } from '@/i18n/config';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import type { PayoutStatus } from '@/types/invoice';
 
 import { PAYOUT_STATUS_TONE } from './constants';
@@ -49,7 +50,9 @@ export function PayoutsTable({ onSelect, status, sansIdentifiants = false }: Pay
     [page, parPage, searchParams, status],
   );
 
+  useLecturesDuServeur();
   const query = usePayouts(params);
+  useAttendreLesLectures();
 
   return (
     <QueryBoundary

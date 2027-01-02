@@ -106,6 +106,8 @@ async function ouvrir(emplacement: 'colonne' | 'en-tete' = 'colonne') {
   rendre(emplacement);
   await utilisateur.click(screen.getByRole('button', { name: 'Notifications' }));
   const cloche = await screen.findByRole('dialog', { name: 'Centre de notifications' });
+  // TCK-4105 — son contenu se charge à l'approche : on attend la puce « Tout ».
+  await within(cloche).findByRole('button', { name: /^Tout(\s*\d+)?$/ });
   return { utilisateur, cloche };
 }
 

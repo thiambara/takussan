@@ -8,7 +8,8 @@ import { ActionDEnTete } from '@/components/layout/EnTeteMobile';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { Button } from '@/components/ui/button';
 import { usePersonnelActif } from '@/hooks/usePersonnelActif';
-import { SaisirUneDemande, type BienDeLaDemande, type ClientDeLaDemande } from './SaisirUneDemande';
+import { SaisirUneDemande } from '@/components/dialogues-a-la-demande/SaisirUneDemande';
+import { type BienDeLaDemande, type ClientDeLaDemande } from './SaisirUneDemande';
 
 interface EntreeSaisieDemandeProps {
   /**

@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useId, useLayoutEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useId, useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 
 import { useMessages } from 'next-intl';
 
@@ -69,9 +69,19 @@ interface Enregistrement {
 
 type Declarer = (id: string, enregistrement: Enregistrement | null) => void;
 
-/** Deux contextes : qui DÉCLARE ne se re-rend pas quand la déclaration change (pas de boucle). */
-const ContexteDeclarer = createContext<Declarer | null>(null);
-const ContexteDeclaration = createContext<DeclarationDEnTete>({});
+/**
+ * Une source stable, et non un état dans un contexte : qui DÉCLARE ne se re-rend pas quand la déclaration change (pas de
+ * boucle), et aucune valeur de contexte ne change au-dessus des écrans (TCK-4105, ADR-0178) — la première déclaration
+ * tombait juste après l'hydratation, et React refaisait les écrans encore en route.
+ */
+interface SourceDEnTete {
+  readonly declarer: Declarer;
+  readonly abonner: (rappel: () => void) => () => void;
+  readonly lire: () => DeclarationDEnTete;
+}
+
+const ContexteDEnTete = createContext<SourceDEnTete | null>(null);
+const SANS_DECLARATION: DeclarationDEnTete = {};
 
 /** La déclaration résultante : les champs `page` sur ceux d'`en-tete-de-page` ; la dernière montée l'emporte. */
 function fusionner(enregistrements: ReadonlyMap<string, Enregistrement>): DeclarationDEnTete {
@@ -83,28 +93,40 @@ function fusionner(enregistrements: ReadonlyMap<string, Enregistrement>): Declar
   return sortie as DeclarationDEnTete;
 }
 
-export function FournisseurDEnTete({ children }: { readonly children: ReactNode }) {
-  const [enregistrements, setEnregistrements] = useState<ReadonlyMap<string, Enregistrement>>(() => new Map());
-  // Stable : `useState` d'une fonction, jamais recréée — les déclarants ne se re-rendent pas.
-  const [declarer] = useState<Declarer>(() => (id: string, enregistrement: Enregistrement | null) => {
-    setEnregistrements((avant) => {
-      if (enregistrement === null && !avant.has(id)) return avant;
-      const apres = new Map(avant);
-      if (enregistrement === null) apres.delete(id);
-      else apres.set(id, enregistrement);
-      return apres;
-    });
-  });
-  return (
-    <ContexteDeclarer.Provider value={declarer}>
-      <ContexteDeclaration.Provider value={fusionner(enregistrements)}>{children}</ContexteDeclaration.Provider>
-    </ContexteDeclarer.Provider>
-  );
+function creerLaSource(): SourceDEnTete {
+  const enregistrements = new Map<string, Enregistrement>();
+  const rappels = new Set<() => void>();
+  let declaration = SANS_DECLARATION;
+  return {
+    declarer: (id, enregistrement) => {
+      if (enregistrement === null) {
+        if (!enregistrements.delete(id)) return;
+      } else {
+        enregistrements.set(id, enregistrement);
+      }
+      declaration = fusionner(enregistrements);
+      for (const rappel of rappels) rappel();
+    },
+    abonner: (rappel) => {
+      rappels.add(rappel);
+      return () => rappels.delete(rappel);
+    },
+    lire: () => declaration,
+  };
 }
+
+export function FournisseurDEnTete({ children }: { readonly children: ReactNode }) {
+  const [source] = useState(creerLaSource);
+  return <ContexteDEnTete.Provider value={source}>{children}</ContexteDEnTete.Provider>;
+}
+
+const sansAbonnement = () => () => {};
+const sansDeclaration = () => SANS_DECLARATION;
 
 /** La déclaration courante (vide hors fournisseur). */
 export function useDeclarationDEnTete(): DeclarationDEnTete {
-  return useContext(ContexteDeclaration);
+  const source = useContext(ContexteDEnTete);
+  return useSyncExternalStore(source?.abonner ?? sansAbonnement, source?.lire ?? sansDeclaration, sansDeclaration);
 }
 
 /**
@@ -117,7 +139,7 @@ export function useDeclarationDEnTete(): DeclarationDEnTete {
  * `useLayoutEffect` : sur une navigation douce, le titre déclaré est posé AVANT la peinture.
  */
 export function DeclarerEnTete({ priorite = 'page', ...declaration }: DeclarationDEnTete & { readonly priorite?: Priorite }) {
-  const declarer = useContext(ContexteDeclarer);
+  const declarer = useContext(ContexteDEnTete)?.declarer;
   return declarer ? <Declarant declarer={declarer} priorite={priorite} declaration={declaration} /> : null;
 }
 

@@ -13,9 +13,10 @@ import { IconeWhatsApp } from '@/components/crm/IconeWhatsApp';
 import { isReachable, telHref, whatsappHref } from '@/components/crm/contact';
 import { CustomerTagPicker } from '@/components/customer-dashboard/CustomerTagPicker';
 import { InitialesDuClient } from '@/components/customer-dashboard/liste/pieces';
-import { DocumentUploadDialog } from '@/components/documents/DocumentUploadDialog';
+import { DocumentUploadDialog } from '@/components/dialogues-a-la-demande/DocumentUploadDialog';
+import { ModifierLaFiche } from '@/components/dialogues-a-la-demande/ModifierLaFiche';
+import { SaisirUneDemande } from '@/components/dialogues-a-la-demande/SaisirUneDemande';
 import { EcrireA } from '@/components/messages/EcrireA';
-import { SaisirUneDemande } from '@/components/bookings/SaisirUneDemande';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -41,7 +42,6 @@ import type { Tag } from '@/types/tag';
 
 import { BarreDeLaFiche } from './BarreDeLaFiche';
 import { DossierDuClient } from './DossierDuClient';
-import { ModifierLaFiche } from './ModifierLaFiche';
 import { FilDuClient, type DemandeDeSaisie } from './FilDuClient';
 import { OrigineDuClient, ProchaineActionDuClient, RechercheDuClient } from './ResumeDuClient';
 

@@ -23,7 +23,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
-import { SaisirUneDemande } from '@/components/bookings/SaisirUneDemande';
+import { SaisirUneDemande } from '@/components/dialogues-a-la-demande/SaisirUneDemande';
 import { CustomerMatches } from '@/components/crm/CustomerMatches';
 import { isReachable, whatsappHref } from '@/components/crm/contact';
 import { PanneauDroit } from '@/components/ui/panneau-droit';

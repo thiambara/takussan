@@ -1,4 +1,4 @@
-import { ApiError, buildQueryString } from '@/lib/api';
+import { ApiError, buildQueryString, signalBorneServeur } from '@/lib/api';
 import type { SpatieQueryParams } from '@/types/api';
 
 /**
@@ -74,11 +74,32 @@ export async function appelBff<T>(
   if (cache) init.cache = cache;
   if (keepalive) init.keepalive = true;
 
-  const reponse = await fetch(url, init);
+  const reponse = await (typeof window === 'undefined' ? appelDuServeur(url, init) : fetch(url, init));
   const corps = await lireLeCorps(reponse);
   if (!reponse.ok) throw new ApiError(reponse.status, corps === ILLISIBLE ? null : corps);
   if (corps === ILLISIBLE) throw new ApiError(reponse.status, null);
   return corps as T;
+}
+
+/**
+ * TCK-4105 (ADR-0178) — une lecture d'écran partie pendant le rendu du serveur (`useAttendreLesLectures`) : le même route
+ * handler, demandé à ce processus avec le cookie et l'identité réseau de la requête en cours. Les lectures seules : une
+ * écriture n'a rien à faire dans un rendu.
+ */
+async function appelDuServeur(chemin: string, init: RequestInit): Promise<Response> {
+  if (init.method !== undefined || !chemin.startsWith('/')) throw new TypeError(`appelBff : ${chemin} ne part pas du serveur.`);
+  const { headers } = await import('next/headers');
+  const recus = await headers();
+  const enTetes: Record<string, string> = { ...(init.headers as Record<string, string>) };
+  for (const nom of ['cookie', 'accept-language', 'user-agent', 'x-forwarded-for', 'x-forwarded-proto', 'x-forwarded-host']) {
+    const valeur = recus.get(nom);
+    if (valeur) enTetes[nom] = valeur;
+  }
+  return fetch(`http://127.0.0.1:${process.env.PORT ?? '3000'}${chemin}`, {
+    headers: enTetes,
+    cache: 'no-store',
+    signal: signalBorneServeur(init.signal),
+  });
 }
 
 /** Un corps présent qui n'est pas du JSON : un refus le porte en `null`, un 2xx en fait un échec. */

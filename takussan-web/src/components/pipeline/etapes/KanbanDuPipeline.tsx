@@ -16,6 +16,7 @@ import {
 import { useTranslations } from 'next-intl';
 
 import { ETAPES_VIVANTES, type EtatDuPipeline, totalDUneEtape } from '@/lib/crm/pipeline';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { type CanalDeContactClient } from '@/lib/queries/customer-gestures';
 import { PIPELINE_STAGES } from '@/lib/queries/pipeline';
 import { cn } from '@/lib/utils';
@@ -52,7 +53,9 @@ export function KanbanDuPipeline({ etat, stats, lire, changer, plusTard, noter, 
   const t = useTranslations('crm.pipeline');
   const tCrm = useTranslations('agentCrm.pipeline');
   const lues = [...ETAPES_VIVANTES, ...deplies] as CustomerPipelineStage[];
+  useLecturesDuServeur();
   const colonnes = useColonnesDuPipeline(etat, lues);
+  useAttendreLesLectures();
   const [enVol, setEnVol] = useState<PipelineCustomerCard | null>(null);
   // La panne d'un « Charger plus » se dit en alerte, et s'efface seule après 4 s, comme celle de la page.
   const effacer = useEffectEvent(() => colonnes.effacerErreur());

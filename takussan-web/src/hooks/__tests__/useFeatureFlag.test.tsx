@@ -2,15 +2,15 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { User } from '@/types/user';
-import { FeatureFlagProvider, useFeatureFlag } from '../FeatureFlagProvider';
+import { useFeatureFlag } from '../useFeatureFlag';
 
 /**
- * `/api/feature-flags/me` est authentifié (auth:sanctum). `FeatureFlagProvider`
+ * `/api/feature-flags/me` est authentifié (auth:sanctum). `useFeatureFlag`
  * conditionne donc sa requête à la présence d'un utilisateur — c'est la porte posée
  * par `db24b064`, et c'est elle que ces deux cas éprouvent.
  *
  * La porte avait cassé ce fichier sans que personne le voie : il n'y a aucune CI
- * frontend, et le test rendait le provider hors de tout `AuthContext` — donc
+ * frontend, et le test rendait le lecteur hors de tout `AuthContext` — donc
  * `user` valait `null`, la requête ne partait jamais, et le seul cas du fichier
  * échouait depuis. Le test mesurait un contrat que le code n'a plus.
  */
@@ -30,14 +30,12 @@ function monter() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={queryClient}>
-      <FeatureFlagProvider>
-        <Probe />
-      </FeatureFlagProvider>
+      <Probe />
     </QueryClientProvider>,
   );
 }
 
-describe('<FeatureFlagProvider>', () => {
+describe('useFeatureFlag', () => {
   let fetchMock: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {

@@ -52,6 +52,7 @@ import {
   useNomDuMois,
   type GestesDuPaiement,
 } from './pieces';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 
 /** Le seuil de « Confirmer les N » : une suggestion à 90 % ou plus (règle « montant et référence exacts », 95). */
 export const SEUIL_SUR = 0.9;
@@ -104,8 +105,10 @@ export function ResteARapprocher({
   // TCK-2933 — « Ignorer » et son « Annuler » vivent ici : ignorer le dernier paiement du reste
   // démonte la liste, le toast doit lui survivre.
   const ignorer = useIgnorerAvecAnnulation(agencyId);
+  useLecturesDuServeur();
   const apercu = useReconciliationOverview(agencyId, periode);
   const releves = useBankStatements(agencyId);
+  useAttendreLesLectures();
   const nbReleves = releves.data?.data.length ?? 0;
   const sansReleve = releves.isSuccess && nbReleves === 0;
   // L'écran « Il ne manque que le relevé » porte SON bouton d'import ; partout ailleurs, l'import
@@ -464,9 +467,11 @@ function ListeDuReste({
   const [aIgnorer, setAIgnorer] = useState<PendingPayment | null>(null);
 
   const releves = useBankStatements(agencyId);
+  useLecturesDuServeur();
   const avecSuggestion = useCompteAvecSuggestion(agencyId, periode);
   const liste = usePendingPayments(agencyId, periode, filtre, tout);
   const suggestions = useSuggestionsDuReste(agencyId, periode, filtre);
+  useAttendreLesLectures();
   const confirmerLot = useConfirmBatch(agencyId);
   const rapprocher = useRapprocherLigne();
   const delier = useDelierLigne();

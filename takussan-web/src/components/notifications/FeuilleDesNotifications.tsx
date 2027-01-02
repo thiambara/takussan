@@ -10,7 +10,7 @@ import { useFermeAuRetour } from '@/hooks/useFermeAuRetour';
 import { useVerrouDeDefilement } from '@/hooks/useVerrouDeDefilement';
 import { cn } from '@/lib/utils';
 
-import { ContenuDeLaCloche } from './ContenuDeLaCloche';
+import { ContenuDeLaCloche } from './cloche-a-la-demande';
 
 interface FeuilleDesNotificationsProps {
   readonly open: boolean;

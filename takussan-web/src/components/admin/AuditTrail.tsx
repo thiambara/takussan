@@ -45,6 +45,7 @@ import { appelDirect } from '@/lib/appel-direct';
 import { jourDeLApiOuRien } from '@/lib/jour-de-l-api';
 
 import { MotifDAudit } from './MotifDAudit';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 
 /**
  * TCK-292 — la DONNÉE porte la clé, le rendu la résout : la liste des types
@@ -191,6 +192,7 @@ export function AuditTrail() {
 
   // TCK-601 — la liste du filtre « Membre ». `GET /agencies/{id}/members` est réservée à
   // l'administrateur de l'agence — exactement le lecteur de cette page.
+  useLecturesDuServeur();
   const membersQuery = useApiQuery<PaginatedResponse<AuditMember>>(
     ['audit-logs', 'members', agencyId],
     `/api/agencies/${agencyId}/members`,
@@ -203,6 +205,7 @@ export function AuditTrail() {
       },
     },
   );
+  useAttendreLesLectures();
   const memberOptions: ReadonlyArray<{ value: string; label: string }> = [
     { value: ANY, label: t('filters.anyMember') },
     ...(membersQuery.data?.data ?? []).map((m) => ({ value: String(m.id), label: memberLabel(m) })),
@@ -239,11 +242,13 @@ export function AuditTrail() {
     per_page: 50,
   }), [dateFrom, dateTo, event, subjectType, causerId, search, page]);
 
+  useLecturesDuServeur();
   const { data, isLoading, isFetching, isError } = useQuery({
     queryKey: ['audit-logs', filters],
     queryFn: () => fetchAuditLogs(token ?? '', filters),
     enabled: Boolean(token),
   });
+  useAttendreLesLectures();
 
   const logs = data?.data ?? [];
   const meta = data?.meta;

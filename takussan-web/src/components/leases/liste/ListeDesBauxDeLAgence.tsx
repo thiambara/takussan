@@ -21,6 +21,7 @@ import { Tabs, TabsCount, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useApiQuery } from '@/hooks/useApiQuery';
 import { useVueDansLUrl } from '@/hooks/useVueDansLUrl';
 import { cheminApi } from '@/lib/chemin-api';
+import { useAttendreLesLectures, useInstantDArrivee, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import {
   COMPTE_DE_L_ONGLET,
   elementsManquants,
@@ -95,10 +96,12 @@ export function ListeDesBauxDeLAgence({ peutCreer, agencyId }: ListeDesBauxDeLAg
     type: choix(params.get('type'), TYPES),
     agentId: entier(params.get('agent')),
   };
+  useLecturesDuServeur();
   const { agents } = useAgentsDeLAgence(agencyId);
   const portion: PortionDesBaux = statut ? { statut } : { onglet, motif: onglet === 'a_traiter' ? motif : null };
 
   const resume = useResumeDesBaux(communs);
+  useAttendreLesLectures();
   const comptes = resume.data?.data ?? null;
 
   const choisirOnglet = (o: OngletDesBaux) => remplacer({ vue: o === 'a_traiter' ? null : o, status: null, motif: null });
@@ -242,10 +245,11 @@ function CorpsDeLaListe({
   const t = useTranslations('lease.liste');
   const tListe = useTranslations('lease.list');
   const tCommon = useTranslations('common');
-  const [maintenant] = useState(() => new Date());
+  const maintenant = useInstantDArrivee();
   const lecture = useLectureDuBail(maintenant);
   const [page, setPage] = useState(1);
   const [toutes, setToutes] = useState(false);
+  useLecturesDuServeur();
   const lu = useBauxDeLAgence(portion, communs, page);
   const baux = lu.data?.data ?? [];
   const total = lu.data?.meta?.total ?? baux.length;
@@ -254,6 +258,7 @@ function CorpsDeLaListe({
   // Ce qui manque à chaque entrée en attente de la page : la ligne du bail ne le porte pas.
   const idsDesEntrees = file ? baux.filter((b) => 'onglet' in portion && (portion.onglet === 'en_attente' || b.attention?.some((e) => e.motif === 'onboarding_incomplete'))).map((b) => b.id) : [];
   const listes = useListesDEntree(agencyId, idsDesEntrees);
+  useAttendreLesLectures();
   const manquants = new Map((listes.data?.data ?? []).map((l) => [l.lease_id, elementsManquants(l)] as const));
   const lignes = baux.map((bail) => ({ bail, attente: attenteDe(bail, portion, manquants) }));
 
@@ -501,12 +506,14 @@ function FiltreDuBien({ choisi }: { readonly choisi: number | null }) {
   const { remplacer } = useVueDansLUrl();
   const [terme, setTerme] = useState('');
   type Bien = { readonly id: number; readonly title: string | null; readonly reference_number?: string | null };
+  useLecturesDuServeur();
   const options = useApiQuery<PaginatedResponse<Bien>>(['properties', 'filtre-des-baux', terme], '/api/properties', {
     params: { fields: { properties: ['id', 'title', 'reference_number'] }, filter: terme ? { search: terme } : {}, per_page: 8 },
   });
   const liste = options.data?.data ?? [];
   const courant = liste.find((o) => o.id === choisi);
   const seul = useBienChoisi(choisi, choisi !== null && !courant);
+  useAttendreLesLectures();
   const libelleChoisi = (courant ?? seul)?.title;
   return (
     <Filtre libelle={t('bien')} valeur={choisi !== null && libelleChoisi ? libelleChoisi : t('tousLesBiens')} actif={choisi !== null} largeur={LARGE}>

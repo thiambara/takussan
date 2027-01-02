@@ -24,7 +24,7 @@ import type { ApiResponse } from '@/types/api';
 import type { PaymentHistoryRow } from '@/types/invoice';
 import type { LeasePayment } from '@/types/lease';
 
-import { FeuilleDeRevision } from '../fiche/FeuilleDeRevision';
+import { FeuilleDeRevision } from '@/components/dialogues-a-la-demande/FeuilleDeRevision';
 import { gestesSecondaires } from '../fiche/gestes';
 import { TON_DU_MOTIF, type LectureDuBail } from './lecture';
 

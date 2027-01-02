@@ -413,6 +413,9 @@ export function CoqueDEntree({
         className={cn(
           'flex bg-background',
           pleinEcran ? 'h-dvh' : 'min-h-dvh',
+          // TCK-4105 — la page déclare son en-tête photo et son panneau APRÈS l'hydratation. Le HTML du serveur leur garde
+          // leur place, dite par `data-en-tete-photo` dans la page : sans elle, le formulaire sautait de 120 px au téléphone.
+          'lg:has-[[data-en-tete-photo]]:not-has-[[data-panneau-d-entree]]:pl-[45%]',
           // ADR-0133 (TCK-2988) — au téléphone, pendant la saisie seulement, le cadre se cale sur la fenêtre VISIBLE :
           // le clavier d'iPhone ne réduit qu'elle, et le pied se retrouve au-dessus de lui sans un calcul. Hors saisie,
           // il reste dans le flux : une hauteur mesurée restait figée quand Chrome iOS repliait ses barres.
@@ -439,6 +442,7 @@ export function CoqueDEntree({
             <header
               className={cn(
                 'sticky top-0 z-20 flex h-14 flex-none items-center gap-1 border-b border-border/70 bg-background px-1 lg:hidden',
+                'in-[[data-coque-d-entree]:has([data-en-tete-photo])]:h-44 in-[[data-coque-d-entree]:has([data-en-tete-photo])]:bg-muted',
                 // ADR-0133 — en saisie, 44 px, sans la ligne sous l'intention.
                 pleinEcran && 'saisie:h-11',
               )}

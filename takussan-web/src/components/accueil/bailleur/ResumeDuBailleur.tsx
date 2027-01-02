@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 
 import type { LoyersDuMois } from '@/lib/accueil/loyers-du-mois';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { useVisitesAConfirmerDuBailleur } from '@/lib/queries/accueil';
 import { useLoyersEnRetard } from '@/lib/queries/accueil-bailleur';
 import { useDevisAttendantLeBailleur } from '@/lib/queries/maintenance-signalement';
@@ -14,10 +15,12 @@ import { useDevisAttendantLeBailleur } from '@/lib/queries/maintenance-signaleme
  * ceux de « À faire » (mêmes clés de cache) ; tant qu'ils ne sont pas lus, la date seule.
  */
 export function ResumeDuBailleur({ jour, landlordId, loyers }: { readonly jour: string; readonly landlordId: number; readonly loyers: LoyersDuMois | null }) {
+  useLecturesDuServeur();
   const t = useTranslations('accueil.bailleur.resume');
   const visites = useVisitesAConfirmerDuBailleur();
   const devis = useDevisAttendantLeBailleur();
   const retards = useLoyersEnRetard(landlordId, true);
+  useAttendreLesLectures();
   const nVisites = visites.data?.meta.total;
   const nDevis = devis.data?.meta.total;
   const nRetards = retards.data?.meta.total;

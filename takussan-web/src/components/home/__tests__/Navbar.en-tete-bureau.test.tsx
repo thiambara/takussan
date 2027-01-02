@@ -145,10 +145,10 @@ describe('TCK-2494 — le compte dans l’en-tête', () => {
     expect(screen.queryByRole('button', { name: /Mon espace/ })).toBeNull();
   });
 
-  it('connecté : « Mon espace » à la place de « Connexion », « Publier un bien » reste', () => {
+  it('connecté : « Mon espace » à la place de « Connexion », « Publier un bien » reste', async () => {
     etat.user = { id: 3, first_name: 'Awa', last_name: 'Diop', full_name: 'Awa Diop', roles: ['customer'] } as unknown as User;
     monter();
-    expect(screen.getByRole('button', { name: /Mon espace/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /Mon espace/ })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Connexion' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Publier un bien' })).toBeInTheDocument();
   });

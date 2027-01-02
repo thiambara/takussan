@@ -14,6 +14,10 @@
 //
 // Du JavaScript nu, sans dépendance : il tourne avant tout le reste, dans l'image standalone.
 
+import { fileURLToPath } from 'node:url';
+
+import { brancher } from './servir-statique.mjs';
+
 const CLES = ['API_URL', 'SITE_URL', 'MEDIA_URL'];
 
 /** Les messages d'erreur de la configuration, un par clé fautive. Vide si tout tient. */
@@ -49,5 +53,8 @@ if (erreurs.length > 0) {
   console.error('Le front ne démarre pas sans sa configuration (ADR-0069 § 3).');
   process.exit(1);
 }
+
+// TCK-4105 — les fichiers de `_next/static` en Brotli, compressés à la construction de l'image.
+brancher(fileURLToPath(new URL('.next/static', import.meta.url)));
 
 await import('./server.js');

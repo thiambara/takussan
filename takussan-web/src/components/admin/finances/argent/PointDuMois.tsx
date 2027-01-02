@@ -43,6 +43,7 @@ import type { GestesDeLArgent } from './gestes';
 import { AvatarDuPayeur, LigneDEncaissementTelephone, useLectureDEncaissement } from './LigneDEncaissement';
 import { GestesDUnReversement, RefuserUnReversement } from './ReversementsAApprouver';
 import type { OngletArgent } from '@/lib/finances/vue-argent';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 
 /**
  * TCK-2659 — le POINT DU MOIS de « Argent » (maquette « Tableau du mois », approche A) : ce qui est
@@ -165,7 +166,10 @@ export function PointDuMoisTelephone(ctx: ContexteDuPoint) {
   const { synthese, gestes, periodeDansLUrl: periode } = ctx;
   const variation = useVariation(synthese, ctx.mois, 0);
   const { du, au } = bornesDuMois(ctx.mois);
-  const derniers = usePaymentsHistory({ agency_id: ctx.agencyId, status: 'paid', paid_from: du, paid_to: au, per_page: 4, include: ['payer', 'property'] });
+  // TCK-4105 — la lecture du bureau, à la ligne près : le serveur l'a déjà faite, le téléphone n'en montre que quatre.
+  useLecturesDuServeur();
+  const derniers = usePaymentsHistory({ agency_id: ctx.agencyId, status: 'paid', paid_from: du, paid_to: au, per_page: 8, include: ['payer', 'property'] });
+  useAttendreLesLectures();
   const montant = (de: CompteEtMontant) => direLesMontants(montantsDe(de, 'amount', synthese?.currency), f.montantCourt);
 
   const lignesAFaire = synthese
@@ -274,7 +278,7 @@ export function PointDuMoisTelephone(ctx: ContexteDuPoint) {
           {enErreur(derniers) ? (
             <ListeIllisible lecture={derniers} message={t('encaissements.erreur')} />
           ) : (
-            <ListeDesDerniers rows={derniers.data?.data} chargement={derniers.isLoading} />
+            <ListeDesDerniers rows={derniers.data?.data.slice(0, 4)} chargement={derniers.isLoading} />
           )}
         </section>
 
@@ -497,9 +501,11 @@ export function AFaireEtDerniers(ctx: ContexteDuPoint) {
   const l = useLectureDEncaissement();
   const { synthese, gestes, periodeDansLUrl: periode } = ctx;
   const { du, au } = bornesDuMois(ctx.mois);
+  useLecturesDuServeur();
   const anciens = usePaymentsHistory({ agency_id: ctx.agencyId, days_late_min: 1, sort: '-days_late', per_page: 5, include: ['payer', 'property', 'reminders'] });
   const aApprouver = usePayouts({ status: 'awaiting_approval', per_page: 3, avecGestes: true, enabled: gestes.peutApprouver && (synthese?.payouts_awaiting_approval.count ?? 0) > 0 });
   const derniers = usePaymentsHistory({ agency_id: ctx.agencyId, status: 'paid', paid_from: du, paid_to: au, per_page: 8, include: ['payer', 'property'] });
+  useAttendreLesLectures();
   const lignesAnciennes = anciens.data?.data ?? [];
   const reversements = aApprouver.data?.data ?? [];
   // TCK-2922 — la relance d'une ligne (la feuille de l'écran Impayés, en panneau dès `md`), et le refus d'un reversement.

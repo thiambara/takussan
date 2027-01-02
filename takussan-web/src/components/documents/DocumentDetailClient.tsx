@@ -22,6 +22,7 @@ import { echeanceDe } from '@/lib/documents/coffre';
 import { formatDuFichier, seVersionne, tailleDuFichier } from '@/lib/documents/fiche';
 import { CLE_DE_LA_PROMESSE, estDeMesPieces, rappelAVenir } from '@/lib/documents/rappel-d-expiration';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import { useDocumentWithVersions } from '@/lib/queries/documents';
 import { cn } from '@/lib/utils';
@@ -65,7 +66,9 @@ export function DocumentDetailClient({ documentId }: DocumentDetailClientProps) 
   const tCommon = useTranslations('common');
   const tPage = useTranslations('dashboard.pages.documentDetail');
   const messageErreur = useMessageErreurApi();
+  useLecturesDuServeur();
   const documentQuery = useDocumentWithVersions(documentId);
+  useAttendreLesLectures();
   const { data, isLoading } = documentQuery;
   const document = data?.data;
   // TCK-3150 — la fiche se relit d'elle-même avant que son lien signé expire : une relecture en panne la

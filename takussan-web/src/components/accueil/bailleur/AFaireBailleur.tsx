@@ -12,6 +12,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { aUneLigne, etatDeLaRequete, etatDuBloc, type EtatDeFile } from '@/lib/accueil/a-faire';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import type { InterventionEnFile } from '@/lib/maintenance/files';
 import { useVisitesAConfirmerDuBailleur } from '@/lib/queries/accueil';
 import { useLoyersEnRetard, useRelancesDesLoyers } from '@/lib/queries/accueil-bailleur';
@@ -60,9 +61,11 @@ const DESTINATIONS = {
  * « Loyers du mois » passe alors à droite au bureau). Mêmes clés de cache : aucune lecture de plus.
  */
 export function useFilesDuBailleur(landlordId: number, hote: FilesDeLHote | null) {
+  useLecturesDuServeur();
   const visites = useVisitesAConfirmerDuBailleur();
   const devis = useDevisAttendantLeBailleur();
   const loyers = useLoyersEnRetard(landlordId, true);
+  useAttendreLesLectures();
   const etats = {
     visites: etatDeLaRequete(visites, (d) => d.meta.total),
     devis: etatDeLaRequete(devis, (d) => d.meta.total),

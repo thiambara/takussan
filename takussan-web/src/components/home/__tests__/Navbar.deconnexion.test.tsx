@@ -117,7 +117,7 @@ describe('Navbar publique — déconnexion (TCK-509, AC3)', () => {
     await waitFor(() => expect(favorisLocaux()).toEqual([42]));
 
     // TCK-2494 — la déconnexion de bureau vit dans le menu « Mon espace ».
-    await user.click(screen.getByRole('button', { name: /Mon espace/ }));
+    await user.click(await screen.findByRole('button', { name: /Mon espace/ }));
     await user.click(await screen.findByRole('menuitem', { name: 'Se déconnecter' }));
     await waitFor(() => expect(charger).toHaveBeenCalledWith('/fr'));
     const apresDeconnexion = appels.length;

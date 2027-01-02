@@ -31,6 +31,7 @@ import {
   tachesEnRetard,
   type Report,
 } from '@/lib/journee/journee';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { useCalendar } from '@/lib/queries/calendar';
 import { useEnregistrerContact } from '@/lib/queries/contact-leads';
 import { useCocherTache, useDemandesQuiAttendent, useProspectsACompter, useRelancesACompter, useReporterTache, useSuggestionsDeLaJournee, useTachesDeLaJournee, useVisitesDeLaSemaine } from '@/lib/queries/journee';
@@ -63,6 +64,7 @@ const HEURE = 3_600_000;
  * chronologie ~344 px, ses cartes restent empilées (leurs variantes `xl:`) ; dès `xl`, 400 px à droite.
  */
 export function MaJournee({ chiffres, bandeau }: MaJourneeProps) {
+  useLecturesDuServeur();
   const t = useTranslations('journee');
   const f = useFormatteurs();
   const jourEnClair = useJourEnClair();
@@ -88,6 +90,7 @@ export function MaJournee({ chiffres, bandeau }: MaJourneeProps) {
   const visitesDeLaSemaine = useVisitesDeLaSemaine(semaine[0]!, semaine[6]!);
   const relances = useRelancesACompter();
   const prospects = useProspectsACompter();
+  useAttendreLesLectures();
 
   const cocher = useCocherTache();
   const reporter = useReporterTache();

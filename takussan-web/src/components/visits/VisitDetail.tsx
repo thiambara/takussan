@@ -34,12 +34,15 @@ import { REQUETE_TELEPHONE, SuiteDeLaVisite } from './compte-rendu/SuiteDeLaVisi
 import { EnTeteDeLaFiche, FicheDeLaVisite, type FicheDeLaVisiteProps, type GestesDeLaFiche } from './fiche/FicheDeLaVisite';
 import { gestesDeLaVisite } from './fiche/gestes';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { closableParCompteRendu, compteRenduLisible } from '@/lib/visites/compte-rendu';
 import { commenceeDeLUrl, commenceeRetenue, etatDeLaFiche } from '@/lib/visites/etat-de-la-fiche';
 import type { PropertyVisit } from '@/types/visit';
 
 export function VisitDetail({ id }: { id: number }) {
+  useLecturesDuServeur();
   const visitQuery = useVisit(id);
+  useAttendreLesLectures();
   const { data, isLoading } = visitQuery;
   const t = useTranslations('visits.detail');
   const tVisits = useTranslations('visits');

@@ -48,6 +48,7 @@ import { BandeauDesAbsences } from './BandeauDesAbsences';
 import { CouvrirUneAbsence, type CibleDAbsence } from './CouvrirUneAbsence';
 import { LesInvitations } from './LesInvitations';
 import { clesDeLaPastille, lireLEtat, PAGE_DES_BAILLEURS, requeteDeLaListe, roleDuMembre, type Pastille } from './etat-de-l-equipe';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 
 /**
  * TCK-2667 — « Une personne, une fiche » (maquette `app-equipe`, approche a, retenue le 2026-11-10) :
@@ -130,6 +131,7 @@ export function ConsoleDeLEquipe({ agencyId, currentUserId, agencyKind = null, p
 
   const requete = requeteDeLaListe(etat);
   // TCK-1901 — l'agence entre dans la clé (un changement de profil garde la console montée).
+  useLecturesDuServeur();
   const liste = useQuery<AdminAgencyUsersResponse, ApiError>({
     queryKey: ['admin-users', 'list', agencyId, requete],
     queryFn: () => fetchAdminUsers(requete),
@@ -145,6 +147,7 @@ export function ConsoleDeLEquipe({ agencyId, currentUserId, agencyKind = null, p
     enabled: agenceDEquipe && Boolean(token),
     staleTime: 15_000,
   });
+  useAttendreLesLectures();
   const nbInvitations = invitations.data?.meta.total ?? 0;
 
   const membres = liste.data?.data ?? [];

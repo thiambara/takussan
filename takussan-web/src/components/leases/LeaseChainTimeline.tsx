@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useLeaseChain } from '@/lib/queries/leases';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 
 interface LeaseChainTimelineProps {
   readonly leaseId: number;
@@ -16,7 +17,9 @@ interface LeaseChainTimelineProps {
  */
 export function LeaseChainTimeline({ leaseId, currentId }: LeaseChainTimelineProps) {
   const t = useTranslations('lease.renewal');
+  useLecturesDuServeur();
   const { data, isLoading } = useLeaseChain(leaseId);
+  useAttendreLesLectures();
   const chain = data?.data ?? [];
 
   if (isLoading) {

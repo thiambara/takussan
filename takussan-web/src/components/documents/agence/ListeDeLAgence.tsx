@@ -35,6 +35,7 @@ import { useNomDAuteur } from '../fiche/auteur';
 import { LiensDePartage, PartagerParLien, useSuiviDesLiens } from '../fiche/PartageDuDocument';
 import { VersionsDuDocument } from '../fiche/VersionsDuDocument';
 import { seVersionne } from '@/lib/documents/fiche';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 
 /**
  * TCK-2896 — la liste de la vue de l'agence et, au bureau, l'aperçu de la ligne choisie (colonnes 2
@@ -90,12 +91,14 @@ export function ListeDeLAgence({
   const t = useTranslations('documents.agence');
   const tDl = useTranslations('documents.download');
   const aujourdhui = jourADakar(new Date());
+  useLecturesDuServeur();
   const agence = useListeDeLAgence(
     source.genre === 'agence'
       ? { filtre: source.filtre, q: source.q, page: source.page, cible: source.cible }
       : { filtre: 'tous', q: '', page: 1, enabled: false },
   );
   const generes = useDocumentsGeneres(source.genre === 'generesDuBail' ? { type: 'lease', id: source.bailId } : null);
+  useAttendreLesLectures();
   const requete = source.genre === 'agence' ? agence : generes;
   const { telecharger, enCours, echec } = useTelechargementApi();
   const [choisie, setChoisie] = useState<string | null>(null);
@@ -347,7 +350,9 @@ function ApercuDUnePiece({ documentId, nom, marques }: { readonly documentId: nu
   const f = useFormatteurs();
   const { user } = useAuth();
   const nomDe = useNomDAuteur();
+  useLecturesDuServeur();
   const requete = useDocumentWithVersions(documentId);
+  useAttendreLesLectures();
   const suivi = useSuiviDesLiens();
   const [partage, setPartage] = useState(false);
   const document = requete.data?.data;

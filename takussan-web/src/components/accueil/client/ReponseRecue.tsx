@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useAuth } from '@/context/AuthContext';
 import { useMinuteCourante } from '@/hooks/useMinuteCourante';
 import { anciennete } from '@/lib/accueil/a-faire';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { useReponseRecue } from '@/lib/queries/accueil-client';
 import type { Conversation } from '@/types/message';
 
@@ -26,11 +27,13 @@ import { Disque, LienTonal } from '../pieces';
  * « X vous a répondu » serait faux. `null` (avis système) ou absent : la règle d'avant.
  */
 export function ReponseRecue({ className }: { readonly className?: string }) {
+  useLecturesDuServeur();
   const t = useTranslations('accueil.client.reponse');
   const tAge = useTranslations('accueil.aFaire');
   const maintenant = useMinuteCourante();
   const { user } = useAuth();
   const lue = useReponseRecue();
+  useAttendreLesLectures();
   const fil = lue.data?.data?.[0];
   if (!fil) return null;
   if (user && fil.last_message?.sender_id === user.id) return null;

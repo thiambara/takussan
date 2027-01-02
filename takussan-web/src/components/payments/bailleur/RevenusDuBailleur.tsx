@@ -13,6 +13,7 @@ import { cheminApi } from '@/lib/chemin-api';
 import { direLesMontants, direLesRetenues, montantsDe, sommerParDevise, unMontantPositif, type MontantEnDevise } from '@/lib/format/par-devise';
 import { DATE_COURTE, useFormatteurs } from '@/lib/format/useFormatteurs';
 import { dateDuMois } from '@/lib/finances/mois';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { lectureManquante } from '@/lib/nature-de-l-erreur';
 import { usePaymentsHistory, usePayouts } from '@/lib/queries/payments';
 import { cn } from '@/lib/utils';
@@ -561,6 +562,7 @@ function LienDesOperations({ periode, bailleurId, className }: { readonly period
   const f = useFormatteurs();
   const annee = periode.slice(0, 4);
   // Le compte de l'année, par la règle même du registre (une page d'une ligne, `meta.total`).
+  useLecturesDuServeur();
   const lecture = usePaymentsHistory({
     page: 1,
     per_page: 1,
@@ -569,6 +571,7 @@ function LienDesOperations({ periode, bailleurId, className }: { readonly period
     landlord_id: bailleurId ?? undefined,
     enabled: bailleurId !== null,
   });
+  useAttendreLesLectures();
   const total = lecture.isError ? undefined : lecture.data?.meta?.total;
 
   return (
@@ -621,7 +624,9 @@ function DerniersVersements({ className }: { readonly className?: string }) {
   const f = useFormatteurs();
   const libelleDe = useLibelleDuVersement();
   const avis = useTelechargementApi();
+  useLecturesDuServeur();
   const lecture = usePayouts({ page: 1, per_page: 3 });
+  useAttendreLesLectures();
   const versements = lecture.data?.data ?? [];
 
   return (

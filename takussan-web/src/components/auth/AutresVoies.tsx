@@ -5,11 +5,12 @@ import { useTranslations } from 'next-intl';
 import { Loader2, Mail } from 'lucide-react';
 
 import { useRetourDuCache } from '@/hooks/useRetourDuCache';
-import { oauthProviders, oauthRedirect, type OAuthProvider } from '@/lib/auth';
+import { oauthProviders, oauthRedirect, type OAuthProvider, type OAuthProviderAvailability } from '@/lib/auth';
 import { cn } from '@/lib/utils';
 
 import { memoriserIntentionOAuth } from './intention-oauth';
 import { GoogleIcon } from './IconeGoogle';
+import { useVoiesDuServeur } from './VoiesDeConnexionProvider';
 import { MentionDesConditions } from './MentionDesConditions';
 
 /**
@@ -30,6 +31,9 @@ const FOURNISSEURS: readonly { readonly id: OAuthProvider; readonly nom: string 
   { id: 'facebook', nom: 'Facebook' },
 ];
 
+const configures = (liste: readonly OAuthProviderAvailability[]): ReadonlySet<OAuthProvider> =>
+  new Set(liste.filter((p) => p.configured).map((p) => p.provider));
+
 const VOIE =
   'inline-flex h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-full border border-input/45 bg-card px-0 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring disabled:opacity-60 lg:w-full lg:flex-none lg:px-5 lg:text-corps lg:leading-normal';
 
@@ -48,24 +52,26 @@ export function AutresVoies({
 }) {
   const t = useTranslations('auth.porte');
   const tOAuth = useTranslations('auth.oauth');
-  const [disponibles, setDisponibles] = useState<ReadonlySet<OAuthProvider>>(() => new Set());
+  const duServeur = useVoiesDuServeur();
+  const [disponibles, setDisponibles] = useState<ReadonlySet<OAuthProvider>>(() => configures(duServeur?.fournisseurs ?? []));
   const [enCours, setEnCours] = useState<OAuthProvider | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
 
   useEffect(() => {
+    if (duServeur) return;
     let annule = false;
     // `then` d'abord : une panne SYNCHRONE de l'appel est retirée comme une autre.
     Promise.resolve()
       .then(() => oauthProviders())
       .then((liste) => {
-        if (!annule) setDisponibles(new Set(liste.filter((p) => p.configured).map((p) => p.provider)));
+        if (!annule) setDisponibles(configures(liste));
       })
       // Retiré, pas expliqué : le numéro et l'e-mail suffisent.
       .catch(() => undefined);
     return () => {
       annule = true;
     };
-  }, []);
+  }, [duServeur]);
 
   // P296.10 (TCK-3592) — revenu par « Précédent » depuis chez le fournisseur : une page rendue par le cache d'historique
   // garde le bouton en attente. On le rend, comme dans la feuille de `/publish` (`ContinuerAvecGoogle`, TCK-2777).

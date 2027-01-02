@@ -17,7 +17,7 @@ import type { MaintenanceRequest } from '@/types/maintenance';
 
 import { ConfirmerLeDevis } from './ConfirmerLeDevis';
 import { QuotePdfButton } from './QuotePdfButton';
-import { QuoteRejectionModal } from './QuoteRejectionModal';
+import { QuoteRejectionModal } from '@/components/dialogues-a-la-demande/QuoteRejectionModal';
 
 /**
  * TCK-592 — les gestes du devis, chacun derrière son drapeau : le donneur d'ordre DEMANDE

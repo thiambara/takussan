@@ -15,6 +15,7 @@ import { PropertyPagination } from '@/components/property-dashboard/PropertyPagi
 import { formatCurrency, formatDate } from '@/lib/format';
 import { useInvoices, type UseInvoicesParams } from '@/lib/queries/payments';
 import type { Locale } from '@/i18n/config';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import type { Invoice, InvoiceStatus } from '@/types/invoice';
 
 import { INVOICE_STATUS_TONE } from './constants';
@@ -47,7 +48,9 @@ export function InvoicesTable({ onSelect, sansIdentifiants = false }: InvoicesTa
     [page, parPage, searchParams],
   );
 
+  useLecturesDuServeur();
   const query = useInvoices(params);
+  useAttendreLesLectures();
 
   return (
     <QueryBoundary

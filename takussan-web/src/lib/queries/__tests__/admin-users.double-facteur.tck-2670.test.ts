@@ -11,6 +11,7 @@ import { fetchDoubleFacteurDeLEquipe } from '../admin-users';
 function repondre(corps: unknown) {
   const espion = vi.fn(async (..._args: Parameters<typeof fetch>) => ({ ok: true, status: 200, json: async () => corps }));
   vi.stubGlobal('fetch', espion);
+  vi.stubGlobal('window', {}); // TCK-4105 — appelé du navigateur : sur le serveur, `appelBff` passe par la requête en cours.
   return espion;
 }
 

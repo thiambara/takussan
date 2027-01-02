@@ -77,7 +77,9 @@ export function useCompteursDuMenu(
   { agencyIsStandard, actif = true }: OptionsDesCompteurs = {},
 ): Record<NavCounterKey, number> {
   const { token } = useAuth();
-  const sondes = actif ? countersToPoll(entrees) : new Set<NavCounterKey>();
+  // TCK-4105 — le serveur ne connaît pas la largeur : il lit les compteurs pour la barre qui se montrera, quelle qu'elle
+  // soit, et les livre avec la page (`lectures-du-serveur`).
+  const sondes = actif || typeof window === 'undefined' ? countersToPoll(entrees) : new Set<NavCounterKey>();
   // TCK-2968 (ADR-0128 § 7) — la pastille de Messages compte les GESTES attendus (`meta.gestes`), pas les
   // non-lus ; la clé `unreadMessages` reste celle de l'entrée (son libellé dit désormais « à traiter »).
   const unreadMessages = useUnreadCount({ enabled: sondes.has('unreadMessages'), mesure: 'gestes' });

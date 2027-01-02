@@ -1,17 +1,16 @@
 'use client';
 
 import React, { useState, useRef, useEffect, useCallback, useMemo, useTransition } from 'react';
+import dynamic from 'next/dynamic';
 import { Logo } from '@/components/brand/Logo';
 import { LienLocalise } from '@/components/shared/LienLocalise';
 import { LienEvitement } from '@/components/shared/LienEvitement';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { ArrowLeft, ChevronUp, Building2, PlusCircle, HelpCircle, Search, Loader2, MapPin } from 'lucide-react';
+import { ChevronUp, Building2, PlusCircle, HelpCircle, Search, Loader2, MapPin } from 'lucide-react';
 import { useTranslations, useLocale } from 'next-intl';
 import { SearchAutocomplete } from '@/components/search/SearchAutocomplete';
 import { SelecteurDeTransaction, type Transaction } from '@/components/search/SelecteurDeTransaction';
 import { ouvrirLeClavierDansLeGeste } from '@/components/search/clavierDansLeGeste';
-import { Button } from '@/components/ui/button';
-import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { categories, moreCategories } from '@/data/navigation';
 import { ICONES_DE_CATEGORIE as iconMap } from '@/components/home/icones-de-categorie';
 import { useAuth } from '@/context/AuthContext';
@@ -23,16 +22,26 @@ import { apiFetch } from '@/lib/api';
 import { referentielPublicQueryKeys, UNE_HEURE_MS } from '@/lib/queries/referentiel-public';
 import { parametreDe } from '@/types/search';
 import { retenirRecherche } from '@/lib/recherches-recentes';
-import { SuiviDeLaFenetre } from '@/lib/fenetre';
+import { aLInactivite, precharger } from '@/lib/a-l-inactivite';
 import { hrefLocalise, localeDuChemin } from '@/i18n/navigation';
 import { decouperLocale } from '@/i18n/routing';
 import type { Locale } from '@/i18n/config';
+import { useDejaOuvert } from '@/hooks/useDejaOuvert';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useStateSyncedWith } from '@/hooks/useStateSyncedWith';
 import { cn } from '@/lib/utils';
-import { enTeteAuTelephone, estPageDeDecouverte, type EnTeteAuTelephone } from '@/lib/navigation/barre-publique';
+import { enTeteAuTelephone, estPageDeDecouverte, REQUETE_BARRE_PUBLIQUE, type EnTeteAuTelephone } from '@/lib/navigation/barre-publique';
 import { BoutonRetourDePage } from '@/components/navigation-publique/EnTeteDePage';
-import { MenuMonEspace } from '@/components/navigation-publique/MenuMonEspace';
 import { PastilleDuPortefeuille } from '@/components/credits/PastilleCredits';
+
+// TCK-4105 — hors du JavaScript de départ de toutes les pages publiques : le menu « Mon espace » (et le
+// catalogue du menu de la console) ne sert qu'à un visiteur connecté, la saisie du téléphone qu'à l'appui.
+const MenuMonEspace = dynamic(
+  () => import('@/components/navigation-publique/MenuMonEspace').then((m) => m.MenuMonEspace),
+  { loading: () => <div className="h-10 w-32 rounded-full bg-muted animate-pulse" /> },
+);
+const chargerLaRecherche = () => import('@/components/home/RechercheAuTelephone').then((m) => m.RechercheAuTelephone);
+const RechercheAuTelephone = dynamic(chargerLaRecherche);
 
 type PropertyTypeCountsResponse = {
   data: Array<{ value: string; count: number }>;
@@ -109,7 +118,10 @@ export function Navbar({ className, auTelephone }: NavbarProps) {
   // URL vide, comme le champ.
   const [retraitSur, setRetraitSur] = useState<string | null>(null);
   const sansFiltres = retraitSur !== null && retraitSur === searchParams.toString();
-  const zoneSaisieRef = useRef<HTMLDivElement>(null);
+  const refPastille = useRef<HTMLButtonElement>(null);
+  const rechercheDejaOuverte = useDejaOuvert(rechercheOuverte);
+  const sousLg = useMatchesMedia(REQUETE_BARRE_PUBLIQUE);
+  useEffect(() => (sousLg ? aLInactivite(() => precharger(chargerLaRecherche)) : undefined), [sousLg]);
   const basculerRecherche = useCallback((ouverte: boolean) => {
     // `location` repart de la recherche EN VIGUEUR à l'ouverture ET à la fermeture sans
     // validation (Échap, « Retour », clic dehors — la validation, elle, ferme par
@@ -523,105 +535,72 @@ export function Navbar({ className, auTelephone }: NavbarProps) {
               TCK-549 — `px-3` et non `px-4` : à 360 px la pastille laisse 67 px au texte, et le
               libellé court le plus long (« Chercher ») en mesure 60. */}
           <div className={cn('flex lg:hidden min-w-0 flex-1 items-center gap-2', enTete === 'marque' && 'hidden')}>
-            <Sheet open={rechercheOuverte} onOpenChange={basculerRecherche}>
-              {/* TCK-563 (M3, retour testeur du 2026-09-23) — la pastille est un conteneur de
-                  requête (`@container`). La capture du testeur est prise à 320 px CSS (iPhone en
-                  zoom d'affichage) : la pastille y mesure 93 px et le libellé AU REPOS se coupait
-                  (« Cherc… », 43 px visibles sur 60, mesuré). Sous 5,5 rem de contenu, le libellé
-                  au repos passe en `sr-only` — il reste le nom accessible — et la loupe se
-                  centre (sauf si une transaction s'affiche dessous) ; `gap-0` avec, sans quoi
-                  l'écart vers le libellé devenu invisible la décalait de 4 px (mesuré). Un lieu
-                  en vigueur, lui, reste affiché et tronqué : c'est la donnée du visiteur, pas un
-                  libellé. Le seuil couvre le plus long libellé des trois langues (« Chercher »,
-                  60 px + loupe 16 + écart 8 = 84) ; à 360 et au-delà (107 px de contenu), rien
-                  ne change. */}
-              {/* TCK-563 (M3, décision du porteur du 2026-09-24) — la pastille RESTE dans la barre
-                  (compacité, TCK-549), et un appui ouvre la saisie clavier prêt, du premier coup :
-                  base-ui ne focalise le champ qu'une image après le geste, hors de lui, et Safari
-                  iOS n'ouvre alors pas le clavier. Cf. `ouvrirLeClavierDansLeGeste`. */}
-              <SheetTrigger
-                aria-haspopup="dialog"
-                onClick={() => { if (!rechercheOuverte) ouvrirLeClavierDansLeGeste(); }}
-                className="@container flex-1 min-w-0 flex min-h-11 items-center bg-card border border-border rounded-full px-3 py-1 shadow-sm text-left transition-[border-color,box-shadow] hover:border-primary/40 hover:shadow-md"
+            {/* TCK-563 (M3, retour testeur du 2026-09-23) — la pastille est un conteneur de
+                requête (`@container`). La capture du testeur est prise à 320 px CSS (iPhone en
+                zoom d'affichage) : la pastille y mesure 93 px et le libellé AU REPOS se coupait
+                (« Cherc… », 43 px visibles sur 60, mesuré). Sous 5,5 rem de contenu, le libellé
+                au repos passe en `sr-only` — il reste le nom accessible — et la loupe se
+                centre (sauf si une transaction s'affiche dessous) ; `gap-0` avec, sans quoi
+                l'écart vers le libellé devenu invisible la décalait de 4 px (mesuré). Un lieu
+                en vigueur, lui, reste affiché et tronqué : c'est la donnée du visiteur, pas un
+                libellé. Le seuil couvre le plus long libellé des trois langues (« Chercher »,
+                60 px + loupe 16 + écart 8 = 84) ; à 360 et au-delà (107 px de contenu), rien
+                ne change. */}
+            {/* TCK-563 (M3, décision du porteur du 2026-09-24) — la pastille RESTE dans la barre
+                (compacité, TCK-549), et un appui ouvre la saisie clavier prêt, du premier coup :
+                base-ui ne focalise le champ qu'une image après le geste, hors de lui, et Safari
+                iOS n'ouvre alors pas le clavier. Cf. `ouvrirLeClavierDansLeGeste`. */}
+            <button
+              ref={refPastille}
+              type="button"
+              aria-haspopup="dialog"
+              aria-expanded={rechercheOuverte}
+              onPointerDown={() => precharger(chargerLaRecherche)}
+              onClick={() => {
+                if (!rechercheOuverte) ouvrirLeClavierDansLeGeste();
+                basculerRecherche(!rechercheOuverte);
+              }}
+              className="@container flex-1 min-w-0 flex min-h-11 items-center bg-card border border-border rounded-full px-3 py-1 shadow-sm text-left transition-[border-color,box-shadow] hover:border-primary/40 hover:shadow-md"
+            >
+              <span
+                data-slot="contenu-pastille"
+                className={cn('flex w-full min-w-0 items-center gap-2', !lieuEnVigueur && !libelleTransaction && '@max-[5.5rem]:justify-center @max-[5.5rem]:gap-0')}
               >
-                <span
-                  data-slot="contenu-pastille"
-                  className={cn('flex w-full min-w-0 items-center gap-2', !lieuEnVigueur && !libelleTransaction && '@max-[5.5rem]:justify-center @max-[5.5rem]:gap-0')}
-                >
-                  <Search className="size-4 text-muted-foreground shrink-0" aria-hidden="true" />
-                  <span className="flex min-w-0 flex-col">
-                    <span
-                      className={cn(
-                        'truncate text-sm',
-                        lieuEnVigueur ? 'font-medium text-foreground' : 'text-muted-foreground',
-                        !lieuEnVigueur && '@max-[5.5rem]:sr-only',
-                      )}
-                    >
-                      {lieuEnVigueur || t('searchPill.idle')}
-                    </span>
-                    {libelleTransaction && (
-                      <span className="truncate text-xs text-muted-foreground">{libelleTransaction}</span>
+                <Search className="size-4 text-muted-foreground shrink-0" aria-hidden="true" />
+                <span className="flex min-w-0 flex-col">
+                  <span
+                    className={cn(
+                      'truncate text-sm',
+                      lieuEnVigueur ? 'font-medium text-foreground' : 'text-muted-foreground',
+                      !lieuEnVigueur && '@max-[5.5rem]:sr-only',
                     )}
-                  </span>
-                </span>
-              </SheetTrigger>
-              <SheetContent
-                side="top"
-                initialFocus={() => zoneSaisieRef.current?.querySelector<HTMLInputElement>('input') ?? true}
-                // ADR-0133, amendement (TCK-2997) — en saisie, calée sur la fenêtre visible : la liste des
-                // suggestions s'arrête au haut du clavier au lieu de passer dessous. « Rechercher » reste : la
-                // saisie est optimiste, et un focus posé sans clavier ne doit retirer aucun geste.
-                className="lg:hidden h-dvh max-h-dvh bg-background max-lg:saisie:top-[var(--vue-top,0px)] max-lg:saisie:h-[var(--vue-h,100dvh)] max-lg:saisie:max-h-[var(--vue-h,100dvh)]"
-              >
-                <SuiviDeLaFenetre />
-                <div className="flex items-center gap-1 border-b border-border px-2 py-2">
-                  <SheetClose
-                    aria-label={t('searchSurface.back')}
-                    render={<Button variant="ghost" size="icon" className="size-11 rounded-full" />}
                   >
-                    <ArrowLeft className="size-5" aria-hidden="true" />
-                  </SheetClose>
-                  <SheetTitle className="font-display tracking-tight">{t('searchSurface.title')}</SheetTitle>
-                </div>
-                {/* Le champ est celui de la barre de bureau — même autocomplétion, mêmes URL. Il
-                    passe en 16 px : sous cette taille, Safari iOS zoome la page au focus.
-                    TCK-2497 (« Riche et complet ») — la surface `ecran` range la liste SOUS le champ
-                    et sous Louer · Acheter + « Rechercher » (`sousLeChamp`), dans le reste de la
-                    hauteur : elle ne les recouvre plus jamais (AC1). Avant, elle se posait en
-                    absolu par-dessus les deux. */}
-                <div ref={zoneSaisieRef} className="flex min-h-0 flex-1 flex-col pt-4">
-                  <SearchAutocomplete
-                    variant="hero"
-                    surface="ecran"
-                    icone={MapPin}
-                    imposer={transactionImposee}
-                    placeholder={t('searchPlaceholder')}
-                    className="flex min-h-0 flex-1 flex-col [&_input]:text-base"
-                    value={qEnVigueur}
-                    onQueryChange={(v) => setLocation(v)}
-                    onValider={() => setRechercheOuverte(false)}
-                    onRetraitDesFiltres={() => setRetraitSur(searchParams.toString())}
-                    sousLeChamp={
-                      <div className="flex items-center gap-2">
-                        <SelecteurDeTransaction
-                          valeur={transaction}
-                          onChange={setTransaction}
-                          libelles={libellesTransaction}
-                          className="min-w-0 flex-1 [&>button]:h-11"
-                        />
-                        <Button
-                          type="button"
-                          onClick={() => { setRechercheOuverte(false); handleSearch(); }}
-                          className="h-11 shrink-0 rounded-full px-5 text-sm font-semibold"
-                        >
-                          {t('search')}
-                        </Button>
-                      </div>
-                    }
-                  />
-                </div>
-              </SheetContent>
-            </Sheet>
+                    {lieuEnVigueur || t('searchPill.idle')}
+                  </span>
+                  {libelleTransaction && (
+                    <span className="truncate text-xs text-muted-foreground">{libelleTransaction}</span>
+                  )}
+                </span>
+              </span>
+            </button>
+            {/* TCK-4105 — la feuille (base-ui Dialog) est chargée quand la page est au repos, montée au premier appui. */}
+            {rechercheDejaOuverte ? (
+              <RechercheAuTelephone
+                ouverte={rechercheOuverte}
+                onOuverteChange={basculerRecherche}
+                pastille={refPastille}
+                imposer={transactionImposee}
+                placeholder={t('searchPlaceholder')}
+                value={qEnVigueur}
+                onQueryChange={(v) => setLocation(v)}
+                onValider={() => setRechercheOuverte(false)}
+                onRetraitDesFiltres={() => setRetraitSur(searchParams.toString())}
+                transaction={transaction}
+                onTransactionChange={setTransaction}
+                libellesTransaction={libellesTransaction}
+                onRechercher={() => { setRechercheOuverte(false); handleSearch(); }}
+              />
+            ) : null}
           {/* TCK-2493 (ADR-0091) — ni cœur ni menu hamburger sous `lg` : la barre d'onglets publique
               porte Favoris, Messages et Compte / Moi, où vivent la connexion, la langue, le légal et
               la déconnexion. L'en-tête mobile ne garde que la marque et la recherche. */}

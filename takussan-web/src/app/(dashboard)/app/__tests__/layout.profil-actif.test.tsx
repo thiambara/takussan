@@ -15,8 +15,9 @@ const { getMe, profilActif, sonde, espaces } = vi.hoisted(() => ({
   espaces: vi.fn<() => Promise<unknown[] | null>>(async () => null),
 }));
 
+vi.mock('next/headers', () => ({ headers: async () => new Headers() }));
 vi.mock('@/app/actions/auth', () => ({ getMeAction: () => getMe() }));
-vi.mock('@/lib/espaces-serveur', () => ({ espacesAChoisir: () => espaces() }));
+vi.mock('@/lib/espaces-serveur', () => ({ espacesAChoisir: () => espaces(), espacesAmorces: async () => [] }));
 vi.mock('@/components/profile/ChoixDEspace', () => ({
   ChoixDEspace: (props: { espaces: unknown[] }) => <p data-testid="choix-d-espace">{props.espaces.length} espaces</p>,
 }));

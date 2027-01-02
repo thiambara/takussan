@@ -22,6 +22,7 @@ import { GripVertical } from 'lucide-react';
 import { versLaColonneVoisine } from '@/components/pipeline/etapes/clavier';
 import { FeuilleDuBas } from '@/components/ui/feuille-du-bas';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { issueDuDepot } from '@/lib/maintenance/depot';
 import { FILES_DE_L_AGENCE, type FileDeLAgence, type InterventionEnFile, type ResumeDesFiles } from '@/lib/maintenance/files';
 import { useMaintenanceRequest } from '@/lib/queries/maintenance';
@@ -147,7 +148,9 @@ interface ColonneProps {
 function Colonne({ file, filtres, compte, parPage, voirPlus, maintenant }: ColonneProps) {
   const t = useTranslations('maintenance.files');
   const tK = useTranslations('maintenance.files.kanban');
+  useLecturesDuServeur();
   const lu = useFileDInterventions(file, filtres, parPage);
+  useAttendreLesLectures();
   const { setNodeRef, isOver } = useDroppable({ id: file });
   const lignes = lu.data?.data ?? [];
   const total = lu.data?.meta.total ?? compte ?? 0;
@@ -237,7 +240,9 @@ function ConfierAuDepot({ carte, maintenant, onFermer }: { readonly carte: Inter
 
 function ChoixAuDepot({ id, maintenant, onEnvoye }: { readonly id: number; readonly maintenant: Date; readonly onEnvoye: () => void }) {
   const tK = useTranslations('maintenance.files.kanban');
+  useLecturesDuServeur();
   const fiche = useMaintenanceRequest(id);
+  useAttendreLesLectures();
   const d = (fiche.data?.data ?? null) as InterventionEnFile | null;
   if (fiche.isPending) return <Skeleton className="h-64 rounded-xl" />;
   if (!d) return <p className="text-sm text-destructive">{tK('confier.erreur')}</p>;

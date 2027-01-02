@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { cleDuJournal } from '@/lib/maintenance/journal';
 import type { InterventionEnFile } from '@/lib/maintenance/files';
 import { useMaintenanceJournal, type EntreeDuJournal } from '@/lib/queries/maintenance';
@@ -17,7 +18,9 @@ import { cn } from '@/lib/utils';
 export function JournalDeLaDemande({ request, maintenant, className }: { readonly request: InterventionEnFile; readonly maintenant: Date; readonly className?: string }) {
   const t = useTranslations('maintenance.journal');
   const permis = request.abilities?.can_view_journal === true;
+  useLecturesDuServeur();
   const journal = useMaintenanceJournal(request.id, permis);
+  useAttendreLesLectures();
   if (!permis) return null;
 
   const entrees = journal.data?.data ?? [];

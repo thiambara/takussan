@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { rendre } from '@/test/rendu';
 import { CODES_DE_MODULE } from '@/lib/navigation/modules';
 import type { User } from '@/types/user';
 
@@ -13,9 +13,10 @@ const getMeAction = vi.fn();
 const resolveAgencyOrNull = vi.fn();
 const coque = vi.fn();
 
+vi.mock('next/headers', () => ({ headers: async () => new Headers() }));
 vi.mock('@/app/actions/auth', () => ({ getMeAction: () => getMeAction() }));
 // TCK-2621 — l'écran « Choisir un espace » n'est pas l'objet de ce fichier : jamais montré ici.
-vi.mock('@/lib/espaces-serveur', () => ({ espacesAChoisir: async () => null }));
+vi.mock('@/lib/espaces-serveur', () => ({ espacesAChoisir: async () => null, espacesAmorces: async () => [] }));
 vi.mock('@/lib/session', () => ({
   getToken: async () => 'jeton',
   // TCK-610 — le layout demande si la session est une impersonation (entrée « console » du menu).
@@ -51,7 +52,7 @@ const agence = (settings: unknown) => ({ id: 7, kind: 'standard', status: 'activ
 async function modules(roles: string[], lue: unknown, agencyId: number | null = 7): Promise<unknown> {
   getMeAction.mockResolvedValue({ id: 1, roles, agency_id: agencyId } as unknown as User);
   resolveAgencyOrNull.mockResolvedValue(lue);
-  render(await AppLayout({ children: null }));
+  rendre(await AppLayout({ children: null }));
   return coque.mock.lastCall?.[0]?.modulesMasques;
 }
 

@@ -12,6 +12,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { estAccepte, gesteDuCreneau, journeeDuPrestataire, type GesteDuCreneau } from '@/lib/accueil/journee-du-prestataire';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import type { InterventionEnFile } from '@/lib/maintenance/files';
 import { jourRelatif } from '@/lib/maintenance/mes-demandes';
 import { semaineDe, type SemaineDuPrestataire } from '@/lib/maintenance/semaine-du-prestataire';
@@ -43,10 +44,12 @@ import { Disque, LienTonal, TitreBloc } from '../pieces';
 
 /** La lecture de la journée, partagée par le résumé, les blocs et la colonne : une requête. */
 function useJournee() {
+  useLecturesDuServeur();
   const { user } = useAuth();
   const moi = user?.id;
   const [semaine] = useState<SemaineDuPrestataire>(() => semaineDe(new Date()));
   const lue = useSemaineDuPrestataire(moi, semaine);
+  useAttendreLesLectures();
   return { moi, semaine, lue, journee: journeeDuPrestataire(lue.data?.data ?? [], semaine) };
 }
 
@@ -60,10 +63,12 @@ export function ResumeDuPrestataire({ jour }: { readonly jour: string }) {
 
 /** Les blocs de gauche : la file à accepter (s'il y en a), « Aujourd'hui », puis « À venir ». */
 export function JourneeDuPrestataire() {
+  useLecturesDuServeur();
   const t = useTranslations('accueil.prestataire');
   const tSemaine = useTranslations('maintenance.prestataire.semaine');
   const { lue, journee } = useJournee();
   const aAccepter = useInterventionsAAccepter();
+  useAttendreLesLectures();
   const nbAAccepter = aAccepter.data?.meta?.total ?? aAccepter.data?.data.length ?? 0;
 
   if (lue.isPending) {
@@ -156,11 +161,13 @@ export function JourneeDuPrestataire() {
  * Rien quand il n'y a rien à montrer à cette largeur.
  */
 export function AChiffrer() {
+  useLecturesDuServeur();
   const t = useTranslations('accueil.prestataire.aChiffrer');
   const f = useFormatteurs();
   const { user } = useAuth();
   const lue = useAChiffrer(user?.id);
   const envoyes = useDevisEnvoyes(user?.id);
+  useAttendreLesLectures();
   const lignes = lue.data?.data ?? [];
   const lignesEnvoyees = envoyes.data?.data ?? [];
   const jourDe = (d: Date) => f.date(d, { dateStyle: undefined, year: 'numeric', month: '2-digit', day: '2-digit' });

@@ -20,6 +20,7 @@ import { useMyProfiles } from '@/hooks/useProfiles';
 import { natureDeLEspaceActif } from '@/components/messages/espaceActif';
 import { ApiError } from '@/lib/api';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { useAttendreLesLectures, useInstantDArrivee, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import { useBiensAPousser, useCreditsJournal, useMisesEnAvant, type BienAPousser, type MiseEnAvant } from '@/lib/queries/credits';
 
@@ -100,7 +101,9 @@ function PanneauDesCredits({
 }) {
   const t = useTranslations('credits');
   const [page, setPage] = useState(1);
+  useLecturesDuServeur();
   const journal = useCreditsJournal(page, HISTORIQUE_PANNEAU, panneau === 'historique');
+  useAttendreLesLectures();
   const mouvements = journal.data?.movements ?? [];
   // Le dernier panneau ouvert garde son titre ET son contenu pendant la fermeture animée.
   const [dernier, setDernier] = useState<Panneau>('historique');
@@ -157,6 +160,7 @@ export function PageCredits() {
   // Le libellé du solde suit la NATURE de l'espace actif, pas le rôle : l'hôte (agence `individual`)
   // est `agency_admin` de son propre espace — mesuré sur l'hôte de démo — et lit « de votre espace ».
   const profils = useMyProfiles();
+  useLecturesDuServeur();
   const credits = useCredits(true, 1);
   // Réservée : 403 (le personnel sans `boost.spend`, le bailleur) ET 422 `credits.no_space` (le
   // prestataire, le client : aucun espace) — mesuré sur la démo. Ni l'un ni l'autre n'est une panne.
@@ -170,9 +174,10 @@ export function PageCredits() {
   const suggestions = useBiensAPousser(SUGGESTIONS, accessible);
   const [pageHistorique, setPageHistorique] = useState(1);
   const journal = useCreditsJournal(pageHistorique, HISTORIQUE_BUREAU, accessible && !telephone);
+  useAttendreLesLectures();
   const [flux, setFlux] = useState<Preselection | null>(null);
   const [panneau, setPanneau] = useState<Panneau | null>(null);
-  const [maintenant] = useState(() => Date.now());
+  const maintenant = useInstantDArrivee().getTime();
 
   if (reserve) return <EtatReserve />;
   // Les profils ne choisissent qu'un libellé : la page attend leur PREMIER verdict, échec compris. En erreur sans donnée,

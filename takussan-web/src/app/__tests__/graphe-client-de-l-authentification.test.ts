@@ -28,8 +28,6 @@ const AUTH = join(RACINE_SRC, 'app', '(auth)');
 
 /** Les pages de `(auth)` qui montent un formulaire react-hook-form (validé par zod) au chargement. */
 const FORMULAIRES_AU_CHARGEMENT: readonly string[] = [
-  // `useApiForm` + `loginSchema` : le formulaire de connexion est la page.
-  'auth/login/page.tsx',
 ];
 // TCK-2604 — `auth/register/page.tsx` n'est plus qu'une redirection serveur vers la connexion : son
 // formulaire (TCK-2606 : l'onglet « Créer un compte » de `VoieEmail`, `registerSchema`) est rendu par
@@ -55,13 +53,14 @@ describe('graphe client des pages d’authentification', () => {
     },
   );
 
-  it.each(['auth/login/page.tsx'])(
-    'TCK-1463 — %s : seuls les schémas d’authentification',
-    (page) => {
-      const schemas = [...modulesDuGrapheClient(join(AUTH, page))].filter((m) => m.startsWith('lib/schemas/')).sort();
-      expect(schemas).toEqual(['lib/schemas/auth.ts', 'lib/schemas/common.ts', 'lib/schemas/messages.ts']);
-    },
-  );
+  // TCK-4105 — la voie e-mail se charge quand on la montre : la page elle-même n'a plus aucun schéma.
+  it.each([
+    ['la page de connexion', join(AUTH, 'auth/login/page.tsx'), []],
+    ['la voie e-mail', join(RACINE_SRC, 'components/auth/VoieEmail.tsx'), ['lib/schemas/auth.ts', 'lib/schemas/common.ts', 'lib/schemas/messages.ts']],
+  ])('TCK-1463 — %s : seuls les schémas d’authentification', (_nom, entree, attendus) => {
+    const schemas = [...modulesDuGrapheClient(entree)].filter((m) => m.startsWith('lib/schemas/')).sort();
+    expect(schemas).toEqual(attendus);
+  });
 
   it('TCK-1465 — témoin : le balayage trouve les pages et layouts de (auth)', () => {
     expect(ENTREES).toContain('layout.tsx');

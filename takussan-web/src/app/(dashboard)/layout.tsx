@@ -54,6 +54,8 @@ export default async function DashboardGroupLayout({
 }: {
   children: React.ReactNode;
 }) {
+  // TCK-4105 — la demande de suppression part en même temps que le compte ; l'action ne rejette jamais.
+  const lectureDeLaSuppression = getAccountDeletionRequestAction();
   const user = await getMeAction();
 
   // TCK-264 — A freshly-coopted super-admin lands here without their
@@ -68,7 +70,7 @@ export default async function DashboardGroupLayout({
     redirect(configuration);
   }
 
-  const deletion = await getAccountDeletionRequestAction();
+  const deletion = await lectureDeLaSuppression;
 
   return (
     <IntlProvider messages={await messagesPour('(dashboard)')}>

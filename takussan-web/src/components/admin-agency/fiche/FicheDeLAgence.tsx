@@ -77,6 +77,7 @@ import { BarreDeCompletude, LogoDeLAgence, PointDEtat } from './pieces';
 import { AdresseEnLigne } from './AdresseEnLigne';
 import { DialogueDeSortie } from '@/components/forms/DialogueDeSortie';
 import { useGardeDeSortie } from '@/hooks/useGardeDeSortie';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { SectionFacturation } from './SectionFacturation';
 import { SectionFichePublique } from './SectionFichePublique';
 import { SectionIdentite } from './SectionIdentite';
@@ -300,12 +301,14 @@ export function FicheDeLAgence({ agency, vitrine, filigranes, origineSite }: Fic
   const enErreur = sectionsEnErreur(Object.fromEntries(clesEnErreur.map((c) => [c, true])));
 
   // Le dossier de vérification : la jauge le compte, la reprise des numéros le lit.
+  useLecturesDuServeur();
   const kyc = useQuery({
     queryKey: agencyKycKey(agency.id),
     queryFn: () => fetchAgencyKyc(agency.id),
     staleTime: 60_000,
     retry: false,
   });
+  useAttendreLesLectures();
   const dossier: KycDossier | null = kyc.data?.data ?? null;
   const verification = kyc.isError ? null : dossier ? verificationAJour(dossier) : kyc.isSuccess ? false : null;
   const completude: Completude | null = kyc.isPending ? null : completudeDeLaFiche(enregistree, verification);

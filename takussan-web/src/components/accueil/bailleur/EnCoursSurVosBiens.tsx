@@ -6,6 +6,7 @@ import { HandCoins, Wrench } from 'lucide-react';
 
 import { Disque, TitreBloc } from '@/components/accueil/pieces';
 import { DATE_COURTE, useFormatteurs } from '@/lib/format/useFormatteurs';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { passageAConfirmer, type InterventionEnFile } from '@/lib/maintenance/files';
 import { jourRelatif } from '@/lib/maintenance/mes-demandes';
 import { useProchainReversement } from '@/lib/queries/accueil-bailleur';
@@ -33,9 +34,11 @@ import type { Payout } from '@/types/invoice';
  * Ni intervention ni reversement à venir : le bloc ne se rend pas.
  */
 export function EnCoursSurVosBiens({ landlordId }: { readonly landlordId: number }) {
+  useLecturesDuServeur();
   const t = useTranslations('accueil.bailleur.enCours');
   const enCours = useEnCoursDuBailleur();
   const reversement = useProchainReversement(landlordId).data?.data?.[0] ?? null;
+  useAttendreLesLectures();
   const lignes = enCours.data?.data ?? [];
   if (lignes.length === 0 && !reversement) return null;
 

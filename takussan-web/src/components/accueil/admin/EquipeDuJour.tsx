@@ -8,6 +8,7 @@ import { ErreurDeBloc } from '@/components/accueil/EtatsDeBloc';
 import { etatDeLAgent, type AgentDuJour } from '@/lib/accueil/a-faire';
 import { initiales } from '@/lib/fiche-publique';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { useEquipeDuJour } from '@/lib/queries/accueil';
 
 /**
@@ -21,10 +22,12 @@ import { useEquipeDuJour } from '@/lib/queries/accueil';
  * monte à deux emplacements, d'où l'`id` propre à chacun.
  */
 export function EquipeDuJour({ agencyId, className }: { readonly agencyId: number; readonly className?: string }) {
+  useLecturesDuServeur();
   const titre = useId();
   const t = useTranslations('accueil.equipe');
   const tBlocs = useTranslations('accueil.blocs');
   const equipe = useEquipeDuJour(agencyId, true);
+  useAttendreLesLectures();
   const agents = equipe.data?.data.agents ?? null;
 
   let corps;

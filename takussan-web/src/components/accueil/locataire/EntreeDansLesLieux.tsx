@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 
 import { ITEM_ORDER, isItemDone, lienDeLEtape } from '@/components/tenant/TenantOnboardingChecklistWidget';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { useResumeDuLoyer } from '@/lib/queries/payments';
 import { useCompleteOnboardingItem, useTenantOnboardingChecklist } from '@/lib/queries/tenant-onboarding';
 import { cn } from '@/lib/utils';
@@ -33,6 +34,7 @@ import { TitreBloc } from '../pieces';
  * `first_payment`, `documents_acknowledged`) ; ce sont ces dernières qui s'affichent.
  */
 export function EntreeDansLesLieux({ forme, className }: { readonly forme: 'telephone' | 'bureau'; readonly className?: string }) {
+  useLecturesDuServeur();
   const t = useTranslations('accueil.locataire.entree');
   const tEtapes = useTranslations('tenant.onboarding.items');
   const id = useId();
@@ -41,6 +43,7 @@ export function EntreeDansLesLieux({ forme, className }: { readonly forme: 'tele
   const lue = useTenantOnboardingChecklist(leaseId);
   const accuse = useCompleteOnboardingItem(leaseId ?? 0);
   const messageErreur = useMessageErreurApi();
+  useAttendreLesLectures();
 
   const checklist = lue.data?.data ?? null;
   if (leaseId === null || !checklist || checklist.completed_at !== null) return null;

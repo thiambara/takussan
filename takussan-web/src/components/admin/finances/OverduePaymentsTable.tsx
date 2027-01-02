@@ -23,6 +23,7 @@ import {
   type AgingGroupBy,
 } from '@/lib/queries/agency-reporting';
 import type { Locale } from '@/i18n/config';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 
 type Ligne = AgingBalance['rows'][number];
 
@@ -56,7 +57,9 @@ export function OverduePaymentsTable({ regroupement, surBailleur }: OverduePayme
   const [groupByChoisi, setGroupBy] = useState<AgingGroupBy>('tenant');
   const groupBy = regroupement ?? groupByChoisi;
 
+  useLecturesDuServeur();
   const query = useAgingBalance(agencyId, groupBy);
+  useAttendreLesLectures();
 
   const devise = query.data?.data.currency;
   const dire = (montants: readonly MontantEnDevise[]) => direLesMontants(montants, (n, currency) => formatCurrency(n, locale, { currency: currency ?? 'XOF' }));

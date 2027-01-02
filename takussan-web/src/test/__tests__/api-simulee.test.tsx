@@ -476,6 +476,7 @@ describe('les relais du BFF : la table suit les route handlers', () => {
    * `src/app/api/**\/route.ts` doit garder son chemin ou être traduit par `RELAIS_DU_BFF` : un oubli rougit ici.
    */
   const SANS_RELAIS: Record<string, string> = {
+    '/api/dictionnaire/*/*': 'les textes de l’interface, lus dans le dépôt (TCK-4105) : aucun appel à Laravel',
     '/api/auth/me': 'par `getMe` (`/api/auth/me`), même chemin',
     '/api/auth/session-expired': 'relit la session par `getMe` (`/api/auth/me`), puis efface les cookies',
     '/api/auth/set-token': 'pose le cookie de session',

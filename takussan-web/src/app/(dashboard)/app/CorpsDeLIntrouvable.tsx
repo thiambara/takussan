@@ -6,9 +6,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { cn } from '@/lib/utils';
-import { AutreEspaceDeLIntrouvable } from './AutreEspaceDeLIntrouvable';
-import { RetourVersLaListe } from './RetourVersLaListe';
-import { ListeDeSecours } from './SecoursDeLIntrouvable';
+import { AutreEspaceDeLIntrouvable, ListeDeSecours, RetourVersLaListe } from './introuvable-a-la-demande';
 
 /** Un seul introuvable par page : des identifiants fixes relient le champ (serveur) à sa liste (client). */
 const ID_CHAMP = 'aller-a-dans-la-page';

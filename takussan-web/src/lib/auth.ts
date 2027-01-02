@@ -3,6 +3,7 @@ import type { User as CanonicalUser } from '@/types/user';
 import type { Locale } from '@/i18n/config';
 import { appelBff } from '@/lib/bff';
 import { cheminApi } from '@/lib/chemin-api';
+import { voiesDeConnexion } from './voies-de-connexion';
 
 export type OAuthProvider = 'google' | 'facebook';
 
@@ -173,11 +174,8 @@ export async function garderLeDepartOAuth(provider: OAuthProvider, adresse: stri
   await appelBff<null>('/api/auth/oauth/depart', { method: 'POST', body: { provider, state, ...(liaison ? { liaison } : {}) } });
 }
 
-export async function oauthProviders(): Promise<OAuthProviderAvailability[]> {
-  const res = await apiRequest<{ data: { providers: OAuthProviderAvailability[] } }>(
-    '/api/auth/oauth/providers',
-  );
-  return res.data.providers;
+export async function oauthProviders(): Promise<readonly OAuthProviderAvailability[]> {
+  return (await voiesDeConnexion()).fournisseurs;
 }
 
 /**

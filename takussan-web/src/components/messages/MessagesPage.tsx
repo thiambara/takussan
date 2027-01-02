@@ -22,7 +22,7 @@ import { ActionDEnTete } from '@/components/layout/EnTeteMobile';
 import { ChatView } from './ChatView';
 import { useBrouillonsParFil } from './composeur/brouillonsParFil';
 import { PropertyDraftChatView } from './PropertyDraftChatView';
-import { NouvelleConversation } from './NouvelleConversation';
+import { NouvelleConversation } from '@/components/dialogues-a-la-demande/NouvelleConversation';
 import { BrouillonDirect } from './BrouillonDirect';
 import { usePeutProposerUnGroupe } from './espaceActif';
 import { ColonneDeContexte } from './ColonneDeContexte';
@@ -47,6 +47,7 @@ import { relaisImpersonationActif } from '@/lib/impersonation';
 import { isAgencyAdmin, isAgent } from '@/lib/roles';
 import { typeDuProfilActif } from '@/lib/navigation/personas';
 import { SuiviDeLaFenetre } from '@/lib/fenetre';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 
 const AUCUN_ABONNEMENT = () => () => undefined;
 
@@ -133,6 +134,7 @@ export function MessagesPage({ titre, sousTitre }: MessagesPageProps) {
   const [brouillonDirect, setBrouillonDirect] = useState<MessagingContact | null>(null);
   /** Le dernier geste qui a fait passer de la liste à la conversation, ou l'inverse. */
   const [transition, setTransition] = useState<'aller' | 'retour' | null>(null);
+  useLecturesDuServeur();
   const peutCreerGroupe = usePeutProposerUnGroupe();
 
   const { data: resolution } = usePropertyConversation(propertySlug);
@@ -243,6 +245,7 @@ export function MessagesPage({ titre, sousTitre }: MessagesPageProps) {
    */
   const filOuvert = !brouillonDirect && !brouillon ? conversationAffichee : null;
   const { data: detailDuFilOuvert } = useConversation(filOuvert);
+  useAttendreLesLectures();
   const conversationOuverte = detailDuFilOuvert?.data?.id === filOuvert ? detailDuFilOuvert?.data : undefined;
   const autre = conversationOuverte?.type === 'direct' ? autreParticipant(conversationOuverte, user?.id) : null;
   const marquerNonLue = useMarkConversationUnread(filOuvert ?? 0);

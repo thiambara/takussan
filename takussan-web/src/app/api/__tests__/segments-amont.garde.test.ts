@@ -113,6 +113,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** Un handler qui n'appelle jamais l'API : le dictionnaire (TCK-4105) lit le dépôt. La sonde vaut pour lui, pas le témoin. */
+const SANS_AMONT = ['../dictionnaire/[langue]/[fichier]/route.ts'];
+
 describe('épreuve — chaque handler dynamique refuse la sonde sans appeler l\'API', () => {
   it('éprouve autant de modules que la garde en voit', () => {
     expect(aEprouver.length).toBe(DYNAMIQUES.length);
@@ -144,6 +147,7 @@ describe('épreuve — chaque handler dynamique refuse la sonde sans appeler l\'
     const ORDINAIRES: Record<string, string> = { entity: 'customers', key: 'annonce' };
     const ordinaire = Object.fromEntries(params.map(({ nom, catchAll }) => [nom, catchAll ? ['users', '12'] : (ORDINAIRES[nom] ?? '42')]));
     await mod[methodes[0]](requete(methodes[0]), { params: Promise.resolve(ordinaire) });
+    if (SANS_AMONT.includes(cle)) return expect(fetchMock).not.toHaveBeenCalled();
     expect(fetchMock).toHaveBeenCalled();
     const url = String(fetchMock.mock.calls[0][0]);
     expect(url).not.toMatch(/\.\.|impersonate/);

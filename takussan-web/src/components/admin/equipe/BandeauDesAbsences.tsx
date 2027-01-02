@@ -13,6 +13,7 @@ import type { AgentAbsence } from '@/types/agent-crm';
 
 import { useTerminerLAbsence } from './CouvrirUneAbsence';
 import { nomOuTiret } from './etat-de-l-equipe';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 
 /**
  * TCK-2667 — le bandeau léger du bureau, au-dessus du tableau (maquette `app-equipe`, a, « Liste » :
@@ -39,12 +40,14 @@ export function BandeauDesAbsences({
   const { jourMois } = useFormatteurs();
   const messageErreur = useMessageErreurApi();
   const terminer = useTerminerLAbsence(agencyId);
+  useLecturesDuServeur();
   const absences = useQuery({
     queryKey: AGENT_CRM_QUERY_KEY.absences(agencyId),
     queryFn: () => fetchAbsences(token ?? '', agencyId),
     enabled: Boolean(token),
     retry: false,
   });
+  useAttendreLesLectures();
   const enCours = (absences.data ?? []).filter((a) => a.status === 'active' && a.absent && a.ends_at);
   if (enCours.length === 0) return null;
 

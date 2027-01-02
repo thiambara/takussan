@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { replierPourRecherche } from '@/components/ui/combobox';
+import { replierPourRecherche } from '@/lib/replier';
 import en from '@/messages/en.json';
 import fr from '@/messages/fr.json';
 import wo from '@/messages/wo.json';

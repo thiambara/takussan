@@ -141,18 +141,21 @@ describe('TCK-2493 — une seule couche d’action en bas : la barre se retire',
 });
 
 describe('TCK-2493 — connecté : les cases suivent le profil actif', () => {
-  it('locataire : Explorer · Loyer · Interventions · Messages · Moi', () => {
+  it('locataire : Explorer · Loyer · Interventions · Messages · Moi', async () => {
     etat.user = compte(['customer', 'tenant']);
     monter();
+    // TCK-4105 — la barre d'un compte arrive dans son propre morceau.
+    await screen.findByRole('link', { name: /Moi/ });
     expect(libelles()).toEqual(['Explorer', 'Loyer', 'Interventions', 'Messages', expect.stringContaining('Moi')]);
     expect(within(barre()).getByRole('link', { name: /Moi/ })).toHaveAttribute('href', '/fr/account');
   });
 
-  it('agent : Demandes et Visites, avec le compteur dans le nom accessible', () => {
+  it('agent : Demandes et Visites, avec le compteur dans le nom accessible', async () => {
     etat.user = compte(['customer', 'agent']);
     etat.profilActif = 'agent:4';
     etat.compteurs = { unhandledLeads: 3, unreadMessages: 120 };
     monter();
+    await screen.findByRole('link', { name: /Moi/ });
     // Le texte de la case porte aussi sa pastille (muette) : on lit le libellé en fin de texte.
     expect(libelles().slice(1, 3)).toEqual([expect.stringMatching(/Demandes$/), expect.stringMatching(/Visites$/)]);
     const demandes = cases()[1]!;
@@ -162,10 +165,11 @@ describe('TCK-2493 — connecté : les cases suivent le profil actif', () => {
     expect(within(cases()[3]!).getByText('99+')).toBeInTheDocument();
   });
 
-  it('changer d’espace change la barre, sans recharger : le persona suit le profil actif', () => {
+  it('changer d’espace change la barre, sans recharger : le persona suit le profil actif', async () => {
     etat.user = compte(['customer', 'owner', 'agent']);
     etat.profilActif = 'owner:2';
     const { rerender } = monter();
+    await screen.findByRole('link', { name: /Moi/ });
     expect(libelles().slice(1, 3)).toEqual(['Mes biens', 'Demandes']);
     etat.profilActif = 'agent:4';
     rerender(

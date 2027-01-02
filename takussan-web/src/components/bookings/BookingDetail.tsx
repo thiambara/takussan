@@ -55,6 +55,7 @@ import { usePaymentProviders } from '@/hooks/usePaymentProviders';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { LeaveReviewCta } from '@/components/reviews/LeaveReviewCta';
 import type { GatewayProvider } from '@/hooks/useInitiatePayment';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { ecartEnClair, StatutDeLaDemande, useAgeDeLaDemande, useBienEtQuartier, useNomDuClient } from './liste/pieces';
 import {
   BienDeLaDemande,
@@ -74,7 +75,7 @@ import { AutresCandidatures, Completude, PiecesDuDossier, useSyntheseDeLaCandida
 import { HistoriqueDeLaFiche, type EvenementDeLHistorique } from './detail/historique';
 // TCK-2876 — la contre-offre, le financement et la feuille « Contre-proposer ».
 import { ContreOffreEnCours, contreOffreEnCours, useEvenementsDeLaContreOffre, useLibelleDuFinancement } from './detail/contre-offre';
-import { FeuilleDeContreOffre } from './feuilles/FeuilleDeContreOffre';
+import { FeuilleDeContreOffre } from '@/components/dialogues-a-la-demande/FeuilleDeContreOffre';
 import { ReponseALaContreOffre } from './liste/contre-offre-du-client';
 import { useAncreDeLaFiche } from './detail/useAncreDeLaFiche';
 // TCK-2878 — la candidature arrive (origine, réponse attendue, le fil du client), puis le bail repris.
@@ -174,6 +175,7 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
   const depotEnClair = useDepotEnClair();
   const libelleDuFinancement = useLibelleDuFinancement();
   const evenementsDeLaContreOffre = useEvenementsDeLaContreOffre();
+  useLecturesDuServeur();
   const bookingQuery = useBooking(bookingId);
   const { data, isLoading } = bookingQuery;
   // TCK-2879 — `#dossier` et `#paiement` (les gestes de la carte du client) : la section n'existe qu'une
@@ -186,6 +188,7 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
     'booking-payments',
     data?.data?.booking_payments?.find(sePaieEnLigneIci)?.id ?? null,
   );
+  useAttendreLesLectures();
   const router = useRouter();
   const cancelBooking = useCancelBooking(bookingId);
   const confirmBooking = useConfirmBooking(bookingId);

@@ -8,6 +8,7 @@ import { LienLocalise } from '@/components/shared/LienLocalise';
 import { useAuth } from '@/context/AuthContext';
 import { requeteDesCriteres } from '@/lib/favoris-suivi';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { useMarquerRechercheVue, useNouveauxDesRecherches, useSavedSearchesQuery, type NouveauxDUneRecherche, type SavedSearch } from '@/lib/queries/saved-searches';
 
 import { Disque, TitreBloc, TitreColonne } from '../pieces';
@@ -32,12 +33,14 @@ export const RECHERCHES_DE_L_ACCUEIL = 3;
  * (mesuré par `check-i18n-namespaces.mjs --report`, 47 → 58 %).
  */
 export function VosRecherches({ bureau = false }: { readonly bureau?: boolean }) {
+  useLecturesDuServeur();
   const t = useTranslations('accueil.client.recherches');
   const { token } = useAuth();
   const lues = useSavedSearchesQuery({ enabled: !!token });
   const toutes = lues.data?.data ?? [];
   const montrees = toutes.slice(0, RECHERCHES_DE_L_ACCUEIL);
   const nouveaux = useNouveauxDesRecherches(montrees);
+  useAttendreLesLectures();
   if (montrees.length === 0) return null;
   const ordonnees = [...montrees].sort((a, b) => (nouveaux.get(b.id)?.total ?? 0) - (nouveaux.get(a.id)?.total ?? 0));
 

@@ -1,4 +1,4 @@
-import { replierPourRecherche } from '@/components/ui/combobox';
+import { replierPourRecherche } from '@/lib/replier';
 import type { PlatformLevel } from '@/lib/platform-abilities';
 import {
   consolePour,

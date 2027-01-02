@@ -51,6 +51,7 @@ import { InviteServiceProviderSheet } from './InviteServiceProviderSheet';
 import { MettreEnPause } from './MettreEnPause';
 import { useListeAmorcee } from '@/hooks/useListeAmorcee';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 
 type Props = {
   readonly agencyId: number;
@@ -93,6 +94,7 @@ export function ServiceProvidersList({ agencyId, canInvite, initialData, lueA }:
   // Le carnet entier (les comptes du sous-titre, les métiers et les zones des filtres) ; puis, sous un
   // filtre, la lecture filtrée PAR LE SERVEUR (`filter[specialty]`, `filter[status]`, `filter[search]`,
   // `filter[zone]`), jamais sur la liste reçue.
+  useLecturesDuServeur();
   const providersQuery = useListeAmorcee({
     queryKey: ['service-providers', agencyId],
     queryFn: () => {
@@ -126,6 +128,7 @@ export function ServiceProvidersList({ agencyId, canInvite, initialData, lueA }:
     // TCK-4052 — sauf entre « En pause » et le reste : les lignes d'avant y porteraient le mauvais geste.
     placeholderData: (avant, requete) => (requete?.queryKey.at(-1) === enPause ? keepPreviousData(avant) : undefined),
   });
+  useAttendreLesLectures();
 
   const tous = providersQuery.data?.data ?? [];
   const zonesDuCarnet = providersQuery.data?.meta?.zones ?? [];

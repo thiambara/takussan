@@ -16,6 +16,7 @@ import { direLesMontants, montantsDe, sommerParDevise, unMontantPositif, type Mo
 import { DATE_COURTE, useFormatteurs } from '@/lib/format/useFormatteurs';
 import { useOwnerStatement } from '@/lib/queries/payments';
 import type { Locale } from '@/i18n/config';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import type { CleDuReleve } from '@/types/invoice';
 
 /** TCK-2321 — le libellé de chaque total que le rectificatif peut faire bouger. */
@@ -58,7 +59,9 @@ export function OwnerStatementPanel({ landlordId, initialMonth }: OwnerStatement
   const [downloading, setDownloading] = useState<'pdf' | 'csv' | null>(null);
 
   const period = annual ? month.slice(0, 4) : month;
+  useLecturesDuServeur();
   const { data, isLoading, isError, error } = useOwnerStatement(period, landlordId);
+  useAttendreLesLectures();
   const statement = data?.data;
   const currency = statement?.currency || 'XOF';
   const dire = (amount: number, devise?: string | null) => formatCurrency(amount, locale, { currency: devise || currency });

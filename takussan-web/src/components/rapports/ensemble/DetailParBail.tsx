@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 
 import { useAuth } from '@/context/AuthContext';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { useDetailParBail, type CommissionEntry } from '@/lib/queries/commissions';
 import { cn } from '@/lib/utils';
 
@@ -37,7 +38,9 @@ export function DetailParBail({
   const f = useFormatteurs();
   const { user } = useAuth();
   const beneficiaire = agence ? undefined : user?.id;
+  useLecturesDuServeur();
   const lecture = useDetailParBail({ beneficiaryId: beneficiaire, perPage: lignes, enabled: agence || typeof beneficiaire === 'number' });
+  useAttendreLesLectures();
   const entrees = lecture.data?.data ?? [];
 
   const bien = (e: CommissionEntry) => e.lease?.property?.title ?? e.lease?.reference_number ?? t('bailSansNom');

@@ -12,6 +12,7 @@ import { DepuisJanvier } from '@/components/maintenance/acteurs/DepuisJanvier';
 import { DecisionDuDevis } from '@/components/maintenance/acteurs/DecisionDuDevis';
 import { Skeleton } from '@/components/ui/skeleton';
 import { DATE_COURTE, useFormatteurs } from '@/lib/format/useFormatteurs';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { montantDUneLigne, plafondARappeler, sousLeSeuil, STATUTS_EN_COURS_DU_BAILLEUR, type FicheDuBailleur } from '@/lib/maintenance/devis-du-bailleur';
 import { dureeDepuis, type InterventionEnFile } from '@/lib/maintenance/files';
 import { jourRelatif } from '@/lib/maintenance/mes-demandes';
@@ -50,10 +51,12 @@ const LIEN_DE_LA_LISTE = `/app/maintenance?status=${STATUTS_EN_COURS_DU_BAILLEUR
 export function InterventionsDuBailleur() {
   const t = useTranslations('maintenance.bailleur');
   const tCommon = useTranslations('common');
+  useLecturesDuServeur();
   const devis = useDevisAttendantLeBailleur();
   const enCours = useEnCoursDuBailleur();
   // TCK-2919 — le bilan a sa propre lecture : son échec ne masque ni le devis ni « En cours ».
   const bilan = useBilanDuBailleur();
+  useAttendreLesLectures();
   const bilanAMontrer = (bilan.data?.data?.total ?? 0) > 0 || bilan.isPending;
 
   const aDecider = devis.data?.data ?? [];

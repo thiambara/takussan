@@ -30,6 +30,7 @@ import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { cn } from '@/lib/utils';
 
 import { AvatarDeLAuteur, BlocDuSujet, EtoilesDeLAvis, PuceDeRisque } from './moderation/pieces-de-l-avis';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 
 interface ModerationDetailProps {
   readonly review: ModerationReview;
@@ -102,6 +103,7 @@ export function ModerationDetail({
     panneauRef.current?.focus({ preventScroll: true });
   }, [pending]);
 
+  useLecturesDuServeur();
   const reportedCount = review.reported_count ?? 0;
   const { data: reportsData } = useQuery({
     queryKey: ['reviews-moderation', 'reports', review.id],
@@ -116,6 +118,7 @@ export function ModerationDetail({
     enabled: Boolean(token),
     staleTime: 60_000,
   });
+  useAttendreLesLectures();
   const resume = resumeLu?.data ?? null;
 
   const reponseNeuve = reponse.trim() !== '' && reponse.trim() !== (review.reply_content ?? '').trim();

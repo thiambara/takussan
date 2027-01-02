@@ -35,6 +35,7 @@ import {
   statutOuvert,
 } from '@/lib/reservations/liste-des-reservations';
 import { nomAffichable } from '@/lib/identite';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { cn } from '@/lib/utils';
 import type { PaginatedResponse } from '@/types/api';
 import type { Booking } from '@/types/booking';
@@ -96,7 +97,9 @@ export function BookingsList({ titre }: { readonly titre: string }) {
   const aSaisir = entier(params.get(PARAM_SAISIR));
   const filtres = { onlyMine, search: q, propertyId: bien, customerId: client };
 
+  useLecturesDuServeur();
   const comptesLus = useBookingCounts(filtres);
+  useAttendreLesLectures();
   const comptes = comptesLus.data?.data ?? null;
   const illisibles = comptesLus.isError;
   const nature = natureOuverte(natureDeLUrl(params.get('kind')), comptes, illisibles);
@@ -227,7 +230,9 @@ function CorpsDeLaListe({ nature, statut, filtres, comptes }: CorpsProps) {
   const tCommon = useTranslations('common');
   const { remplacer } = useVueDansLUrl();
   const [page, setPage] = useState(1);
+  useLecturesDuServeur();
   const lecture = useBookings({ kind: nature, status: statut, per_page: 30, page, ...filtres, avecClient: true });
+  useAttendreLesLectures();
   const reservations = lecture.data?.data ?? [];
   const total = lecture.data?.meta?.total ?? reservations.length;
   const filtre = Boolean(filtres.search || filtres.propertyId || filtres.customerId);

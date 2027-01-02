@@ -9,7 +9,7 @@ import { localeDateFns } from "@/lib/format/dateFnsLocale";
 
 import { cn } from "@/lib/utils";
 import { FIELD_DENSITY_HEIGHT } from "@/components/ui/field-density";
-import { Calendar } from "@/components/ui/calendar";
+import { Calendar, chargerLeCalendrier } from "@/components/calendrier-a-la-demande";
 import {
   Popover,
   PopoverContent,
@@ -122,6 +122,8 @@ export function DatePicker({
             <button
               type="button"
               id={id}
+              onPointerEnter={() => void chargerLeCalendrier()}
+              onFocus={() => void chargerLeCalendrier()}
               data-slot="date-picker-trigger"
               data-testid={dataTestId}
               aria-haspopup="dialog"

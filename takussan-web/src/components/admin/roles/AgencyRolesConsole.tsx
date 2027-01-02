@@ -20,6 +20,7 @@ import { useDemanderAvant } from '@/hooks/useDemanderAvant';
 import { useFocusFinal } from '@/hooks/useFocusFinal';
 import type { AgencyRole } from '@/types/agency-role';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 
 /**
  * Références figées hors composant : `useCanAll` mémoïse sur la RÉFÉRENCE du
@@ -56,6 +57,7 @@ export function AgencyRolesConsole({ agencyId }: AgencyRolesConsoleProps) {
   const t = useTranslations('admin.roles');
   const tCommon = useTranslations('common.actions');
   const messageErreur = useMessageErreurApi();
+  useLecturesDuServeur();
   const rolesQuery = useAgencyRoles(agencyId);
 
   const { can: canCreate } = useCanAll(CAP_CREATE, { agencyId });
@@ -66,6 +68,7 @@ export function AgencyRolesConsole({ agencyId }: AgencyRolesConsoleProps) {
   const capacitesLues = lectureDesCapacites.data !== undefined;
   const editionFermee = capacitesLues && !canEdit;
   const { can: canDelete } = useCanAll(CAP_DELETE, { agencyId });
+  useAttendreLesLectures();
 
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [createOpen, setCreateOpen] = useState(false);

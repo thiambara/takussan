@@ -9,7 +9,7 @@ import { useDecalageDuClavier } from '@/components/entree/useDecalageDuClavier';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PhoneInput } from '@/components/ui/phone-input';
-import { FormGlobalError } from '@/components/forms';
+import { FormGlobalError } from '@/components/forms/FormError';
 import { LienLocalise } from '@/components/shared/LienLocalise';
 import { ROUTES_LEGALES } from '@/lib/legal-routes';
 import { formaterTelephone, numeroComposable } from '@/lib/phone';
@@ -147,7 +147,7 @@ export function ConnexionParTelephone({ onConnecte, onEmail, intention = null, r
   const enTeteDeLEtape =
     etape === 'numero' ? (
       // Sous la photo du bien, la maquette pose le titre à 16 px ; sous une barre, à 20 (la coque).
-      <div className={avecBien(intention) ? 'max-lg:-mt-1' : undefined}>
+      <div data-en-tete-photo={bien || !titreDeLAction ? '' : undefined} className={avecBien(intention) ? 'max-lg:-mt-1' : undefined}>
         <h1 className="font-display text-affiche-28 font-semibold leading-[1.12] tracking-[-0.025em] text-balance lg:text-[2.25rem] lg:leading-[1.08]">
           {tPorte('titre')}
         </h1>

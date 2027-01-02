@@ -12,6 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 import type { Locale } from '@/i18n/config';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { formatCurrency, formatDate } from '@/lib/format';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { useReprisesEnCours, useSolderUneReprise } from '@/lib/queries/payments';
 import type { RepriseEnCours } from '@/types/invoice';
 
@@ -36,7 +37,9 @@ export function ReprisesEnCours() {
   const titre = useId();
   const [page, setPage] = useState(1);
   const [aSolder, setASolder] = useState<RepriseEnCours | null>(null);
+  useLecturesDuServeur();
   const lecture = useReprisesEnCours(page);
+  useAttendreLesLectures();
   const reprises = lecture.data?.data ?? [];
   const meta = lecture.data?.meta;
 

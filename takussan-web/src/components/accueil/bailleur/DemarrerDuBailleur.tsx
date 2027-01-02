@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 
 import { Anneau } from '@/components/accueil/BandeauMiseEnService';
 import { usePreferencesDuMenu } from '@/components/layout/contexte-preferences-du-menu';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { etapesARendre, pieceDeLEtape, type CodeDEtape } from '@/lib/navigation/demarrer';
 import { prefsDe } from '@/lib/navigation/preferences';
 import { useDemarrageDeLEspace } from '@/lib/queries/demarrage-espace';
@@ -46,10 +47,12 @@ function cleDe(code: EtapeDuBailleur): string {
  *  - l'hôte n'est pas concerné : il est admin de son agence individuelle et a déjà la mise en service.
  */
 export function DemarrerDuBailleur({ large = false }: { readonly large?: boolean }) {
+  useLecturesDuServeur();
   const t = useTranslations('accueil.bailleur.demarrer');
   const prefs = usePreferencesDuMenu();
   const masque = prefsDe(prefs.navigation, 'bailleur').demarrer_masque === true;
   const { data, isError } = useDemarrageDeLEspace({ enabled: !masque });
+  useAttendreLesLectures();
   const etapes = data?.data?.etapes;
   if (masque || isError || !Array.isArray(etapes)) return null;
 

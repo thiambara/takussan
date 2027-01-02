@@ -4,7 +4,8 @@ import { useRef, useState } from 'react';
 import { Bell } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { ContenuDeLaCloche } from '@/components/notifications/ContenuDeLaCloche';
+import { ContenuDeLaCloche, chargerLaCloche } from '@/components/notifications/cloche-a-la-demande';
+import { precharger } from '@/lib/a-l-inactivite';
 import { FeuilleDesNotifications } from '@/components/notifications/FeuilleDesNotifications';
 import { useNotificationsDeLaCloche } from '@/components/notifications/useNotifications';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -55,6 +56,8 @@ export function NotificationBell({ align = 'end', emplacement = 'colonne' }: Not
     'relative inline-flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors after:absolute after:-inset-1 hover:bg-foreground/5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:size-10',
     cotes.bouton,
   );
+  const prechargerLaCloche = () => precharger(chargerLaCloche);
+  const approche = { onPointerEnter: prechargerLaCloche, onPointerDown: prechargerLaCloche, onFocus: prechargerLaCloche };
   const contenuDuBouton = (
     <>
       <Bell className={cotes.icone} strokeWidth={cotes.trait} aria-hidden="true" />
@@ -83,7 +86,7 @@ export function NotificationBell({ align = 'end', emplacement = 'colonne' }: Not
         open={open}
         onOpenChange={setOpen}
         declencheur={
-          <button type="button" aria-label={t('label')} data-slot="cloche" className={classes}>
+          <button type="button" aria-label={t('label')} data-slot="cloche" className={classes} {...approche}>
             {contenuDuBouton}
           </button>
         }
@@ -106,7 +109,7 @@ export function NotificationBell({ align = 'end', emplacement = 'colonne' }: Not
    */
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger ref={cloche} aria-label={t('label')} data-slot="cloche" className={classes}>
+      <PopoverTrigger ref={cloche} aria-label={t('label')} data-slot="cloche" className={classes} {...approche}>
         {contenuDuBouton}
       </PopoverTrigger>
 

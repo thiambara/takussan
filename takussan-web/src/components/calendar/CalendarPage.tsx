@@ -52,6 +52,7 @@ import { paletteFor } from './event-colors';
 import { ListView } from './ListView';
 import { useDatesCalendrier } from './dates';
 import { jourDeLApiOuRien } from '@/lib/jour-de-l-api';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 
 const VIEWS: readonly CalendarView[] = ['month', 'week', 'day', 'list'];
 
@@ -185,6 +186,7 @@ export function CalendarPage({ initialFocus, audience = 'staff', defaultMine = f
     const r = visibleRange(view, focus);
     return { de: formatISODate(r.start), a: formatISODate(r.end) };
   })();
+  useLecturesDuServeur();
   const query = useCalendar({
     start_date: fenetre.de,
     end_date: fenetre.a,
@@ -211,6 +213,7 @@ export function CalendarPage({ initialFocus, audience = 'staff', defaultMine = f
   const occupation = useOccupationDesBiens({ jour, de: fenetre.de, a: fenetre.a, aujourdhui, evenements, bien: propertyId, actif: ecran !== null && mode === 'occupation', commeBailleur });
 
   const bienLu = useBienDeLAgenda(propertyId !== null && titreDuBien?.id !== propertyId ? propertyId : null);
+  useAttendreLesLectures();
   const bien = propertyId === null ? null : titreDuBien?.id === propertyId ? titreDuBien : { id: propertyId, titre: bienLu.data?.data[0]?.title ?? tCal('propertyFallback', { id: String(propertyId) }) };
 
   // ── La navigation de période ──────────────────────────────────────────────────────────────────

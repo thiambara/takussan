@@ -24,6 +24,7 @@ import {
   useValidateServiceProviderBill,
 } from '@/lib/queries/payments';
 import type { Locale } from '@/i18n/config';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import type { PaginationMeta } from '@/types/api';
 import type { ServiceProviderBill } from '@/types/invoice';
 
@@ -62,7 +63,9 @@ export function ServiceProviderBillsTable({ mode, onPaid, titreMasque = false }:
   const { user } = useAuth();
   const filtre = mode === 'provider' ? { provider_id: user?.id } : { agency_id: user?.agency_id ?? undefined };
   const page = usePageDesFactures(mode);
+  useLecturesDuServeur();
   const query = useServiceProviderBills({ ...filtre, page: page.page, per_page: page.parPage, ...(mode === 'agency' ? { avecGestes: true } : {}) }, Boolean(user?.id));
+  useAttendreLesLectures();
   const validate = useValidateServiceProviderBill();
   const reject = useRejectServiceProviderBill();
   const pay = usePayServiceProviderBill();

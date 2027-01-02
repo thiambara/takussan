@@ -228,6 +228,7 @@ export function useNonLusTotal(options: { enabled?: boolean; refetchInterval: nu
     params: { per_page: 1 },
     enabled,
     refetchInterval: intervalle,
-    staleTime: 0,
+    // TCK-4105 — le compte arrivé avec la page ne se relit pas à son montage ; un geste l'invalide quand même.
+    staleTime: 5_000,
   });
 }

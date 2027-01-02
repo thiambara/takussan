@@ -140,8 +140,11 @@ const utilisateur = () => userEvent.setup({ advanceTimers: vi.advanceTimersByTim
 const groupe = (nom: string) => screen.getByRole('group', { name: nom });
 const corps = (appel = 0) => JSON.parse(String(fetchMock.mock.calls[appel][1]?.body)) as unknown;
 // TCK-2619 — punaises et poignées n'existent qu'en mode « Modifier le menu » : on y entre d'abord.
-const entrerEnEdition = (racine: HTMLElement = document.body) =>
+// TCK-4105 — le glisser-déposer se charge à l'entrée : le mode s'ouvre une fois ses outils là.
+const entrerEnEdition = async (racine: HTMLElement = document.body) => {
   act(() => within(racine).getByRole('button', { name: fr.nav.sidebar.edition.modifier }).click());
+  await waitFor(() => expect(racine.querySelector('[data-slot="modifier-le-menu"]')).toBeNull());
+};
 const attendreLEnvoi = () =>
   act(async () => {
     await vi.advanceTimersByTimeAsync(DELAI_D_ENVOI_MS);
@@ -151,7 +154,7 @@ describe('TCK-2480 — personnaliser le menu depuis la barre', () => {
   it('AC1 — au clavier : Tab mène de « Commissions » à son épingle ; Entrée la monte dans « Épinglés »', async () => {
     const user = utilisateur();
     render(element(AGENT_ET_BAILLEUR, 'agent', { typeProfilActif: 'agent' }));
-    entrerEnEdition();
+    await entrerEnEdition();
     within(groupe('Gestion')).getByRole('link', { name: 'Commissions' }).focus();
     await user.tab();
     expect(document.activeElement).toBe(
@@ -205,7 +208,7 @@ describe('TCK-2480 — personnaliser le menu depuis la barre', () => {
       ),
     );
     const tiroir = document.querySelectorAll('aside')[1] as HTMLElement;
-    entrerEnEdition(tiroir);
+    await entrerEnEdition(tiroir);
     within(tiroir).getByRole('button', { name: 'Épingler Commissions' }).focus();
     await user.keyboard('{Enter}');
     expect(tiroir.contains(document.activeElement)).toBe(true);
@@ -226,7 +229,7 @@ describe('TCK-2480 — personnaliser le menu depuis la barre', () => {
     const user = utilisateur();
     const navigation = { v: 1, personas: { agent: { epingles: ['commissions'] } } };
     render(element(AGENT_ET_BAILLEUR, 'bailleur', { navigation, typeProfilActif: 'owner' }));
-    entrerEnEdition();
+    await entrerEnEdition();
     await user.click(screen.getAllByRole('button', { name: /^Épingler / })[0]!);
     await attendreLEnvoi();
     const envoye = corps() as { navigation: { personas: Record<string, unknown> } };
@@ -261,18 +264,18 @@ describe('TCK-2480 — personnaliser le menu depuis la barre', () => {
     expect(blocs[1]?.querySelector('[data-slot="demarrer"]') ?? blocs[1]).toHaveAttribute('data-slot', 'demarrer');
   });
 
-  it('A7 — l’action principale ne s’épingle pas (« Paiements » du locataire), le reste oui', () => {
+  it('A7 — l’action principale ne s’épingle pas (« Paiements » du locataire), le reste oui', async () => {
     render(element(['customer', 'tenant'], 'locataire'));
-    entrerEnEdition();
+    await entrerEnEdition();
     expect(screen.queryByRole('button', { name: 'Épingler Paiements' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Épingler Mon bail' })).toBeInTheDocument();
   });
 
   // TCK-2628 — « Vue agence » est devenue un onglet de « Rapports », jamais cadenassé : la ligne
   // cadenassée qui reste à l'hôte d'une agence `individual` est « Propriétaires ».
-  it('A7 — une ligne cadenassée ne s’épingle pas (« Propriétaires » de l’hôte, agence `individual`)', () => {
+  it('A7 — une ligne cadenassée ne s’épingle pas (« Propriétaires » de l’hôte, agence `individual`)', async () => {
     render(element(['customer', 'agency_admin', 'owner'], 'hote', { agencyIsStandard: false }));
-    entrerEnEdition();
+    await entrerEnEdition();
     // La ligne cadenassée de l'hôte est sous « Plus », replié : `hidden: true`.
     const cadenassees = screen.getAllByTitle(fr.nav.sidebar.proLocked);
     expect(cadenassees.map((c) => c.textContent)).toEqual(
@@ -288,9 +291,9 @@ describe('TCK-2480 — personnaliser le menu depuis la barre', () => {
     expect(within(groupe('Épinglés')).getByRole('link', { name: 'Messagerie' })).toBeInTheDocument();
   });
 
-  it('A7 — le complément « Aussi … » ne s’épingle pas', () => {
+  it('A7 — le complément « Aussi … » ne s’épingle pas', async () => {
     render(element(AGENT_ET_BAILLEUR, 'agent', { typeProfilActif: 'agent' }));
-    entrerEnEdition();
+    await entrerEnEdition();
     const aussi = document.querySelector('[data-groupe="aussi"]') as HTMLElement;
     expect(aussi).not.toBeNull();
     expect(within(aussi).queryAllByRole('button', { name: /^Épingler / })).toEqual([]);
@@ -303,7 +306,7 @@ describe('TCK-2480 — personnaliser le menu depuis la barre', () => {
       personas: { agent: { epingles: ['commissions', 'baux', 'demandes', 'clients', 'calendrier'] } },
     };
     render(element(['customer', 'agent'], 'agent', { navigation }));
-    entrerEnEdition();
+    await entrerEnEdition();
     const visites = screen.getByRole('button', { name: 'Épingler Visites' });
     expect(visites).toHaveAttribute('aria-disabled', 'true');
     expect(visites).toHaveAttribute('title', fr.nav.sidebar.epingle.plein);
@@ -358,7 +361,7 @@ describe('TCK-2480 — personnaliser le menu depuis la barre', () => {
     render(element(AGENT_ET_BAILLEUR, 'agent', { typeProfilActif: 'agent', navigation }));
     const titre = () => within(groupe('Épinglés')).getByRole('button', { name: 'Épinglés' });
     expect(titre()).toHaveAttribute('aria-expanded', 'false');
-    entrerEnEdition();
+    await entrerEnEdition();
     await user.click(within(groupe('Gestion')).getByRole('button', { name: 'Épingler Commissions' }));
     expect(titre()).toHaveAttribute('aria-expanded', 'true');
     const lien = within(groupe('Épinglés')).getByRole('link', { name: 'Commissions' });
@@ -377,7 +380,7 @@ describe('TCK-2480 — personnaliser le menu depuis la barre', () => {
     fetchMock.mockResolvedValue(new Response('{}', { status: 500 }));
     const user = utilisateur();
     render(element(['customer', 'agent'], 'agent'));
-    entrerEnEdition();
+    await entrerEnEdition();
     within(groupe('Gestion')).getByRole('button', { name: 'Épingler Commissions' }).focus();
     await user.keyboard('{Enter}');
     expect(within(groupe('Épinglés')).getByRole('link', { name: 'Commissions' })).toBeInTheDocument();
@@ -735,10 +738,10 @@ describe('TCK-2480 — M1 : barre réduite, la ligne cadenassée a son infobulle
 describe('revue adverse (M2) — l’épingle ne réserve sa place que là où elle s’affiche', () => {
   const classes = (el: Element) => (el.getAttribute('class') ?? '').split(/\s+/);
 
-  it('au repos : aucune épingle ; en édition, chacune à sa largeur, toujours visible', () => {
+  it('au repos : aucune épingle ; en édition, chacune à sa largeur, toujours visible', async () => {
     render(element(['customer', 'agent'], 'agent', { modeIcones: 'complet' }));
     expect(document.querySelectorAll('button[data-epingle]')).toHaveLength(0);
-    entrerEnEdition();
+    await entrerEnEdition();
     const epingle = document.querySelector('button[data-epingle][aria-pressed="false"]')!;
     expect(epingle).not.toBeNull();
     expect(classes(epingle)).toEqual(expect.arrayContaining(['size-7', 'mr-1']));
@@ -749,11 +752,11 @@ describe('revue adverse (M2) — l’épingle ne réserve sa place que là où e
 describe('TCK-2619 — le mode « Modifier le menu » (tiroir et colonne)', () => {
   const epingler = /^Épingler /;
 
-  it('AC3 — aucune punaise avant le geste ; après, chaque ligne épinglable en porte une (le tiroir est relevé à 390)', () => {
+  it('AC3 — aucune punaise avant le geste ; après, chaque ligne épinglable en porte une (le tiroir est relevé à 390)', async () => {
     render(element(AGENT_ET_BAILLEUR, 'agent', { typeProfilActif: 'agent' }));
     expect(screen.queryAllByRole('button', { name: epingler, hidden: true })).toEqual([]);
     expect(document.querySelector('[data-poignee]')).toBeNull();
-    entrerEnEdition();
+    await entrerEnEdition();
     const punaises = screen.getAllByRole('button', { name: epingler, hidden: true });
     // Chaque lien du menu rendu hors du complément « Aussi … » (non épinglable) a sa punaise, une seule.
     const liens = [...document.querySelectorAll('[data-slot="menu"] [data-groupe]:not([data-groupe="aussi"]) a[href]')];
@@ -764,10 +767,10 @@ describe('TCK-2619 — le mode « Modifier le menu » (tiroir et colonne)', () =
     }
   });
 
-  it('le bandeau dit la limite et le compte ; « Terminé » retire punaises et poignées, et rend le focus', () => {
+  it('le bandeau dit la limite et le compte ; « Terminé » retire punaises et poignées, et rend le focus', async () => {
     const navigation = { v: 1, personas: { agent: { epingles: ['commissions', 'baux'] } } };
     render(element(['customer', 'agent'], 'agent', { navigation }));
-    entrerEnEdition();
+    await entrerEnEdition();
     const bandeau = document.querySelector<HTMLElement>('[data-slot="bandeau-d-edition"]')!;
     expect(bandeau).toHaveTextContent('Épinglez jusqu’à 5 pages');
     expect(bandeau).toHaveTextContent('2 sur 5 · glissez pour ordonner');
@@ -786,7 +789,7 @@ describe('TCK-2619 — le mode « Modifier le menu » (tiroir et colonne)', () =
     render(element(['customer', 'agent'], 'agent', { navigation }));
     const ordre = () => within(groupe('Épinglés')).getAllByRole('link').map((a) => a.textContent);
     expect(ordre()).toEqual(['Commissions', 'Baux']);
-    entrerEnEdition();
+    await entrerEnEdition();
     // Une poignée par épingle, dans leur ordre. TCK-2848 — les autres lignes épinglables en portent une
     // aussi (la maquette en dessine sur chaque ligne), qui ÉPINGLE au lieu d'ordonner.
     expect(
@@ -812,7 +815,7 @@ describe('TCK-2619 — le mode « Modifier le menu » (tiroir et colonne)', () =
     expect(ordre()).toEqual(['Commissions', 'Baux', 'Visites']);
     // Hors édition, pas de contexte de glisser : rien à rejouer.
     expect(finDuGlisser.rappel).toBeNull();
-    entrerEnEdition();
+    await entrerEnEdition();
     const deposer = (active: string, over: string | null) =>
       act(() => finDuGlisser.rappel!({ active: { id: active }, over: over === null ? null : { id: over } }));
     expect(finDuGlisser.rappel).toBeTypeOf('function');
@@ -832,21 +835,21 @@ describe('TCK-2619 — le mode « Modifier le menu » (tiroir et colonne)', () =
     expect(corps()).toEqual({ navigation: { v: 1, personas: { agent: { epingles: ['visites', 'commissions', 'baux'] } } } });
   });
 
-  it('en édition, la colonne ne montre que ce qui s’épingle : ni « Aujourd’hui », ni « Récents », ni l’action', () => {
+  it('en édition, la colonne ne montre que ce qui s’épingle : ni « Aujourd’hui », ni « Récents », ni l’action', async () => {
     nonLus.n = 3;
     render(element(AGENT_ET_BAILLEUR, 'agent', { typeProfilActif: 'agent' }));
     expect(document.querySelector('[data-slot="aujourdhui"]')).not.toBeNull();
-    entrerEnEdition();
+    await entrerEnEdition();
     expect(document.querySelector('[data-slot="aujourdhui"]')).toBeNull();
     expect(document.querySelector('[data-slot="action-principale"]')).toBeNull();
     expect(document.querySelector('[data-slot="modifier-le-menu"]')).toBeNull();
   });
 
-  it('en édition, la tête de colonne ne garde que la marque : ni cloche, ni bascule ; « Terminé » les rend', () => {
+  it('en édition, la tête de colonne ne garde que la marque : ni cloche, ni bascule ; « Terminé » les rend', async () => {
     render(element(AGENT_ET_BAILLEUR, 'agent', { typeProfilActif: 'agent' }));
     expect(document.querySelector('[data-slot="cloche"]')).not.toBeNull();
     expect(document.querySelector('[data-slot="bascule-icones"]')).not.toBeNull();
-    entrerEnEdition();
+    await entrerEnEdition();
     expect(document.querySelector('[data-slot="marque"]')).not.toBeNull();
     expect(document.querySelector('[data-slot="cloche"]')).toBeNull();
     expect(document.querySelector('[data-slot="bascule-icones"]')).toBeNull();
@@ -873,7 +876,7 @@ describe('TCK-2848 — la colonne en mode « Modifier le menu » : réinitialise
     unmount();
     render(element(['customer', 'agent'], 'agent', { navigation: NAVIGATION }));
     expect(screen.queryByRole('button', { name: 'Réinitialiser le menu' })).toBeNull();
-    entrerEnEdition();
+    await entrerEnEdition();
     act(() => screen.getByRole('button', { name: 'Réinitialiser le menu' }).click());
     const dialogue = await screen.findByRole('dialog', { name: 'Réinitialiser le menu ?' });
     act(() => within(dialogue).getByRole('button', { name: 'Réinitialiser' }).click());
@@ -893,7 +896,7 @@ describe('TCK-2848 — la colonne en mode « Modifier le menu » : réinitialise
 
   it('« Annuler » ne réinitialise rien et n’écrit rien', async () => {
     render(element(['customer', 'agent'], 'agent', { navigation: NAVIGATION }));
-    entrerEnEdition();
+    await entrerEnEdition();
     act(() => screen.getByRole('button', { name: 'Réinitialiser le menu' }).click());
     const dialogue = await screen.findByRole('dialog', { name: 'Réinitialiser le menu ?' });
     act(() => within(dialogue).getByRole('button', { name: 'Annuler' }).click());
@@ -904,7 +907,7 @@ describe('TCK-2848 — la colonne en mode « Modifier le menu » : réinitialise
 
   it('chaque ligne épinglable a sa poignée ; déposer une ligne non épinglée sur une épingle l’épingle à ce rang (une écriture)', async () => {
     render(element(['customer', 'agent'], 'agent', { navigation: NAVIGATION }));
-    entrerEnEdition();
+    await entrerEnEdition();
     // Une poignée par punaise : chaque ligne qui s'épingle en a une, épinglée ou non.
     const punaises = [...document.querySelectorAll('[data-slot="menu"] button[data-epingle]')].map((b) => b.getAttribute('data-epingle'));
     const poignees = [...document.querySelectorAll('[data-slot="menu"] button[data-poignee]')].map((b) => b.getAttribute('data-poignee'));
@@ -922,7 +925,7 @@ describe('TCK-2848 — la colonne en mode « Modifier le menu » : réinitialise
   it('au clavier, la flèche haut sur la poignée d’une ligne non épinglée l’épingle en dernier ; à cinq, refusée', async () => {
     const user = utilisateur();
     render(element(['customer', 'agent'], 'agent', { navigation: NAVIGATION }));
-    entrerEnEdition();
+    await entrerEnEdition();
     screen.getByRole('button', { name: /^Glisser Visites vers les épingles/ }).focus();
     await user.keyboard('{ArrowUp}');
     expect(ordre()).toEqual(['Commissions', 'Baux', 'Visites']);

@@ -50,7 +50,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorState } from '@/components/feedback';
 import { formatDateTime } from '@/lib/format';
 import { useTraducteurValidation } from '@/hooks/useTraducteurValidation';
-import { sendMessageSchema } from '@/lib/schemas/message';
+import { contenuAEnvoyer } from '@/lib/schemas/contenu-du-message';
 import { traduireMessageValidation } from '@/lib/schemas/messages';
 import { cn } from '@/lib/utils';
 import { SystemMessageBubble } from './SystemMessageBubble';
@@ -510,13 +510,13 @@ function FilOuvert({ conversationId, variant = 'page', onBack, contexte, onPlusD
     : replierLesEvenements(groupMessagesByDay(messages));
 
   async function envoyerLeTexte() {
-    const valide = sendMessageSchema.safeParse({ content: contenu });
-    if (!valide.success) {
+    const valide = contenuAEnvoyer(contenu);
+    if ('refus' in valide) {
       // Un champ vide n'a rien à envoyer ; un texte trop long le dit au lieu de ne pas partir sans un mot.
-      if (contenu.trim()) ecrireLeBrouillon({ refus: traduireMessageValidation(valide.error.issues[0]?.message, tValidation) ?? null });
+      if (contenu.trim()) ecrireLeBrouillon({ refus: traduireMessageValidation(valide.refus, tValidation) ?? null });
       return;
     }
-    const { content } = valide.data;
+    const { content } = valide;
     // TCK-2968 — les mentions encore écrites, et la destination telle que l'interrupteur la montre.
     const mentions = mentionsDuTexte(content, brouillon.choisies);
     ecrireLeBrouillon({ envoiEnCours: true, refus: null });

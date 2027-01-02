@@ -21,6 +21,7 @@ import {
   remove as storeRemove,
 } from '@/lib/favoritesStore';
 import { cheminDesBiensProches, ecartDepuisLAjout } from '@/lib/favoris-suivi';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import {
   useFavoritesQuery,
   usePropertiesByIdsChunkedQuery,
@@ -253,7 +254,9 @@ function FavorisDeLAppareil() {
 
   // Plus récent d'abord.
   const lookupIds = [...ids].reverse();
+  useLecturesDuServeur();
   const query = usePropertiesByIdsChunkedQuery(lookupIds);
+  useAttendreLesLectures();
 
   // Purge des fantômes (dépubliés, supprimés) : le compteur reste juste.
   useEffect(() => {
@@ -342,10 +345,12 @@ function FavorisDuCompte({
       : 'properties';
   const [page, setPage] = useState(1);
 
+  useLecturesDuServeur();
   const favoris = useFavoritesQuery({ page, per_page: PAR_PAGE });
   const recherches = useSavedSearchesQuery();
   const listeDesRecherches = recherches.data?.data ?? [];
   const nouveaux = useNouveauxDesRecherches(listeDesRecherches);
+  useAttendreLesLectures();
   let totalNouveaux = 0;
   nouveaux.forEach((n) => {
     totalNouveaux += n?.total ?? 0;

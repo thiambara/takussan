@@ -1,5 +1,5 @@
 import { ArrowLeftRight, History, Search, type LucideIcon } from 'lucide-react';
-import { replierPourRecherche } from '@/components/ui/combobox';
+import { replierPourRecherche } from '@/lib/replier';
 import type { Profile } from '@/types/profile';
 import { parametreDe } from '@/types/search';
 import type { LigneAujourdhui } from './a-traiter';

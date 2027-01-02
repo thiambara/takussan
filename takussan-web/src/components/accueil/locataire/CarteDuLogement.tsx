@@ -10,6 +10,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { buttonVariants } from '@/components/ui/button';
 import { initiales } from '@/lib/fiche-publique';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import { useResumeDuLoyer } from '@/lib/queries/payments';
 import { cn } from '@/lib/utils';
 
@@ -34,9 +35,11 @@ import { cn } from '@/lib/utils';
  * quartier et la ville, par choix (TCK-2851).
  */
 export function CarteDuLogement({ className }: { readonly className?: string }) {
+  useLecturesDuServeur();
   const t = useTranslations('accueil.locataire.logement');
   const f = useFormatteurs();
   const resume = useResumeDuLoyer();
+  useAttendreLesLectures();
   const bail = resume.data?.data?.lease ?? null;
   if (!bail) return null;
 

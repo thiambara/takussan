@@ -1,6 +1,8 @@
+import { CLE_PROFILS } from '@/lib/cache-d-espace';
 import { doitChoisirUnEspace, espacesAProposer } from '@/lib/espaces';
 import { fetchMyProfiles } from '@/lib/profiles';
-import { estEnImpersonation, getChoixClient, getToken } from '@/lib/session';
+import type { LectureAmorcee } from '@/lib/queries/lectures-amorcees';
+import { estEnImpersonation, getActiveProfileId, getChoixClient, getToken } from '@/lib/session';
 import type { Profile } from '@/types/profile';
 import type { User } from '@/types/user';
 
@@ -28,4 +30,16 @@ export async function espacesAChoisir(user: User): Promise<Profile[] | null> {
     profils: profils.data,
   });
   return montrer ? espacesAProposer(profils.data, null) : null;
+}
+
+/**
+ * TCK-4105 — les espaces du compte, lus en même temps que ses droits et amorcés sous `['me','profiles']` : la coque et
+ * une dizaine d'écrans les lisent avant de savoir quoi montrer. `[]` sur un échec : le navigateur lit, comme avant.
+ */
+export async function espacesAmorces(): Promise<LectureAmorcee[]> {
+  const [token, profilActif] = await Promise.all([getToken(), getActiveProfileId()]);
+  if (!token) return [];
+  const lueA = Date.now();
+  const donnee = await fetchMyProfiles(token, profilActif).catch(() => null);
+  return donnee ? [{ cle: CLE_PROFILS, donnee, lueA }] : [];
 }

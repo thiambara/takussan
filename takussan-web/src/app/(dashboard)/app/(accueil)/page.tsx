@@ -4,39 +4,47 @@ import { getTranslations } from 'next-intl/server';
 
 import { getMeAction } from '@/app/actions/auth';
 import { fetchAgencyAction } from '@/app/actions/admin-agency';
-import { AFaireAdmin } from '@/components/accueil/admin/AFaireAdmin';
-import { PlaceDeLEquipe } from '@/components/accueil/admin/PlaceDeLEquipe';
-import { ResumeDuJour } from '@/components/accueil/admin/ResumeDuJour';
-import { AFaireBailleur, type FilesDeLHote } from '@/components/accueil/bailleur/AFaireBailleur';
-import { DemarrerDuBailleur } from '@/components/accueil/bailleur/DemarrerDuBailleur';
-import { EnCoursSurVosBiens } from '@/components/accueil/bailleur/EnCoursSurVosBiens';
-import { PlaceDesLoyers } from '@/components/accueil/bailleur/PlaceDesLoyers';
-import { ResumeDuBailleur } from '@/components/accueil/bailleur/ResumeDuBailleur';
+import {
+  AChiffrer,
+  AFaireAdmin,
+  AFaireBailleur,
+  BrandingBanner,
+  CarteDuLogement,
+  CarteDuLoyer,
+  ChercherUnBien,
+  DashboardEmpty,
+  DemarrerDuBailleur,
+  DerniersPaiements,
+  EcheancesDes30Jours,
+  EnCoursSurVosBiens,
+  EntreeDansLesLieux,
+  ErreurDeLaSituation,
+  FavorisQuiBougent,
+  InterventionQuiAttend,
+  InterventionsEnCours,
+  JourneeDuPrestataire,
+  LoyerDuLocataireAussi,
+  MaJournee,
+  MonLogement,
+  PlaceDeLEquipe,
+  PlaceDesLoyers,
+  PublierUnBien,
+  ReponseRecue,
+  ResumeDuBailleur,
+  ResumeDuJour,
+  ResumeDuLocataire,
+  ResumeDuPrestataire,
+  SiAucuneRecherche,
+  TenantOnboardingChecklistWidget,
+  VosRecherches,
+  VosVisites,
+} from '@/components/accueil/par-profil';
+import type { FilesDeLHote } from '@/components/accueil/bailleur/AFaireBailleur';
+import type { VisiteAVenir } from '@/components/accueil/client/VosVisites';
 import { CeMois, CeMoisEnFlux, SqueletteDeCeMois } from '@/components/accueil/CeMois';
-import { FavorisQuiBougent } from '@/components/accueil/client/FavorisQuiBougent';
-import { ChercherUnBien, PublierUnBien, SiAucuneRecherche } from '@/components/accueil/client/ChercherEtPublier';
 import { InvitationARechercher, lienDeLaRecherche, lireInvitationARechercher } from '@/components/accueil/client/InvitationARechercher';
-import { ReponseRecue } from '@/components/accueil/client/ReponseRecue';
-import { VosRecherches } from '@/components/accueil/client/VosRecherches';
-import { VosVisites, type VisiteAVenir } from '@/components/accueil/client/VosVisites';
-import { CarteDuLogement } from '@/components/accueil/locataire/CarteDuLogement';
-import { CarteDuLoyer } from '@/components/accueil/locataire/CarteDuLoyer';
-import { DerniersPaiements } from '@/components/accueil/locataire/DerniersPaiements';
-import { EcheancesDes30Jours } from '@/components/accueil/locataire/EcheancesDes30Jours';
-import { EntreeDansLesLieux } from '@/components/accueil/locataire/EntreeDansLesLieux';
-import { ErreurDeLaSituation } from '@/components/accueil/locataire/ErreurDeLaSituation';
-import { InterventionsEnCours } from '@/components/accueil/locataire/InterventionsEnCours';
 import { CeQuiMAttend, DocumentsRecents } from '@/components/accueil/locataire/MaSituation';
-import { LoyerDuLocataireAussi } from '@/components/accueil/locataire/LoyerDuLocataireAussi';
-import { MonLogement } from '@/components/accueil/locataire/MonLogement';
-import { ResumeDuLocataire } from '@/components/accueil/locataire/ResumeDuLocataire';
-import { AChiffrer, JourneeDuPrestataire, ResumeDuPrestataire } from '@/components/accueil/prestataire/AccueilDuPrestataire';
-import { InterventionQuiAttend } from '@/components/accueil/prestataire/InterventionQuiAttend';
 import { SocleDeLAccueil } from '@/components/accueil/SocleDeLAccueil';
-import { BrandingBanner } from '@/components/agency/BrandingBanner';
-import { DashboardEmpty } from '@/components/dashboard/DashboardEmpty';
-import { MaJournee } from '@/components/journee/MaJournee';
-import { TenantOnboardingChecklistWidget } from '@/components/tenant/TenantOnboardingChecklistWidget';
 import { WizardDraftsBanner } from '@/components/wizard/WizardDraftsBanner';
 import { localeDeLaRequete } from '@/i18n/locale-serveur';
 import { chiffresDuMois, rapportDuMois, type ChiffreDuMois } from '@/lib/accueil/chiffres-du-mois';

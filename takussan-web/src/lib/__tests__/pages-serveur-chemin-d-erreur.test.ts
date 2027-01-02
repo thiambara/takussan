@@ -76,6 +76,10 @@ const SANS_DANGER: readonly (readonly [motif: string, lectures: readonly string[
     ["(dashboard)/app/agency/integrations/page.tsx › schemas"],
   ],
   [
+    "échec rendu plus bas : la même promesse est attendue, et lève (TCK-4105 : lancée tôt, elle ne doit pas être dite sans attente)",
+    ["(dashboard)/app/layout.tsx › lectureDesDroits"],
+  ],
+  [
     "pas une lecture : `Intl.DisplayNames`",
     ["[locale]/(public)/agents/[slug]/page.tsx › nomsDesLangues ×2"],
   ],

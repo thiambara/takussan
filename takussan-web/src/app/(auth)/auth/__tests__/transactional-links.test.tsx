@@ -152,10 +152,12 @@ describe('transactional auth links', () => {
     );
   });
 
-  it('shows the reset success message on the login page', () => {
+  it('shows the reset success message on the login page', async () => {
     searchParams = new URLSearchParams('reset=1');
 
     render(withIntl(<LoginPage />));
+    // TCK-4105 — la voie e-mail se charge quand on la montre.
+    await screen.findByRole('tabpanel');
 
     expect(
       screen.getByText(

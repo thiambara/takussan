@@ -144,7 +144,8 @@ const RESIDUS = [
 ];
 
 /** Ce que le front lit et que l'image pose elle-même (takussan-web/Dockerfile) : jamais dans l'onglet. */
-const RESIDUS_FRONT = ['NODE_ENV', 'BUILD_SHA'];
+// TCK-4105 — PORT : posée par l'image (Dockerfile), jamais par Dokploy ; bff.ts la lit pour s'appeler elle-même.
+const RESIDUS_FRONT = ['NODE_ENV', 'BUILD_SHA', 'PORT'];
 
 /** Les clés qu'un gabarit ne doit jamais porter : le service les écrit lui-même. */
 const INTERDITES_API = ['REDIS_HOST', 'REDIS_PORT', 'REVERB_HOST', 'REVERB_PORT', 'REVERB_SCHEME']; // TCK-2956 : les trois REVERB_

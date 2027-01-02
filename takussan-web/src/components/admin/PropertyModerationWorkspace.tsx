@@ -28,6 +28,7 @@ import { usePerimer } from '@/hooks/useEcriture';
 import { useEtatUrl } from '@/hooks/useEtatUrl';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 
 /** Même convention que la file d'avis : la clé d'URL est le nom du filtre d'API. */
 const P_RECHERCHE = 'filter[search]';
@@ -66,6 +67,7 @@ export function PropertyModerationWorkspace() {
   const page = url.page;
   const selectedId = Number.parseInt(url.lire('selected'), 10) || null;
 
+  useLecturesDuServeur();
   const { data, isLoading, isFetching, isError, error, refetch } = useQuery({
     queryKey: ['property-moderation', 'queue', { search, page }],
     queryFn: () =>
@@ -84,6 +86,7 @@ export function PropertyModerationWorkspace() {
     enabled: Boolean(token),
     select: (r) => r.meta.risk_counts ?? null,
   });
+  useAttendreLesLectures();
   const comptesAvis = avis.data ?? null;
 
   const properties = data?.data ?? [];

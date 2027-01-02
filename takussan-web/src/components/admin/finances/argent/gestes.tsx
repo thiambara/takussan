@@ -2,10 +2,10 @@
 
 import { useState, type ReactNode } from 'react';
 
-import { CreateInvoiceDialog } from '@/components/payments/CreateInvoiceDialog';
-import { CreatePayoutDialog } from '@/components/payments/CreatePayoutDialog';
-import { InvoiceDetailDialog } from '@/components/payments/InvoiceDetailDialog';
-import { PayoutDetailDialog } from '@/components/payments/PayoutDetailDialog';
+import { CreateInvoiceDialog } from '@/components/dialogues-a-la-demande/CreateInvoiceDialog';
+import { CreatePayoutDialog } from '@/components/dialogues-a-la-demande/CreatePayoutDialog';
+import { InvoiceDetailDialog } from '@/components/dialogues-a-la-demande/InvoiceDetailDialog';
+import { PayoutDetailDialog } from '@/components/dialogues-a-la-demande/PayoutDetailDialog';
 import { useFactureOuverte } from '@/components/payments/useFactureOuverte';
 import { useCan } from '@/hooks/useCan';
 import { useAccesAdmin } from '@/lib/access/acces-admin-contexte';

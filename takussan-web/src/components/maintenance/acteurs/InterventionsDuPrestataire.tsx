@@ -20,6 +20,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/context/AuthContext';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { useAttendreLesLectures, useLecturesDuServeur } from '@/lib/lectures-du-serveur';
 import type { InterventionEnFile } from '@/lib/maintenance/files';
 import { jourRelatif } from '@/lib/maintenance/mes-demandes';
 import {
@@ -89,10 +90,12 @@ export function InterventionsDuPrestataire() {
   const moi = user?.id;
   const [semaine] = useState<SemaineDuPrestataire>(() => semaineDe(new Date()));
 
+  useLecturesDuServeur();
   const aAccepter = useInterventionsAAccepter();
   const laSemaine = useSemaineDuPrestataire(moi, semaine);
   const aFacturer = useFacturesAFacturer(moi);
   const rejetees = useFacturesRejetees(moi);
+  useAttendreLesLectures();
 
   const cartes = aAccepter.data?.data ?? [];
   const nbAAccepter = aAccepter.data?.meta?.total ?? cartes.length;

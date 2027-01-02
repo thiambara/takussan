@@ -223,7 +223,7 @@ describe('BookingDetail — l’offre, sa contre-offre et ses conditions (TCK-28
     rendre(OFFRE);
     const barre = document.querySelector<HTMLElement>('[data-slot="barre-d-action"]')!;
     fireEvent.click(within(barre).getByRole('button', { name: 'Contre-proposer' }));
-    const feuille = screen.getByRole('dialog');
+    const feuille = await screen.findByRole('dialog');
     const champ = within(feuille).getByLabelText(/Montant proposé/) as HTMLInputElement;
     // Prérempli du prix affiché.
     expect(texte({ textContent: champ.value } as Element)).toBe('95 000 000');
@@ -247,22 +247,22 @@ describe('BookingDetail — l’offre, sa contre-offre et ses conditions (TCK-28
     expect(screen.getAllByText((_, el) => el?.tagName === 'P' && texte(el) === 'Contre-offre de 90 000 000 F envoyée').length).toBeGreaterThan(0);
   });
 
-  it('« Modifier la contre-offre » reprend le montant en cours, et le dit', () => {
+  it('« Modifier la contre-offre » reprend le montant en cours, et le dit', async () => {
     ecran.telephone = true;
     rendre({ ...OFFRE, counter_offer: CONTRE_OFFRE, awaiting: 'customer' });
     fireEvent.click(screen.getByRole('button', { name: 'Modifier la contre-offre' }));
-    const feuille = screen.getByRole('dialog');
+    const feuille = await screen.findByRole('dialog');
     expect(texte({ textContent: (within(feuille).getByLabelText(/Montant proposé/) as HTMLInputElement).value } as Element)).toBe('90 000 000');
     expect(within(feuille).getByText(fr.bookings.feuilles.contreOffre.montantAideEnCours)).toBeInTheDocument();
   });
 
   // TCK-3997 (P347.03) — corriger le message ne raccourcit plus l'offre du client.
   describe('modifier garde l’échéance en cours', () => {
-    function ouvrir(valid_until: string | null) {
+    async function ouvrir(valid_until: string | null) {
       ecran.telephone = true;
       rendre({ ...OFFRE, counter_offer: { ...CONTRE_OFFRE, valid_until }, awaiting: 'customer' });
       fireEvent.click(screen.getByRole('button', { name: 'Modifier la contre-offre' }));
-      return screen.getByRole('dialog');
+      return screen.findByRole('dialog');
     }
     async function envoyer() {
       await act(async () => {
@@ -274,7 +274,7 @@ describe('BookingDetail — l’offre, sa contre-offre et ses conditions (TCK-28
     const pastilles = (feuille: HTMLElement) => within(feuille).getAllByRole('radio').map((r) => texte(r.closest('label')!).trim());
 
     it('message seul changé : la même échéance repart, sa pastille est la première et choisie', async () => {
-      const feuille = ouvrir('2026-12-10');
+      const feuille = await ouvrir('2026-12-10');
       expect(pastilles(feuille)).toEqual(['Garder le 10 décembre', '3 jours', '7 jours', '15 jours', '30 jours']);
       expect(within(feuille).getByRole('radio', { name: 'Garder le 10 décembre' })).toBeChecked();
       expect(within(feuille).getByText('Jusqu’au jeu. 10 déc. inclus.')).toBeInTheDocument();
@@ -283,18 +283,18 @@ describe('BookingDetail — l’offre, sa contre-offre et ses conditions (TCK-28
     });
 
     it('« 7 jours » choisi compte depuis aujourd’hui', async () => {
-      const feuille = ouvrir('2026-12-10');
+      const feuille = await ouvrir('2026-12-10');
       fireEvent.click(within(feuille).getByRole('radio', { name: '7 jours' }));
       expect((await envoyer()).valid_until).toBe('2026-11-19');
     });
 
     it('une échéance du jour même se garde encore', async () => {
-      ouvrir('2026-11-12');
+      await ouvrir('2026-11-12');
       expect((await envoyer()).valid_until).toBe('2026-11-12');
     });
 
     it.each([['passée', '2026-11-11'], ['absente', null]])('échéance %s : pas de pastille de plus, 3 jours', async (_cas, echeance) => {
-      const feuille = ouvrir(echeance);
+      const feuille = await ouvrir(echeance);
       expect(pastilles(feuille)).toEqual(['3 jours', '7 jours', '15 jours', '30 jours']);
       expect((await envoyer()).valid_until).toBe('2026-11-15');
     });
