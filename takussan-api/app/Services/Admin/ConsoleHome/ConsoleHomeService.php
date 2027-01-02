@@ -30,6 +30,7 @@ use App\Services\Admin\MaintenanceService;
 use App\Services\Audit\ActivityLabels;
 use App\Services\Reporting\PlatformMetricsSnapshotter;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
@@ -200,9 +201,16 @@ class ConsoleHomeService
      */
     private function teamActions(): array
     {
-        $activities = Activity::query()
+        // TCK-4104 — les dernières de CHAQUE opérateur, puis les dernières de toutes : l'index (causer, date) répond, là où un
+        // `causer_id IN (…)` trié relisait le journal entier.
+        $operators = PlatformProfile::query()->select('user_id')->distinct()->toBase();
+        $recent = Activity::query()->select('activity_log.id')
             ->where('causer_type', User::class)
-            ->whereIn('causer_id', PlatformProfile::query()->select('user_id'))
+            ->whereColumn('causer_id', 'operateurs.user_id')
+            ->orderByDesc('created_at')->orderByDesc('id')
+            ->limit(self::TEAM_ACTIONS);
+        $activities = Activity::query()
+            ->whereIn('id', DB::query()->fromSub($operators, 'operateurs')->joinLateral($recent, 'recentes')->select('recentes.id'))
             ->orderByDesc('created_at')->orderByDesc('id')
             ->limit(self::TEAM_ACTIONS)
             ->get();

@@ -211,6 +211,8 @@ class PipelineStatsService
             ->orderBy('subject_id')
             ->orderBy('created_at')
             ->orderBy('id')
+            // TCK-4104 — des lignes nues : tout le journal des étapes d'une agence, sans un modèle par ligne.
+            ->toBase()
             ->get([
                 'subject_id',
                 'created_at',
@@ -220,14 +222,15 @@ class PipelineStatsService
 
         $entered = [];
         foreach ($rows as $row) {
+            $le = strtotime($row->created_at.' UTC');
             $key = (int) $row->subject_id;
             $previous = $entered[$key] ?? null;
 
             if ($previous !== null && $row->old_stage !== null && isset($result[(string) $row->old_stage])) {
-                $result[(string) $row->old_stage][] = abs($previous->diffInSeconds($row->created_at)) / 86400;
+                $result[(string) $row->old_stage][] = abs($le - $previous) / 86400;
             }
 
-            $entered[$key] = $row->created_at;
+            $entered[$key] = $le;
         }
 
         return $result;

@@ -26,8 +26,11 @@ use App\Services\Membership\MembershipCapabilityResolver;
 use App\Services\Property\BailleurDuBien;
 use App\Services\Visit\VisitSchedulingService;
 use App\Support\DayRange;
+use DateTimeImmutable;
+use DateTimeZone;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -275,25 +278,42 @@ class CalendarEventCollector
         // avant la fenêtre compte). Une sous-requête corrélée dans la même requête — l'équivalent
         // d'un `row_number()` partitionné, servi par l'index `(property_id, scheduled_at)` au lieu
         // d'une fenêtre calculée sur toute la table ; nul sans client (lu plus bas).
-        $query->select('property_visits.*')->selectSub(
-            DB::table('property_visits as earlier')
-                ->selectRaw('count(*)')
-                ->whereColumn('earlier.property_id', 'property_visits.property_id')
-                ->whereColumn('earlier.customer_id', 'property_visits.customer_id')
-                ->where('earlier.status', '!=', VisitStatus::Cancelled->value)
-                ->whereRaw('(earlier.scheduled_at, earlier.id) <= (property_visits.scheduled_at, property_visits.id)'),
-            'visit_rank',
-        );
+        // TCK-4104 — une ligne nue par visite, le bien, son adresse et la fiche joints : un mois d'agenda d'une agence, c'est
+        // des milliers de visites, et quatre modèles chacune coûtaient plus que la base.
+        $visites = $query->toBase()->select(array_map(fn (string $c): string => "property_visits.{$c}", [
+            'id', 'property_id', 'customer_id', 'status', 'scheduled_at', 'duration_minutes', 'preferred_window', 'visitor_name',
+        ]));
+        $rows = DB::query()->fromSub($visites, 'property_visits')
+            ->leftJoin('properties as bien', fn (JoinClause $j) => $j->on('bien.id', '=', 'property_visits.property_id')->whereNull('bien.deleted_at'))
+            ->leftJoin('customers as fiche', fn (JoinClause $j) => $j->on('fiche.id', '=', 'property_visits.customer_id')->whereNull('fiche.deleted_at'))
+            ->leftJoinLateral(DB::table('addresses')->whereColumn('addresses.addressable_id', 'bien.id')
+                ->where('addresses.addressable_type', (new Property)->getMorphClass())->orderBy('addresses.id')->limit(1)
+                ->select(['street', 'neighborhood']), 'adresse')
+            ->orderBy('property_visits.id')
+            ->select([
+                'property_visits.*', 'bien.title', 'bien.slug', 'bien.agency_id', 'fiche.id as fiche_id', 'fiche.first_name', 'fiche.last_name',
+                'adresse.street', 'adresse.neighborhood',
+            ])
+            ->selectSub(
+                DB::table('property_visits as earlier')
+                    ->selectRaw('count(*)')
+                    ->whereColumn('earlier.property_id', 'property_visits.property_id')
+                    ->whereColumn('earlier.customer_id', 'property_visits.customer_id')
+                    ->where('earlier.status', '!=', VisitStatus::Cancelled->value)
+                    ->whereRaw('(earlier.scheduled_at, earlier.id) <= (property_visits.scheduled_at, property_visits.id)'),
+                'visit_rank',
+            )
+            ->get();
 
-        // TCK-2585 — l'agence du bien, son adresse et la fiche : en trois requêtes pour la fenêtre.
-        return $query->with(['property:id,title,slug,agency_id', 'property.address', 'customer:id,first_name,last_name'])->get()->map(function (PropertyVisit $v) use ($isAdmin, $staffAgencyIds) {
+        return $rows->map(function (object $v) use ($isAdmin, $staffAgencyIds): array {
             $terrain = self::terrain($v, $isAdmin, $staffAgencyIds);
-            $rank = $v->customer_id !== null ? (int) $v->getAttribute('visit_rank') : null;
-            $startAt = $v->scheduled_at;
+            $rank = $v->customer_id !== null ? (int) $v->visit_rank : null;
+            $startAt = $v->scheduled_at !== null ? new DateTimeImmutable($v->scheduled_at) : null;
             // TCK-3869 — la durée appliquée, celle que la réservation de l'agent compte ; la colonne reste vide.
             $duration = (int) ($v->duration_minutes ?? VisitSchedulingService::DEFAULT_DURATION_MINUTES);
-            $endAt = $startAt?->copy()->addMinutes($duration);
-            $title = $v->property?->title ?? __('messages.visit');
+            $endAt = $startAt?->modify("{$duration} minutes");
+            $title = $v->title ?? __('messages.visit');
+            $status = VisitStatus::from($v->status);
 
             // TCK-2502 — une visite demandée par tranche, heure pas encore fixée : un événement
             // SUR LA JOURNÉE (son jour à Dakar), la tranche dans le titre. Jamais un rendez-vous
@@ -301,24 +321,24 @@ class CalendarEventCollector
             // qui y poseraient leurs propres alertes. Confirmée, l'heure est fixée et la tranche
             // tombe : elle redevient un rendez-vous minuté.
             if ($v->preferred_window !== null && $startAt !== null) {
-                $day = $startAt->copy()->setTimezone(VisitSchedulingService::TIMEZONE)->format('Y-m-d').' 00:00:00';
+                $day = $startAt->setTimezone(new DateTimeZone(VisitSchedulingService::TIMEZONE))->format('Y-m-d').' 00:00:00';
 
                 return [
                     'key' => "visit-{$v->id}",
                     'id' => $v->id,
                     'type' => 'visit',
                     'kind' => 'window',
-                    'title' => __('calendar.visit_window_title', ['title' => $title, 'window' => __('visits.windows.'.$v->preferred_window->value)]),
+                    'title' => __('calendar.visit_window_title', ['title' => $title, 'window' => __('visits.windows.'.$v->preferred_window)]),
                     // Le titre du bien seul : le flux .ics compose son résumé dans SA langue.
                     'property_title' => $title,
                     'start' => $day,
                     'end' => $day,
-                    'status' => $v->status,
+                    'status' => $status,
                     'all_day' => true,
-                    'preferred_window' => $v->preferred_window->value,
+                    'preferred_window' => $v->preferred_window,
                     'duration_minutes' => $duration,
                     'property_id' => $v->property_id,
-                    'property_slug' => $v->property?->slug,
+                    'property_slug' => $v->slug,
                     'resource_url' => "/app/visits/{$v->id}",
                     'visit_rank' => $rank,
                 ] + $terrain;
@@ -329,14 +349,14 @@ class CalendarEventCollector
                 'id' => $v->id,
                 'type' => 'visit',
                 'title' => $title,
-                'start' => $startAt?->toDateTimeString(),
-                'end' => $endAt?->toDateTimeString(),
-                'status' => $v->status,
+                'start' => $startAt?->format('Y-m-d H:i:s'),
+                'end' => $endAt?->format('Y-m-d H:i:s'),
+                'status' => $status,
                 'all_day' => false,
                 'preferred_window' => null,
                 'duration_minutes' => $duration,
                 'property_id' => $v->property_id,
-                'property_slug' => $v->property?->slug,
+                'property_slug' => $v->slug,
                 'resource_url' => "/app/visits/{$v->id}",
                 'visit_rank' => $rank,
             ] + $terrain;
@@ -350,20 +370,18 @@ class CalendarEventCollector
      * @param  list<int>  $staffAgencyIds
      * @return array{visitor_name?: ?string, address_line?: ?string, neighborhood?: ?string}
      */
-    private static function terrain(PropertyVisit $v, bool $isAdmin, array $staffAgencyIds): array
+    private static function terrain(object $v, bool $isAdmin, array $staffAgencyIds): array
     {
-        $agencyId = $v->property?->agency_id;
-        if (! $isAdmin && ($agencyId === null || ! in_array((int) $agencyId, $staffAgencyIds, true))) {
+        if (! $isAdmin && ($v->agency_id === null || ! in_array((int) $v->agency_id, $staffAgencyIds, true))) {
             return [];
         }
 
-        $fiche = $v->customer !== null ? trim($v->customer->first_name.' '.$v->customer->last_name) : '';
-        $address = $v->property?->address;
+        $fiche = $v->fiche_id !== null ? trim($v->first_name.' '.$v->last_name) : '';
 
         return [
             'visitor_name' => $fiche !== '' ? $fiche : $v->visitor_name,
-            'address_line' => $address?->street,
-            'neighborhood' => $address?->neighborhood,
+            'address_line' => $v->street,
+            'neighborhood' => $v->neighborhood,
         ];
     }
 

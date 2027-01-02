@@ -1090,7 +1090,7 @@ class AppServiceProvider extends ServiceProvider
                 if ($context instanceof Agency) {
                     $agency = $context;
                 } elseif (is_object($context) && isset($context->agency_id) && $context->agency_id) {
-                    $agency = Agency::query()->find($context->agency_id);
+                    $agency = Agency::lue($context->agency_id);
                 }
                 if ($agency === null) {
                     // P203.04 (TCK-2163) — le profil actif de `$user`, pas celui de la requête :
@@ -1098,11 +1098,11 @@ class AppServiceProvider extends ServiceProvider
                     // compte, qui n'est donc jamais jugé dans l'agence de l'appelant.
                     $profile = $user->activeProfile();
                     if ($profile && isset($profile->agency_id)) {
-                        $agency = Agency::query()->find($profile->agency_id);
+                        $agency = Agency::lue($profile->agency_id);
                     }
                 }
                 if ($agency === null && $user->agency_id !== null) {
-                    $agency = Agency::query()->find($user->agency_id);
+                    $agency = Agency::lue($user->agency_id);
                 }
 
                 return $resolver->allows($user, $capability, $agency);

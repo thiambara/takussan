@@ -88,7 +88,7 @@ final class ClientsLisibles
     public static function lecteursParmi(Customer $customer, iterable $personnel): array
     {
         $personnel = collect($personnel);
-        $agence = $customer->agency_id !== null ? Agency::query()->find($customer->agency_id) : null;
+        $agence = $customer->agency_id !== null ? Agency::lue($customer->agency_id) : null;
 
         return $agence === null ? [] : MembershipCapabilityResolver::primed($personnel->pluck('id')->all(), [$agence->id], fn (): array => $personnel
             ->mapWithKeys(fn (User $u): array => [(int) $u->id => app(MembershipCapabilityResolver::class)->isStaffAt($u, (int) $agence->id)

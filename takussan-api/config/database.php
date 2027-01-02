@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Str;
 use Pdo\Mysql;
+use Pdo\Pgsql;
 
 return [
 
@@ -114,8 +115,22 @@ return [
             'charset' => env('DB_CHARSET', 'utf8'),
             'prefix' => '',
             'prefix_indexes' => true,
-            'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // ADR-0177 — posés à l'ouverture de la connexion, sans aller-retour de plus. `jit` : PostgreSQL compilait
+            // les plans de nos lectures composées (0,5 à 5 s) pour des requêtes qui s'exécutent en moins de 200 ms.
+            'server_options' => [
+                'search_path' => 'public',
+                'jit' => 'off',
+            ],
+            // ADR-0177 — un aller-retour par requête au lieu de trois (préparer, exécuter, libérer) ; les paramètres
+            // restent liés par le protocole.
+            'options' => extension_loaded('pdo_pgsql') ? [
+                Pgsql::ATTR_DISABLE_PREPARES => true,
+                // ADR-0177 — garder la connexion d'une requête HTTP à la suivante : l'ouvrir coûtait 7 ms à chacune. Rien ne
+                // doit donc modifier la SESSION PostgreSQL (`SET` sans `LOCAL`, verrou consultatif de session, table
+                // temporaire). Posé par `compose.api.yml` au seul service `api` ; jamais sous test.
+                PDO::ATTR_PERSISTENT => (bool) env('DB_PERSISTENT', false),
+            ] : [],
         ],
 
         'sqlsrv' => [

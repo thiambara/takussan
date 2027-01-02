@@ -26,6 +26,7 @@ use App\Services\Property\HeuresDuSejour;
 use App\Services\Property\PrimaryPropertyContact;
 use App\Services\Property\PropertyContactNumbers;
 use App\Services\Property\TitulaireALaSaisie;
+use App\Support\MemoDeLecture;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -638,11 +639,11 @@ class PropertyResource extends BaseResource
         // TCK-603 (verif-603 m4) — la liste précharge la moyenne (`PropertyController::index`).
         $agencyRating = array_key_exists(self::AGENCY_RATING, $agency->getAttributes())
             ? $agency->getAttribute(self::AGENCY_RATING)
-            : Review::query()
+            : MemoDeLecture::retenir("note-de-l-agence:{$agency->id}", fn () => Review::query()
                 ->where('reviewable_type', Agency::class)
                 ->where('reviewable_id', $agency->id)
                 ->where('is_approved', true)
-                ->avg('rating');
+                ->avg('rating'));
 
         return [
             'id' => $agency->id,

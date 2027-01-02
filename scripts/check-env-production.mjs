@@ -134,8 +134,8 @@ const RESIDUS = [
   {
     // TCK-2956 — `REVERB_HOST` est l'alias `${API_ALIAS}-temps-reel` : le Reverb de la pile, jamais celui de l'autre
     // environnement (scripts/check-reseau-par-environnement.mjs).
-    motif: 'écrites par deploy/takussan/compose.api.yml, qui l\'emporte sur l\'onglet : un fait de la pile (TCK-880, TCK-2956)',
-    cles: ['REDIS_HOST', 'REDIS_PORT', 'REVERB_HOST', 'REVERB_PORT', 'REVERB_SCHEME'],
+    motif: 'écrites par deploy/takussan/compose.api.yml, qui l\'emporte sur l\'onglet : un fait de la pile (TCK-880, TCK-2956 ; `DB_PERSISTENT` : TCK-4104)',
+    cles: ['DB_PERSISTENT', 'REDIS_HOST', 'REDIS_PORT', 'REVERB_HOST', 'REVERB_PORT', 'REVERB_SCHEME'],
   },
   {
     motif: "ni l'API ni l'image ne les lisent à l'exécution de cet environnement : `artisan serve` et Vite du développement ; BUILD_SHA posée par l'image ; SEEDER_CLASS et APP_ROOT passées à l'appel d'un script",

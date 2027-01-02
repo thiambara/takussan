@@ -3,6 +3,7 @@
 namespace App\Models\Bases;
 
 use App\Models\Concerns\HasQueryBuilder;
+use App\Models\Concerns\HydratationRapide;
 use App\Models\Concerns\RefusesImpossibleRouteKeys;
 use Illuminate\Database\Eloquent\Model;
 
@@ -38,6 +39,9 @@ use Illuminate\Database\Eloquent\Model;
 abstract class AbstractModel extends Model
 {
     use HasQueryBuilder;
+
+    // TCK-4104 — une ligne lue ne reconstruit plus tout le modèle.
+    use HydratationRapide;
 
     // TCK-2115 (P215.01) — un identifiant de route impossible rend 404, pas une erreur SQL.
     use RefusesImpossibleRouteKeys;

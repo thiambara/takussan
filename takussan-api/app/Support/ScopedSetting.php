@@ -97,11 +97,11 @@ final class ScopedSetting
             return null;
         }
 
-        return Setting::query()
+        return MemoDeLecture::retenir("reglage:{$key}:{$agencyId}", fn (): ?Setting => Setting::query()
             ->where('key', $key)
             ->where('scope', SettingScope::Agency)
             ->where('scope_id', $agencyId)
-            ->first();
+            ->first());
     }
 
     /**

@@ -32,7 +32,7 @@ class SimilarPropertiesService
         // depuis (agence suspendue, sans qu'aucune ligne de `properties` change ni vide ce cache)
         // y resterait. Le prédicat public se rejuge donc à chaque lecture.
         return Property::query()
-            ->with(['address', 'tags'])
+            ->with(['address', 'tags', 'media'])
             ->public()
             ->whereIn('id', $ids)
             ->get()
@@ -75,7 +75,8 @@ class SimilarPropertiesService
             $query->whereHas('address', fn ($q) => $q->where('region', $region));
         }
 
-        return $query->get();
+        // TCK-4104 — ce que la note lit : la ville entière se note, cinq biens se rendent.
+        return $query->get(['properties.id', 'properties.type', 'properties.price', 'properties.area', 'properties.bedrooms']);
     }
 
     /** @return Collection<int, Property> */

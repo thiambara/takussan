@@ -3,6 +3,7 @@
 namespace App\Services\Admin;
 
 use App\Models\MaintenanceWindow;
+use App\Support\MemoDeLecture;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Support\Carbon;
@@ -148,13 +149,14 @@ class TempsDeMaintenance
      */
     private function fenetresDepuis(CarbonInterface $instant, CarbonInterface $now): Collection
     {
-        return MaintenanceWindow::query()
+        // TCK-4104 — toutes les fenêtres (une poignée) une fois par requête de lecture : une liste de réservations les
+        // relisait deux fois par ligne.
+        return MemoDeLecture::retenir('fenetres-de-maintenance', fn (): Collection => MaintenanceWindow::query()
             ->whereIn('mode', self::MODES)
-            ->where('starts_at', '<=', $now)
-            ->where('ends_at', '>', $instant)
             ->orderBy('starts_at')
             ->orderBy('id')
-            ->get(['id', 'starts_at', 'ends_at', 'cancelled_at'])
+            ->get(['id', 'starts_at', 'ends_at', 'cancelled_at']))
+            ->filter(fn (MaintenanceWindow $f): bool => $f->starts_at <= $now && $f->ends_at > $instant)
             ->map(fn (MaintenanceWindow $f): array => [
                 $f->starts_at,
                 $f->cancelled_at !== null && $f->cancelled_at < $f->ends_at ? $f->cancelled_at : $f->ends_at,

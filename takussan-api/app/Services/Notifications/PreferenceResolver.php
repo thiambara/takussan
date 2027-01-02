@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Notifications\Channels\WhatsappChannel;
 use App\Notifications\SavedSearchMatchesNotification;
 use App\Notifications\ThresholdAlertTriggered;
+use App\Support\MemoDeLecture;
 
 /**
  * TCK-070 — Central decision point for "should we send this notification?"
@@ -212,11 +213,17 @@ class PreferenceResolver
             return false;
         }
 
-        $pref = NotificationPreference::query()
-            ->where('user_id', $user->id)
-            ->where('event_type', $eventType)
-            ->where('channel', $channel)
-            ->value('enabled');
+        // TCK-4104 — une lecture qui juge chaque ligne d'une liste lit toutes les préférences du compte en une fois.
+        $pref = MemoDeLecture::ouvert()
+            ? MemoDeLecture::retenir("preferences:{$user->id}", fn (): array => NotificationPreference::query()
+                ->where('user_id', $user->id)->get(['event_type', 'channel', 'enabled'])
+                ->mapWithKeys(fn (NotificationPreference $p): array => [$p->getRawOriginal('event_type').'|'.$p->getRawOriginal('channel') => $p->enabled])
+                ->all())["{$eventType}|{$channel}"] ?? null
+            : NotificationPreference::query()
+                ->where('user_id', $user->id)
+                ->where('event_type', $eventType)
+                ->where('channel', $channel)
+                ->value('enabled');
 
         if ($pref === null) {
             return $this->defaultFor($eventType, $channel);

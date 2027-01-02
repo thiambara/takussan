@@ -12,6 +12,7 @@ use App\Http\Middleware\ExposeOtpPreview;
 use App\Http\Middleware\ForceJsonResponseMiddleware;
 use App\Http\Middleware\JournalizeIncomingWebhook;
 use App\Http\Middleware\MaintenanceMode;
+use App\Http\Middleware\OuvrirLeMemoDeLecture;
 use App\Http\Middleware\RefuserLeJsonIllisible;
 use App\Http\Middleware\RequireRecentTwoFactor;
 use App\Http\Middleware\RequireTwoFactor;
@@ -104,6 +105,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // d'équipe à poser. Une première correction n'avait remplacé que sa moitié, laissant
         // la seconde orpheline — elle décrivait donc toujours une API supprimée.
         $middleware->api(append: [
+            // TCK-4104 (ADR-0177) — le mémo des questions d'appartenance, ouvert pour les seules lectures.
+            OuvrirLeMemoDeLecture::class,
             ResolveActiveProfile::class,
             // TCK-774 (P14.12) — `request_id`, agence et profil actifs dans le contexte des
             // journaux : après la résolution du profil.

@@ -6,6 +6,7 @@ use App\Http\Includes\AgencyScopedRelationship;
 use App\Models\Concerns\HasMediaConversions;
 use App\Models\Concerns\HasProfiles;
 use App\Models\Concerns\HasQueryBuilder;
+use App\Models\Concerns\HydratationRapide;
 use App\Models\Concerns\RefusesImpossibleRouteKeys;
 use App\Models\Enums\AgencyKind;
 use App\Models\Enums\AgencyRoleBaseType;
@@ -61,7 +62,7 @@ use Spatie\QueryBuilder\QueryBuilder;
 class User extends Authenticatable implements HasLocalePreference, HasMedia, MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use HasApiTokens, HasFactory, HasProfiles, HasQueryBuilder, InteractsWithMedia, LogsActivity, Notifiable, RefusesImpossibleRouteKeys, Searchable, SoftDeletes;
+    use HasApiTokens, HasFactory, HasProfiles, HasQueryBuilder, HydratationRapide, InteractsWithMedia, LogsActivity, Notifiable, RefusesImpossibleRouteKeys, Searchable, SoftDeletes;
 
     use HasMediaConversions {
         HasMediaConversions::registerMediaConversions insteadof InteractsWithMedia;

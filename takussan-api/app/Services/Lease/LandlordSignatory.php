@@ -69,7 +69,7 @@ final class LandlordSignatory
             return false;
         }
 
-        $agency = Agency::query()->find($lease->agency_id);
+        $agency = Agency::lue($lease->agency_id);
         if ($agency === null) {
             return false;
         }

@@ -18,7 +18,6 @@ use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\PersonalAccessToken;
 use Meilisearch\Client;
-use Pdo\Pgsql;
 use PHPUnit\Framework\Assert;
 use Tests\Support\SearchableModels;
 use Tests\Support\TestDatabase;
@@ -129,25 +128,13 @@ abstract class TestCase extends LaravelTestCase
      */
     public function createApplication()
     {
-        $app = $this->startApplication();
+        $app = parent::createApplication();
 
         if (TestDatabase::ensureCreated($app)) {
             // Les migrations du gabarit viennent de tourner dans cette application : le test en reçoit une neuve.
             $app->flush();
-            $app = $this->startApplication();
+            $app = parent::createApplication();
         }
-
-        return $app;
-    }
-
-    private function startApplication(): Application
-    {
-        $app = parent::createApplication();
-
-        // Une requête préparée coûte trois allers-retours (préparer, exécuter, libérer) ; ainsi, un seul,
-        // paramètres toujours liés par le protocole. Mesuré le 2026-12-23 : 0,73 → 0,36 ms par requête, et
-        // un test en joue une centaine (TCK-3096). Les tests seulement : rien ne change en production.
-        $app['config']->set('database.connections.pgsql.options', [Pgsql::ATTR_DISABLE_PREPARES => true]);
 
         return $app;
     }

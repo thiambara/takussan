@@ -10,6 +10,7 @@ use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\Property;
 use App\Models\User;
+use App\Services\Payments\PaymentHistory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\Support\LeaseDueFixture;
@@ -302,5 +303,30 @@ class PaymentHistoryTest extends TestCase
         $row = $this->getJson('/api/payments/history')->assertOk()->json('data.0');
         $this->assertTrue($row['late_fee_payable_online']);
         $this->assertEquals(157500, $row['amount_due']);
+    }
+
+    /** TCK-4104 — la page de la liste est une tranche de la sélection entière, celle de l'export, pour chaque tri. */
+    public function test_chaque_page_est_une_tranche_de_la_selection_entiere(): void
+    {
+        $owner = User::factory()->create();
+        $property = Property::factory()->create(['user_id' => $owner->id]);
+        $booking = Booking::factory()->create(['property_id' => $property->id]);
+        $lease = Lease::factory()->create(['property_id' => $property->id, 'landlord_id' => $owner->id]);
+        foreach ([1, 2, 3] as $i) {
+            BookingPayment::factory()->paid()->create(['booking_id' => $booking->id, 'amount' => 10_000 * $i, 'paid_at' => now()->subDays($i)]);
+            LeasePayment::factory()->create(['lease_id' => $lease->id, 'payer_id' => $lease->tenant_id, 'amount' => 15_000 * $i, 'due_date' => now()->subDays(4 * $i)]);
+        }
+        // La ligne d'un autre : ni dans la sélection, ni dans une page.
+        LeasePayment::factory()->create();
+
+        $historique = app(PaymentHistory::class);
+        foreach (['-date', 'date', '-amount', 'amount', '-created_at', '-days_late', ''] as $tri) {
+            $entiere = $historique->select($owner, [], [], $tri, 100);
+            $this->assertCount(6, $entiere['rows'], $tri);
+            foreach ([1, 2] as $page) {
+                $tranche = $historique->page($owner, [], [], $tri, 100, $page, 4);
+                $this->assertEquals($entiere['rows']->slice(($page - 1) * 4, 4)->values()->all(), $tranche['rows']->all(), "{$tri} page {$page}");
+            }
+        }
     }
 }

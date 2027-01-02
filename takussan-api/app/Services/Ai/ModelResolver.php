@@ -5,6 +5,7 @@ namespace App\Services\Ai;
 use App\Models\AiRoleAssignment;
 use App\Models\AiUsageSetting;
 use App\Models\Enums\AiModelRole;
+use App\Support\MemoDeLecture;
 
 /**
  * TCK-2383 (ADR-0076 §2, §4) — de l'usage à la chaîne de maillons : le modèle forcé de l'usage,
@@ -29,7 +30,7 @@ final class ModelResolver
     /** @return list<ModelLink> */
     public function chainForRole(AiModelRole $role): array
     {
-        $links = AiRoleAssignment::query()->where('role', $role->value)->first()?->chain
+        $links = MemoDeLecture::retenir("role-ia:{$role->value}", fn (): ?array => AiRoleAssignment::query()->where('role', $role->value)->first()?->chain)
             ?? config('ai.roles.'.$role->value, []);
 
         return array_values(array_map(ModelLink::fromArray(...), $links));

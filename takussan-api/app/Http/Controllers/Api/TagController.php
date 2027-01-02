@@ -36,7 +36,10 @@ class TagController extends Controller
         // y remplace la liste des colonnes, et un `withCount` posé avant disparaissait avec elle.
         // `format()` recomptait alors les biens étiquette par étiquette.
         $paginator = Tag::buildQuery($base, $request, $agencyId)
-            ->withCount(['properties', 'customers'])
+            // TCK-4104 — les clients de l'agence se comptent avec la page, plus étiquette par étiquette.
+            ->withCount(['properties', 'customers', ...($agencyId === null ? [] : [
+                'customers as agency_customers_count' => fn ($q) => $q->where('agency_id', $agencyId),
+            ])])
             // TCK-1119 (P87.03) — l'ordre ICU du référentiel public, au défaut aussi.
             ->defaultSorts(Tag::nameSort())
             ->paginate();
@@ -159,7 +162,7 @@ class TagController extends Controller
     {
         $usageCount = null;
         if ($agencyId !== null) {
-            $usageCount = $tag->customers()->where('agency_id', $agencyId)->count()
+            $usageCount = (int) ($tag->agency_customers_count ?? $tag->customers()->where('agency_id', $agencyId)->count())
                 + (int) ($tag->properties_count ?? $tag->properties()->count());
         }
 

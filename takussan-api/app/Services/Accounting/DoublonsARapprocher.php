@@ -91,6 +91,8 @@ final class DoublonsARapprocher
             ->when($class === Invoice::class,
                 fn (Builder $q) => $q->where("{$table}.agency_id", $agencyId),
                 fn (Builder $q) => $q->whereHas($class === LeasePayment::class ? 'lease' : 'booking', fn (Builder $piece) => $piece->where('agency_id', $agencyId)))
+            // TCK-4104 — le prédicat de l'index partiel `*_duplicate_idx` : presque aucun paiement ne porte de doublon.
+            ->whereRaw("{$entrees} IS NOT NULL")
             // La règle de {@see self::rapprochable()}, en SQL.
             ->whereRaw("(doublon.v->>'by_platform') IS DISTINCT FROM 'true'")
             ->whereRaw("((doublon.v->>'kind') IS NULL OR (doublon.v->>'whole') = 'true')")
