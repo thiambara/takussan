@@ -54,4 +54,4 @@ Site :
 
 Tests :
 
-- [x] AC16 — les trente fichiers de test du site qui supposaient l'année 2026 partent d'un jour fixe (`src/test/jour-de-depart.ts`).
+- [x] AC16 — les trente et un fichiers de test du site qui supposaient l'année 2026 partent d'un jour fixe (`src/test/jour-de-depart.ts`).
