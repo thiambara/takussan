@@ -13,6 +13,9 @@ import { COMPTE, SUPER } from '@/components/admin/super/moderation/__tests__/don
 import { CATALOGUE_FIELDS, type BienDuCatalogue, type FicheDuBien } from '@/lib/queries/catalogue-des-biens';
 import { doublerLApi } from '@/test/api-simulee';
 import { rendre } from '@/test/rendu';
+import { partirDuJour } from '@/test/jour-de-depart';
+
+partirDuJour();
 
 vi.mock('next/navigation', async () => {
   const { moduleNavigation } = await import('@/test/navigation-url');

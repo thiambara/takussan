@@ -5,6 +5,9 @@ import { doublerLApi } from '@/test/api-simulee';
 import { navigationDeTest } from '@/test/navigation-url';
 import type { RadarListingClosure } from '@/types/radar';
 import { BIEN_PUBLIC, cheminFiche, fiche, LISTE, rendreFiche, reponseMatches, type OptionsDeFiche } from './support';
+import { partirDuJour } from '@/test/jour-de-depart';
+
+partirDuJour();
 
 /**
  * TCK-3066 (audit 12, chantier D) — la fiche « les champs d'abord » : la fiche close (bandeau, aucun geste), l'extraction

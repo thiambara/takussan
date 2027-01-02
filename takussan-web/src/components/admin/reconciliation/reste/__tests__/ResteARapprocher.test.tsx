@@ -16,6 +16,9 @@ import { withIntl } from '@/test/intl';
 import type { BankStatement, FormatsPrisEnCharge, PaiementIgnore, PendingPayment, ReconciliationOverview } from '@/types/reconciliation';
 
 import { ResteARapprocher, lignesSures } from '../ResteARapprocher';
+import { partirDuJour } from '@/test/jour-de-depart';
+
+partirDuJour();
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),

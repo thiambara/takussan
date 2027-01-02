@@ -51,3 +51,7 @@ Site :
 - [x] AC13 — un navigateur qui bloque le stockage local affiche la page, avec des favoris vides.
 - [x] AC14 — deux enregistrements d'un même brouillon partent l'un après l'autre ; l'écran ne dit « enregistré » que si c'est vrai.
 - [x] AC15 — un téléphone au stockage plein ou bloqué charge quand même les fichiers du site.
+
+Tests :
+
+- [x] AC16 — les trente fichiers de test du site qui supposaient l'année 2026 partent d'un jour fixe (`src/test/jour-de-depart.ts`).

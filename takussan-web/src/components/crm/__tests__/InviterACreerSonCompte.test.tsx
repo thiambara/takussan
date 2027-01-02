@@ -16,6 +16,9 @@ import type { GardeDoubleFacteurFn } from '@/lib/double-facteur';
 import type { PendingAgencyInvitation } from '@/lib/queries/agency-invitations';
 import { withIntl } from '@/test/intl';
 import { InviterACreerSonCompte } from '../InviterACreerSonCompte';
+import { partirDuJour } from '@/test/jour-de-depart';
+
+partirDuJour();
 
 vi.mock('@/context/AuthContext', () => ({
   useAuth: () => ({ user: { id: 1 }, token: 'jeton', isLoading: false }),

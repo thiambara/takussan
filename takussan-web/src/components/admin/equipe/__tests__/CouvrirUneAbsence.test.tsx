@@ -11,6 +11,9 @@ import type { AdminAgencyUserRow } from '@/types/admin-users';
 import type { AgentAbsence } from '@/types/agent-crm';
 
 import { CouvrirUneAbsence, type CibleDAbsence } from '../CouvrirUneAbsence';
+import { partirDuJour } from '@/test/jour-de-depart';
+
+partirDuJour();
 
 /**
  * TCK-2668 — « Couvrir une absence » : l'absence et la délégation liée en un geste (ADR-0035,

@@ -15,6 +15,9 @@ import { parametresDesEncaissements } from '@/components/admin/finances/argent/E
 import type { FinanceSummary } from '@/lib/queries/agency-reporting';
 import { withIntl } from '@/test/intl';
 import type { PaymentHistoryRow } from '@/types/invoice';
+import { partirDuJour } from '@/test/jour-de-depart';
+
+partirDuJour();
 
 const { adresse, ecran, capacites } = vi.hoisted(() => {
   const ecouteurs = new Set<() => void>();

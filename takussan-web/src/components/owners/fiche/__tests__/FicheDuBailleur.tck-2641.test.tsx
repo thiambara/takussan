@@ -10,6 +10,9 @@ import type { OwnerProfileDetail } from '@/lib/queries/owners';
 import type { PropertyListItem } from '@/types/property';
 import { withIntl } from '@/test/intl';
 import { FicheDuBailleur, type DroitsSurLaFiche, type FicheDuBailleurProps } from '../FicheDuBailleur';
+import { partirDuJour } from '@/test/jour-de-depart';
+
+partirDuJour();
 
 /**
  * TCK-2641 — la fiche d'un bailleur : « Reste à verser » tel que l'API le rend (TCK-2760 : `balance`, le

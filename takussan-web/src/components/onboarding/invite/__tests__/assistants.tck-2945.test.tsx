@@ -26,6 +26,9 @@ vi.mock('@/app/actions/security', () => ({ phoneSendOtpAction: vi.fn(), phoneVer
 import { BiensDuBailleur } from '../BiensDuBailleur';
 import { EtapeDuNumero } from '../EtapeDuNumero';
 import { ProspectDeLAgent } from '../ProspectDeLAgent';
+import { partirDuJour } from '@/test/jour-de-depart';
+
+partirDuJour();
 
 /**
  * TCK-2945 — les assistants d'entrée (maquette `app-entree-assistants`, approche a) :

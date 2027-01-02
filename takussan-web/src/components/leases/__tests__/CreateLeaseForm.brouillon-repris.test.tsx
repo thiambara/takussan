@@ -8,6 +8,9 @@ import { rendre } from '@/test/rendu';
 
 import { CreateLeaseForm } from '../CreateLeaseForm';
 import { MentionDuBrouillon, SuiviDuBrouillon } from '../creation/BrouillonDuBail';
+import { partirDuJour } from '@/test/jour-de-depart';
+
+partirDuJour();
 
 /**
  * TCK-3966 (P344.03) — un brouillon de bail se reprend après que son bien ou son locataire a changé : ce qui ne vaut plus

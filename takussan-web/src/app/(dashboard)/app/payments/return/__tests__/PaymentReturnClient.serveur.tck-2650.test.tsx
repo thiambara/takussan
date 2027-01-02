@@ -13,6 +13,9 @@ import { ApiError } from '@/lib/api';
 import { withIntl } from '@/test/intl';
 
 import { PaymentReturnClient } from '../PaymentReturnClient';
+import { partirDuJour } from '@/test/jour-de-depart';
+
+partirDuJour();
 
 type Reponse = { data: Record<string, unknown> } | undefined;
 const etat = vi.hoisted(() => ({

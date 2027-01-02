@@ -20,6 +20,9 @@ import { rendre } from '@/test/rendu';
 
 import { JournalDesAlertes } from '../JournalDesAlertes';
 import { ReglesDesAlertes } from '../ReglesDesAlertes';
+import { partirDuJour } from '@/test/jour-de-depart';
+
+partirDuJour();
 
 /**
  * TCK-3039 (ADR-0142 § 7) — la page « Alertes » à deux onglets : le journal des déclenchements (lu par niveau,
